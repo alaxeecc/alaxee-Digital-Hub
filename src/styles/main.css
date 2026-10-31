@@ -1298,8 +1298,8 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 }
 
 
-/* ALAXEE — Living Observatory: an original material system around a
-   lazy-loaded, locally bundled WebGL contour/flow composition. */
+/* ALAXEE — Living Observatory: CSS-only ambient fallback. WebGL is
+   separately gated behind an explicit local development opt-in. */
 :root[data-visual-preset='observatory']:not([data-wallpaper='true']) .ambient-backdrop::before {
   inset: -4%;
   opacity: .48;
