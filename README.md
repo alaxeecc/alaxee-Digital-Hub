@@ -1,28 +1,65 @@
-# Alaxee Start v0.9.4 更新说明
+# Alaxee Start 1.0
 
-本补丁修复 v0.9.3 的头像工具模块导出缺失，并针对主页时间卡片、天气卡片和网格拉伸做了布局修正。
+Alaxee Start 是一个属于个人的浏览器起始页与数字工作台。它把快捷入口、待办、笔记、天气、个人设置和公共资源书签整合在同一个空间中。
 
-## 本次修复
+## 1.0 版本：视觉系统与动态主题
 
-- 补齐头像工具模块导出：`avatarDataUrlToBlob`、`createAvatarStorageReference`、`getAvatarStoragePath`、`isAvatarStorageReference` 等函数。
-- 同步 `.d.mts` 类型声明，确保 `App.vue` 与 `SettingsPage.vue` 可以正确导入。
-- 时间数字改为真正居中，增加右侧字形安全空间，避免最后一位数字被裁切。
-- 时间与天气模块在同一网格行保持等高，天气加载后不再单独拉长。
-- 其他主页模块按自身内容自然定高，不再无意义填满网格行。
-- 保留工作台入口、待办和笔记各自的内部滚动区域。
-- 收紧桌面端首页纵向间距，尽量让常用内容更容易出现在首屏。
+- **四套视觉主题：** 极光漫游、曦光、棱镜花园、深海夜航。每套主题具有独立的色彩氛围、环境光、动态纹理和运动方式：极光漫游采用流动光带与星尘；曦光采用日轮光线与暖色呼吸；棱镜花园采用折射光片与斜向棱线；深海夜航采用网格与缓慢水波。
+- **动态效果强度：** 完整动态、轻柔动态、静态三档，并尊重操作系统的“减少动态效果”设置。选择自定义壁纸后，主题纹理自动降低存在感，避免与图片争抢注意力。
+- **自定义壁纸：** 支持本地选择 JPG、PNG、WebP 图片；浏览器会自动缩放并压缩为 WebP。可调背景遮罩和柔化程度。
+- **壁纸私有存储：** 图片放入单独的私有 Supabase Storage 桶，只有所属账号可以读取。公开主页不会因此泄露私人壁纸。
+- **设置兼容：** 视觉设置保存在现有 `user_settings.layout` JSONB 字段，不新增数据库表或列。
+- **布局兼容：** 保存主页模块布局时保留主题、壁纸和工作台偏好，避免互相覆盖。
+- **备份兼容：** 壁纸文件引用随现有设置一起备份；恢复时校验壁纸是否属于当前账号。更换壁纸不会删除历史文件，以免破坏旧备份。
 
-## 更新文件
+## 需要执行的一次性 Supabase 配置
 
-需要替换：
+首次使用自定义壁纸前，需要在 Supabase Dashboard → SQL Editor 中运行：
 
-- `src/lib/avatar-utils.mjs`
-- `src/lib/avatar-utils.d.mts`
-- `src/styles/main.css`
+`supabase/migrations/0003_wallpapers_storage.sql`
 
-新增测试：
+此脚本只创建私有 `wallpapers` Storage 桶及所有者 RLS 策略，不创建自定义 `storage` schema 函数，不新增应用数据表。不要把私有壁纸桶改为 Public。
 
-- `tests/avatar-utils-exports.test.mjs`
-- `tests/home-layout-regression.test.mjs`
+## 技术架构
 
-不需要执行 SQL，不需要修改数据库、环境变量或依赖文件。
+- Vue 3 + TypeScript + Vite
+- Supabase Auth、PostgreSQL、Row Level Security、Storage
+- Cloudflare Pages
+- GitHub Actions 自动测试与构建
+- Open-Meteo 天气数据
+
+## 环境变量
+
+本地从 `.env.example` 创建 `.env.local`：
+
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
+```
+
+浏览器构建中只允许使用项目 URL 和 Publishable Key。Supabase Secret Key、旧版 `service_role`、数据库密码和 Cloudflare Secret 不能放进 `VITE_` 环境变量，也不能提交到 Git。
+
+## 本地开发
+
+需要 Node.js 22.16+ 和 npm 10+：
+
+```bash
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+## 发布流程
+
+1. 将源代码和测试提交到 GitHub。
+2. GitHub Actions 自动运行 `npm test`、TypeScript 检查和 Vite 生产构建。
+3. CI 通过后，Cloudflare Pages 自动部署。
+4. 根域名 `alaxee.cc` 的正式切换应在新版本验证完成后单独进行，不要在普通版本更新中修改 DNS。
+
+## 数据与隐私原则
+
+- 每个账号的数据由 RLS 隔离。
+- 公共资源目录是应用共享资源；个人服务书签、设置和壁纸属于个人数据。
+- 公开主页默认关闭；个人入口需要逐条公开。
+- 备份文件可能包含私人网址、笔记和设置，应妥善保管。

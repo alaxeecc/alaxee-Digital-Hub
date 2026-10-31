@@ -1,41 +1,62 @@
-# Alaxee Start v0.9.4 更新操作说明
+# v1.0.0 更新操作说明
 
-本次是 v0.9.3 的针对性修复包，主要解决头像工具函数缺失和主页卡片布局问题。
+这次增加了视觉主题和自定义壁纸。请按顺序操作。
 
-## 一、替换 3 个文件
+## 第一步：运行一次 Supabase SQL
 
-在 GitHub 仓库中打开以下文件，使用更新包内同路径文件的完整内容替换：
+1. 打开 Supabase Dashboard。
+2. 进入 SQL Editor。
+3. 打开本更新包中的 `supabase/migrations/0003_wallpapers_storage.sql`。
+4. 完整复制 SQL，粘贴到 SQL Editor，点击 Run。
+5. 看到 `Success. No rows returned` 即表示执行成功。
 
-1. `src/lib/avatar-utils.mjs`
-2. `src/lib/avatar-utils.d.mts`
-3. `src/styles/main.css`
+这次脚本只创建私有 `wallpapers` Storage 桶和四条账号所有者策略。不要把桶设置为 Public，也不要去修改 `storage` schema 权限。
 
-每个文件都要全选旧内容后完整替换，不要只粘贴局部代码。
+## 第二步：更新 GitHub 文件
 
-## 二、新增 2 个自动测试文件
+按压缩包中的目录结构，将文件上传到仓库对应位置。覆盖标为“替换”的文件，其他标为“新增”的文件按路径创建。
 
-在 GitHub 仓库的 `tests` 文件夹中新增：
+### 需要替换
 
-1. `avatar-utils-exports.test.mjs`
-2. `home-layout-regression.test.mjs`
+- `src/App.vue`
+- `src/pages/HomePage.vue`
+- `src/pages/SettingsPage.vue`
+- `src/lib/theme.ts`
+- `src/lib/backup-utils.mjs`
+- `src/styles/main.css`
+- `tests/backup-utils.test.mjs`
+- `README.md`
+- `CHANGELOG.md`
+- `RELEASE-NOTES.md`
+- `supabase/SECURITY-CHECKLIST.md`
+- `UPDATE-INSTRUCTIONS.md`（仓库根目录中的中文更新说明）
 
-## 三、提交并检查 CI
+### 需要新增
 
-提交到 `main` 分支。GitHub Actions 会运行测试和项目构建。
+- `src/lib/visual-preferences.mjs`
+- `src/lib/visual-preferences.d.mts`
+- `src/lib/wallpaper-utils.mjs`
+- `src/lib/wallpaper-utils.d.mts`
+- `supabase/migrations/0003_wallpapers_storage.sql`
+- `tests/visual-preferences.test.mjs`
+- `tests/wallpaper-utils.test.mjs`
+- `tests/visual-system-ui.test.mjs`
 
-## 本次不需要操作
+请保留目录结构，不要把文件平铺到仓库根目录。
 
-- 不需要再次运行 Supabase SQL。
-- 不需要修改数据库或 Storage 权限。
-- 不需要修改 `package.json` 或 `package-lock.json`。
-- 不需要修改 `App.vue`、`SettingsPage.vue` 或 `HomePage.vue`。
-- 不需要修改 Cloudflare 环境变量。
+## 第三步：等待自动部署
 
-## 部署后只需关注
+提交到 `main` 后，GitHub Actions 会自动运行测试、TypeScript 检查和 Vite 构建。CI 通过后 Cloudflare Pages 会自动部署。
 
-1. CI 是否通过。
-2. 首页时间数字是否完整且居中。
-3. 天气数据出现后，时间卡片和天气卡片是否保持等高。
-4. 其他卡片是否不再被同一行的高卡片强制拉长。
+不要修改 `package.json`、`package-lock.json`、`.env` 环境变量或旧的 `0001`、`0002` SQL 文件。
 
-这些布局效果无法仅靠单元测试完全代替真实浏览器观察。除此之外，不需要重新测试之前版本的功能。
+## 部署后只需做一次简单确认
+
+进入「设置 → 外观与体验」，切换一套主题，选择一张普通 JPG/PNG/WebP 壁纸，点击保存；刷新网页，确认主题与壁纸仍然存在。
+
+不需要把公开主页打开，也不需要重新测试之前版本已经通过的全部功能。
+
+
+## 本地预检记录
+
+当前更新包包含 132 项 Node 自动化测试；相关视觉、壁纸和备份用例均已通过。完整 Vue 生产构建仍以 GitHub Actions 的 CI 结果为准。

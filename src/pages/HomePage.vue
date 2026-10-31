@@ -44,6 +44,7 @@ const layoutError = ref('')
 const layout = ref<DashboardLayout>(createLayout())
 const draftLayout = ref<DashboardLayout>(createLayout())
 const layoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
+const layoutMetadata = ref<Record<string, unknown>>({})
 const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
 
@@ -139,6 +140,7 @@ async function loadPersonalSettings() {
   if (!todoResult.error && todoResult.data) homeTodos.value = todoResult.data as FocusTodo[]
   if (!noteResult.error && noteResult.data) homeNotes.value = noteResult.data as HomeNote[]
   if (!settingsResult.error && settingsResult.data) {
+    layoutMetadata.value = readLayoutMetadata(settingsResult.data.layout)
     workspacePreferences.value = readWorkspacePreferences(settingsResult.data.layout)
     provider.value = settingsResult.data.search_provider || provider.value
     layoutProfiles.value = normalizeLayoutSettings(settingsResult.data.layout)
@@ -148,6 +150,7 @@ async function loadPersonalSettings() {
       await loadWeather(settingsResult.data.weather_city, false)
     }
   } else if (!settingsResult.error) {
+    layoutMetadata.value = {}
     workspacePreferences.value = createWorkspacePreferences()
     layoutProfiles.value = createLayoutSettings()
     layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
@@ -281,8 +284,15 @@ function handleDrop(targetId: WidgetId, event: DragEvent) {
   draggedWidgetId.value = null
 }
 
+function readLayoutMetadata(input: unknown): Record<string, unknown> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return {}
+  const knownKeys = new Set(['version', 'activeTemplate', 'layouts', 'workspace', 'template', 'density', 'widgets'])
+  return Object.fromEntries(Object.entries(input as Record<string, unknown>).filter(([key]) => !knownKeys.has(key)))
+}
+
 function serializeLayoutSettings(value: DashboardLayoutSettings): Json {
-  return JSON.parse(JSON.stringify({ ...value, workspace: workspacePreferences.value })) as Json
+  // 保留视觉主题、壁纸以及未来新增的布局元数据，避免保存布局时意外清空其他偏好。
+  return JSON.parse(JSON.stringify({ ...value, ...layoutMetadata.value, workspace: workspacePreferences.value })) as Json
 }
 
 function trackBookmarkVisit(bookmarkId: string) {
@@ -348,6 +358,7 @@ async function initializeHome() {
     const savedWorkspacePreferences = localStorage.getItem(WORKSPACE_PREFERENCES_GUEST_KEY)
     let parsedSavedLayout: unknown = null
     try { parsedSavedLayout = savedLayout ? JSON.parse(savedLayout) : null } catch { localStorage.removeItem('alaxee-layout:guest') }
+    layoutMetadata.value = readLayoutMetadata(parsedSavedLayout)
     workspacePreferences.value = readWorkspacePreferences(parsedSavedLayout)
     if (savedWorkspacePreferences) {
       try { workspacePreferences.value = normalizeWorkspacePreferences(JSON.parse(savedWorkspacePreferences)) } catch { localStorage.removeItem(WORKSPACE_PREFERENCES_GUEST_KEY) }

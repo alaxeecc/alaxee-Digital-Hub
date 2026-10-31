@@ -10,6 +10,8 @@ import { useAuth } from './stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from './lib/theme'
 import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferences } from './lib/workspace-preferences'
 import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-utils.mjs'
+import { readVisualPreferences, VISUAL_STORAGE_KEY_GUEST } from './lib/visual-preferences.mjs'
+import { getWallpaperStoragePath, isWallpaperStorageReference } from './lib/wallpaper-utils.mjs'
 
 const route = useRoute()
 const router = useRouter()
@@ -44,27 +46,56 @@ onMounted(() => {
   window.addEventListener('pointerdown', onGlobalPointerDown)
   window.addEventListener('keydown', onGlobalKeydown)
   window.addEventListener('alaxee:profile-updated', onProfileUpdated)
+  window.addEventListener('alaxee:visual-preferences-updated', onVisualPreferencesUpdated)
 })
 onUnmounted(() => {
   window.removeEventListener('alaxee:bookmark-visited', onBookmarkVisited)
   window.removeEventListener('pointerdown', onGlobalPointerDown)
   window.removeEventListener('keydown', onGlobalKeydown)
   window.removeEventListener('alaxee:profile-updated', onProfileUpdated)
+  window.removeEventListener('alaxee:visual-preferences-updated', onVisualPreferencesUpdated)
 })
 
 
-watch(() => user.value?.id, async (userId) => {
+let appearanceLoadSequence = 0
+
+async function loadAppearance(userId: string | undefined) {
+  const sequence = ++appearanceLoadSequence
   if (!userId) {
     applyTheme((localStorage.getItem('alaxee-theme:guest') as ThemePreference | null) || 'dark')
     applyAccent(localStorage.getItem('alaxee-accent:guest') || '#7c9cff')
+    try {
+      const guestVisual = JSON.parse(localStorage.getItem(VISUAL_STORAGE_KEY_GUEST) || '{}')
+      applyVisualPreferences(readVisualPreferences({ visual: guestVisual }))
+    } catch {
+      applyVisualPreferences(readVisualPreferences(null))
+    }
     return
   }
-  const { data, error } = await supabase.from('user_settings').select('theme,accent').eq('user_id', userId).maybeSingle()
-  if (error) console.warn('Could not load theme preference:', error.message)
-  if (user.value?.id !== userId) return
+  const { data, error } = await supabase.from('user_settings').select('theme,accent,layout').eq('user_id', userId).maybeSingle()
+  if (error) console.warn('Could not load appearance preferences:', error.message)
+  if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
   applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
   applyAccent(data?.accent || '#7c9cff')
-}, { immediate: true })
+  const visual = readVisualPreferences(data?.layout)
+  let wallpaperUrl: string | null = null
+  if (isWallpaperStorageReference(visual.wallpaperRef)) {
+    const path = getWallpaperStoragePath(visual.wallpaperRef)
+    if (path) {
+      const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
+      if (signed.error) console.warn('Could not load private wallpaper:', signed.error.message)
+      wallpaperUrl = signed.data?.signedUrl || null
+    }
+  }
+  if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
+  applyVisualPreferences(visual, wallpaperUrl)
+}
+
+watch(() => user.value?.id, (userId) => { void loadAppearance(userId) }, { immediate: true })
+
+function onVisualPreferencesUpdated() {
+  void loadAppearance(user.value?.id)
+}
 
 async function refreshAccountProfile() {
   const userId = user.value?.id
@@ -79,7 +110,7 @@ async function refreshAccountProfile() {
   if (isAvatarStorageReference(storedAvatar)) {
     const path = getAvatarStoragePath(storedAvatar)
     if (path) {
-      const signed = await supabase.storage.from('avatars').createSignedUrl(path, 3600)
+      const signed = await supabase.storage.from('avatars').createSignedUrl(path, 86400)
       if (user.value?.id === userId) accountAvatar.value = signed.data?.signedUrl || ''
     }
   } else {
@@ -124,6 +155,7 @@ async function handleSignOut() {
 </script>
 
 <template>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
   <div class="app-shell">
     <header v-if="showNav" class="topbar">
       <RouterLink to="/" class="brand-lockup">

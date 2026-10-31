@@ -1,3 +1,5 @@
+import type { VisualPreferences } from './visual-preferences.mjs'
+
 export type ThemePreference = 'dark' | 'light' | 'system'
 
 let currentPreference: ThemePreference = 'dark'
@@ -28,4 +30,26 @@ export function applyAccent(accent: string): void {
   const safeAccent = /^#[0-9a-fA-F]{6}$/.test(accent) ? accent : '#7c9cff'
   document.documentElement.style.setProperty('--accent', safeAccent)
   document.documentElement.style.setProperty('--accent-strong', safeAccent)
+}
+
+function safeWallpaperUrl(value: string | null | undefined): string | null {
+  if (!value || typeof value !== 'string') return null
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol === 'https:' || parsed.protocol === 'blob:') return parsed.href
+  } catch {
+    return null
+  }
+  return null
+}
+
+export function applyVisualPreferences(preferences: VisualPreferences, wallpaperUrl?: string | null): void {
+  const root = document.documentElement
+  root.dataset.visualPreset = preferences.preset
+  root.dataset.motion = preferences.motion
+  const safeUrl = safeWallpaperUrl(wallpaperUrl)
+  root.dataset.wallpaper = safeUrl ? 'true' : 'false'
+  root.style.setProperty('--wallpaper-image', safeUrl ? `url("${safeUrl.replace(/["\\\\\n\r]/g, '')}")` : 'none')
+  root.style.setProperty('--wallpaper-overlay', String(Math.min(0.82, Math.max(0.12, preferences.wallpaperOverlay))))
+  root.style.setProperty('--wallpaper-blur', `${Math.min(12, Math.max(0, preferences.wallpaperBlur))}px`)
 }

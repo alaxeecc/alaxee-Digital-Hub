@@ -57,15 +57,22 @@ export function createBackupDocument({ accountId, exportedAt = new Date().toISOS
   }
 }
 
-function validateProfile(value) {
+function validateProfile(value, expectedAccountId) {
   return value === null || (isRecord(value)
     && typeof value.display_name === 'string' && value.display_name.length >= 1 && value.display_name.length <= 60
-    && validHttpsOrNull(value.avatar_url)
+    && validAvatarForAccount(value.avatar_url, expectedAccountId)
     && typeof value.bio === 'string' && value.bio.length <= 240
     && validOptionalDate(value.created_at) && validOptionalDate(value.updated_at))
 }
 
-function validateSettings(value) {
+function validWallpaperForAccount(value, expectedAccountId) {
+  if (value === undefined || value === null) return true
+  if (typeof value !== 'string') return false
+  const match = value.match(/^storage:wallpapers\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.webp$/i)
+  return Boolean(match && match[1].toLowerCase() === String(expectedAccountId).toLowerCase())
+}
+
+function validateSettings(value, expectedAccountId) {
   if (value === null) return true
   if (!isRecord(value)) return false
   if (!['dark', 'light', 'system'].includes(value.theme)) return false
@@ -73,17 +80,18 @@ function validateSettings(value) {
   if (typeof value.accent !== 'string' || !/^#[0-9a-f]{6}$/i.test(value.accent)) return false
   if (typeof value.weather_city !== 'string' || value.weather_city.length > 100) return false
   if (!isRecord(value.layout)) return false
+  if (isRecord(value.layout.visual) && !validWallpaperForAccount(value.layout.visual.wallpaperRef, expectedAccountId)) return false
   if (!validOptionalDate(value.created_at) || !validOptionalDate(value.updated_at)) return false
   try { return JSON.stringify(value.layout).length <= 1_000_000 } catch { return false }
 }
 
-function validatePublicPage(value) {
+function validatePublicPage(value, expectedAccountId) {
   return value === null || (isRecord(value)
     && typeof value.slug === 'string' && /^[a-z0-9][a-z0-9-]{2,29}$/.test(value.slug)
     && typeof value.is_enabled === 'boolean'
     && typeof value.display_name === 'string' && value.display_name.length <= 60
     && typeof value.bio === 'string' && value.bio.length <= 240
-    && validHttpsOrNull(value.avatar_url)
+    && validAvatarForAccount(value.avatar_url, expectedAccountId)
     && (value.public_email === null || (typeof value.public_email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.public_email)))
     && (value.github_url === null || (typeof value.github_url === 'string' && /^https:\/\/(www\.)?github\.com\/[A-Za-z0-9-]+\/?$/i.test(value.github_url)))
     && validOptionalDate(value.created_at) && validOptionalDate(value.updated_at))
@@ -105,6 +113,15 @@ function validHttpsOrNull(value) {
   if (value === null) return true
   if (typeof value !== 'string' || value.length > 2048) return false
   try { return new URL(value).protocol === 'https:' } catch { return false }
+}
+
+function validAvatarForAccount(value, expectedAccountId) {
+  if (validHttpsOrNull(value)) return true
+  if (typeof value !== 'string' || !value.startsWith('storage:avatars/')) return false
+  const path = value.slice('storage:avatars/'.length)
+  const pattern = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:webp|png|jpg)$/i
+  const match = path.match(pattern)
+  return Boolean(match && match[1].toLowerCase() === expectedAccountId.toLowerCase())
 }
 
 function validateRows(rows, kind) {
@@ -148,7 +165,7 @@ export function validateBackupDocument(input, expectedAccountId) {
   if (!Object.hasOwn(data, 'profile') || !Object.hasOwn(data, 'settings') || !Object.hasOwn(data, 'publicPage')) {
     return { valid: false, error: '备份文件缺少账号设置数据。' }
   }
-  if (!validateProfile(data.profile) || !validateSettings(data.settings) || !validatePublicPage(data.publicPage)) {
+  if (!validateProfile(data.profile, input.accountId) || !validateSettings(data.settings, input.accountId) || !validatePublicPage(data.publicPage, input.accountId)) {
     return { valid: false, error: '个人资料或设置数据不完整，已取消恢复。' }
   }
   for (const collection of BACKUP_COLLECTIONS) {

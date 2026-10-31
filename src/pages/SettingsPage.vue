@@ -4,9 +4,12 @@ import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from '../lib/theme'
-import type { Database, SearchProvider } from '../lib/database.types'
+import type { Database, Json, SearchProvider } from '../lib/database.types'
 import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
 import { avatarDataUrlToBlob, createAvatarStorageReference, getAvatarFileError, getAvatarStoragePath, isAllowedAvatarValue, isAvatarStorageReference, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
+import { applyVisualPreferences } from '../lib/theme'
+import { createDefaultVisualPreferences, readVisualPreferences, writeVisualPreferences, VISUAL_PRESETS, type VisualPreferences } from '../lib/visual-preferences.mjs'
+import { createWallpaperStorageReference, getWallpaperDimensions, getWallpaperFileError, getWallpaperStoragePath, isWallpaperStorageReference, MAX_WALLPAPER_OUTPUT_SIZE } from '../lib/wallpaper-utils.mjs'
 
 const { user } = useAuth()
 const displayName = ref('')
@@ -21,6 +24,14 @@ const theme = ref<ThemePreference>('dark')
 const accent = ref('#7c9cff')
 const searchProvider = ref<SearchProvider>('google')
 const weatherCity = ref('')
+const settingsLayout = ref<Json>({})
+const visualPreferences = ref<VisualPreferences>(createDefaultVisualPreferences())
+const wallpaperPreviewUrl = ref('')
+const wallpaperFileInput = ref<HTMLInputElement | null>(null)
+const wallpaperBlob = ref<Blob | null>(null)
+const wallpaperBusy = ref(false)
+const wallpaperMessage = ref('')
+const wallpaperIntent = ref<'unchanged' | 'selected' | 'removed'>('unchanged')
 const slug = ref('')
 const publicEnabled = ref(false)
 const publicEmail = ref('')
@@ -94,11 +105,90 @@ function removeAvatar() {
   avatarUploadMessage.value = '已移除头像。点击页面底部的“保存设置”后生效。'
 }
 
+function openWallpaperPicker() {
+  wallpaperFileInput.value?.click()
+}
+
+function canvasToWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('图片压缩失败，请更换一张图片。')), 'image/webp', quality)
+  })
+}
+
+async function handleWallpaperFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  wallpaperMessage.value = ''
+  if (!file) return
+  const fileError = getWallpaperFileError(file)
+  if (fileError) { error.value = fileError; return }
+
+  wallpaperBusy.value = true
+  error.value = ''
+  try {
+    const bitmap = await createImageBitmap(file)
+    const dimensions = getWallpaperDimensions(bitmap.width, bitmap.height)
+    const canvas = document.createElement('canvas')
+    canvas.width = dimensions.width
+    canvas.height = dimensions.height
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('浏览器无法处理这张图片。')
+    context.drawImage(bitmap, 0, 0, dimensions.width, dimensions.height)
+    bitmap.close()
+
+    let blob = await canvasToWebp(canvas, 0.84)
+    if (blob.type !== 'image/webp') throw new Error('当前浏览器无法生成 WebP 图片，请更新浏览器后重试。')
+    if (blob.size > MAX_WALLPAPER_OUTPUT_SIZE) blob = await canvasToWebp(canvas, 0.72)
+    if (blob.size > MAX_WALLPAPER_OUTPUT_SIZE) {
+      const smaller = document.createElement('canvas')
+      smaller.width = Math.round(dimensions.width * 0.78)
+      smaller.height = Math.round(dimensions.height * 0.78)
+      const smallerContext = smaller.getContext('2d')
+      if (!smallerContext) throw new Error('无法缩小图片尺寸。')
+      smallerContext.drawImage(canvas, 0, 0, smaller.width, smaller.height)
+      blob = await canvasToWebp(smaller, 0.68)
+    }
+    if (blob.type !== 'image/webp') throw new Error('当前浏览器无法生成 WebP 图片，请更新浏览器后重试。')
+    if (blob.size > MAX_WALLPAPER_OUTPUT_SIZE) throw new Error('压缩后的壁纸仍超过 2 MB，请更换图片。')
+
+    if (wallpaperPreviewUrl.value.startsWith('blob:')) URL.revokeObjectURL(wallpaperPreviewUrl.value)
+    wallpaperBlob.value = blob
+    wallpaperPreviewUrl.value = URL.createObjectURL(blob)
+    wallpaperIntent.value = 'selected'
+    wallpaperMessage.value = `已处理为 ${dimensions.width} × ${dimensions.height} 的 WebP 图片。保存设置后上传并应用。`
+    applyVisualPreferences(visualPreferences.value, wallpaperPreviewUrl.value)
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '壁纸处理失败，请重试。'
+  } finally {
+    wallpaperBusy.value = false
+  }
+}
+
+function removeWallpaper() {
+  if (wallpaperPreviewUrl.value.startsWith('blob:')) URL.revokeObjectURL(wallpaperPreviewUrl.value)
+  wallpaperPreviewUrl.value = ''
+  wallpaperBlob.value = null
+  wallpaperIntent.value = 'removed'
+  wallpaperMessage.value = '已选择移除壁纸，保存设置后生效。'
+  applyVisualPreferences(visualPreferences.value, null)
+}
+
+function selectVisualPreset(preset: VisualPreferences['preset']) {
+  visualPreferences.value = { ...visualPreferences.value, preset }
+  applyVisualPreferences(visualPreferences.value, wallpaperPreviewUrl.value || null)
+}
+
+function updateVisualMotion(motion: VisualPreferences['motion']) {
+  visualPreferences.value = { ...visualPreferences.value, motion }
+  applyVisualPreferences(visualPreferences.value, wallpaperPreviewUrl.value || null)
+}
+
 async function loadSettings() {
   if (!user.value) return
   const [profile, settings, page, links] = await Promise.all([
     supabase.from('profiles').select('display_name,avatar_url,bio').eq('user_id', user.value.id).single(),
-    supabase.from('user_settings').select('theme,accent,search_provider,weather_city').eq('user_id', user.value.id).single(),
+    supabase.from('user_settings').select('theme,accent,search_provider,weather_city,layout').eq('user_id', user.value.id).single(),
     supabase.from('public_pages').select('slug,is_enabled,avatar_url,public_email,github_url').eq('user_id', user.value.id).single(),
     supabase.from('bookmarks').select('id,title,is_public').eq('user_id', user.value.id).order('sort_order'),
   ])
@@ -116,7 +206,27 @@ async function loadSettings() {
     }
     avatarChangeIntent.value = 'unchanged'
   }
-  if (settings.data) { theme.value = settings.data.theme; accent.value = settings.data.accent; searchProvider.value = settings.data.search_provider; weatherCity.value = settings.data.weather_city; applyTheme(theme.value); applyAccent(accent.value) }
+  if (settings.data) {
+    theme.value = settings.data.theme
+    accent.value = settings.data.accent
+    searchProvider.value = settings.data.search_provider
+    weatherCity.value = settings.data.weather_city
+    settingsLayout.value = settings.data.layout || {}
+    visualPreferences.value = readVisualPreferences(settings.data.layout)
+    applyTheme(theme.value)
+    applyAccent(accent.value)
+    let savedWallpaperUrl = ''
+    if (isWallpaperStorageReference(visualPreferences.value.wallpaperRef)) {
+      const path = getWallpaperStoragePath(visualPreferences.value.wallpaperRef)
+      if (path) {
+        const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
+        savedWallpaperUrl = signed.data?.signedUrl || ''
+        if (signed.error) error.value = `壁纸预览加载失败：${signed.error.message}`
+      }
+    }
+    wallpaperPreviewUrl.value = savedWallpaperUrl
+    applyVisualPreferences(visualPreferences.value, savedWallpaperUrl || null)
+  }
   if (page.data) { slug.value = page.data.slug; publicEnabled.value = page.data.is_enabled; publicEmail.value = page.data.public_email || ''; githubUrl.value = page.data.github_url || '' }
   bookmarks.value = links.data || []
   const err = profile.error || settings.error || page.error || links.error
@@ -136,6 +246,7 @@ async function saveSettings() {
 
   busy.value = true; message.value = ''; error.value = ''
   let uploadedAvatarPath: string | null = null
+  let uploadedWallpaperPath: string | null = null
   let databaseWriteAttempted = false
   try {
     const previousAvatar = avatarStoredValue.value
@@ -159,11 +270,28 @@ async function saveSettings() {
       avatarToSave = cleanAvatar
     }
 
+    let wallpaperToSave = visualPreferences.value.wallpaperRef
+    let wallpaperPreviewAfterSave = wallpaperPreviewUrl.value
+    if (wallpaperIntent.value === 'removed') wallpaperToSave = null
+    if (wallpaperIntent.value === 'selected' && wallpaperBlob.value) {
+      uploadedWallpaperPath = `${accountId}/${crypto.randomUUID()}.webp`
+      const { error: wallpaperUploadError } = await supabase.storage.from('wallpapers').upload(uploadedWallpaperPath, wallpaperBlob.value, {
+        cacheControl: '31536000', contentType: 'image/webp', upsert: false,
+      })
+      if (wallpaperUploadError) throw new Error(`壁纸上传失败：${wallpaperUploadError.message}。请确认已完成壁纸存储配置。`)
+      wallpaperToSave = createWallpaperStorageReference(uploadedWallpaperPath)
+      const signedWallpaper = await supabase.storage.from('wallpapers').createSignedUrl(uploadedWallpaperPath, 86400)
+      if (signedWallpaper.error || !signedWallpaper.data?.signedUrl) throw new Error(`壁纸上传后无法生成预览：${signedWallpaper.error?.message || '未知错误'}`)
+      wallpaperPreviewAfterSave = signedWallpaper.data.signedUrl
+    }
+    const visualToSave = { ...visualPreferences.value, wallpaperRef: wallpaperToSave }
+    const nextLayout = writeVisualPreferences(settingsLayout.value, visualToSave) as Json
+
     if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止保存。')
     databaseWriteAttempted = true
     const results = await Promise.all([
       supabase.from('profiles').update({ display_name: displayName.value.trim(), avatar_url: avatarToSave, bio: bio.value.trim() }).eq('user_id', accountId).select('user_id').maybeSingle(),
-      supabase.from('user_settings').update({ theme: theme.value, accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim() }).eq('user_id', accountId).select('user_id').maybeSingle(),
+      supabase.from('user_settings').update({ theme: theme.value, accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim(), layout: nextLayout }).eq('user_id', accountId).select('user_id').maybeSingle(),
       supabase.from('public_pages').update({ is_enabled: publicEnabled.value, display_name: displayName.value.trim(), bio: bio.value.trim(), avatar_url: avatarToSave, public_email: cleanEmail, github_url: cleanGithub }).eq('user_id', accountId).select('user_id').maybeSingle(),
     ])
     const failed = results.find((result) => result.error)
@@ -176,16 +304,36 @@ async function saveSettings() {
     else if (!avatarToSave) avatarUrl.value = ''
     avatarStoredValue.value = avatarToSave
     avatarChangeIntent.value = 'unchanged'
+    settingsLayout.value = nextLayout
+    visualPreferences.value = visualToSave
+    if (wallpaperPreviewUrl.value.startsWith('blob:')) URL.revokeObjectURL(wallpaperPreviewUrl.value)
+    wallpaperPreviewUrl.value = wallpaperPreviewAfterSave
+    wallpaperBlob.value = null
+    wallpaperIntent.value = 'unchanged'
 
     applyTheme(theme.value)
     applyAccent(accent.value)
     localStorage.setItem(`alaxee-theme:${accountId}`, theme.value)
     message.value = '设置已保存。头像已安全保存。'
+    applyVisualPreferences(visualPreferences.value, wallpaperPreviewUrl.value || null)
     window.dispatchEvent(new Event('alaxee:profile-updated'))
+    window.dispatchEvent(new Event('alaxee:visual-preferences-updated'))
 
     // 保留旧头像文件：已导出的备份可能仍引用旧文件，立即删除会让旧备份无法完整恢复。
     uploadedAvatarPath = null
   } catch (err) {
+    if (uploadedWallpaperPath) {
+      if (!databaseWriteAttempted) {
+        await supabase.storage.from('wallpapers').remove([uploadedWallpaperPath])
+      } else {
+        // 并行数据库更新可能部分成功；只有在设置记录未引用新壁纸时才清理临时文件。
+        const settingsCheck = await supabase.from('user_settings').select('layout').eq('user_id', accountId).maybeSingle()
+        const nextReference = createWallpaperStorageReference(uploadedWallpaperPath)
+        if (!settingsCheck.error && settingsCheck.data && readVisualPreferences(settingsCheck.data.layout).wallpaperRef !== nextReference && user.value?.id === accountId) {
+          await supabase.storage.from('wallpapers').remove([uploadedWallpaperPath])
+        }
+      }
+    }
     if (uploadedAvatarPath) {
       if (!databaseWriteAttempted) {
         await supabase.storage.from('avatars').remove([uploadedAvatarPath])
@@ -390,6 +538,8 @@ async function restoreBackup() {
       accent.value = String(plan.settings.accent || '#7c9cff')
       searchProvider.value = plan.settings.search_provider as SearchProvider
       weatherCity.value = String(plan.settings.weather_city || '')
+      settingsLayout.value = plan.settings.layout as Json
+      visualPreferences.value = readVisualPreferences(plan.settings.layout)
       applyTheme(theme.value)
       applyAccent(accent.value)
       localStorage.setItem(`alaxee-theme:${accountId}`, theme.value)
@@ -404,6 +554,7 @@ async function restoreBackup() {
     backupDraft.value = null
     backupMessage.value = `备份恢复完成。原有但不在备份中的记录没有被删除；与备份 ID 相同的记录已按备份内容更新。${avatarRestoreWarning ? ` ${avatarRestoreWarning}` : ''}`
     window.dispatchEvent(new Event('alaxee:profile-updated'))
+    window.dispatchEvent(new Event('alaxee:visual-preferences-updated'))
   } catch (err) {
     const detail = err instanceof Error ? err.message : '未知错误。'
     backupError.value = `恢复在第 ${completed + 1}/6 个数据组停止：${detail}。已完成的部分不会自动回滚；可以修正问题后用同一份备份再次恢复。重复恢复是安全的，不会创建重复记录。`
@@ -450,6 +601,26 @@ onMounted(loadSettings)
       <section class="content-card glass-panel"><span class="eyebrow">外观与体验</span><h2>外观与体验</h2>
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
+        <div class="visual-studio">
+          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>每套主题都有自己的光影、色彩和动态元素。</small></div><span class="visual-live-dot">LIVE</span></div>
+          <div class="visual-preset-grid">
+            <button v-for="preset in VISUAL_PRESETS" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
+              <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
+              <span class="visual-preset-copy"><strong>{{ preset.name }}</strong><small>{{ preset.nameEn }}</small></span>
+              <span v-if="visualPreferences.preset === preset.id" class="visual-preset-check">✓</span>
+            </button>
+          </div>
+          <label class="field-label visual-motion-field">动态效果<select class="text-input" :value="visualPreferences.motion" @change="updateVisualMotion(($event.target as HTMLSelectElement).value as VisualPreferences['motion'])"><option value="full">灵动 · 完整动态</option><option value="subtle">轻柔 · 减少动态</option><option value="off">静态 · 关闭动态</option></select></label>
+          <div class="wallpaper-studio">
+            <div class="visual-studio-heading"><div><strong>自定义背景图片</strong><small>上传自己的壁纸，主题光效会自动柔化，保留图片主体。</small></div></div>
+            <div v-if="wallpaperPreviewUrl" class="wallpaper-preview" :style="{ backgroundImage: `linear-gradient(rgba(8,12,25,${visualPreferences.wallpaperOverlay}), rgba(8,12,25,${visualPreferences.wallpaperOverlay})), url(${wallpaperPreviewUrl})` }"><span>当前壁纸预览</span></div>
+            <div class="wallpaper-actions"><button class="secondary-button" type="button" :disabled="wallpaperBusy" @click="openWallpaperPicker"><Upload :size="15" /> {{ wallpaperBusy ? '正在处理…' : '选择壁纸' }}</button><button v-if="wallpaperPreviewUrl || visualPreferences.wallpaperRef" class="text-button" type="button" @click="removeWallpaper"><X :size="14" /> 移除</button><input ref="wallpaperFileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="handleWallpaperFile" /></div>
+            <p v-if="wallpaperMessage" class="avatar-upload-hint">{{ wallpaperMessage }}</p>
+            <label v-if="wallpaperPreviewUrl" class="field-label wallpaper-slider">背景遮罩 <span>{{ Math.round(visualPreferences.wallpaperOverlay * 100) }}%</span><input v-model.number="visualPreferences.wallpaperOverlay" type="range" min="0.12" max="0.82" step="0.05" @input="applyVisualPreferences(visualPreferences, wallpaperPreviewUrl)" /></label>
+            <label v-if="wallpaperPreviewUrl" class="field-label wallpaper-slider">背景柔化 <span>{{ visualPreferences.wallpaperBlur }} px</span><input v-model.number="visualPreferences.wallpaperBlur" type="range" min="0" max="12" step="1" @input="applyVisualPreferences(visualPreferences, wallpaperPreviewUrl)" /></label>
+            <p class="small-muted">支持 JPG、PNG、WebP，最大 12 MB；图片会压缩为 WebP（最大 2 MB），存放在仅你本人可访问的私有空间。</p>
+          </div>
+        </div>
         <label class="field-label">搜索引擎<select v-model="searchProvider" class="text-input"><option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option></select></label>
         <label class="field-label">天气城市<input v-model="weatherCity" class="text-input" placeholder="例如 Shanghai" /></label>
       </section>

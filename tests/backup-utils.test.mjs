@@ -200,3 +200,34 @@ test('拒绝缺少布局对象或无效创建时间的设置数据', () => {
   input.data.settings.created_at = null
   assert.equal(validateBackupDocument(input, accountId).valid, false)
 })
+
+test('accepts private avatar storage references belonging to the backup account', () => {
+  const input = sampleBackup()
+  const avatarReference = `storage:avatars/${accountId}/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.webp`
+  input.data.profile.avatar_url = avatarReference
+  input.data.publicPage.avatar_url = avatarReference
+  assert.equal(validateBackupDocument(input, accountId).valid, true)
+})
+
+test('rejects private avatar storage references belonging to another account', () => {
+  const input = sampleBackup()
+  input.data.profile.avatar_url = `storage:avatars/${otherAccountId}/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.webp`
+  assert.equal(validateBackupDocument(input, accountId).valid, false)
+
+  input.data.profile.avatar_url = null
+  input.data.publicPage.avatar_url = `storage:avatars/${otherAccountId}/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee.webp`
+  assert.equal(validateBackupDocument(input, accountId).valid, false)
+})
+
+test('私人壁纸备份引用只能属于生成备份的账号', () => {
+  const input = sampleBackup()
+  const imageId = '123e4567-e89b-42d3-a456-426614174001'
+  input.data.settings.layout.visual = {
+    preset: 'aurora',
+    motion: 'full',
+    wallpaperRef: `storage:wallpapers/${accountId}/${imageId}.webp`,
+  }
+  assert.equal(validateBackupDocument(input, accountId).valid, true)
+  input.data.settings.layout.visual.wallpaperRef = `storage:wallpapers/${otherAccountId}/${imageId}.webp`
+  assert.equal(validateBackupDocument(input, accountId).valid, false)
+})
