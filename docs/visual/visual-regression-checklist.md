@@ -58,3 +58,34 @@ Run npm test. The visual-contract test checks that preset selectors, theme token
 - [ ] Shortcut grid with 12+ items
 - [ ] Shortcut cards keep icon and label visually proportional at desktop, tablet and mobile widths.
 - [ ] Adding a new registered widget does not require a one-off CSS breakpoint for the existing shortcut count.
+
+
+## Virtual QA browser diagnostics
+
+The Chromium Virtual QA workflow now generates browser screenshots and layout measurements. These checks are diagnostic and do not replace visual sign-off or pixel-baseline review.
+
+### Automated coverage currently in place
+- [x] Home, Workspace and Settings at 2560px, 1440px, 1024px, 390px and 320px widths.
+- [x] No horizontal overflow in the primary page/document containers.
+- [x] Home shortcut density with synthetic 4 / 5 / 8 / 12 / 20-item fixtures.
+- [x] Workspace bookmark density with synthetic 4 / 5 / 8 / 12 / 20-item desktop fixtures.
+- [x] Workspace bookmark density with 5 and 20 items on mobile.
+- [x] Long bookmark collections scroll within the list region.
+- [x] Settings save action remains content-sized and aligned to the right.
+- [x] Standard page frame remains 1240px at 1440px; ultra-wide frame expands to 1680px at 2560px.
+- [x] Guest authentication guard for private routes.
+- [x] Home layout editor and Workspace bookmark editor open/close interactions.
+- [x] Settings viewport screenshot is separate from the full-page document-flow screenshot to avoid sticky-position capture artifacts.
+
+### Still pending before visual sign-off
+- [ ] Review the new 1680px wide-screen composition against the original 1240px screenshots on an actual wide display.
+- [ ] Establish reviewed Playwright screenshot baselines in the fixed CI browser environment.
+- [ ] Compare all four visual presets, light theme, custom wallpaper, overlays and motion modes.
+- [ ] Verify keyboard-only focus order and visible focus on every major interaction.
+- [ ] Verify successful save + refresh persistence for Home layout, Settings preferences and Workspace actions using isolated QA fixtures.
+- [ ] Add a second dedicated test account for automated private-data isolation checks without using a real personal account.
+- [ ] Extend browser coverage to Firefox/WebKit after Chromium baselines are stable.
+
+### Interpretation rule
+
+A green Virtual QA run means the automated browser assertions passed for the current fixture and viewport matrix. It does not mean every theme, wallpaper, content combination or visual design choice has been approved. The owner reviews screenshot differences before baselines are added or updated.
