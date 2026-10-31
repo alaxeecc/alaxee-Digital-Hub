@@ -13,6 +13,7 @@ import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-uti
 import { readVisualPreferences, VISUAL_STORAGE_KEY_GUEST } from './lib/visual-preferences.mjs'
 import { getWallpaperStoragePath, isWallpaperStorageReference } from './lib/wallpaper-utils.mjs'
 import { invalidateUserSettings, loadUserSettings } from './lib/user-settings'
+import { getCachedStorageSignedUrl } from './lib/storage-media'
 
 const route = useRoute()
 const router = useRouter()
@@ -117,9 +118,12 @@ async function loadAppearance(userId: string | undefined) {
     return
   }
 
-  const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
-  if (signed.error) console.warn('Could not load private wallpaper:', signed.error.message)
-  const candidateUrl = signed.data?.signedUrl || ''
+  let candidateUrl = ''
+  try {
+    candidateUrl = await getCachedStorageSignedUrl('wallpapers', path, 86_400)
+  } catch (error) {
+    console.warn('Could not load private wallpaper:', error)
+  }
   const wallpaperLoaded = candidateUrl ? await preloadWallpaperImage(candidateUrl) : false
 
   if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
@@ -132,11 +136,15 @@ async function loadAppearance(userId: string | undefined) {
   }
 }
 watch(() => [ready.value, user.value?.id] as const, ([isReady, userId]) => {
-  if (isReady) void loadAppearance(userId)
+  // A direct /settings load owns its first appearance read. Do not race it
+  // with the app-shell read that could restore a stale visual preset.
+  if (isReady && route.path !== '/settings') void loadAppearance(userId)
 }, { immediate: true })
 
 function onVisualPreferencesUpdated() {
-  void loadAppearance(user.value?.id)
+  // Settings applies its saved values immediately; it should not trigger a
+  // second signed-URL request while the editor is still mounted.
+  if (route.path !== '/settings') void loadAppearance(user.value?.id)
 }
 
 async function refreshAccountProfile() {
@@ -152,8 +160,12 @@ async function refreshAccountProfile() {
   if (isAvatarStorageReference(storedAvatar)) {
     const path = getAvatarStoragePath(storedAvatar)
     if (path) {
-      const signed = await supabase.storage.from('avatars').createSignedUrl(path, 86400)
-      if (user.value?.id === userId) accountAvatar.value = signed.data?.signedUrl || ''
+      try {
+        const url = await getCachedStorageSignedUrl('avatars', path, 86_400)
+        if (user.value?.id === userId) accountAvatar.value = url
+      } catch (error) {
+        console.warn('Could not load account avatar:', error)
+      }
     }
   } else {
     accountAvatar.value = storedAvatar
