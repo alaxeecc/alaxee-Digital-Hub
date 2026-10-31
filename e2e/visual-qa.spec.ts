@@ -642,6 +642,12 @@ test('visual preset and motion gallery captures deterministic candidates', async
       darkThemeSaved = true
     }
 
+    // Open the compatibility group once so legacy selections remain covered too.
+    const legacyThemeDisclosure = page.locator('.legacy-visual-presets')
+    if (!await legacyThemeDisclosure.evaluate((element) => (element as HTMLDetailsElement).open)) {
+      await legacyThemeDisclosure.locator('summary').click()
+    }
+
     // Exercise every real Settings control while the page is mounted only once.
     for (const preset of presets) {
       await page.locator('.visual-preset-card').filter({ hasText: preset.name }).click()
