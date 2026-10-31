@@ -1,4 +1,4 @@
-export type VisualPresetId = 'aurora' | 'solstice' | 'prism' | 'nocturne'
+export type VisualPresetId = 'aurora' | 'solstice' | 'prism' | 'nocturne' | 'observatory'
 export type MotionLevel = 'full' | 'subtle' | 'off'
 export type VisualJson = string | number | boolean | null | VisualJsonObject | VisualJson[]
 export interface VisualJsonObject { [key: string]: VisualJson | undefined }
