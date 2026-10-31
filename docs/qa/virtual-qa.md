@@ -8,7 +8,8 @@ Virtual QA uses Playwright against the Cloudflare Pages branch preview. It is in
 - Verify that a signed-out visitor is redirected away from private routes.
 - Capture Home, Workspace, and Settings at 2560, 1440, 1024, 390, and 320 CSS pixels wide. Additionally test synthetic bookmark collections of 4, 5, 8, 12, and 20 items on Home and Workspace at desktop width, plus 5 and 20 items on mobile. These tests intercept read-only bookmark requests and never mutate the QA account's records.
 - Record viewport/document dimensions and fail on horizontal overflow or uncaught page errors.
-- Exercise the Home layout editor and Workspace bookmark editor without saving or mutating account data.
+- Exercise the Home layout editor and Workspace bookmark editor open/close interactions without writing data.
+- Save a temporary Home layout density and Settings theme change to the dedicated QA account, verify both survive a full page refresh, and restore the account's original values in a finally block.
 - Verify the standard 1240px page frame at 1440px and the 1680px adaptive page frame at 2560px; retain screenshots for both Home and wide Workspace.
 - Check that the Settings save action stays content-sized and follows the settings grid in normal document flow; do not compare an off-screen card's document position with a sticky element's viewport position.
 - Retain Playwright HTML reports, screenshots, and failure traces as workflow artifacts. Settings also gets a real viewport screenshot plus a full-page document-flow screenshot with sticky positioning temporarily neutralized, so the long capture does not misrepresent the sticky bar as covering an arbitrary section.
@@ -41,5 +42,5 @@ The first captures are diagnostic artifacts, not approved visual baselines. Revi
 
 - Chromium only; Firefox and WebKit are deferred.
 - The test account must already be verified and isolated from real personal data.
-- Tests avoid creating, editing, or deleting persisted user content.
+- Density fixtures do not write to Supabase. Persistence tests temporarily update only the dedicated QA account's Home layout density and Settings theme, then restore the original values in a finally block; they do not create or delete bookmarks, todos or notes.
 - The preview URL is the Cloudflare Pages branch alias for docs/v0.4-architecture-foundation; update it if the deployment branch is renamed.
