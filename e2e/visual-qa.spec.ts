@@ -602,7 +602,11 @@ test('settings preview is not overwritten by an older app-shell appearance reque
   await page.getByRole('link', { name: '设置' }).click()
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
 
-  await page.locator('.visual-preset-card').filter({ hasText: '曦光' }).click()
+  const legacyThemes = page.locator('.legacy-visual-presets')
+  if (!await legacyThemes.evaluate((element) => (element as HTMLDetailsElement).open)) {
+    await legacyThemes.locator('summary').click()
+  }
+  await legacyThemes.locator('.visual-preset-card').filter({ hasText: '曦光' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-visual-preset', 'solstice')
 
   // Let the deliberately delayed shell request finish; it must not restore stale settings.
