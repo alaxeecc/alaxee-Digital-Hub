@@ -115,3 +115,10 @@ Every significant visual change should be checked in:
 | Content | Long titles, empty states, loading, errors and keyboard focus |
 
 A change is not visually complete merely because the production build passes. It must be checked in the actual browser preview.
+
+
+## 7. Automated visual regression guard
+
+The repository includes a static visual-contract test in tests/visual-regression-contract.test.mjs. It protects the presence of the four preset background layers, light-theme tokens, wallpaper variables, shared glass surface and reduced-motion switches.
+
+This is a regression guard for source-level contracts, **not** a screenshot comparison and not proof that every layout looks correct in a browser. The actual preview still requires the browser matrix in [visual-regression-checklist.md](./visual-regression-checklist.md) before this PR can be considered visually approved.
