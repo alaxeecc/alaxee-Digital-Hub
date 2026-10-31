@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { VISUAL_PRESETS, MOTION_LEVELS } from '../src/lib/visual-preferences.mjs'
 
-const css = readFileSync(new URL('../src/styles/main.css', import.meta.url), 'utf8')
+const baseCss = readFileSync(new URL('../src/styles/main.css', import.meta.url), 'utf8')
+const layoutCss = readFileSync(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8')
+const css = `${baseCss}\n${layoutCss}`
 const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
 const theme = readFileSync(new URL('../src/lib/theme.ts', import.meta.url), 'utf8')
 const widgetHost = readFileSync(new URL('../src/components/widgets/WidgetHost.vue', import.meta.url), 'utf8')
@@ -58,8 +60,8 @@ test('shortcut spotlight is event-driven, mouse-only, touch-safe and keyboard-vi
 
 
 test('Hero and Weather share one compact row before and after weather data loads', () => {
-  assert.ok(css.includes('align-items: stretch !important'))
-  assert.ok(css.includes('min-height: 112px !important'))
+  assert.ok(css.includes('align-self: stretch'))
+  assert.ok(css.includes('min-height: 112px'))
   assert.ok(css.includes('.home-layout-grid > .home-widget.widget-hero > .widget-host'))
   assert.ok(css.includes('.home-layout-grid > .home-widget.widget-weather > .widget-host'))
   const hero = readFileSync(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8')
@@ -73,9 +75,9 @@ test('Hero and Weather share one compact row before and after weather data loads
 
 test('content-heavy controls stay compact until the user opens or expands them', () => {
   assert.ok(css.includes('.shortcut-widget .shortcut-card'))
-  assert.ok(css.includes('min-height: 50px !important'))
+  assert.ok(css.includes('min-height: 50px'))
   assert.ok(css.includes('.search-panel'))
-  assert.ok(css.includes('height: 52px !important'))
+  assert.ok(css.includes('height: 52px'))
   assert.ok(css.includes('grid-auto-rows: min-content'))
 })
 
