@@ -129,10 +129,14 @@ This is a regression guard for source-level contracts, **not** a screenshot comp
 See [Effect research](./effect-research.md) for source-level findings, license caveats, dependency/quality risks and the decision record. A first native CSS/pointer spotlight has been added to shortcut cards; no effect library or WebGL dependency has been added.
 
 
-## 9. Content-driven layout rules
+## 9. Content density and paired-card rules
 
-The dashboard now aligns widgets to the start of their grid area and lets card content determine height. Widgets must not use `height: 100%` merely to match the tallest widget in a row unless the design explicitly requires equal-height content.
+The Hero and Weather widgets occupy one paired top row in the standard layout. Their wrapper hierarchy is `.home-widget → .widget-host → widget root`; all height/alignment rules must target the actual widget root inside WidgetHost. Legacy direct-child selectors are invalid after the WidgetHost migration and must not be reintroduced.
 
-Shortcut cards use an auto-filling grid with a minimum target width instead of a fixed four-column layout. This keeps card controls proportional to their containers as the count of shortcuts grows. New widgets should declare their grid span and intrinsic minimum height; they should not force other widgets in the row to stretch.
+The pair uses one shared minimum height and fills the same grid row. Weather's default state is deliberately concise: current conditions, city/update time and the city search remain visible; detailed metrics and the five-day forecast are inside a collapsed native `details` disclosure. This keeps the row stable before and after the weather request resolves. Expanding details is an intentional user action and may increase the row height.
 
-This is a structural layout foundation, not the final visual tuning. Once the module set and widget types stabilise, tune typography, spacing and proportions using the same design tokens rather than adding one-off widths for every widget.
+The Hero uses a two-sided composition: greeting/identity on one side and time/date on the other. The previous decorative side panel was removed because it occupied space without adding useful content.
+
+Other widgets retain intrinsic heights. Shortcut cards use an auto-filling grid with a minimum target width rather than a fixed four-column layout. Future widgets should declare sensible spans and compact content defaults; do not use row-wide equal heights for unrelated modules.
+
+This remains a structural foundation. Final typography, spacing and proportions should be tuned after the main widget set stabilises, using shared design tokens rather than a growing collection of one-off overrides.
