@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp, CloudSun,
-  Code2, Eye, EyeOff, GripVertical, Globe2, Search, SlidersHorizontal,
+  Eye, EyeOff, GripVertical, Search, SlidersHorizontal,
   Sparkles, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
