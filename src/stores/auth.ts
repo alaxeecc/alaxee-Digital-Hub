@@ -26,14 +26,20 @@ export function useAuth() {
       })
       authSubscription = data.subscription
 
-      const { data: sessionData, error } = await supabase.auth.getSession()
-      if (error) {
-        console.error('Could not restore Supabase session:', error.message)
+      try {
+        const { data: sessionData, error } = await supabase.auth.getSession()
+        if (error) {
+          console.error('Could not restore Supabase session:', error.message)
+          user.value = null
+        } else {
+          user.value = sessionData.session?.user ?? null
+        }
+      } catch (error) {
+        console.error('Could not restore Supabase session:', error)
         user.value = null
-      } else {
-        user.value = sessionData.session?.user ?? null
+      } finally {
+        ready.value = true
       }
-      ready.value = true
     })()
 
     return initializationPromise

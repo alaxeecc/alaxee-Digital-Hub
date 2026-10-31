@@ -127,6 +127,35 @@ for (const routeInfo of routes) {
   }
 }
 
+test('startup shell stays visible while an expired session is restored', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const storageKey = Object.keys(localStorage).find((key) => key.endsWith('-auth-token'))
+    if (!storageKey) return
+    try {
+      const session = JSON.parse(localStorage.getItem(storageKey) || 'null')
+      if (session && typeof session === 'object') {
+        session.expires_at = 0
+        localStorage.setItem(storageKey, JSON.stringify(session))
+      }
+    } catch {
+      // Leave an unreadable auth entry untouched; the normal auth recovery path will report it.
+    }
+  })
+  await page.route('**/auth/v1/token*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    await route.continue()
+  })
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const startup = page.locator('.app-startup')
+  await expect(startup).toBeVisible()
+  await expect(page.getByRole('heading', { name: '正在恢复你的工作空间' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('startup-session-restoring.png') })
+
+  await expect(startup).toHaveCount(0, { timeout: 20_000 })
+  await expect(page.locator('.home-view')).toBeVisible()
+  await expect(page.getByRole('button', { name: '打开全局搜索' })).toBeEnabled()
+})
 test('home layout editor opens and closes without saving changes', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await page.getByRole('button', { name: '自定义主页' }).click()
