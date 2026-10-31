@@ -588,7 +588,7 @@ test('settings preview is not overwritten by an older app-shell appearance reque
   await stabilizePage(page)
 
   let delayedAppSettingsRequest = false
-  await page.route(/\\/rest\\/v1\\/user_settings(?:\\?.*)?$/, async (route) => {
+  await page.route('**/rest/v1/user_settings?*', async (route) => {
     if (route.request().method() === 'GET' && !delayedAppSettingsRequest) {
       delayedAppSettingsRequest = true
       await new Promise((resolve) => setTimeout(resolve, 1400))
