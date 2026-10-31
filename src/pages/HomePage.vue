@@ -17,7 +17,7 @@ import {
   type DashboardLayout, type DashboardLayoutSettings, type DashboardWidget, type LayoutTemplate, type WidgetId, type WidgetSpan,
 } from '../lib/layout'
 import {
-  createWorkspacePreferences, formatDueDate, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
+  createWorkspacePreferences, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
   WORKSPACE_PREFERENCES_GUEST_KEY, type FocusTodo, type WorkspacePreferences,
 } from '../lib/workspace-preferences'
 
