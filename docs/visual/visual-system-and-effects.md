@@ -1,0 +1,117 @@
+# ALAXEE Visual System & Effects Research
+
+> Purpose: Preserve the existing visual identity while allowing evidence-based visual improvements.
+> Status: Current implementation inspected; external effect references are a research queue, not approved dependencies.
+
+## 1. Current visual baseline
+
+The current application already contains a distinctive visual system. v0.4 must evolve it, not replace it with a generic admin-dashboard theme.
+
+### Existing implementation
+
+- Shared theme tokens and glass surfaces are defined in `src/styles/main.css`.
+- The App shell owns the global `.ambient-backdrop` layers.
+- The current visual presets are `aurora`, `solstice`, `prism` and `nocturne`.
+- User wallpaper support includes an overlay-strength value and blur value.
+- Visual preferences are normalized in `src/lib/visual-preferences.mjs`.
+- Theme and visual preferences are applied in `src/lib/theme.ts` and `src/App.vue`.
+- Motion levels are `full`, `subtle` and `off`; the CSS also honors `prefers-reduced-motion`.
+- Existing modules use shared surfaces and controls such as `.glass-panel`, `--surface`, `--border`, `--text`, `--muted`, `--accent` and `--shadow`.
+
+### The four established visual directions
+
+| Preset | Existing identity | Design intent |
+|---|---|---|
+| Aurora | Blue/purple, teal light and flowing bands | Cool, atmospheric, energetic |
+| Solstice | Warm orange, gold and soft rose glow | Warm, calm and welcoming |
+| Prism | Purple, cyan and pink refraction | Lighter, glassy and playful |
+| Nocturne | Deep teal, ocean blue and slow ripple | Quiet, immersive and restrained |
+
+These are the existing design directions, not a request to add four more themes. New effects should deepen or refine them without fragmenting the visual language.
+
+## 2. Visual architecture rules
+
+1. **The App shell owns the page background.** Widgets do not create competing full-screen backgrounds or independent wallpaper layers.
+2. **Shared tokens are the single source of truth.** Widgets inherit theme colors, surfaces, borders, shadows and accent colors from the root.
+3. **Glass is a system, not an effect to repeat everywhere.** Do not wrap an existing glass panel inside another glass panel.
+4. **One dominant background effect at a time.** Multiple heavy particle/WebGL effects must not compete for the same visual layer.
+5. **Prefer CSS for simple motion.** Use GSAP or WebGL only when the actual visual result justifies the runtime and maintenance cost.
+6. **Progressive enhancement.** Every advanced effect needs a static or CSS fallback; the app must remain usable without WebGL, blur or animation.
+7. **Motion preferences are mandatory.** All new effects must implement `full`, `subtle` and `off`, and respect the operating system's reduced-motion preference.
+8. **Mobile and battery constraints matter.** Heavy effects should be lazy-loaded, throttled or disabled on constrained devices where appropriate.
+9. **No remote code execution.** Do not load unreviewed effect scripts or widget bundles from arbitrary CDNs at runtime.
+10. **Visual details must not hide function.** Maintain text contrast, focus visibility, keyboard operation and readable content above effects.
+
+## 3. Effect research queue
+
+The following are references collected for investigation. Their presence here does not mean their code is approved, their license has been verified, or their dependencies should be installed.
+
+### Curated discovery and interaction references
+
+- [yazelin/web-effects-collector](https://github.com/yazelin/web-effects-collector) — curated starting point for discovering real web effects.
+- Holly Nova — previously collected visual reference for card, button and link interactions. Re-check the original reference URL and implementation before selecting a specific effect.
+
+### Specific effect implementations to inspect
+
+- [PavelDoGreat/WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation) — fluid simulation / pointer interaction.
+- [brunosimon/folio-2019](https://github.com/brunosimon/folio-2019) — immersive 3D portfolio and scene composition.
+- [greensock/gsap](https://github.com/greensock/gsap) — animation orchestration library; evaluate only for effects whose complexity warrants it.
+- [DGFX/codrops-dreamy-particles](https://github.com/DGFX/codrops-dreamy-particles) — particle-based visual treatment.
+
+## 4. Mandatory review checklist for each candidate effect
+
+Before integrating any effect, record:
+
+- Original repository and author.
+- Exact source files and implementation mechanism.
+- Working demo and the behavior actually observed.
+- License and any asset/font restrictions.
+- Runtime dependencies and bundle-size impact.
+- GPU/CPU cost, memory use and behavior on low-power devices.
+- Mobile/touch interaction and responsive fallback.
+- Compatibility with ALAXEE's themes, wallpaper overlay and glass surfaces.
+- Compatibility with `full`, `subtle`, `off` and `prefers-reduced-motion`.
+- Accessibility: contrast, keyboard focus, reduced-motion, non-color status.
+- Cleanup behavior: listeners, RAF loops, observers, contexts and GPU resources.
+- Long-term maintenance risk and whether the effect can be implemented more simply with existing CSS.
+
+Do not copy an effect based only on a screenshot or promotional demo. Inspect the original implementation and confirm that its license permits the intended use.
+
+## 5. Recommended visual workstreams
+
+### Background and ambient effects
+
+- Maintain one global background controller in the App shell.
+- Keep preset selection, wallpaper, overlay, blur and motion settings compatible.
+- Investigate fluid/particle/WebGL techniques as optional layers, not as replacements for the four current presets.
+- Avoid continuous pointer-following GPU effects on mobile by default.
+
+### Cards, buttons and links
+
+- Prioritize subtle, shared interaction primitives: hover elevation, border glow, focus treatment, press feedback and short transitions.
+- Use the same interaction tokens across built-in widgets.
+- Avoid adding a different animation library or interaction style to each widget.
+
+### Widget visual integration
+
+- WidgetHost owns loading/error presentation and follows the same glass/typography tokens.
+- Widgets own their internal content layout, not global theme or background behavior.
+- New widget components should reuse current classes whenever the visual role is equivalent.
+
+## 6. Visual acceptance matrix
+
+Every significant visual change should be checked in:
+
+| Dimension | Required cases |
+|---|---|
+| Theme | Dark and light |
+| Preset | Aurora, Solstice, Prism, Nocturne |
+| Background | No wallpaper and custom wallpaper |
+| Wallpaper treatment | Overlay and blur variations |
+| Motion | Full, subtle, off |
+| Accessibility | OS reduced-motion enabled |
+| Viewport | Desktop, tablet, narrow mobile |
+| Performance | Integrated GPU / low-power device where available |
+| Content | Long titles, empty states, loading, errors and keyboard focus |
+
+A change is not visually complete merely because the production build passes. It must be checked in the actual browser preview.
