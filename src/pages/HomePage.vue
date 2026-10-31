@@ -7,7 +7,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import WidgetHost from '../components/widgets/WidgetHost.vue'
-import { getDashboardWidgetDefinition } from '../core/modules/registry'
+import { getDashboardWidgetDefinition, isDashboardWidgetRegistered } from '../core/modules/registry'
 import type { WidgetComponentProps } from '../core/modules/contract'
 import type { Json, SearchProvider } from '../lib/database.types'
 import { parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
@@ -61,8 +61,12 @@ const greeting = computed(() => {
 })
 const dateLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' }).format(now.value))
 const timeLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now.value))
-const visibleWidgets = computed(() => layout.value.widgets.filter((widget) => widget.visible))
-const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter((widget) => widget.visible))
+const visibleWidgets = computed(() => layout.value.widgets.filter(
+  (widget) => widget.visible && isDashboardWidgetRegistered(widget.id),
+))
+const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter(
+  (widget) => widget.visible && isDashboardWidgetRegistered(widget.id),
+))
 const guestBookmarks: Bookmark[] = [
   { id: 'guest-github', title: 'GitHub', url: 'https://github.com', icon: '⌘', category: 'Development' },
   { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI' },
@@ -209,43 +213,58 @@ function updateWeatherInput(value: string) {
   weatherInput.value = value
 }
 
-const dashboardWidgetProps = computed<Record<WidgetId, WidgetComponentProps>>(() => ({
-  hero: {
-    timeLabel: timeLabel.value,
-    dateLabel: dateLabel.value,
-    isLoggedIn: isLoggedIn.value,
-    displayName: String(welcomeName.value),
-    greeting: greeting.value,
-  },
-  weather: {
-    weather: weather.value,
-    weatherCity: weatherCity.value,
-    weatherBusy: weatherBusy.value,
-    weatherError: weatherError.value,
-    input: weatherInput.value,
-    onRefresh: refreshWeather,
-    onSearch: loadWeather,
-    'onUpdate:input': updateWeatherInput,
-  },
-  search: {
-    provider: provider.value,
-    'onUpdate:provider': changeProvider,
-  },
-  bookmarks: {
-    isLoggedIn: isLoggedIn.value,
-    items: displayedBookmarks.value,
-    favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
-    recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
-    favoriteCount: favoriteCount.value,
-    onVisit: trackBookmarkVisit,
-  },
-  workspace: {
-    isLoggedIn: isLoggedIn.value,
-    pendingTodoCount: pendingTodoCount.value,
-    pinnedNotes: pinnedNotes.value,
-    focusTodos: focusTodos.value,
-  },
+// Keep each widget's props in its own computed value. The one-second clock only
+// invalidates the hero widget instead of allocating fresh props for all widgets.
+const heroWidgetProps = computed<WidgetComponentProps>(() => ({
+  timeLabel: timeLabel.value,
+  dateLabel: dateLabel.value,
+  isLoggedIn: isLoggedIn.value,
+  displayName: String(welcomeName.value),
+  greeting: greeting.value,
 }))
+
+const weatherWidgetProps = computed<WidgetComponentProps>(() => ({
+  weather: weather.value,
+  weatherCity: weatherCity.value,
+  weatherBusy: weatherBusy.value,
+  weatherError: weatherError.value,
+  input: weatherInput.value,
+  onRefresh: refreshWeather,
+  onSearch: loadWeather,
+  'onUpdate:input': updateWeatherInput,
+}))
+
+const searchWidgetProps = computed<WidgetComponentProps>(() => ({
+  provider: provider.value,
+  'onUpdate:provider': changeProvider,
+}))
+
+const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
+  isLoggedIn: isLoggedIn.value,
+  items: displayedBookmarks.value,
+  favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
+  recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
+  favoriteCount: favoriteCount.value,
+  onVisit: trackBookmarkVisit,
+}))
+
+const workspaceWidgetProps = computed<WidgetComponentProps>(() => ({
+  isLoggedIn: isLoggedIn.value,
+  pendingTodoCount: pendingTodoCount.value,
+  pinnedNotes: pinnedNotes.value,
+  focusTodos: focusTodos.value,
+}))
+
+function getDashboardWidgetProps(widgetId: WidgetId): WidgetComponentProps {
+  switch (widgetId) {
+    case 'hero': return heroWidgetProps.value
+    case 'weather': return weatherWidgetProps.value
+    case 'search': return searchWidgetProps.value
+    case 'bookmarks': return bookmarksWidgetProps.value
+    case 'workspace': return workspaceWidgetProps.value
+    default: return {}
+  }
+}
 
 function openLayoutEditor() {
   draftLayoutProfiles.value = normalizeLayoutSettings(layoutProfiles.value)
@@ -420,7 +439,7 @@ onUnmounted(() => {
         <WidgetHost
           :widget="getDashboardWidgetDefinition(widget.id)"
           :instance-id="`dashboard-${widget.id}`"
-          :component-props="dashboardWidgetProps[widget.id]"
+          :component-props="getDashboardWidgetProps(widget.id)"
         />
       </section>
     </div>
@@ -455,8 +474,8 @@ onUnmounted(() => {
             @drop="handleDrop(widget.id, $event)"
             @dragend="draggedWidgetId = null"
           >
-            <span class="drag-handle" :aria-label="`拖动${widgetLabels[widget.id]}`"><GripVertical :size="17" /></span>
-            <div class="widget-editor-name"><strong>{{ widgetLabels[widget.id] }}</strong><small>{{ widget.visible ? '显示在首页' : '已隐藏' }}</small></div>
+            <span class="drag-handle" :aria-label="`拖动${widgetLabels[widget.id] || widget.id}`"><GripVertical :size="17" /></span>
+            <div class="widget-editor-name"><strong>{{ widgetLabels[widget.id] || '暂不支持的模块' }}</strong><small>{{ isDashboardWidgetRegistered(widget.id) ? (widget.visible ? '显示在首页' : '已隐藏') : `当前版本无法加载 · ${widget.id}（配置已保留）` }}</small></div>
             <select :value="widget.span" aria-label="模块宽度" :disabled="!widget.visible" @change="updateWidgetSpan(widget, $event)">
               <option :value="12">整行</option><option :value="8">宽</option><option :value="6">半宽</option><option :value="4">窄</option>
             </select>
