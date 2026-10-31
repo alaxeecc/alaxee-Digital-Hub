@@ -2,7 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const css = await readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8')
+const [baseCss, layoutCss] = await Promise.all([
+  readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
+])
+const css = `${baseCss}\n${layoutCss}`
 const hero = await readFile(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8')
 const weather = await readFile(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 
@@ -17,13 +21,13 @@ test('homepage Hero keeps greeting and clock in a compact two-column card', () =
 test('hero and weather share a compact stretched row through WidgetHost', () => {
   assert.match(css, /\.home-layout-grid > \.home-widget\.widget-hero,[\s\S]*?\.home-widget\.widget-weather\s*\{[\s\S]*?align-self:\s*stretch/)
   assert.match(css, /\.home-layout-grid > \.home-widget\.widget-hero > \.widget-host,[\s\S]*?\.home-layout-grid > \.home-widget\.widget-weather > \.widget-host\s*\{[\s\S]*?display:\s*flex/)
-  assert.match(css, /\.home-layout-grid > \.home-widget\.widget-hero \.widget-host > \.hero-card,[\s\S]*?\.home-layout-grid > \.home-widget\.widget-weather \.widget-host > \.weather-card/)
+  assert.match(css, /\.home-layout-grid > \.home-widget\.widget-hero \.hero-card,[\s\S]*?\.home-layout-grid > \.home-widget\.widget-weather \.weather-card/)
   assert.match(css, /min-height:\s*112px/)
 })
 
 test('other homepage widgets keep content-driven heights', () => {
-  assert.match(css, /\.shortcut-widget\s*\{[\s\S]*?height:\s*auto !important/)
-  assert.match(css, /\.workspace-teaser\s*\{[\s\S]*?height:\s*auto !important/)
+  assert.match(css, /\.home-layout-grid > \.home-widget\.widget-bookmarks \.shortcut-widget\s*\{[\s\S]*?height:\s*auto/)
+  assert.match(css, /\.home-layout-grid > \.home-widget\.widget-workspace \.workspace-teaser\s*\{[\s\S]*?height:\s*auto/)
   assert.match(css, /grid-auto-rows:\s*min-content/)
 })
 
