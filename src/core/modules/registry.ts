@@ -108,3 +108,12 @@ export function getWidgetDefinition(id: string): WidgetDefinition {
   }
   return definition
 }
+
+/** Resolve an existing dashboard layout ID to its code-owned widget definition. */
+export function getDashboardWidgetDefinition(layoutKey: string): WidgetDefinition {
+  const definition = widgetRegistry.find((widget) => widget.layoutKey === layoutKey)
+  if (!definition) {
+    throw new Error(`No registered dashboard widget for layout ID: ${layoutKey}`)
+  }
+  return definition
+}
