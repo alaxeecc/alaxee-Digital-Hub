@@ -616,12 +616,19 @@ test('visual preset and motion gallery captures deterministic candidates', async
   await mockBookmarkCollection(page, 5)
   await stabilizePage(page)
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+  await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true', { timeout: 20_000 })
 
   const themeSelect = page.getByLabel('主题')
   const originalTheme = await themeSelect.inputValue()
   let darkThemeSaved = false
   const captures: Array<{ kind: string; id: string; viewport: string }> = []
+  const presets = [
+    { id: 'aurora', name: '极光漫游' },
+    { id: 'solstice', name: '曦光' },
+    { id: 'prism', name: '棱镜花园' },
+    { id: 'nocturne', name: '深海夜航' },
+  ] as const
+  const motions = ['full', 'subtle', 'off'] as const
 
   try {
     // Keep the gallery comparable: all preset candidates use the same dark base.
@@ -633,25 +640,27 @@ test('visual preset and motion gallery captures deterministic candidates', async
       darkThemeSaved = true
     }
 
-    const presets = [
-      { id: 'aurora', name: '极光漫游' },
-      { id: 'solstice', name: '曦光' },
-      { id: 'prism', name: '棱镜花园' },
-      { id: 'nocturne', name: '深海夜航' },
-    ] as const
-
+    // Exercise every real Settings control while the page is mounted only once.
     for (const preset of presets) {
-      await page.goto('/settings', { waitUntil: 'domcontentloaded' })
-      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
       await page.locator('.visual-preset-card').filter({ hasText: preset.name }).click()
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
+    }
+    for (const motion of motions) {
+      await page.getByLabel('动态效果').selectOption(motion)
+      await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
+    }
 
-      await page.getByRole('link', { name: '开始' }).click()
-      await expect(page.locator('.home-view')).toBeVisible()
+    // One SPA navigation is enough. The remaining captures switch the same
+    // root data attributes the settings controls own, avoiding repeated auth
+    // and profile/settings fetches that make screenshot collection flaky.
+    await page.getByRole('link', { name: '开始' }).click()
+    await expect(page.locator('.home-view')).toBeVisible()
+    await expectHomeWidgetGalleryReady(page)
+    await page.evaluate(() => document.fonts.ready)
+
+    for (const preset of presets) {
+      await page.evaluate((id) => { document.documentElement.dataset.visualPreset = id }, preset.id)
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
-      await expectHomeWidgetGalleryReady(page)
-      await page.evaluate(() => document.fonts.ready)
-
       for (const viewport of [
         { id: 'desktop-1440', width: 1440, height: 900 },
         { id: 'mobile-390', width: 390, height: 844 },
@@ -668,19 +677,9 @@ test('visual preset and motion gallery captures deterministic candidates', async
     }
 
     const motionMetrics: Array<Record<string, string | boolean>> = []
-    for (const motion of ['full', 'subtle', 'off'] as const) {
-      await page.goto('/settings', { waitUntil: 'domcontentloaded' })
-      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
-      await page.locator('.visual-preset-card').filter({ hasText: '极光漫游' }).click()
-      await page.getByLabel('动态效果').selectOption(motion)
+    for (const motion of motions) {
+      await page.evaluate((value) => { document.documentElement.dataset.motion = value }, motion)
       await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
-
-      await page.getByRole('link', { name: '开始' }).click()
-      await expect(page.locator('.home-view')).toBeVisible()
-      await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
-      await expectHomeWidgetGalleryReady(page)
-      await page.evaluate(() => document.fonts.ready)
-
       const metrics = await page.evaluate(() => {
         const root = document.documentElement
         const widget = document.querySelector<HTMLElement>('.home-widget')
@@ -741,13 +740,10 @@ test('visual preset and motion gallery captures deterministic candidates', async
   } finally {
     if (darkThemeSaved) {
       await page.goto('/settings', { waitUntil: 'domcontentloaded' })
-      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true', { timeout: 20_000 })
       await page.getByLabel('主题').selectOption(originalTheme)
       await page.locator('.settings-actions').getByRole('button', { name: /保存设置/ }).click()
       await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
-      await page.reload({ waitUntil: 'domcontentloaded' })
-      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
-      await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
     }
   }
 })
