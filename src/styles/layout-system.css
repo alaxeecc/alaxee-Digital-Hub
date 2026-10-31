@@ -99,13 +99,13 @@
 
 .home-layout-grid > .home-widget.widget-hero {
   width: 100%;
-  max-width: 560px;
+  max-width: 500px;
   justify-self: end;
 }
 
 .home-layout-grid > .home-widget.widget-weather {
   width: 100%;
-  max-width: 340px;
+  max-width: 320px;
   justify-self: start;
 }
 
