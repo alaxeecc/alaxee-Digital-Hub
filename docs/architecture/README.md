@@ -150,3 +150,4 @@ The architecture foundation is accepted when:
 - [Module Contract v1](./module-contract-v1.md)
 - [Widget Runtime design](./widget-runtime-design.md)
 - [Architecture decisions](./decisions/ADR-0001-widget-runtime.md)
+- [Visual system and effects research](../visual/visual-system-and-effects.md)
