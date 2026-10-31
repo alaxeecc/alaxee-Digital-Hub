@@ -24,7 +24,7 @@ export default defineConfig({
     locale: 'zh-CN',
     timezoneId: 'Asia/Seoul',
     colorScheme: 'dark',
-    reducedMotion: 'reduce',
+    reducedMotion: 'no-preference',
     actionTimeout: 10_000,
     navigationTimeout: 30_000,
     trace: 'retain-on-failure',
