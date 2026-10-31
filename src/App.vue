@@ -6,6 +6,7 @@ import CommandPalette from './components/CommandPalette.vue'
 import QuickActionModal from './components/QuickActionModal.vue'
 import ResourceLibraryDrawer from './components/ResourceLibraryDrawer.vue'
 import ObservatoryArtwork from './components/ObservatoryArtwork.vue'
+import AtelierArtwork from './components/AtelierArtwork.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import { applyAccent, applyTheme, applyVisualPreferences, preloadWallpaperImage, type ThemePreference } from './lib/theme'
@@ -211,7 +212,7 @@ async function handleSignOut() {
 </script>
 
 <template>
-  <div class="ambient-backdrop" aria-hidden="true"><ObservatoryArtwork /></div>
+  <div class="ambient-backdrop" aria-hidden="true"><ObservatoryArtwork /><AtelierArtwork /></div>
   <div class="app-shell">
     <header v-if="showNav" class="topbar">
       <RouterLink to="/" class="brand-lockup">
