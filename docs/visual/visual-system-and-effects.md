@@ -148,3 +148,16 @@ The canonical responsive page/card layout now lives in `src/styles/layout-system
 Future widgets should declare sensible spans and compact content defaults. Avoid row-wide equal heights for unrelated modules. Check the entire page composition at desktop, tablet and mobile widths; reducing card whitespace should not leave isolated, disconnected components.
 
 The new CSS system is a structural first pass, not screenshot approval. Final typography, spacing and proportions still need real-browser review across the matrix in [visual-regression-checklist.md](./visual-regression-checklist.md).
+
+
+## Shared glass material contract — 2026-11
+
+All visual presets now share one material layer: `src/styles/visual-materials.css`. It is imported after `main.css` and `layout-system.css`, so legacy theme selectors cannot silently replace a card's material.
+
+**Themes may change:** ambient background, SVG/artwork, color atmosphere, accent tint and typography.
+
+**Themes may not independently change:** card opacity, backdrop blur, border treatment, material shadow or surface radius. Those are controlled by shared `--alaxee-glass-*` tokens, with dark/light variants only.
+
+The contract explicitly covers Hero, Weather, Search, shortcut section/cards, Workspace teaser/statistics/bookmark cards, Workspace and Settings panels. Primary surfaces use the stronger blur; nested cards use a lighter 14px blur to limit compositing cost. Component sizing and content spacing remain in the layout system and are not governed by this material file.
+
+When adding a new card component, add its class to the appropriate primary or secondary surface group in `visual-materials.css` and extend `tests/visual-system-ui.test.mjs`. Do not add per-preset background/blur overrides for that component.
