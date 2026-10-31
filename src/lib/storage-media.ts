@@ -15,7 +15,7 @@ export function getCachedStorageSignedUrl(
 ): Promise<string> {
   const ownerId = String(userId || '').trim()
   const currentUserId = useAuth().user.value?.id
-  const normalizedPath = String(path || '').replace(/^\\/+/, '')
+  const normalizedPath = String(path || '').replace(/^\/+/, '')
 
   // Signed URLs are bearer credentials. Never let a cached URL outlive the
   // account that was authorized to request the private storage object.
