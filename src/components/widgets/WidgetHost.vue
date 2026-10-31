@@ -42,6 +42,9 @@ const LoadingState = defineComponent({
 
 const ErrorState = defineComponent({
   name: 'WidgetErrorState',
+  props: {
+    error: { type: Error, required: false },
+  },
   setup() {
     return () => h('section', {
       class: 'widget-host-error glass-panel',
