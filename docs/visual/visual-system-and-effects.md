@@ -24,6 +24,8 @@ Aurora, Solstice, Prism and Nocturne remain selectable so existing stored prefer
 
 ### Active composition prototypes
 
+The Settings gallery promotes these two directions first. Aurora, Solstice, Prism and Nocturne are retained in a collapsed compatibility section so older saved preferences remain selectable without presenting the retired palette presets as equal redesign candidates.
+
 | Direction | Identity | Composition rule |
 |---|---|---|
 | Signal Atlas (`observatory`) | Cartographic instrument / signal control surface | Mapped field artwork, asymmetric instrument panels, clear operational hierarchy, cyan/brass accents |
@@ -109,7 +111,7 @@ Every significant visual change should be checked in:
 | Dimension | Required cases |
 |---|---|
 | Theme | Dark and light |
-| Preset | Aurora, Solstice, Prism, Nocturne |
+| Preset | Signal Atlas and Editorial Canvas; the four original IDs remain available in the compatibility section |
 | Background | No wallpaper and custom wallpaper |
 | Wallpaper treatment | Overlay and blur variations |
 | Motion | Full, subtle, off |
