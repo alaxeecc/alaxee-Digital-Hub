@@ -94,3 +94,69 @@ export function normalizeLayout(input: unknown): DashboardLayout {
 
   if (!Array.isArray(raw.widgets) || raw.widgets.every((item) => typeof item === 'string')) {
     return { ...base, density, widgets: base.widgets.map((widget) => ({ ...widget })) }
+  }
+
+  const supplied = raw.widgets as unknown[]
+  const byId = new Map<WidgetId, DashboardWidget>()
+
+  for (const candidate of supplied) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
+    const item = candidate as Record<string, unknown>
+    if (typeof item.id !== 'string' || !widgetIds.includes(item.id as WidgetId)) continue
+
+    const id = item.id as WidgetId
+    const defaultSpan = base.widgets.find((widget) => widget.id === id)?.span ?? 12
+    const numericSpan = Number(item.span)
+    const span: WidgetSpan = validSpans.includes(numericSpan as WidgetSpan)
+      ? numericSpan as WidgetSpan
+      : defaultSpan
+
+    // First occurrence wins; duplicate IDs are ignored.
+    if (!byId.has(id)) {
+      byId.set(id, {
+        id,
+        visible: item.visible !== false,
+        span,
+      })
+    }
+  }
+
+  const ordered: DashboardWidget[] = []
+  for (const candidate of supplied) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
+    const item = candidate as Record<string, unknown>
+    if (typeof item.id !== 'string' || !widgetIds.includes(item.id as WidgetId)) continue
+    const widget = byId.get(item.id as WidgetId)
+    if (widget && !ordered.some((existing) => existing.id === widget.id)) ordered.push({ ...widget })
+  }
+
+  // Add any widgets introduced by a newer version of the app.
+  for (const widget of base.widgets) {
+    if (!ordered.some((existing) => existing.id === widget.id)) ordered.push({ ...widget })
+  }
+
+  return {
+    version: 1,
+    template,
+    density,
+    widgets: ordered,
+  }
+}
+
+export function moveWidget(layout: DashboardLayout, from: number, to: number): DashboardLayout {
+  const widgets = layout.widgets.map((widget) => ({ ...widget }))
+  if (from < 0 || to < 0 || from >= widgets.length || to >= widgets.length || from === to) {
+    return cloneLayout(layout)
+  }
+
+  const [item] = widgets.splice(from, 1)
+  if (!item) return cloneLayout(layout)
+  widgets.splice(to, 0, item)
+
+  return {
+    version: 1,
+    template: layout.template,
+    density: layout.density,
+    widgets,
+  }
+}
