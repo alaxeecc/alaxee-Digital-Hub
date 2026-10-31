@@ -69,3 +69,12 @@ test('Hero and Weather stay paired through the WidgetHost wrapper with stable co
   assert.ok(weather.includes('<summary>详细天气 · 未来 5 日</summary>'))
   assert.ok(css.includes('grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr))'))
 })
+
+
+test('dashboard cards never inherit equal grid-row heights or fixed blank minimum heights', () => {
+  assert.match(css, /\.home-layout-grid > \.home-widget \{[\s\S]*?height: auto !important/)
+  assert.match(css, /\.home-layout-grid > \.home-widget > \.widget-host \{[\s\S]*?flex: none !important/)
+  assert.match(css, /\.home-widget\.widget-hero \.hero-card \{[\s\S]*?min-height: 0 !important/)
+  assert.match(css, /\.home-widget\.widget-weather \.weather-card \{[\s\S]*?min-height: 0 !important/)
+  assert.match(weather, /weather-placeholder/)
+})
