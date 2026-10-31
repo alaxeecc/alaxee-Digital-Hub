@@ -70,7 +70,7 @@ The initial schema is in `supabase/migrations/0001_initial_schema.sql`. Do not r
 
 ## GitHub Actions
 
-The CI workflow runs dependency installation and `npm run build` on pushes and pull requests to `main` and `develop`. Keep `package-lock.json` committed and use `npm ci` for reproducible installs.
+The CI workflow runs dependency installation, `npm test`, and `npm run build` on pushes and pull requests to `main` and `develop`. Keep `package-lock.json` committed and use `npm ci` for reproducible installs.
 
 ## Cloudflare Pages preview
 
@@ -92,3 +92,17 @@ Keep the existing production site and old Cloudflare resources untouched until t
 ## v0.4.0 全局搜索与快速操作
 
 在顶部点击「搜索或操作」，或按 `Ctrl+K` / `Cmd+K` 打开全局命令面板。登录用户可搜索自己账户中的快捷入口、待办与笔记；快捷入口可以直接打开，待办和笔记可以定位到工作台中的对应记录。还可以快速添加快捷入口、待办和笔记。该版本不新增依赖或数据库迁移。
+
+
+## Automated verification
+
+Run `npm test` to execute the built-in Node.js unit tests. Run `npm run build` to run Vue/TypeScript checks and create the production bundle. GitHub Actions runs both steps for pushes and pull requests.
+
+
+## v0.5.0 weather and workspace
+
+The weather widget displays current conditions plus a five-day outlook, daily high/low, precipitation probability, sunrise/sunset and the last update time. The selected city is saved with the existing user settings (or local browser storage for guests). The workspace also shows a small overview of bookmarks, recent todos and recent notes.
+
+## Automated verification
+
+Run `npm test` for the built-in Node.js unit tests. The suite covers weather-code mapping, weather payload normalization, layout cloning and normalization, template-profile persistence, legacy layout migration, and widget ordering. Run `npm run build` for Vue/TypeScript checks and the production bundle. GitHub Actions runs both automatically. The tests use Node's built-in test runner; no additional npm dependency is needed.

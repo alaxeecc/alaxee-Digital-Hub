@@ -1,0 +1,90 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  cloneLayout,
+  createLayout,
+  createLayoutSettings,
+  moveWidget,
+  normalizeLayout,
+  normalizeLayoutSettings,
+  saveLayoutProfile,
+  switchLayoutTemplate,
+} from '../src/lib/layout.ts'
+
+test('default templates contain all five supported widgets', () => {
+  for (const template of ['balanced', 'minimal', 'dashboard']) {
+    const layout = createLayout(template)
+    assert.equal(layout.template, template)
+    assert.equal(layout.widgets.length, 5)
+    assert.deepEqual(new Set(layout.widgets.map((widget) => widget.id)), new Set(['hero', 'weather', 'search', 'bookmarks', 'workspace']))
+  }
+})
+
+test('layout cloning does not share mutable widget objects', () => {
+  const original = createLayout('balanced')
+  const copy = cloneLayout(original)
+  copy.widgets[0].visible = false
+  copy.widgets[0].span = 4
+  assert.equal(original.widgets[0].visible, true)
+  assert.equal(original.widgets[0].span, 8)
+})
+
+test('normalization removes invalid and duplicate widgets and adds missing widgets', () => {
+  const normalized = normalizeLayout({
+    template: 'dashboard',
+    density: 'compact',
+    widgets: [
+      { id: 'weather', visible: false, span: 6 },
+      { id: 'weather', visible: true, span: 12 },
+      { id: 'unknown', visible: true, span: 12 },
+      { id: 'hero', visible: true, span: 5 },
+    ],
+  })
+  assert.equal(normalized.template, 'dashboard')
+  assert.equal(normalized.density, 'compact')
+  assert.deepEqual(normalized.widgets.map((widget) => widget.id), ['weather', 'hero', 'search', 'bookmarks', 'workspace'])
+  assert.equal(normalized.widgets[0].visible, false)
+  assert.equal(normalized.widgets[0].span, 6)
+  assert.equal(normalized.widgets[1].span, 6)
+})
+
+test('moving a widget changes order without mutating the source layout', () => {
+  const original = createLayout('balanced')
+  const moved = moveWidget(original, 0, 2)
+  assert.deepEqual(moved.widgets.slice(0, 3).map((widget) => widget.id), ['weather', 'search', 'hero'])
+  assert.deepEqual(original.widgets.slice(0, 3).map((widget) => widget.id), ['hero', 'weather', 'search'])
+  assert.equal(moveWidget(original, -1, 2).widgets[0].id, 'hero')
+})
+
+test('each template profile is saved and restored independently', () => {
+  let profiles = createLayoutSettings('balanced')
+  const balanced = createLayout('balanced')
+  balanced.widgets[0].span = 4
+  profiles = saveLayoutProfile(profiles, balanced)
+
+  profiles = switchLayoutTemplate(profiles, 'minimal')
+  const minimal = createLayout('minimal')
+  minimal.widgets.find((widget) => widget.id === 'search').visible = false
+  profiles = saveLayoutProfile(profiles, minimal)
+
+  profiles = switchLayoutTemplate(profiles, 'dashboard')
+  const dashboard = createLayout('dashboard')
+  dashboard.density = 'compact'
+  profiles = saveLayoutProfile(profiles, dashboard)
+
+  assert.equal(profiles.layouts.balanced.widgets[0].span, 4)
+  assert.equal(profiles.layouts.minimal.widgets.find((widget) => widget.id === 'search').visible, false)
+  assert.equal(profiles.layouts.dashboard.density, 'compact')
+  assert.equal(switchLayoutTemplate(profiles, 'balanced').layouts.balanced.widgets[0].span, 4)
+  assert.equal(switchLayoutTemplate(profiles, 'minimal').layouts.minimal.widgets.find((widget) => widget.id === 'search').visible, false)
+})
+
+test('legacy single-layout settings migrate without losing their customization', () => {
+  const legacy = createLayout('minimal')
+  legacy.widgets.find((widget) => widget.id === 'hero').span = 4
+  const migrated = normalizeLayoutSettings(legacy)
+  assert.equal(migrated.activeTemplate, 'minimal')
+  assert.equal(migrated.layouts.minimal.widgets.find((widget) => widget.id === 'hero').span, 4)
+  assert.equal(migrated.layouts.balanced.template, 'balanced')
+  assert.equal(migrated.layouts.dashboard.template, 'dashboard')
+})

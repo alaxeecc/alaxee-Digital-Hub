@@ -43,6 +43,9 @@ const noteTitle = ref('')
 const noteContent = ref('')
 const todoInputEl = ref<HTMLInputElement | null>(null)
 const noteContentEl = ref<HTMLTextAreaElement | null>(null)
+const completedTodoCount = computed(() => todos.value.filter((todo) => todo.is_completed).length)
+const pendingTodoCount = computed(() => todos.value.length - completedTodoCount.value)
+const todoCompletionRate = computed(() => todos.value.length ? Math.round((completedTodoCount.value / todos.value.length) * 100) : 0)
 
 function emptyBookmarkForm(): BookmarkForm {
   return { title: '', url: '', icon: '↗', category: '常用', is_public: false }
@@ -287,6 +290,12 @@ watch(() => route.query.action, () => { void handleRouteAction() })
     <p v-if="error" class="form-error workspace-feedback">{{ error }}</p>
     <p v-if="success" class="form-success workspace-feedback">{{ success }}</p>
     <p v-if="busy" class="muted-line">正在读取你的数据…</p>
+    <div v-if="!busy" class="workspace-overview" aria-label="工作台概览">
+      <article class="workspace-stat"><span>快捷入口</span><strong>{{ bookmarks.length }}</strong><small>已保存的网站</small></article>
+      <article class="workspace-stat"><span>待处理</span><strong>{{ pendingTodoCount }}</strong><small>近 30 项中未完成的任务</small></article>
+      <article class="workspace-stat"><span>已完成</span><strong>{{ completedTodoCount }}</strong><small>近 30 项完成率 {{ todoCompletionRate }}%</small><div class="workspace-progress"><i :style="{ width: `${todoCompletionRate}%` }"></i></div></article>
+      <article class="workspace-stat"><span>最近笔记</span><strong>{{ notes.length }}</strong><small>最近保存的 10 篇记录</small></article>
+    </div>
     <div class="workspace-grid">
       <section class="content-card glass-panel bookmarks-panel">
         <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2>我的快捷入口</h2><p class="small-muted">管理名称、网址、图标、分类、公开状态和首页顺序。</p></div><span class="count-pill">{{ bookmarks.length }} 个入口</span></div>
@@ -316,7 +325,7 @@ watch(() => route.query.action, () => { void handleRouteAction() })
       </section>
 
       <section class="content-card glass-panel todo-panel">
-        <div class="card-heading"><div><span class="eyebrow">TODAY</span><h2>待办事项</h2></div><span class="count-pill">{{ todos.filter(t => !t.is_completed).length }} 未完成</span></div>
+        <div class="card-heading"><div><span class="eyebrow">TODAY</span><h2>待办事项</h2></div><span class="count-pill">{{ pendingTodoCount }} 未完成</span></div>
         <form class="inline-add" @submit.prevent="addTodo"><input ref="todoInputEl" v-model="todoTitle" placeholder="添加一项任务…" aria-label="新的待办" required /><button class="square-add" type="submit" aria-label="添加任务"><Plus :size="18" /></button></form>
         <div v-if="todos.length" class="managed-list"><div v-for="todo in todos" :id="`workspace-todo-${todo.id}`" :key="todo.id" class="managed-item todo-row"><button class="todo-toggle" :aria-label="todo.is_completed ? '标记未完成' : '标记完成'" @click="toggleTodo(todo)"><Check v-if="todo.is_completed" :size="15" /><Circle v-else :size="15" /></button><span class="todo-title" :class="{ completed: todo.is_completed }">{{ todo.title }}</span><button class="quiet-icon" @click="deleteTodo(todo.id)" aria-label="删除任务"><Trash2 :size="15" /></button></div></div>
         <p v-else class="empty-state">今天还没有任务。先从一件小事开始。</p>

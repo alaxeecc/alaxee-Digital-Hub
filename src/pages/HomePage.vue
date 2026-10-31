@@ -3,11 +3,12 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp, CloudSun,
   Eye, EyeOff, GripVertical, Search, SlidersHorizontal,
-  Sparkles, X,
+  Sparkles, X, RefreshCw,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import type { Json, SearchProvider } from '../lib/database.types'
+import { getWeatherDescription, getWeatherEmoji, parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
 import {
   cloneLayout, createLayout, createLayoutSettings, moveWidget, normalizeLayout, normalizeLayoutSettings,
   saveLayoutProfile, switchLayoutTemplate, widgetLabels,
@@ -15,7 +16,6 @@ import {
 } from '../lib/layout'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
-type WeatherResult = { temperature: number; apparent: number; code: number; humidity: number; wind: number; city: string }
 
 const { user, isLoggedIn } = useAuth()
 const now = ref(new Date())
@@ -25,9 +25,10 @@ const provider = ref<SearchProvider>('google')
 const bookmarks = ref<Bookmark[]>([])
 const weatherCity = ref('')
 const weatherInput = ref('')
-const weather = ref<WeatherResult | null>(null)
+const weather = ref<WeatherSnapshot | null>(null)
 const weatherBusy = ref(false)
 const weatherError = ref('')
+let weatherRequestSequence = 0
 const editorOpen = ref(false)
 const savingLayout = ref(false)
 const layoutMessage = ref('')
@@ -139,47 +140,44 @@ async function persistSettings(patch: { search_provider?: SearchProvider; weathe
 async function loadWeather(city: string, persist = true) {
   const cleanCity = city.trim()
   if (!cleanCity) return
+  const requestId = ++weatherRequestSequence
   weatherBusy.value = true
   weatherError.value = ''
   try {
-    const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanCity)}&count=1&language=zh&format=json`)
+    const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanCity)}&count=1&language=zh&format=json`, { cache: 'no-store' })
     if (!geoResponse.ok) throw new Error('城市查询服务暂时不可用。')
     const geo = await geoResponse.json() as { results?: Array<{ name: string; latitude: number; longitude: number; country?: string; admin1?: string }> }
+    if (requestId !== weatherRequestSequence) return
     const place = geo.results?.[0]
     if (!place) throw new Error('没有找到这个城市，请尝试更具体的名称。')
-    const forecastResponse = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`)
+    const forecastResponse = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&forecast_days=5&timezone=auto`, { cache: 'no-store' })
     if (!forecastResponse.ok) throw new Error('天气服务暂时不可用。')
-    const data = await forecastResponse.json() as { current: { temperature_2m: number; relative_humidity_2m: number; apparent_temperature: number; weather_code: number; wind_speed_10m: number } }
-    weather.value = {
-      temperature: data.current.temperature_2m,
-      apparent: data.current.apparent_temperature,
-      code: data.current.weather_code,
-      humidity: data.current.relative_humidity_2m,
-      wind: data.current.wind_speed_10m,
-      city: [place.name, place.admin1, place.country].filter(Boolean).join(' · '),
-    }
+    const data: unknown = await forecastResponse.json()
+    if (requestId !== weatherRequestSequence) return
+    const displayCity = [place.name, place.admin1, place.country].filter(Boolean).join(' · ')
+    weather.value = parseWeatherPayload(data, displayCity)
     weatherCity.value = cleanCity
     if (persist) {
       if (user.value) await persistSettings({ weather_city: cleanCity })
       else localStorage.setItem('alaxee-weather-city:guest', cleanCity)
     }
-    weatherInput.value = ''
+    if (requestId === weatherRequestSequence) weatherInput.value = ''
   } catch (err) {
-    weatherError.value = err instanceof Error ? err.message : '天气查询失败。'
+    if (requestId === weatherRequestSequence) {
+      weatherError.value = err instanceof Error ? err.message : '天气查询失败。'
+    }
   } finally {
-    weatherBusy.value = false
+    if (requestId === weatherRequestSequence) weatherBusy.value = false
   }
 }
 
+function refreshWeather() {
+  const city = weatherCity.value || weatherInput.value
+  if (city.trim()) void loadWeather(city, false)
+}
+
 function weatherText(code: number) {
-  if (code === 0) return '晴朗'
-  if ([1, 2].includes(code)) return '多云'
-  if (code === 3) return '阴天'
-  if ([45, 48].includes(code)) return '有雾'
-  if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return '降雨'
-  if ([71, 73, 75, 85, 86].includes(code)) return '降雪'
-  if ([95, 96, 99].includes(code)) return '雷雨'
-  return '天气情况'
+  return getWeatherDescription(code)
 }
 
 function openLayoutEditor() {
@@ -297,6 +295,7 @@ onMounted(async () => {
   await initializeHome()
 })
 onUnmounted(() => {
+  weatherRequestSequence += 1
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
 })
@@ -336,13 +335,28 @@ onUnmounted(() => {
 
         <template v-else-if="widget.id === 'weather'">
           <div class="weather-card glass-panel">
-            <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
+            <div class="weather-heading">
+              <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
+              <button class="weather-refresh" type="button" aria-label="刷新天气" title="刷新天气" :disabled="weatherBusy || !weatherCity" @click="refreshWeather"><RefreshCw :size="14" :class="{ spinning: weatherBusy }" /></button>
+            </div>
             <template v-if="weather">
-              <div class="weather-main"><strong>{{ Math.round(weather.temperature) }}°</strong><span>{{ weatherText(weather.code) }}</span></div>
-              <p class="weather-city">{{ weather.city }}</p>
+              <div class="weather-current-row">
+                <span class="weather-current-emoji" aria-hidden="true">{{ getWeatherEmoji(weather.code) }}</span>
+                <div class="weather-current-copy">
+                  <div class="weather-main"><strong>{{ Math.round(weather.temperature) }}°</strong><span>{{ weatherText(weather.code) }}</span></div>
+                  <div class="weather-high-low"><span v-if="weather.todayHigh !== null">高 {{ Math.round(weather.todayHigh) }}°</span><span v-if="weather.todayLow !== null">低 {{ Math.round(weather.todayLow) }}°</span><span v-if="weather.precipitation !== null">降水 {{ weather.precipitation }}%</span></div>
+                </div>
+              </div>
+              <p class="weather-city"><span>{{ weather.city }}</span><small>更新于 {{ weather.updatedAt }}</small></p>
               <div class="weather-meta"><span>体感 {{ Math.round(weather.apparent) }}°</span><span>湿度 {{ weather.humidity }}%</span><span>风速 {{ Math.round(weather.wind) }} km/h</span></div>
+              <div class="weather-sun-times"><span>日出 {{ weather.sunrise }}</span><span>日落 {{ weather.sunset }}</span></div>
+              <div v-if="weather.forecast.length" class="weather-forecast" aria-label="未来天气预报">
+                <div v-for="day in weather.forecast" :key="day.date" class="weather-forecast-day" :class="{ today: day.isToday }">
+                  <span>{{ day.isToday ? '今天' : day.label }}</span><span class="forecast-emoji">{{ day.emoji }}</span><strong>{{ day.high === null ? '—' : `${Math.round(day.high)}°` }}</strong><small>{{ day.low === null ? '—' : `${Math.round(day.low)}°` }}</small>
+                </div>
+              </div>
             </template>
-            <template v-else><p class="weather-empty">输入城市，查看当地实时天气。</p></template>
+            <template v-else><p class="weather-empty">输入城市，查看当地实时天气与未来预报。</p></template>
             <form class="weather-search" @submit.prevent="loadWeather(weatherInput)">
               <input v-model="weatherInput" aria-label="天气城市" placeholder="输入城市，例如 Shanghai" />
               <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询' }}</button>

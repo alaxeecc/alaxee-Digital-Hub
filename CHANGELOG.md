@@ -1,45 +1,45 @@
 # Changelog
 
-## 0.2.0 — Personalization system
+## v0.5.0 — Weather and workspace polish
 
-- Added three home layouts: Balanced, Minimal, and Dashboard.
-- Added a visual layout editor with widget visibility, drag-and-drop ordering, accessible move-up/move-down controls, widget width choices, and compact/comfortable density.
-- Persists signed-in users' layout JSON to `user_settings.layout`; guest preferences are stored locally in the current browser.
-- Added backward-compatible normalization for the original v0.1 layout JSON. No database migration is required because `user_settings.layout` already exists.
-- Reworked the home page into a responsive 12-column composition with compact, above-the-fold priorities.
+- Expanded the weather card with a five-day outlook, daily high/low, precipitation probability, sunrise/sunset and a manual refresh control.
+- Added request sequencing so an older city lookup cannot overwrite a newer result.
+- Added a compact workspace overview for bookmarks, recent pending/completed todos and recent notes.
+- Added built-in Node.js unit tests for weather response parsing, weather-code mappings and layout-profile behaviour.
+- GitHub Actions now runs the automated tests before the TypeScript check and production build.
+- No database migration, secret or new npm dependency is required.
 
-## 0.1.1 — Security and project foundation
+## v0.4.0 — Global search and quick actions
+
+- Added an app-wide command palette, available with Ctrl+K / Cmd+K or the top-bar search button.
+- Added account-scoped search for personal bookmarks, todos and notes.
+- Added quick actions to add bookmarks, todos and notes, and navigate to key areas.
+- Added keyboard navigation and contextual focus for workspace records.
+- No database migration or new secret is required.
+
+## v0.3.1 — Independent home-layout profiles
+
+- Save the Balanced, Minimal and Dashboard layouts independently.
+- Preserve each template's widget visibility, order, width and density.
+- Keep compatibility with the earlier single-layout data format.
+- Confirm cloud settings updates before reporting a successful save.
+
+## v0.3.0 — Shortcut manager
+
+- Added bookmark create, edit and delete actions.
+- Added custom titles, URLs, emoji icons, categories and per-entry public/private settings.
+- Added search, category filters and saved ordering.
+- Reused the existing Supabase tables and row-level security policies.
+
+## v0.2.0 — Personalization system
+
+- Added Balanced, Minimal and Dashboard home layouts.
+- Added widget visibility, drag-and-drop ordering, width choices and compact/comfortable density.
+- Persisted signed-in users' layout preferences to `user_settings.layout`; guest preferences use local browser storage.
+- Added backward-compatible layout normalization.
+
+## v0.1.1 — Security and project foundation
 
 - Tightened Supabase table grants and row-level security.
 - Restricted anonymous public-page reads to explicitly published fields and bookmarks.
 - Added GitHub Actions CI and Node.js version pinning.
-- Improved theme handling and responsive layout.
-
-## [0.4.0] - 2026-10-31
-
-### Added
-- App-wide command palette, available with Ctrl+K / Cmd+K or the top-bar search button.
-- Search personal bookmarks, todos, and notes within the signed-in account.
-- Quick actions to add bookmarks, todos, notes, and navigate to key areas.
-- Keyboard navigation in search results (Arrow keys, Enter, Escape).
-- Context-aware focus when opening the workspace from a quick action.
-
-### Security
-- Search uses the existing Supabase client and account-scoped queries; Row Level Security remains the authorization boundary.
-- No database migration or new secrets required.
-
-## [0.4.0] - 2026-10-31
-
-### Added
-- App-wide command palette, available with Ctrl+K / Cmd+K or the top-bar search button.
-- Search personal bookmarks, todos, and notes within the signed-in account.
-- Quick actions to add bookmarks, todos, notes, and navigate to key areas.
-- Keyboard navigation in search results (Arrow keys, Enter, Escape).
-- Clicking a todo or note result navigates to and highlights that record in the workspace.
-- Context-aware focus when opening workspace creation actions.
-
-### Security and compatibility
-- Search uses the current Supabase user ID and existing RLS policies.
-- Search results are cleared and reloaded when the signed-in user changes.
-- No database migration, secret, or npm dependency is required.
-- The v0.3.1 per-template layout persistence remains unchanged.

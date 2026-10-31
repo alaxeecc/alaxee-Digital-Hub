@@ -1,17 +1,21 @@
-# Alaxee Start v0.4.0
+# Alaxee Start v0.5.0
 
-## 全局搜索与快速操作
-- 新增全局命令面板，支持顶部搜索按钮、Ctrl+K / Cmd+K。
-- 登录用户可搜索自己的快捷入口、待办与笔记。
-- 快捷入口结果可直接在新标签页打开。
-- 待办和笔记结果可跳转到工作台并定位、短暂高亮对应记录。
-- 快速创建快捷入口、待办和笔记。
-- 支持方向键选择、Enter 执行、Escape 关闭。
-- 网页搜索通过 Google 执行。
-- 用户切换或退出登录时清空旧的搜索结果，并按当前用户重新加载。
+## Weather
 
-## 兼容性与安全
-- 不新增 npm 依赖。
-- 不新增数据库表、不修改 SQL/RLS。
-- 搜索复用现有 Supabase 客户端，并显式按当前 user_id 查询；最终权限仍由现有 RLS 策略控制。
-- v0.3.1 的三个模板独立保存逻辑不变。
+- Current temperature, apparent temperature, humidity and wind.
+- Five-day weather outlook with daily high/low.
+- Daily precipitation probability, sunrise and sunset.
+- Manual refresh and protection against stale overlapping city requests.
+- Uses the existing Open-Meteo public forecast endpoint and existing saved city preference.
+
+## Workspace overview
+
+- Bookmark count.
+- Pending/completed counts from the latest 30 todos, with completion rate.
+- Count of the latest 10 saved notes.
+
+## Engineering workflow
+
+- Added 11 Node built-in unit tests covering weather parsing, weather-code mapping and layout profile/normalization behaviour.
+- GitHub Actions runs `npm test` before the existing typecheck and production build.
+- No added package, SQL migration, new secret or environment variable.
