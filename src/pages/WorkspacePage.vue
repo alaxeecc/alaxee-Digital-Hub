@@ -6,6 +6,7 @@ import {
   FileText, GripVertical, Pencil, Plus, Search, Trash2, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { invalidateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import { createWorkspacePreferences, pruneWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, toggleFavoriteBookmark, writeWorkspacePreferences, type WorkspacePreferences } from '../lib/workspace-preferences'
 import BookmarkJsonImport from '../components/BookmarkJsonImport.vue'
@@ -104,6 +105,7 @@ async function saveWorkspacePreferences(next: WorkspacePreferences) {
   const { data: updated, error: updateError } = await supabase.from('user_settings').update({ layout: nextLayout }).eq('user_id', currentUserId).select('user_id').maybeSingle()
   if (updateError) throw updateError
   if (!updated?.user_id || user.value?.id !== currentUserId) throw new Error('云端没有确认保存收藏设置。')
+  invalidateUserSettings(currentUserId)
   return true
 }
 
