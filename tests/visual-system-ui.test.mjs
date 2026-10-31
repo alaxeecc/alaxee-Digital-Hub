@@ -128,4 +128,8 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.ok(settings.includes('兼容旧主题'))
   assert.ok(layoutCss.includes('.visual-primary-grid'))
   assert.ok(layoutCss.includes('.legacy-visual-presets'))
+  assert.ok(settings.includes("['aurora', 'observatory', 'atelier']"))
+  assert.ok(layoutCss.includes('max-width: 500px'))
+  assert.ok(layoutCss.includes('max-width: 320px'))
+  assert.doesNotMatch(layoutCss, /min-height:\s*(?:176|208|218)px/)
 })
