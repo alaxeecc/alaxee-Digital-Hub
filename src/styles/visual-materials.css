@@ -11,6 +11,8 @@
   --alaxee-glass-shadow: 0 14px 34px rgba(3, 8, 24, .20), 0 1px 0 rgba(255, 255, 255, .09) inset;
   --alaxee-glass-shadow-hover: 0 18px 40px rgba(3, 8, 24, .24), 0 1px 0 rgba(255, 255, 255, .12) inset;
   --alaxee-glass-blur: blur(22px) saturate(1.12);
+  --alaxee-glass-blur-secondary: blur(14px) saturate(1.06);
+  --alaxee-glass-blur-secondary: blur(14px) saturate(1.06);
   --alaxee-glass-radius: 16px;
   --alaxee-glass-radius-inner: 12px;
 }
@@ -71,8 +73,8 @@
     linear-gradient(145deg, var(--alaxee-glass-highlight), rgba(255, 255, 255, .012) 62%),
     var(--alaxee-glass-surface-raised);
   box-shadow: 0 8px 22px rgba(3, 8, 24, .12), 0 1px 0 rgba(255, 255, 255, .06) inset;
-  -webkit-backdrop-filter: var(--alaxee-glass-blur);
-  backdrop-filter: var(--alaxee-glass-blur);
+  -webkit-backdrop-filter: var(--alaxee-glass-blur-secondary);
+  backdrop-filter: var(--alaxee-glass-blur-secondary);
   background-clip: padding-box;
 }
 
