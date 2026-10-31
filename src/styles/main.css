@@ -1442,6 +1442,29 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   line-height: 1.2;
 }
 
+.home-layout-grid > .home-widget.widget-weather .weather-details summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.2;
+  list-style: none;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details summary::after {
+  content: '+';
+  margin-left: 5px;
+  color: var(--accent);
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details[open] summary::after {
+  content: '−';
+}
+
 .home-layout-grid > .home-widget.widget-weather .weather-details-body {
   gap: 7px;
   margin-top: 7px;
