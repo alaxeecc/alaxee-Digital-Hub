@@ -68,12 +68,14 @@ test('wallpapers bucket is private and only owner-scoped policies are granted', 
   assert.doesNotMatch(sql, /public\.avatar_owner_has_public_page/)
 })
 
-test('the Observatory theme uses a custom WebGL composition and its own card material', () => {
+test('the Observatory WebGL composition is opt-in and production keeps the CSS fallback', () => {
   assert.ok(fluidBackdrop.includes("import('fluid-core')"))
+  assert.match(fluidBackdrop, /import\.meta\.env\.DEV[\s\S]*VITE_ENABLE_FLUID_BACKDROP === 'true'/)
   assert.ok(fluidBackdrop.includes("field: 'topo'"))
   assert.ok(fluidBackdrop.includes("layer: { field: 'flow'"))
   assert.ok(fluidBackdrop.includes("layer2: { field: 'chladni'"))
   assert.ok(fluidBackdrop.includes('instance?.destroy()'))
+  assert.ok(fluidBackdrop.includes('return WEBGL_BACKDROP_ENABLED'))
   assert.ok(css.includes(":root[data-visual-preset='observatory'] .glass-panel"))
   assert.ok(visualPreferences.includes("id: 'observatory', name: '流动观测站'"))
 })
