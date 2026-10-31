@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, provide } from 'vue'
+import { computed, defineAsyncComponent, defineComponent, h, onErrorCaptured, provide, ref } from 'vue'
 import type { WidgetComponentProps, WidgetDefinition } from '../../core/modules/contract'
 import { widgetHostContextKey } from '../../core/modules/contract'
 
@@ -18,6 +18,14 @@ provide(widgetHostContextKey, Object.freeze({
   apiVersion: props.widget.apiVersion,
 }))
 
+const renderError = ref(false)
+
+onErrorCaptured((error, _instance, info) => {
+  console.error(`[ALAXEE widget:${props.widget.id}] render failed (${info})`, error)
+  renderError.value = true
+  return false
+})
+
 const LoadingState = defineComponent({
   name: 'WidgetLoadingState',
   setup() {
@@ -34,19 +42,13 @@ const LoadingState = defineComponent({
 
 const ErrorState = defineComponent({
   name: 'WidgetErrorState',
-  props: {
-    error: { type: Error, required: false },
-  },
-  setup(errorProps) {
+  setup() {
     return () => h('section', {
       class: 'widget-host-error glass-panel',
       role: 'alert',
     }, [
-      h('strong', '模块暂时无法显示'),
+      h('strong', '模块暂时无法加载'),
       h('p', '其他工作台模块仍可正常使用。可以刷新页面后重试。'),
-      errorProps.error
-        ? h('small', errorProps.error.message)
-        : null,
     ])
   },
 })
@@ -72,7 +74,11 @@ const AsyncWidget = computed(() => defineAsyncComponent({
     :data-widget-instance="instanceId"
     :aria-label="widget.title"
   >
-    <component :is="AsyncWidget" v-bind="componentProps" />
+    <section v-if="renderError" class="widget-host-error glass-panel" role="alert">
+      <strong>模块暂时无法显示</strong>
+      <p>该模块遇到了运行错误，其他工作台模块仍可正常使用。可以刷新页面后重试。</p>
+    </section>
+    <component v-else :is="AsyncWidget" v-bind="componentProps" />
   </section>
 </template>
 
