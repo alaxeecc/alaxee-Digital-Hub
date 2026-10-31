@@ -100,6 +100,7 @@ export interface WidgetContext<TConfig = unknown> {
 
 export interface WidgetDefinition<TConfig = unknown> {
   id: WidgetId
+  layoutKey: string // compatibility mapping for existing dashboard layout IDs
   title: string
   description?: string
   apiVersion: ApiVersion
