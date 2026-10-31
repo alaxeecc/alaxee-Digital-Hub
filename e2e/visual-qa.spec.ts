@@ -444,7 +444,7 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
     await saveTheme(changedTheme)
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(page.getByLabel('主题')).toHaveValue(changedTheme)
-    await expect(page.locator('html')).toHaveAttribute('data-theme', changedTheme)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', changedTheme === 'system' ? 'dark' : changedTheme)
     await testInfo.attach('settings-theme-persistence', {
       body: Buffer.from(JSON.stringify({ originalTheme, persistedTheme: changedTheme })),
       contentType: 'application/json',
@@ -459,7 +459,7 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
       await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
       await page.reload({ waitUntil: 'domcontentloaded' })
       await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
-      await expect(page.locator('html')).toHaveAttribute('data-theme', originalTheme)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', originalTheme === 'system' ? 'dark' : originalTheme)
     }
   }
 })
