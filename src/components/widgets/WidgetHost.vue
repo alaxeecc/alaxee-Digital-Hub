@@ -76,7 +76,7 @@ const AsyncWidget = computed(() => defineAsyncComponent({
   </section>
 </template>
 
-<style scoped>
+<style>
 .widget-host {
   width: 100%;
   min-width: 0;
