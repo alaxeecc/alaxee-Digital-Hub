@@ -50,6 +50,8 @@ const backupFileInput = ref<HTMLInputElement | null>(null)
 const backupDraft = ref<ValidBackup | null>(null)
 const backupFileName = ref('')
 const MAX_BACKUP_FILE_SIZE = 5 * 1024 * 1024
+const activeVisualPresets = VISUAL_PRESETS.filter((preset) => ['observatory', 'atelier'].includes(preset.id))
+const legacyVisualPresets = VISUAL_PRESETS.filter((preset) => !['observatory', 'atelier'].includes(preset.id))
 
 function openAvatarPicker() {
   avatarFileInput.value?.click()
@@ -662,13 +664,25 @@ onMounted(loadSettings)
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
           <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>选择一个完整设计方向，不只是更换配色：这里会同时改变构图、字体、卡片材质和交互节奏。</small></div><span class="visual-live-dot">LIVE</span></div>
-          <div class="visual-preset-grid">
-            <button v-for="preset in VISUAL_PRESETS" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
+          <div class="visual-directions-heading"><span>ACTIVE DIRECTIONS</span><small>两套完整的设计原型 · 不是单纯换色</small></div>
+          <div class="visual-preset-grid visual-primary-grid">
+            <button v-for="preset in activeVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
               <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
-              <span class="visual-preset-copy"><strong>{{ preset.name }}</strong><small>{{ preset.nameEn }}</small></span>
+              <span class="visual-preset-copy"><strong>{{ preset.name }}</strong><small>{{ preset.nameEn }}</small><small class="visual-preset-description">{{ preset.description }}</small></span>
               <span v-if="visualPreferences.preset === preset.id" class="visual-preset-check">✓</span>
             </button>
           </div>
+          <details class="legacy-visual-presets" :open="legacyVisualPresets.some(preset => preset.id === visualPreferences.preset)">
+            <summary>兼容旧主题 <span>保留 4 套旧版外观与已保存的个人偏好</span></summary>
+            <p v-if="legacyVisualPresets.some(preset => preset.id === visualPreferences.preset)" class="legacy-visual-current">当前账户仍在使用旧主题。切换到上方任一新方向后，旧主题会继续保留在此处。</p>
+            <div class="visual-preset-grid visual-legacy-grid">
+              <button v-for="preset in legacyVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
+                <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
+                <span class="visual-preset-copy"><strong>{{ preset.name }}</strong><small>{{ preset.nameEn }}</small><small class="visual-preset-description">{{ preset.description }}</small></span>
+                <span v-if="visualPreferences.preset === preset.id" class="visual-preset-check">✓</span>
+              </button>
+            </div>
+          </details>
           <label class="field-label visual-motion-field">动态效果<select class="text-input" :value="visualPreferences.motion" @change="updateVisualMotion(($event.target as HTMLSelectElement).value as VisualPreferences['motion'])"><option value="full">灵动 · 完整动态</option><option value="subtle">轻柔 · 减少动态</option><option value="off">静态 · 关闭动态</option></select></label>
           <div class="wallpaper-studio">
             <div class="visual-studio-heading"><div><strong>自定义背景图片</strong><small>上传自己的壁纸，主题光效会自动柔化，保留图片主体。</small></div></div>
