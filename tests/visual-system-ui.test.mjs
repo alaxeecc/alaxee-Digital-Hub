@@ -132,4 +132,6 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.ok(layoutCss.includes('max-width: 500px'))
   assert.ok(layoutCss.includes('max-width: 320px'))
   assert.doesNotMatch(layoutCss, /min-height:\s*(?:176|208|218)px/)
+  assert.match(layoutCss, /\.shortcut-card\s*\{\s*min-height:\s*50px/)
+  assert.match(layoutCss, /background: linear-gradient\(145deg, rgba\(255,255,255,\.075\)/)
 })
