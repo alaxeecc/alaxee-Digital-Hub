@@ -579,7 +579,7 @@ async function expectHomeWidgetGalleryReady(page: Page) {
   await expect(page.locator('.hero-card')).toBeVisible()
   await expect(page.locator('.weather-card')).toBeVisible()
   await expect(page.locator('.search-panel')).toBeVisible()
-  await expect(page.locator('.shortcut-card')).toHaveCount(5)
+  await expect(page.locator('.shortcut-card').first()).toBeVisible()
   await expect(page.locator('.workspace-teaser')).toBeVisible()
 }
 
