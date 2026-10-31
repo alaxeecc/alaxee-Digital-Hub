@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, shallowRef } from 'vue'
 import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
@@ -24,7 +24,7 @@ const theme = ref<ThemePreference>('dark')
 const accent = ref('#7c9cff')
 const searchProvider = ref<SearchProvider>('google')
 const weatherCity = ref('')
-const settingsLayout = ref<Json>({})
+const settingsLayout = shallowRef<unknown>({})
 const visualPreferences = ref<VisualPreferences>(createDefaultVisualPreferences())
 const wallpaperPreviewUrl = ref('')
 const wallpaperFileInput = ref<HTMLInputElement | null>(null)
