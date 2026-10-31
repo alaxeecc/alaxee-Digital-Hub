@@ -7,7 +7,7 @@ import QuickActionModal from './components/QuickActionModal.vue'
 import ResourceLibraryDrawer from './components/ResourceLibraryDrawer.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
-import { applyAccent, applyTheme, applyVisualPreferences, type ThemePreference } from './lib/theme'
+import { applyAccent, applyTheme, applyVisualPreferences, preloadWallpaperImage, type ThemePreference } from './lib/theme'
 import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferences } from './lib/workspace-preferences'
 import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-utils.mjs'
 import { readVisualPreferences, VISUAL_STORAGE_KEY_GUEST } from './lib/visual-preferences.mjs'
@@ -63,6 +63,15 @@ let appearanceLoadSequence = 0
 let appearanceLoaded = false
 let appearanceUserId: string | undefined
 
+function onAppearanceLoadSuperseded() {
+  // Settings owns its own initial read; don't let an older shell request overwrite
+  // a live preview after the settings page has loaded.
+  appearanceLoadSequence += 1
+}
+
+window.addEventListener('alaxee:appearance-load-superseded', onAppearanceLoadSuperseded)
+onUnmounted(() => window.removeEventListener('alaxee:appearance-load-superseded', onAppearanceLoadSuperseded))
+
 async function loadAppearance(userId: string | undefined) {
   const sequence = ++appearanceLoadSequence
   if (!userId) {
@@ -78,33 +87,50 @@ async function loadAppearance(userId: string | undefined) {
     }
     return
   }
-  const sameAccount = appearanceLoaded && appearanceUserId === userId
+
+  const previousUserId = appearanceUserId
+  const accountChanged = appearanceLoaded && previousUserId !== userId
   appearanceLoaded = true
   appearanceUserId = userId
+
   const { data, error } = await loadUserSettings(userId)
   if (error) console.warn('Could not load appearance preferences:', error.message)
   if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
+
   applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
   applyAccent(data?.accent || '#7c9cff')
   const visual = readVisualPreferences(data?.layout)
-  // Apply theme/preset immediately; never make the whole appearance wait for a
-  // private wallpaper's signed URL. On account switch, clear the previous user's image.
-  if (!sameAccount || !isWallpaperStorageReference(visual.wallpaperRef)) {
+
+  if (!isWallpaperStorageReference(visual.wallpaperRef)) {
+    applyVisualPreferences(visual, null)
+    return
+  }
+
+  // Do not clear a working wallpaper just because a signed URL is being renewed.
+  // Only clear immediately when moving directly from one authenticated account to another.
+  if (accountChanged) applyVisualPreferences(visual, null)
+  else applyVisualPreferences(visual, undefined, true)
+
+  const path = getWallpaperStoragePath(visual.wallpaperRef)
+  if (!path) {
+    if (accountChanged) applyVisualPreferences(visual, null)
+    return
+  }
+
+  const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
+  if (signed.error) console.warn('Could not load private wallpaper:', signed.error.message)
+  const candidateUrl = signed.data?.signedUrl || ''
+  const wallpaperLoaded = candidateUrl ? await preloadWallpaperImage(candidateUrl) : false
+
+  if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
+  if (wallpaperLoaded) {
+    applyVisualPreferences(visual, candidateUrl)
+  } else if (accountChanged) {
+    // The previous account's private image was already removed; keep the themed
+    // ambient backdrop rather than exposing stale content or a broken image.
     applyVisualPreferences(visual, null)
   }
-  let wallpaperUrl: string | null = null
-  if (isWallpaperStorageReference(visual.wallpaperRef)) {
-    const path = getWallpaperStoragePath(visual.wallpaperRef)
-    if (path) {
-      const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
-      if (signed.error) console.warn('Could not load private wallpaper:', signed.error.message)
-      wallpaperUrl = signed.data?.signedUrl || null
-    }
-  }
-  if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
-  applyVisualPreferences(visual, wallpaperUrl)
 }
-
 watch(() => [ready.value, user.value?.id] as const, ([isReady, userId]) => {
   if (isReady) void loadAppearance(userId)
 }, { immediate: true })
