@@ -372,3 +372,94 @@ for (const layoutCase of [
     })
   })
 }
+
+
+async function saveHomeDensity(page: Page, density: 'comfortable' | 'compact') {
+  const dialog = page.getByRole('dialog')
+  if (!(await dialog.isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: '自定义主页' }).click()
+  }
+  await expect(dialog).toBeVisible()
+  await page.locator('.editor-options select').selectOption(density)
+  await page.getByRole('button', { name: /保存布局/ }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.home-view')).toHaveClass(new RegExp(`density-${density}`))
+  await expect(page.locator('.home-feedback')).toContainText('主页布局已保存。')
+}
+
+test('home layout density persists after refresh and is restored', async ({ page }, testInfo) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const home = page.locator('.home-view')
+  await expect(home).toBeVisible()
+
+  const originalClass = await home.getAttribute('class') || ''
+  const originalDensity = originalClass.includes('density-compact') ? 'compact' : 'comfortable'
+  const changedDensity = originalDensity === 'compact' ? 'comfortable' : 'compact'
+  let saveAttempted = false
+
+  try {
+    await page.getByRole('button', { name: '自定义主页' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.locator('.editor-options select').selectOption(changedDensity)
+    saveAttempted = true
+    await page.getByRole('button', { name: /保存布局/ }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(home).toHaveClass(new RegExp(`density-${changedDensity}`))
+    await expect(page.locator('.home-feedback')).toContainText('主页布局已保存。')
+
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.home-view')).toHaveClass(new RegExp(`density-${changedDensity}`))
+    await testInfo.attach('home-layout-persistence', {
+      body: Buffer.from(JSON.stringify({ originalDensity, persistedDensity: changedDensity })),
+      contentType: 'application/json',
+    })
+  } finally {
+    if (saveAttempted) {
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await saveHomeDensity(page, originalDensity)
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.home-view')).toHaveClass(new RegExp(`density-${originalDensity}`))
+    }
+  }
+})
+
+test('settings theme persists after refresh and is restored', async ({ page }, testInfo) => {
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+  const themeSelect = page.getByLabel('主题')
+  await expect(themeSelect).toBeVisible()
+
+  const originalTheme = await themeSelect.inputValue()
+  const changedTheme = originalTheme === 'light' ? 'dark' : 'light'
+  let saveAttempted = false
+
+  async function saveTheme(theme: string) {
+    await themeSelect.selectOption(theme)
+    saveAttempted = true
+    await page.locator('.settings-actions').getByRole('button', { name: /保存设置/ }).click()
+    await expect(page.locator('.settings-actions').getByRole('button', { name: /保存设置/ })).toBeEnabled()
+    await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
+  }
+
+  try {
+    await saveTheme(changedTheme)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.getByLabel('主题')).toHaveValue(changedTheme)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', changedTheme)
+    await testInfo.attach('settings-theme-persistence', {
+      body: Buffer.from(JSON.stringify({ originalTheme, persistedTheme: changedTheme })),
+      contentType: 'application/json',
+    })
+  } finally {
+    if (saveAttempted) {
+      await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+      const restoreSelect = page.getByLabel('主题')
+      await expect(restoreSelect).toBeVisible()
+      await restoreSelect.selectOption(originalTheme)
+      await page.locator('.settings-actions').getByRole('button', { name: /保存设置/ }).click()
+      await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', originalTheme)
+    }
+  }
+})
