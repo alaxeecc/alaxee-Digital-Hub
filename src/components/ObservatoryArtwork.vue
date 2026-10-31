@@ -4,6 +4,7 @@
       <g class="observatory-map-grid">
         <path d="M0 180H1440 M0 360H1440 M0 540H1440 M0 720H1440" />
         <path d="M180 0V900 M360 0V900 M540 0V900 M720 0V900 M900 0V900 M1080 0V900 M1260 0V900" />
+        <path d="M0 90H1440 M0 810H1440" />
       </g>
       <g class="observatory-contours">
         <path d="M846 34C958 4 1048 37 1115 76C1190 120 1292 94 1364 166C1433 236 1416 337 1360 402C1304 467 1285 544 1180 578C1074 612 968 555 903 501C835 445 770 382 775 279C780 177 760 79 846 34Z" />
@@ -27,12 +28,28 @@
         <path d="M1120 49V61M1120 539V551M869 300H881M1359 300H1371" />
         <circle class="observatory-origin" cx="1120" cy="300" r="4" />
       </g>
+      <g class="observatory-routes">
+        <path d="M1120 300L944 196L846 250L744 204" />
+        <path d="M1120 300L1275 416L1360 402L1410 468" />
+        <path d="M1120 300L1004 490L903 501L820 582" />
+        <path d="M846 250l-16 -4 5 15M1360 402l13 -8 -2 16M903 501l-15 -3 7 14" />
+      </g>
+      <g class="observatory-nodes">
+        <circle cx="944" cy="196" r="5" /><circle cx="846" cy="250" r="3" />
+        <circle cx="1275" cy="416" r="5" /><circle cx="1004" cy="490" r="4" />
+        <circle cx="744" cy="204" r="3" /><circle cx="820" cy="582" r="3" />
+      </g>
       <g class="observatory-map-labels">
         <text x="1150" y="286">PRIMARY NODE</text>
-        <text x="1150" y="305">OBS / 01</text>
-        <text x="852" y="602">FIELD MAPPING / ACTIVE</text>
-        <text x="106" y="806">ALAXEE // PERSONAL SYSTEM</text>
-        <text x="106" y="826">SIGNAL PATH 01 — 04</text>
+        <text x="1150" y="305">SIGNAL / 01</text>
+        <text x="852" y="602">ROUTE MAPPING / LIVE</text>
+        <text x="106" y="806">ALAXEE // SIGNAL ATLAS</text>
+        <text x="106" y="826">PERSONAL SYSTEMS / FIELD 01</text>
+        <text x="105" y="120">NORTH GRID — 37° 33' N</text>
+      </g>
+      <g class="observatory-reticle">
+        <path d="M1100 300h-22m84 0h-22M1120 280v-22m0 84v-22" />
+        <circle cx="1120" cy="300" r="16" />
       </g>
     </svg>
     <span class="observatory-scan"></span>
