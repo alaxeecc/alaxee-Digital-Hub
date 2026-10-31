@@ -1401,3 +1401,45 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   0% { background-position: 0 0, 0 0, 0 0, 0 0; transform: scale(1); }
   100% { background-position: 18px 12px, -12px 18px, 2% -1%, 0 0; transform: scale(1.035); }
 }
+
+
+/* Pointer spotlight: event-driven enhancement for shortcut cards.
+   No animation loop or canvas is created; touch and coarse pointers stay unchanged. */
+@media (hover: hover) and (pointer: fine) {
+  .shortcut-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    background: radial-gradient(
+      190px circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(185, 207, 255, .22),
+      rgba(185, 207, 255, .08) 34%,
+      transparent 72%
+    );
+    opacity: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    transition: opacity .18s ease;
+  }
+
+  .shortcut-card:hover::after {
+    opacity: 1;
+  }
+}
+
+.shortcut-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:root[data-motion='off'] .shortcut-card::after {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-card::after {
+    transition: none;
+  }
+}
