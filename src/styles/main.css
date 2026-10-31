@@ -1543,11 +1543,11 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 :root[data-visual-preset='atelier'] .shortcut-icon { width: 30px; height: 30px; flex-basis: 30px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: var(--atelier-accent); }
 :root[data-visual-preset='atelier'] .shortcut-title { font-size: 12px; font-weight: 650; }
 :root[data-visual-preset='atelier'] .shortcut-arrow { opacity: .42; }
-:root[data-visual-preset='atelier'] .workspace-teaser { min-height: 126px; padding: 20px 22px; border: 1px solid transparent; border-radius: 5px; background: var(--atelier-accent); color: #fff7eb; box-shadow: 5px 5px 0 rgba(43,38,30,.16); }
+:root[data-visual-preset='atelier'] .workspace-teaser { min-height: 126px; padding: 20px 22px; border: 1px solid var(--border); border-left: 5px solid var(--atelier-accent); border-radius: 2px; background: var(--surface-strong); color: var(--text); box-shadow: 5px 5px 0 rgba(43,38,30,.09); }
 :root[data-visual-preset='atelier'] .workspace-teaser .eyebrow,
-:root[data-visual-preset='atelier'] .workspace-teaser p { color: rgba(255,247,235,.78); }
-:root[data-visual-preset='atelier'] .workspace-teaser h3 { font: 600 22px Georgia, 'Songti SC', 'Noto Serif SC', serif; color: #fff7eb; }
-:root[data-visual-preset='atelier'] .workspace-teaser .primary-button { border: 1px solid rgba(255,255,255,.55); border-radius: 4px; background: #292a25; color: #fff7eb; box-shadow: none; }
+:root[data-visual-preset='atelier'] .workspace-teaser p { color: var(--muted); }
+:root[data-visual-preset='atelier'] .workspace-teaser h3 { font: 600 22px Georgia, 'Songti SC', 'Noto Serif SC', serif; color: var(--text); }
+:root[data-visual-preset='atelier'] .workspace-teaser .primary-button { border: 1px solid var(--atelier-accent); border-radius: 2px; background: var(--atelier-accent); color: #fff7eb; box-shadow: none; }
 :root[data-visual-preset='atelier'] .brand-mark { width: 38px; height: 38px; border-radius: 5px; background: var(--atelier-accent); color: #fff6e9; box-shadow: none; }
 :root[data-visual-preset='atelier'] .brand-name { font: 800 13px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .12em; }
 :root[data-visual-preset='atelier'] .topbar { min-height: 64px; padding: 9px 14px; border-bottom: 1px solid var(--border); }
