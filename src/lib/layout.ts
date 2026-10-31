@@ -1,11 +1,3 @@
-/**
- * Alaxee Start dashboard layout model.
- *
- * Keep this module framework-agnostic. In particular, cloneLayout() copies
- * the small, known layout schema explicitly so it works with Vue reactive
- * proxies as well as plain objects. structuredClone() cannot clone a Proxy.
- */
-
 export type LayoutTemplate = 'balanced' | 'minimal' | 'dashboard'
 export type WidgetId = 'hero' | 'weather' | 'search' | 'bookmarks' | 'workspace'
 export type WidgetSpan = 4 | 6 | 8 | 12
@@ -73,7 +65,6 @@ const templates: Record<LayoutTemplate, DashboardLayout> = {
 const widgetIds = Object.keys(widgetLabels) as WidgetId[]
 const validSpans: WidgetSpan[] = [4, 6, 8, 12]
 
-/** Return an independent plain-data copy of a known layout object. */
 export function cloneLayout(layout: DashboardLayout): DashboardLayout {
   return {
     version: 1,
@@ -87,10 +78,19 @@ export function cloneLayout(layout: DashboardLayout): DashboardLayout {
   }
 }
 
-/** Create a fresh copy of one of the built-in layout templates. */
 export function createLayout(template: LayoutTemplate = 'balanced'): DashboardLayout {
   return cloneLayout(templates[template])
 }
 
-/**
- * Normalize persisted layout data and keep compatibility with the v0.1
+export function normalizeLayout(input: unknown): DashboardLayout {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return createLayout()
+
+  const raw = input as Record<string, unknown>
+  const template: LayoutTemplate = raw.template === 'minimal' || raw.template === 'dashboard'
+    ? raw.template
+    : 'balanced'
+  const base = createLayout(template)
+  const density: DashboardLayout['density'] = raw.density === 'compact' ? 'compact' : 'comfortable'
+
+  if (!Array.isArray(raw.widgets) || raw.widgets.every((item) => typeof item === 'string')) {
+    return { ...base, density, widgets: base.widgets.map((widget) => ({ ...widget })) }
