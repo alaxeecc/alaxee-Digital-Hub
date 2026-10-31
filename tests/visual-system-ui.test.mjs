@@ -81,7 +81,7 @@ test('the Observatory uses static SVG cartography and lightweight CSS motion wit
   assert.match(css, /@keyframes observatory-beacon-pulse/)
   assert.match(css, /data-motion='off'.*observatory-scan/s)
   assert.ok(!app.includes('FluidBackdrop'))
-  assert.ok(visualPreferences.includes("id: 'observatory', name: '流动观测站'"))
+  assert.ok(visualPreferences.includes("id: 'observatory', name: '信号图谱'"))
 })
 test('each visual preset has its own animated texture rather than only a different color palette', () => {
   const signatures = [
