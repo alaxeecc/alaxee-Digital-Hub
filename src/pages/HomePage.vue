@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ArrowUpRight, CloudSun, Code2, Globe2, Search, Sparkles } from '@lucide/vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import {
+  ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp, CloudSun,
+  Code2, Eye, EyeOff, GripVertical, Globe2, Search, SlidersHorizontal,
+  Sparkles, X,
+} from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
-import type { SearchProvider } from '../lib/database.types'
+import type { Json, SearchProvider } from '../lib/database.types'
+import {
+  cloneLayout, createLayout, moveWidget, normalizeLayout, widgetLabels,
+  type DashboardLayout, type DashboardWidget, type LayoutTemplate, type WidgetId, type WidgetSpan,
+} from '../lib/layout'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
 type WeatherResult = { temperature: number; apparent: number; code: number; humidity: number; wind: number; city: string }
@@ -19,6 +27,14 @@ const weatherInput = ref('')
 const weather = ref<WeatherResult | null>(null)
 const weatherBusy = ref(false)
 const weatherError = ref('')
+const editorOpen = ref(false)
+const savingLayout = ref(false)
+const layoutMessage = ref('')
+const layoutError = ref('')
+const layout = ref<DashboardLayout>(createLayout())
+const draftLayout = ref<DashboardLayout>(createLayout())
+const draggedWidgetId = ref<WidgetId | null>(null)
+
 const greeting = computed(() => {
   const hour = now.value.getHours()
   if (hour < 6) return '夜深了，注意休息。'
@@ -29,11 +45,26 @@ const greeting = computed(() => {
 })
 const dateLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' }).format(now.value))
 const timeLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now.value))
-const searchUrls: Record<string, string> = {
+const visibleWidgets = computed(() => layout.value.widgets.filter((widget) => widget.visible))
+const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter((widget) => widget.visible))
+const searchUrls: Record<SearchProvider, string> = {
   google: 'https://www.google.com/search?q=',
   bing: 'https://www.bing.com/search?q=',
   baidu: 'https://www.baidu.com/s?wd=',
   duckduckgo: 'https://duckduckgo.com/?q=',
+}
+const guestBookmarks: Bookmark[] = [
+  { id: 'guest-github', title: 'GitHub', url: 'https://github.com', icon: '⌘', category: 'Development' },
+  { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI' },
+  { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media' },
+  { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading' },
+]
+const displayedBookmarks = computed(() => isLoggedIn.value ? bookmarks.value.slice(0, 8) : guestBookmarks)
+const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
+const templateDescriptions: Record<LayoutTemplate, string> = {
+  balanced: '首屏简洁，天气与工作台保持可见。推荐日常使用。',
+  minimal: '突出时间、搜索和快捷入口，隐藏辅助模块。',
+  dashboard: '信息密度更高，适合希望一屏看到更多内容。',
 }
 
 function submitSearch() {
@@ -47,40 +78,49 @@ function submitSearch() {
   query.value = ''
 }
 
-function changeProvider(value: SearchProvider) {
+async function changeProvider(value: SearchProvider) {
   provider.value = value
-  if (user.value) void persistSetting({ search_provider: value })
+  if (user.value) await persistSettings({ search_provider: value })
   else localStorage.setItem('alaxee-search-provider:guest', value)
 }
 
 function onProviderChange(event: Event) {
   const target = event.target
-  if (target instanceof HTMLSelectElement && ['google', 'bing', 'baidu', 'duckduckgo'].includes(target.value)) changeProvider(target.value as SearchProvider)
+  if (target instanceof HTMLSelectElement && ['google', 'bing', 'baidu', 'duckduckgo'].includes(target.value)) {
+    void changeProvider(target.value as SearchProvider)
+  }
 }
 
 async function loadPersonalSettings() {
   if (!isLoggedIn.value || !user.value) return
+  const currentUserId = user.value.id
   const [bookmarkResult, settingsResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', user.value.id).order('sort_order'),
-    supabase.from('user_settings').select('search_provider,weather_city').eq('user_id', user.value.id).maybeSingle(),
+    supabase.from('bookmarks').select('id,title,url,icon,category').order('sort_order'),
+    supabase.from('user_settings').select('search_provider,weather_city,layout').maybeSingle(),
   ])
+  if (user.value?.id !== currentUserId) return
   if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
   if (!settingsResult.error && settingsResult.data) {
     provider.value = settingsResult.data.search_provider || provider.value
+    layout.value = normalizeLayout(settingsResult.data.layout)
     if (settingsResult.data.weather_city) {
       weatherCity.value = settingsResult.data.weather_city
-      await loadWeather(settingsResult.data.weather_city)
+      await loadWeather(settingsResult.data.weather_city, false)
     }
   }
 }
 
-async function persistSetting(patch: { search_provider?: SearchProvider; weather_city?: string }) {
-  if (!user.value) return
+async function persistSettings(patch: { search_provider?: SearchProvider; weather_city?: string; layout?: Json }) {
+  if (!user.value) return false
   const { error } = await supabase.from('user_settings').update(patch).eq('user_id', user.value.id)
-  if (error) console.warn('Could not sync preference:', error.message)
+  if (error) {
+    console.warn('Could not sync preference:', error.message)
+    return false
+  }
+  return true
 }
 
-async function loadWeather(city: string) {
+async function loadWeather(city: string, persist = true) {
   const cleanCity = city.trim()
   if (!cleanCity) return
   weatherBusy.value = true
@@ -94,10 +134,19 @@ async function loadWeather(city: string) {
     const forecastResponse = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`)
     if (!forecastResponse.ok) throw new Error('天气服务暂时不可用。')
     const data = await forecastResponse.json() as { current: { temperature_2m: number; relative_humidity_2m: number; apparent_temperature: number; weather_code: number; wind_speed_10m: number } }
-    weather.value = { temperature: data.current.temperature_2m, apparent: data.current.apparent_temperature, code: data.current.weather_code, humidity: data.current.relative_humidity_2m, wind: data.current.wind_speed_10m, city: [place.name, place.admin1, place.country].filter(Boolean).join(' · ') }
+    weather.value = {
+      temperature: data.current.temperature_2m,
+      apparent: data.current.apparent_temperature,
+      code: data.current.weather_code,
+      humidity: data.current.relative_humidity_2m,
+      wind: data.current.wind_speed_10m,
+      city: [place.name, place.admin1, place.country].filter(Boolean).join(' · '),
+    }
     weatherCity.value = cleanCity
-    if (user.value) void persistSetting({ weather_city: cleanCity })
-    else localStorage.setItem('alaxee-weather-city:guest', cleanCity)
+    if (persist) {
+      if (user.value) await persistSettings({ weather_city: cleanCity })
+      else localStorage.setItem('alaxee-weather-city:guest', cleanCity)
+    }
     weatherInput.value = ''
   } catch (err) {
     weatherError.value = err instanceof Error ? err.message : '天气查询失败。'
@@ -117,8 +166,79 @@ function weatherText(code: number) {
   return '天气情况'
 }
 
-onMounted(async () => {
-  clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
+function openLayoutEditor() {
+  draftLayout.value = cloneLayout(layout.value)
+  layoutMessage.value = ''
+  layoutError.value = ''
+  editorOpen.value = true
+}
+
+function applyTemplate(template: LayoutTemplate) {
+  draftLayout.value = createLayout(template)
+}
+
+function toggleWidget(widget: DashboardWidget) {
+  widget.visible = !widget.visible
+}
+
+function updateWidgetSpan(widget: DashboardWidget, event: Event) {
+  const value = Number((event.target as HTMLSelectElement).value)
+  if ([4, 6, 8, 12].includes(value)) widget.span = value as WidgetSpan
+}
+
+function moveDraftWidget(index: number, offset: number) {
+  draftLayout.value = moveWidget(draftLayout.value, index, index + offset)
+}
+
+function handleDragStart(id: WidgetId, event: DragEvent) {
+  draggedWidgetId.value = id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', id)
+  }
+}
+
+function handleDrop(targetId: WidgetId, event: DragEvent) {
+  event.preventDefault()
+  const sourceId = draggedWidgetId.value || event.dataTransfer?.getData('text/plain') as WidgetId | undefined
+  if (!sourceId || sourceId === targetId) return
+  const from = draftLayout.value.widgets.findIndex((item) => item.id === sourceId)
+  const to = draftLayout.value.widgets.findIndex((item) => item.id === targetId)
+  draftLayout.value = moveWidget(draftLayout.value, from, to)
+  draggedWidgetId.value = null
+}
+
+function serializeLayout(value: DashboardLayout): Json {
+  return JSON.parse(JSON.stringify(value)) as Json
+}
+
+async function saveLayout() {
+  savingLayout.value = true
+  layoutError.value = ''
+  layoutMessage.value = ''
+  const next = normalizeLayout(draftLayout.value)
+  try {
+    if (user.value) {
+      const saved = await persistSettings({ layout: serializeLayout(next) })
+      if (!saved) throw new Error('云端保存失败，请检查登录状态和数据库连接后重试。')
+    } else {
+      localStorage.setItem('alaxee-layout:guest', JSON.stringify(next))
+    }
+    layout.value = next
+    editorOpen.value = false
+    layoutMessage.value = '主页布局已保存。'
+  } catch (err) {
+    layoutError.value = err instanceof Error ? err.message : '保存布局失败。'
+  } finally {
+    savingLayout.value = false
+  }
+}
+
+function resetLayout() {
+  draftLayout.value = createLayout('balanced')
+}
+
+async function initializeHome() {
   if (isLoggedIn.value) {
     await loadPersonalSettings()
   } else {
@@ -127,66 +247,163 @@ onMounted(async () => {
       ? savedProvider as SearchProvider
       : 'google'
     weatherCity.value = localStorage.getItem('alaxee-weather-city:guest') || ''
-    if (weatherCity.value) await loadWeather(weatherCity.value)
+    const savedLayout = localStorage.getItem('alaxee-layout:guest')
+    try {
+      layout.value = savedLayout ? normalizeLayout(JSON.parse(savedLayout)) : createLayout()
+    } catch {
+      layout.value = createLayout()
+      localStorage.removeItem('alaxee-layout:guest')
+    }
+    if (weatherCity.value) await loadWeather(weatherCity.value, false)
   }
+}
+
+watch(() => user.value?.id, () => { void initializeHome() })
+onMounted(async () => {
+  clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
+  await initializeHome()
 })
 onUnmounted(() => { if (clockTimer) window.clearInterval(clockTimer) })
 </script>
 
 <template>
-  <section class="home-view">
-    <div class="hero-row">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse-dot"></span> YOUR PERSONAL DIGITAL SPACE</div>
-        <h1 class="clock-display">{{ timeLabel }}</h1>
-        <p class="date-line">{{ dateLabel }}</p>
-        <h2 class="greeting">{{ isLoggedIn ? `欢迎回来，${user?.user_metadata?.display_name || user?.email?.split('@')[0] || '朋友'}` : '欢迎来到 Alaxee Start' }}</h2>
-        <p class="greeting-sub">{{ isLoggedIn ? '你的空间已经准备好了。' : greeting }}</p>
-      </div>
-      <div class="weather-card glass-panel">
-        <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
-        <template v-if="weather">
-          <div class="weather-main"><strong>{{ Math.round(weather.temperature) }}°</strong><span>{{ weatherText(weather.code) }}</span></div>
-          <p class="weather-city">{{ weather.city }}</p>
-          <div class="weather-meta"><span>体感 {{ Math.round(weather.apparent) }}°</span><span>湿度 {{ weather.humidity }}%</span><span>风速 {{ Math.round(weather.wind) }} km/h</span></div>
-        </template>
-        <template v-else>
-          <p class="weather-empty">输入城市，查看当地实时天气。</p>
-        </template>
-        <form class="weather-search" @submit.prevent="loadWeather(weatherInput)">
-          <input v-model="weatherInput" aria-label="天气城市" placeholder="输入城市，例如 Shanghai" />
-          <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询' }}</button>
-        </form>
-        <p v-if="weatherError" class="inline-error">{{ weatherError }}</p>
-      </div>
+  <section class="home-view" :class="[`density-${layout.density}`]">
+    <div class="home-toolbar">
+      <div class="home-context"><span class="pulse-dot"></span><span>YOUR PERSONAL DIGITAL SPACE</span></div>
+      <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
     </div>
 
-    <form class="search-panel glass-panel" @submit.prevent="submitSearch">
-      <Search :size="21" class="search-icon" />
-      <input v-model="query" autofocus placeholder="搜索网页，或直接输入网址…" aria-label="搜索网页或输入网址" />
-      <select :value="provider" aria-label="搜索引擎" @change="onProviderChange">
-        <option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option>
-      </select>
-      <button type="submit" class="search-submit" aria-label="搜索"><ArrowUpRight :size="20" /></button>
-    </form>
+    <div class="home-layout-grid">
+      <section
+        v-for="widget in visibleWidgets"
+        :key="widget.id"
+        class="home-widget"
+        :class="[`widget-${widget.id}`, { 'widget-wide': widget.span === 12 }]"
+        :style="{ gridColumn: `span ${widget.span}` }"
+      >
+        <template v-if="widget.id === 'hero'">
+          <div class="hero-row hero-card glass-panel">
+            <div class="hero-copy">
+              <div class="eyebrow"><span class="pulse-dot"></span> ALAXEE START</div>
+              <h1 class="clock-display">{{ timeLabel }}</h1>
+              <p class="date-line">{{ dateLabel }}</p>
+              <h2 class="greeting">{{ isLoggedIn ? `欢迎回来，${user?.user_metadata?.display_name || user?.email?.split('@')[0] || '朋友'}` : '欢迎来到 Alaxee Start' }}</h2>
+              <p class="greeting-sub">{{ isLoggedIn ? '你的空间已经准备好了。' : greeting }}</p>
+            </div>
+            <div class="hero-aside">
+              <span class="hero-aside-label">TODAY</span>
+              <Sparkles :size="21" />
+              <span>{{ isLoggedIn ? 'Make it yours.' : 'Your space, your way.' }}</span>
+            </div>
+          </div>
+        </template>
 
-    <section class="shortcut-section">
-      <div class="section-heading"><div><span class="eyebrow">QUICK ACCESS</span><h3>快捷入口</h3></div><RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink><RouterLink v-else to="/login" class="subtle-link">登录以同步个人入口 <ArrowUpRight :size="14" /></RouterLink></div>
-      <div v-if="isLoggedIn && bookmarks.length" class="shortcut-grid">
-        <a v-for="item in bookmarks.slice(0, 8)" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
-      </div>
-      <div v-else class="guest-shortcuts">
-        <a class="shortcut-card glass-panel" href="https://github.com" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon"><Code2 :size="23" /></span><span class="shortcut-title">GitHub</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
-        <a class="shortcut-card glass-panel" href="https://www.wikipedia.org" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon"><Globe2 :size="23" /></span><span class="shortcut-title">Wikipedia</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
-        <a class="shortcut-card glass-panel" href="https://chatgpt.com" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon"><Sparkles :size="23" /></span><span class="shortcut-title">AI Assistant</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
-        <RouterLink class="shortcut-card glass-panel add-shortcut" :to="isLoggedIn ? '/workspace' : '/register'"><span class="shortcut-icon">＋</span><span class="shortcut-title">添加个人入口</span></RouterLink>
-      </div>
-    </section>
+        <template v-else-if="widget.id === 'weather'">
+          <div class="weather-card glass-panel">
+            <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
+            <template v-if="weather">
+              <div class="weather-main"><strong>{{ Math.round(weather.temperature) }}°</strong><span>{{ weatherText(weather.code) }}</span></div>
+              <p class="weather-city">{{ weather.city }}</p>
+              <div class="weather-meta"><span>体感 {{ Math.round(weather.apparent) }}°</span><span>湿度 {{ weather.humidity }}%</span><span>风速 {{ Math.round(weather.wind) }} km/h</span></div>
+            </template>
+            <template v-else><p class="weather-empty">输入城市，查看当地实时天气。</p></template>
+            <form class="weather-search" @submit.prevent="loadWeather(weatherInput)">
+              <input v-model="weatherInput" aria-label="天气城市" placeholder="输入城市，例如 Shanghai" />
+              <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询' }}</button>
+            </form>
+            <p v-if="weatherError" class="inline-error">{{ weatherError }}</p>
+          </div>
+        </template>
 
-    <section class="bottom-strip">
-      <div class="bottom-copy"><span class="eyebrow">A QUIETER WAY TO START</span><p>{{ isLoggedIn ? '你的任务、笔记和个人设置都保存在自己的账户中。' : '登录后创建属于自己的工作台。访客不会看到其他人的个人资料。' }}</p></div>
-      <RouterLink v-if="isLoggedIn" to="/workspace" class="primary-button compact">进入工作台 <ArrowUpRight :size="16" /></RouterLink>
-      <RouterLink v-else to="/login" class="primary-button compact">登录 / 创建账户 <ArrowUpRight :size="16" /></RouterLink>
-    </section>
+        <template v-else-if="widget.id === 'search'">
+          <form class="search-panel glass-panel" @submit.prevent="submitSearch">
+            <Search :size="21" class="search-icon" />
+            <input v-model="query" placeholder="搜索网页，或直接输入网址…" aria-label="搜索网页或输入网址" />
+            <select :value="provider" aria-label="搜索引擎" @change="onProviderChange">
+              <option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option>
+            </select>
+            <button type="submit" class="search-submit" aria-label="搜索"><ArrowUpRight :size="20" /></button>
+          </form>
+        </template>
+
+        <template v-else-if="widget.id === 'bookmarks'">
+          <section class="shortcut-section glass-panel shortcut-widget">
+            <div class="section-heading">
+              <div><span class="eyebrow">QUICK ACCESS</span><h3>快捷入口</h3></div>
+              <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
+              <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
+            </div>
+            <div v-if="displayedBookmarks.length" class="shortcut-grid">
+              <a v-for="item in displayedBookmarks" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer">
+                <span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><ArrowUpRight :size="14" class="shortcut-arrow" />
+              </a>
+            </div>
+            <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
+          </section>
+        </template>
+
+        <template v-else-if="widget.id === 'workspace'">
+          <section class="workspace-teaser glass-panel">
+            <div><span class="eyebrow">YOUR WORKSPACE</span><h3>{{ isLoggedIn ? '继续整理你的空间' : '创建自己的空间' }}</h3><p>{{ isLoggedIn ? '待办、笔记和个人资料都在这里。' : '登录后同步你的书签、待办和私人笔记。' }}</p></div>
+            <RouterLink :to="isLoggedIn ? '/workspace' : '/register'" class="primary-button compact">{{ isLoggedIn ? '打开工作台' : '创建账户' }} <ArrowUpRight :size="15" /></RouterLink>
+          </section>
+        </template>
+      </section>
+    </div>
+
+    <p v-if="layoutMessage" class="form-success home-feedback">{{ layoutMessage }}</p>
+
+    <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="editorOpen = false">
+      <section class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title">
+        <header class="editor-header">
+          <div><span class="eyebrow">PERSONALIZE YOUR START</span><h2 id="layout-editor-title">自定义主页</h2><p>先选一个模板，再按自己的习惯调整模块。</p></div>
+          <button class="icon-button" type="button" aria-label="关闭编辑器" @click="editorOpen = false"><X :size="17" /></button>
+        </header>
+
+        <div class="template-grid">
+          <button v-for="template in templateOptions" :key="template" type="button" class="template-card" :class="{ active: draftLayout.template === template }" @click="applyTemplate(template)">
+            <span class="template-preview" :class="`preview-${template}`"><i></i><i></i><i></i><i></i></span>
+            <strong>{{ template === 'balanced' ? '融合平衡' : template === 'minimal' ? '极简模式' : '信息仪表盘' }}</strong>
+            <small>{{ templateDescriptions[template] }}</small>
+          </button>
+        </div>
+
+        <div class="editor-section-heading"><div><strong>模块管理</strong><small>拖动排序，也可以使用上下箭头调整顺序。</small></div><span class="count-pill">{{ draftVisibleWidgets.length }} 个显示</span></div>
+        <div class="widget-editor-list">
+          <div
+            v-for="(widget, index) in draftLayout.widgets"
+            :key="widget.id"
+            class="widget-editor-row"
+            :class="{ dragging: draggedWidgetId === widget.id, hidden: !widget.visible }"
+            draggable="true"
+            @dragstart="handleDragStart(widget.id, $event)"
+            @dragover.prevent
+            @drop="handleDrop(widget.id, $event)"
+            @dragend="draggedWidgetId = null"
+          >
+            <span class="drag-handle" :aria-label="`拖动${widgetLabels[widget.id]}`"><GripVertical :size="17" /></span>
+            <div class="widget-editor-name"><strong>{{ widgetLabels[widget.id] }}</strong><small>{{ widget.visible ? '显示在首页' : '已隐藏' }}</small></div>
+            <select :value="widget.span" aria-label="模块宽度" :disabled="!widget.visible" @change="updateWidgetSpan(widget, $event)">
+              <option :value="12">整行</option><option :value="8">宽</option><option :value="6">半宽</option><option :value="4">窄</option>
+            </select>
+            <button class="quiet-icon" type="button" :disabled="index === 0" aria-label="上移" @click="moveDraftWidget(index, -1)"><ChevronUp :size="16" /></button>
+            <button class="quiet-icon" type="button" :disabled="index === draftLayout.widgets.length - 1" aria-label="下移" @click="moveDraftWidget(index, 1)"><ChevronDown :size="16" /></button>
+            <button class="visibility-button" type="button" :aria-label="widget.visible ? '隐藏模块' : '显示模块'" @click="toggleWidget(widget)"><Eye v-if="widget.visible" :size="16" /><EyeOff v-else :size="16" /></button>
+          </div>
+        </div>
+
+        <div class="editor-options">
+          <label>布局密度
+            <select v-model="draftLayout.density"><option value="comfortable">舒适</option><option value="compact">紧凑</option></select>
+          </label>
+          <button class="text-button" type="button" @click="resetLayout"><ArrowDown :size="14" /> 恢复融合平衡模板</button>
+        </div>
+        <p v-if="layoutError" class="form-error">{{ layoutError }}</p>
+        <footer class="editor-actions">
+          <button class="secondary-button" type="button" @click="editorOpen = false">取消</button>
+          <button class="primary-button" type="button" :disabled="savingLayout || !draftVisibleWidgets.length" @click="saveLayout"><Check :size="16" /> {{ savingLayout ? '保存中…' : '保存布局' }}</button>
+        </footer>
+      </section>
+    </div>
   </section>
 </template>
