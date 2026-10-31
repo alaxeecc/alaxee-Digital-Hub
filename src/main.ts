@@ -3,6 +3,7 @@ import App from './App.vue'
 import router from './router'
 import { useAuth } from './stores/auth'
 import './styles/main.css'
+import './styles/layout-system.css'
 
 async function bootstrap() {
   await useAuth().initialize()
