@@ -148,25 +148,25 @@ for (const viewport of [
     const metrics = await page.evaluate(() => {
       const grid = document.querySelector<HTMLElement>('.settings-grid')
       const actions = document.querySelector<HTMLElement>('.settings-actions')
-      if (!grid || !actions) return null
+      if (!grid || !actions || !actions.parentElement) return null
 
-      // offsetTop describes normal document flow; unlike getBoundingClientRect(),
-      // it is not shifted by sticky positioning relative to the current viewport.
-      const documentTop = (element: HTMLElement) => {
-        let top = 0
-        let current: HTMLElement | null = element
-        while (current) {
-          top += current.offsetTop
-          current = current.offsetParent as HTMLElement | null
-        }
-        return top
-      }
+      // A sticky element's current viewport box is intentionally offset while
+      // scrolling. Temporarily measure its normal-flow position instead.
+      const originalInlinePosition = actions.style.position
+      actions.style.position = 'static'
+      const gridBottom = grid.getBoundingClientRect().bottom
+      const actionsTop = actions.getBoundingClientRect().top
+      const actionsWidth = actions.getBoundingClientRect().width
+      const parentRect = actions.parentElement.getBoundingClientRect()
+      const actionsRight = actions.getBoundingClientRect().right
+      actions.style.position = originalInlinePosition
 
       return {
-        gridBottom: documentTop(grid) + grid.offsetHeight,
-        actionsTop: documentTop(actions),
-        actionsWidth: actions.offsetWidth,
-        parentWidth: actions.parentElement?.clientWidth ?? 0,
+        gridBottom,
+        actionsTop,
+        actionsWidth,
+        parentWidth: parentRect.width,
+        rightGap: Math.abs(parentRect.right - actionsRight),
       }
     })
 
@@ -175,5 +175,7 @@ for (const viewport of [
       .toBeGreaterThanOrEqual(metrics!.gridBottom - 1)
     expect(metrics!.actionsWidth, 'The save action should not stretch across the empty page width.')
       .toBeLessThanOrEqual(Math.min(320, metrics!.parentWidth * 0.85))
+    expect(metrics!.rightGap, 'The compact save action should align to the right edge.')
+      .toBeLessThanOrEqual(2)
   })
 }
