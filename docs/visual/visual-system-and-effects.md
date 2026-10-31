@@ -122,3 +122,8 @@ A change is not visually complete merely because the production build passes. It
 The repository includes a static visual-contract test in tests/visual-regression-contract.test.mjs. It protects the presence of the four preset background layers, light-theme tokens, wallpaper variables, shared glass surface and reduced-motion switches.
 
 This is a regression guard for source-level contracts, **not** a screenshot comparison and not proof that every layout looks correct in a browser. The actual preview still requires the browser matrix in [visual-regression-checklist.md](./visual-regression-checklist.md) before this PR can be considered visually approved.
+
+
+## 8. Audited candidate register
+
+See [Effect research](./effect-research.md) for source-level findings, license caveats, dependency/quality risks and the decision record. A first native CSS/pointer spotlight has been added to shortcut cards; no effect library or WebGL dependency has been added.
