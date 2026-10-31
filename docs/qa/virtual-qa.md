@@ -6,7 +6,7 @@ Virtual QA uses Playwright against the Cloudflare Pages branch preview. It is in
 
 - Sign in with the dedicated QA account using GitHub Actions secrets.
 - Verify that a signed-out visitor is redirected away from private routes.
-- Capture Home, Workspace, and Settings at 2560, 1440, 1024, 390, and 320 CSS pixels wide.
+- Capture Home, Workspace, and Settings at 2560, 1440, 1024, 390, and 320 CSS pixels wide. Additionally test synthetic bookmark collections of 4, 5, 8, 12, and 20 items on Home and Workspace at desktop width, plus 5 and 20 items on mobile. These tests intercept read-only bookmark requests and never mutate the QA account's records.
 - Record viewport/document dimensions and fail on horizontal overflow or uncaught page errors.
 - Exercise the Home layout editor and Workspace bookmark editor without saving or mutating account data.
 - Check that the Settings save action stays content-sized and follows the settings grid in normal document flow; do not compare an off-screen card's document position with a sticky element's viewport position.
