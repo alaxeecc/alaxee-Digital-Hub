@@ -68,15 +68,14 @@ test('wallpapers bucket is private and only owner-scoped policies are granted', 
 })
 
 test('the Observatory theme uses a custom WebGL composition and its own card material', () => {
-  assert.match(fluidBackdrop, /import\\('fluid-core'\\)/)
-  assert.match(fluidBackdrop, /field: 'topo'/)
-  assert.match(fluidBackdrop, /layer: \\{ field: 'flow'/)
-  assert.match(fluidBackdrop, /layer2: \\{ field: 'chladni'/)
-  assert.match(fluidBackdrop, /\.destroy\\(\\)/)
-  assert.match(css, /data-visual-preset='observatory'.*\.glass-panel/s)
-  assert.match(settings, /流动观测站/)
+  assert.ok(fluidBackdrop.includes("import('fluid-core')"))
+  assert.ok(fluidBackdrop.includes("field: 'topo'"))
+  assert.ok(fluidBackdrop.includes("layer: { field: 'flow'"))
+  assert.ok(fluidBackdrop.includes("layer2: { field: 'chladni'"))
+  assert.ok(fluidBackdrop.includes('instance?.destroy()'))
+  assert.ok(css.includes(":root[data-visual-preset='observatory'] .glass-panel"))
+  assert.ok(settings.includes('流动观测站'))
 })
-
 test('each visual preset has its own animated texture rather than only a different color palette', () => {
   const signatures = [
     ["aurora", 'repeating-linear-gradient(164deg', 'alaxee-aurora-ribbon'],
