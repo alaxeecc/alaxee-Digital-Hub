@@ -217,7 +217,7 @@ async function loadSettings() {
       avatarRequest = (async () => {
         try {
           if (!storagePath) return { url: '', error: '头像存储路径无效。' }
-          const url = await getCachedStorageSignedUrl('avatars', storagePath, 86_400)
+          const url = await getCachedStorageSignedUrl('avatars', accountId, storagePath, 86_400)
           if (url && !await preloadWallpaperImage(url)) return { url: '', error: '头像图片暂时无法显示。' }
           return { url, error: '' }
         } catch (requestError) {
@@ -246,7 +246,7 @@ async function loadSettings() {
       wallpaperRequest = (async () => {
         try {
           if (!storagePath) return { url: '', error: '壁纸存储路径无效。' }
-          const url = await getCachedStorageSignedUrl('wallpapers', storagePath, 86_400)
+          const url = await getCachedStorageSignedUrl('wallpapers', accountId, storagePath, 86_400)
           if (url && !await preloadWallpaperImage(url)) return { url: '', error: '壁纸图片暂时无法显示。' }
           return { url, error: '' }
         } catch (requestError) {
@@ -319,7 +319,7 @@ async function saveSettings() {
       })
       if (uploadError) throw new Error(`头像上传失败：${uploadError.message}。请确认已完成头像存储配置。`)
       avatarToSave = createAvatarStorageReference(uploadedAvatarPath)
-      uploadedAvatarPreviewUrl = await getCachedStorageSignedUrl('avatars', uploadedAvatarPath, 86_400)
+      uploadedAvatarPreviewUrl = await getCachedStorageSignedUrl('avatars', accountId, uploadedAvatarPath, 86_400)
       if (!await preloadWallpaperImage(uploadedAvatarPreviewUrl)) throw new Error('头像上传后无法加载预览图片。')
     } else if (avatarChangeIntent.value === 'selected' && cleanAvatar && !cleanAvatar.startsWith('data:')) {
       avatarToSave = cleanAvatar
@@ -335,7 +335,7 @@ async function saveSettings() {
       })
       if (wallpaperUploadError) throw new Error(`壁纸上传失败：${wallpaperUploadError.message}。请确认已完成壁纸存储配置。`)
       wallpaperToSave = createWallpaperStorageReference(uploadedWallpaperPath)
-      wallpaperPreviewAfterSave = await getCachedStorageSignedUrl('wallpapers', uploadedWallpaperPath, 86_400)
+      wallpaperPreviewAfterSave = await getCachedStorageSignedUrl('wallpapers', accountId, uploadedWallpaperPath, 86_400)
       if (!await preloadWallpaperImage(wallpaperPreviewAfterSave)) throw new Error('壁纸上传后无法加载预览图片。')
     }
     const visualToSave = { ...visualPreferences.value, wallpaperRef: wallpaperToSave }
@@ -577,7 +577,7 @@ async function restoreBackup() {
         const storagePath = getAvatarStoragePath(restoredAvatar)
         if (storagePath) {
           try {
-            avatarUrl.value = await getCachedStorageSignedUrl('avatars', storagePath, 86_400)
+            avatarUrl.value = await getCachedStorageSignedUrl('avatars', accountId, storagePath, 86_400)
             if (!await preloadWallpaperImage(avatarUrl.value)) avatarRestoreWarning = '头像图片暂时无法显示。'
           } catch (restoreError) {
             avatarUrl.value = ''
