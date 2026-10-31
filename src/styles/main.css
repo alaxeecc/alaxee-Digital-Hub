@@ -1300,7 +1300,7 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 
 /* ALAXEE — Living Observatory: an original material system around a
    lazy-loaded, locally bundled WebGL contour/flow composition. */
-:root[data-visual-preset='observatory'] .ambient-backdrop::before {
+:root[data-visual-preset='observatory']:not([data-wallpaper='true']) .ambient-backdrop::before {
   inset: -4%;
   opacity: .48;
   filter: blur(34px) saturate(.82);
