@@ -425,6 +425,7 @@ test('home layout density persists after refresh and is restored', async ({ page
 
 test('settings theme persists after refresh and is restored', async ({ page }, testInfo) => {
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
   const themeSelect = page.getByLabel('主题')
   await expect(themeSelect).toBeVisible()
 
@@ -443,6 +444,7 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
   try {
     await saveTheme(changedTheme)
     await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
     await expect(page.getByLabel('主题')).toHaveValue(changedTheme)
     await expect(page.locator('html')).toHaveAttribute('data-theme', changedTheme === 'system' ? 'dark' : changedTheme)
     await testInfo.attach('settings-theme-persistence', {
@@ -452,12 +454,14 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
   } finally {
     if (saveAttempted) {
       await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
       const restoreSelect = page.getByLabel('主题')
       await expect(restoreSelect).toBeVisible()
       await restoreSelect.selectOption(originalTheme)
       await page.locator('.settings-actions').getByRole('button', { name: /保存设置/ }).click()
       await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
       await page.reload({ waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
       await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
       if (originalTheme === 'system') {
         await expect(page.locator('html')).toHaveAttribute('data-theme', /^(dark|light)$/)
