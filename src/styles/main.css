@@ -1171,9 +1171,6 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 .wallpaper-slider span { color: var(--muted); font-size: 10px; }
 .wallpaper-slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
 
-:root[data-motion='subtle'] .ambient-backdrop::before { animation-duration: 68s; }
-:root[data-motion='subtle'] .ambient-backdrop::after { animation-duration: 92s; opacity: .3; }
-:root[data-motion='subtle'] .home-widget { animation-duration: .35s; }
 :root[data-motion='off'] *,
 :root[data-motion='off'] *::before,
 :root[data-motion='off'] *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -1249,6 +1246,13 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   0% { background-position: 0 0, 0 0, 0 0, 0 0; transform: scale(1); }
   100% { background-position: 18px 12px, -12px 18px, 2% -1%, 0 0; transform: scale(1.035); }
 }
+
+/* Apply the subtle timing after each preset's animation shorthand so it really
+   slows the selected visual identity. Important off/reduced-motion rules above
+   still take precedence for accessibility and explicit motion-off settings. */
+:root[data-motion='subtle'] .ambient-backdrop::before { animation-duration: 68s; }
+:root[data-motion='subtle'] .ambient-backdrop::after { animation-duration: 92s; opacity: .3; }
+:root[data-motion='subtle'] .home-widget { animation-duration: .35s; }
 
 
 /* Pointer spotlight: event-driven enhancement for shortcut cards.
