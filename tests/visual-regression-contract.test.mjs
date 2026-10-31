@@ -7,6 +7,7 @@ const css = readFileSync(new URL('../src/styles/main.css', import.meta.url), 'ut
 const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
 const theme = readFileSync(new URL('../src/lib/theme.ts', import.meta.url), 'utf8')
 const widgetHost = readFileSync(new URL('../src/components/widgets/WidgetHost.vue', import.meta.url), 'utf8')
+const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 
 test('all four saved visual presets retain a dedicated ambient background layer', () => {
   assert.equal(VISUAL_PRESETS.length, 4)
