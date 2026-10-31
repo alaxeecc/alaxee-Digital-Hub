@@ -769,18 +769,20 @@
 
 /* ATELIER layout direction — deliberately override the shared compact dashboard
    measures while preserving each saved widget's order, visibility and grid span. */
-:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero,
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero {
+  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+}
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather {
-  min-height: 208px;
+  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .widget-host > * {
-  min-height: 208px;
+  min-height: 132px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card {
-  min-height: 208px; height: 100%; padding: 26px 30px;
+  min-height: 132px; height: 100%; padding: 14px 18px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .greeting {
   margin: 15px 0 5px; font-size: 23px; line-height: 1.25;
@@ -789,23 +791,23 @@
   font-size: 12px; line-height: 1.5;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .clock-display {
-  font-size: clamp(58px, 6vw, 88px); line-height: .98; letter-spacing: -.07em;
+  font-size: clamp(44px, 4.4vw, 60px); line-height: .98; letter-spacing: -.07em;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-card {
-  min-height: 208px; height: 100%; padding: 18px 20px;
+  min-height: 132px; height: 100%; padding: 12px 14px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-main strong {
-  font-size: 54px; line-height: 1;
+  font-size: 42px; line-height: 1;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-main span,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-high-low {
   font-size: 10px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-search .search-panel {
-  height: 66px; min-height: 66px;
+  height: 54px; min-height: 54px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-  min-height: 148px; padding: 20px 22px; gap: 14px;
+  min-height: 0; padding: 12px 14px; gap: 9px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget .shortcut-card {
   min-height: 68px; padding: 10px 13px;
@@ -819,7 +821,7 @@
 }
 :root[data-visual-preset='atelier'] .brand-name span { color: var(--atelier-accent); }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
-  min-height: 148px; padding: 22px 24px;
+  min-height: 0; padding: 12px 16px;
 }
 @media (max-width: 760px) {
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero,
@@ -828,10 +830,10 @@
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .widget-host > * {
-    min-height: 156px;
+    min-height: 144px;
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card {
-    min-height: 156px; padding: 18px 16px;
+    min-height: 144px; padding: 18px 16px;
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .greeting {
     font-size: 17px; margin: 8px 0 3px;
@@ -840,14 +842,14 @@
     font-size: clamp(46px, 11vw, 62px);
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-card {
-    min-height: 156px; padding: 15px 14px;
+    min-height: 144px; padding: 15px 14px;
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-main strong { font-size: 42px; }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
     min-height: 0; padding: 16px 13px;
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
-    min-height: 128px; padding: 16px 14px;
+    min-height: 0; padding: 11px 13px;
   }
 }
 
@@ -859,14 +861,14 @@
 
 /* SIGNAL ATLAS — instrumented information surface, mapped space, clear hierarchy. */
 :root[data-visual-preset='observatory'] {
-  --signal-ink: #071724;
-  --signal-panel: rgba(10, 29, 42, .94);
-  --signal-panel-raised: rgba(17, 43, 57, .96);
-  --signal-line: rgba(126, 184, 192, .34);
+  --signal-ink: #111a2d;
+  --signal-panel: rgba(23, 34, 59, .62);
+  --signal-panel-raised: rgba(31, 45, 75, .72);
+  --signal-line: rgba(155, 174, 225, .28);
   --signal-text: #e3eee8;
   --signal-muted: #9cb9bb;
-  --signal-brass: #dfbd7c;
-  --signal-cyan: #79c9cd;
+  --signal-brass: #b3a9ed;
+  --signal-cyan: #8ec9dc;
 }
 :root[data-visual-preset='observatory'] .home-toolbar {
   padding: 0 2px 12px;
@@ -880,33 +882,32 @@
 :root[data-visual-preset='observatory'] .customize-button {
   border-radius: 5px;
   border-color: var(--signal-line);
-  background: linear-gradient(110deg, rgba(24, 64, 76, .94), rgba(91, 78, 55, .92));
+  background: linear-gradient(110deg, rgba(76, 94, 164, .50), rgba(58, 132, 151, .44));
   color: var(--signal-text);
 }
 :root[data-visual-preset='observatory'] .home-layout-grid {
   column-gap: 14px;
   row-gap: 14px;
 }
-:root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero,
+:root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero {
+  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+}
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather {
-  width: 100%;
-  max-width: none;
-  min-height: 176px;
-  justify-self: stretch;
+  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather .widget-host > * {
-  min-height: 176px;
+  min-height: 132px;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero .hero-card,
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather .weather-card {
-  min-height: 176px;
+  min-height: 132px;
   height: 100%;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero .hero-card {
-  padding: 22px 25px;
+  padding: 14px 18px;
   border: 1px solid var(--signal-line);
   border-left: 3px solid var(--signal-brass);
   border-radius: 10px 3px 10px 3px;
@@ -931,7 +932,7 @@
   font-size: 11px;
 }
 :root[data-visual-preset='observatory'] .hero-card .clock-display {
-  font-size: clamp(48px, 5vw, 68px);
+  font-size: clamp(42px, 4.3vw, 56px);
   letter-spacing: -.055em;
   background-image: linear-gradient(105deg, #f0f2df, #a8d5d0 58%, var(--signal-brass));
 }
@@ -974,12 +975,11 @@
   max-width: 1080px;
 }
 :root[data-visual-preset='observatory'] .search-panel {
-  height: 62px;
-  min-height: 62px;
+  height: 54px; min-height: 54px;
   border: 1px solid rgba(125, 190, 196, .46);
   border-left: 3px solid var(--signal-brass);
   border-radius: 7px;
-  background: linear-gradient(100deg, rgba(18, 53, 64, .98), rgba(6, 23, 35, .98));
+  background: linear-gradient(100deg, rgba(35, 52, 91, .64), rgba(14, 27, 50, .70));
   box-shadow: 0 12px 30px rgba(0, 8, 16, .26), 0 1px 0 rgba(235, 218, 176, .15) inset;
 }
 :root[data-visual-preset='observatory'] .search-panel input {
@@ -992,12 +992,12 @@
 :root[data-visual-preset='observatory'] .search-panel select {
   border-color: rgba(125, 190, 196, .25);
   border-radius: 5px;
-  background: rgba(2, 14, 23, .55);
+  background: rgba(8, 17, 34, .30);
   color: var(--signal-text);
 }
 :root[data-visual-preset='observatory'] .search-submit {
   border-radius: 5px;
-  background: linear-gradient(135deg, #6caeb0, #c0a16a);
+  background: linear-gradient(135deg, #758be0, #64b5c5);
   color: #071724;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-bookmarks {
@@ -1005,10 +1005,10 @@
   max-width: 1180px;
 }
 :root[data-visual-preset='observatory'] .shortcut-section {
-  padding: 17px 19px 16px;
+  padding: 12px 14px 16px;
   border: 1px solid rgba(125, 184, 192, .32);
   border-radius: 10px 3px 10px 3px;
-  background: linear-gradient(120deg, rgba(13, 39, 53, .96), rgba(7, 23, 35, .94));
+  background: linear-gradient(120deg, rgba(24, 39, 69, .62), rgba(13, 25, 48, .66));
   box-shadow: 0 16px 36px rgba(0, 8, 16, .20), 0 1px 0 rgba(222, 199, 151, .13) inset;
 }
 :root[data-visual-preset='observatory'] .shortcut-section .eyebrow {
@@ -1029,7 +1029,7 @@
   padding: 9px 11px;
   border: 1px solid rgba(125, 184, 192, .32);
   border-radius: 5px;
-  background: linear-gradient(135deg, rgba(31, 73, 84, .86), rgba(8, 29, 42, .98));
+  background: linear-gradient(135deg, rgba(59, 88, 145, .50), rgba(17, 34, 62, .66));
 }
 :root[data-visual-preset='observatory'] .shortcut-card::before {
   content: 'NODE';
@@ -1047,7 +1047,7 @@
 }
 :root[data-visual-preset='observatory'] .shortcut-card:hover {
   border-color: var(--signal-brass);
-  background: linear-gradient(135deg, rgba(41, 91, 99, .96), rgba(20, 48, 58, .98));
+  background: linear-gradient(135deg, rgba(74, 105, 164, .60), rgba(29, 52, 85, .72));
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-workspace {
   width: 100%;
@@ -1057,7 +1057,7 @@
   border: 1px solid rgba(125, 184, 192, .34);
   border-left: 3px solid var(--signal-brass);
   border-radius: 5px 10px 5px 10px;
-  background: linear-gradient(110deg, rgba(23, 61, 73, .94), rgba(7, 24, 36, .96));
+  background: linear-gradient(110deg, rgba(32, 53, 91, .62), rgba(15, 29, 53, .68));
   color: var(--signal-text);
   box-shadow: 0 16px 38px rgba(0, 8, 16, .22), 0 1px 0 rgba(231, 210, 165, .13) inset;
 }
@@ -1098,19 +1098,21 @@
   column-gap: 16px;
   row-gap: 17px;
 }
-:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero,
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero {
+  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+}
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather {
-  min-height: 218px;
+  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .widget-host > * {
-  min-height: 218px;
+  min-height: 132px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card {
-  min-height: 218px;
-  padding: 28px 30px;
+  min-height: 132px;
+  padding: 14px 18px;
   border: 1px solid var(--border);
   border-left: 5px solid var(--atelier-accent);
   border-radius: 2px;
@@ -1135,8 +1137,8 @@
   letter-spacing: .08em;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-card {
-  min-height: 218px;
-  padding: 17px 19px;
+  min-height: 132px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-top: 4px solid var(--atelier-accent);
   border-radius: 2px;
@@ -1161,8 +1163,7 @@
   max-width: 100%;
 }
 :root[data-visual-preset='atelier'] .search-panel {
-  min-height: 68px;
-  height: 68px;
+  min-height: 54px; height: 54px;
   padding-inline: 19px;
   border: 1px solid #282923;
   border-left: 5px solid var(--atelier-accent);
@@ -1305,10 +1306,12 @@
   font: 600 20px Georgia, 'Songti SC', 'Noto Serif SC', serif;
 }
 @media (max-width: 760px) {
-  :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero,
-  :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather {
-    min-height: 152px;
-  }
+  :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero {
+  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+}
+:root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather {
+  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
+}
   :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
   :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
   :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
@@ -1340,11 +1343,11 @@
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .widget-host > * {
-    min-height: 170px;
+    min-height: 144px;
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card,
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-card {
-    min-height: 170px;
+    min-height: 144px;
     padding: 18px 16px;
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .clock-display {
