@@ -6,6 +6,7 @@ const css = await readFile(new URL('../src/styles/main.css', import.meta.url), '
 const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8')
 const settings = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
 const fluidBackdrop = await readFile(new URL('../src/components/FluidBackdrop.vue', import.meta.url), 'utf8')
+const visualPreferences = await readFile(new URL('../src/lib/visual-preferences.mjs', import.meta.url), 'utf8')
 const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
 const userSettings = await readFile(new URL('../src/lib/user-settings.ts', import.meta.url), 'utf8')
 const storageMedia = await readFile(new URL('../src/lib/storage-media.ts', import.meta.url), 'utf8')
@@ -74,7 +75,7 @@ test('the Observatory theme uses a custom WebGL composition and its own card mat
   assert.ok(fluidBackdrop.includes("layer2: { field: 'chladni'"))
   assert.ok(fluidBackdrop.includes('instance?.destroy()'))
   assert.ok(css.includes(":root[data-visual-preset='observatory'] .glass-panel"))
-  assert.ok(settings.includes('流动观测站'))
+  assert.ok(visualPreferences.includes("id: 'observatory', name: '流动观测站'"))
 })
 test('each visual preset has its own animated texture rather than only a different color palette', () => {
   const signatures = [
