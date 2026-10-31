@@ -8,6 +8,7 @@ import {
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import { createWorkspacePreferences, pruneWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, toggleFavoriteBookmark, writeWorkspacePreferences, type WorkspacePreferences } from '../lib/workspace-preferences'
+import PersonalShortcutsImport from '../components/PersonalShortcutsImport.vue'
 
 type Bookmark = {
   id: string
@@ -124,6 +125,10 @@ function trackBookmarkVisit(bookmarkId: string) {
 function handleBookmarkVisited(event: Event) {
   const detail = (event as CustomEvent<{ id?: string }>).detail
   if (detail?.id) workspacePreferences.value = recordRecentBookmark(workspacePreferences.value, detail.id)
+}
+
+function handleWorkspaceDataUpdated() {
+  void loadWorkspace()
 }
 
 function openAddBookmark() {
@@ -343,10 +348,14 @@ async function handleRouteAction() {
 
 onMounted(async () => {
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
+  window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
   await loadWorkspace()
   await handleRouteAction()
 })
-onUnmounted(() => window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited))
+onUnmounted(() => {
+  window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
+  window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
+})
 watch(() => route.query.action, () => { void handleRouteAction() })
 </script>
 
@@ -368,7 +377,7 @@ watch(() => route.query.action, () => { void handleRouteAction() })
         <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2>我的快捷入口</h2><p class="small-muted">管理名称、网址、图标、分类、公开状态和首页顺序。</p></div><span class="count-pill">{{ bookmarks.length }} 个入口 · {{ favoriteBookmarks.length }} 个收藏</span></div>
         <div class="bookmark-toolbar">
           <label class="bookmark-search"><Search :size="15" /><input v-model="bookmarkSearch" placeholder="搜索名称、网址或分类…" aria-label="搜索快捷入口" /></label>
-          <button class="primary-button compact" type="button" @click="openAddBookmark"><Plus :size="15" /> 添加入口</button>
+          <div class="bookmark-toolbar-actions"><PersonalShortcutsImport :existing-bookmarks="bookmarks" @imported="loadWorkspace" /><button class="primary-button compact" type="button" @click="openAddBookmark"><Plus :size="15" /> 添加入口</button></div>
         </div>
         <div v-if="categories.length > 1" class="category-filter" aria-label="按分类筛选">
           <button v-for="category in categories" :key="category" type="button" :class="{ active: activeCategory === category }" @click="activeCategory = category">{{ category }}</button>

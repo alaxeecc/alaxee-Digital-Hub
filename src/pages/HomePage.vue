@@ -154,6 +154,24 @@ async function loadPersonalSettings() {
   }
 }
 
+async function refreshWorkspaceContent() {
+  const currentUserId = user.value?.id
+  if (!currentUserId || !isLoggedIn.value) return
+  const [bookmarkResult, todoResult, noteResult] = await Promise.all([
+    supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', currentUserId).order('sort_order'),
+    supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
+    supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
+  ])
+  if (user.value?.id !== currentUserId) return
+  if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
+  if (!todoResult.error && todoResult.data) homeTodos.value = todoResult.data as FocusTodo[]
+  if (!noteResult.error && noteResult.data) homeNotes.value = noteResult.data as HomeNote[]
+}
+
+function handleWorkspaceDataUpdated() {
+  void refreshWorkspaceContent()
+}
+
 async function persistSettings(patch: { search_provider?: SearchProvider; weather_city?: string; layout?: Json }) {
   if (!user.value) return false
   const currentUserId = user.value.id
@@ -350,6 +368,7 @@ watch(() => user.value?.id, () => { void initializeHome() })
 onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
+  window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
   clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
   await initializeHome()
 })
@@ -358,6 +377,7 @@ onUnmounted(() => {
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
+  window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
 })
 </script>
 

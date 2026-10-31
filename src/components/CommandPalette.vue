@@ -142,9 +142,11 @@ async function runItem(item: PaletteItem) {
       window.dispatchEvent(new Event('alaxee:open-layout-editor'))
       break
     case 'login': await router.push('/login'); break
-    case 'add-bookmark': await router.push('/workspace?action=add-bookmark'); break
-    case 'add-todo': await router.push('/workspace?action=add-todo'); break
-    case 'add-note': await router.push('/workspace?action=add-note'); break
+    case 'add-bookmark':
+    case 'add-todo':
+    case 'add-note':
+      window.dispatchEvent(new CustomEvent('alaxee:quick-action', { detail: { kind: item.action.replace('add-', '') } }))
+      break
     case 'search-web':
       window.open(`https://www.google.com/search?q=${encodeURIComponent(query.value.trim())}`, '_blank', 'noopener,noreferrer')
       break

@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
 import CommandPalette from './components/CommandPalette.vue'
+import QuickActionModal from './components/QuickActionModal.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from './lib/theme'
@@ -94,5 +95,6 @@ async function handleSignOut() {
     </main>
     <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
     <CommandPalette />
+    <QuickActionModal />
   </div>
 </template>
