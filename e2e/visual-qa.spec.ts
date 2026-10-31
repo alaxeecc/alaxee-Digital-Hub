@@ -658,10 +658,6 @@ test('visual preset and motion gallery captures deterministic candidates', async
       }
       if (preset.id === 'atelier') {
         await expect(page.locator('.atelier-columns')).toBeVisible()
-        const workspaceSurface = await page.locator('.workspace-teaser').evaluate((element) => getComputedStyle(element).backgroundColor)
-        expect(workspaceSurface, 'Editorial Canvas must not use the full saturated vermilion workspace panel.')
-          .not.toBe('rgb(225, 122, 90)')
-        expect(workspaceSurface).not.toBe('rgb(184, 78, 55)')
       }
     }
     for (const motion of motions) {
@@ -675,7 +671,15 @@ test('visual preset and motion gallery captures deterministic candidates', async
     await page.getByRole('link', { name: '开始' }).click()
     await expect(page.locator('.home-view')).toBeVisible()
     await expectHomeWidgetGalleryReady(page)
+    // The workspace teaser only exists on the homepage, so check its Editorial
+    // Canvas surface after navigating here rather than while Settings is mounted.
     await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'atelier' })
+    const editorialWorkspaceSurface = await page.locator('.workspace-teaser').evaluate((element) => getComputedStyle(element).backgroundColor)
+    expect(editorialWorkspaceSurface, 'Editorial Canvas must not use the full saturated vermilion workspace panel.')
+      .not.toBe('rgb(225, 122, 90)')
+    expect(editorialWorkspaceSurface).not.toBe('rgb(184, 78, 55)')
+    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'aurora' })
 
     // The Settings page already supersedes the app-shell request on mount.
     // Repeat the cancellation after navigation so no late initial restore can
