@@ -150,6 +150,8 @@ test('one shared glass material layer loads after theme and layout styles', asyn
     '.search-panel', '.shortcut-section', '.shortcut-card',
     '.workspace-teaser', '.workspace-stat', '.bookmark-managed-item',
     '.todo-panel', '.notes-panel', '.account-panel', '.settings-actions',
+    '.note-item', '.todo-row', '.workspace-focus-item',
+    '.workspace-favorites-strip', '.visual-preset-card',
   ]) {
     assert.ok(material.includes(surface), `surface is outside shared material contract: ${surface}`)
   }
