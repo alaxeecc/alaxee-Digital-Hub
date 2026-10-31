@@ -962,3 +962,156 @@ select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible
   .hero-card { min-height: 128px; }
   .hero-card .clock-display { font-size: clamp(40px, 10.5vw, 54px); }
 }
+
+
+/* v0.9.4：主页布局稳定性与时间卡片微调 */
+/* 除首行时间/天气外，其余小组件按内容自然定高，不再被网格行强制拉伸。 */
+.home-layout-grid {
+  align-items: start;
+  grid-auto-rows: min-content;
+}
+.home-widget {
+  align-self: start;
+  display: block;
+  height: auto;
+  min-height: 0;
+}
+.home-widget:not(.widget-hero):not(.widget-weather) > * {
+  height: auto;
+}
+.home-widget.widget-hero,
+.home-widget.widget-weather {
+  align-self: stretch;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.home-widget.widget-hero > .hero-card,
+.home-widget.widget-weather > .weather-card {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+/* 时间卡片：缩小空白装饰区域，让时间在主体区域真正居中。 */
+.hero-card {
+  position: relative;
+  min-height: 0;
+  padding: 17px 22px;
+  overflow: visible;
+}
+.hero-card .hero-copy {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  padding-inline: clamp(18px, 3vw, 46px);
+  text-align: center;
+}
+.hero-card .hero-copy .eyebrow {
+  justify-content: center;
+}
+.hero-card .clock-display {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 5px auto 0;
+  padding: 0 .24em .04em .08em;
+  overflow: visible;
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(42px, 4.1vw, 58px);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.hero-card .date-line,
+.hero-card .greeting,
+.hero-card .greeting-sub {
+  text-align: center;
+}
+.hero-card .date-line { margin-top: 3px; }
+.hero-card .greeting { margin-top: 6px; font-size: 14px; }
+.hero-card .greeting-sub { font-size: 9px; }
+.hero-card .hero-aside {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 8px;
+  flex-direction: row;
+  gap: 5px;
+  border-radius: 999px;
+  background: rgba(125,153,245,.055);
+  opacity: .78;
+}
+.hero-card .hero-aside-label { display: none; }
+.hero-card .hero-aside svg { width: 13px; height: 13px; }
+.hero-card .hero-aside span:last-child { font-size: 8px; }
+
+/* 天气卡片在数据加载前后维持稳定的内部节奏；同一网格行的时间卡片同步等高。 */
+.widget-weather .weather-card {
+  min-height: 0;
+  padding: 13px 15px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.widget-weather .weather-current-row { gap: 8px; margin-top: 6px; }
+.widget-weather .weather-current-emoji {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+  border-radius: 11px;
+  font-size: 21px;
+}
+.widget-weather .weather-current-copy .weather-main strong { font-size: 31px; }
+.widget-weather .weather-high-low { gap: 5px; font-size: 8px; }
+.widget-weather .weather-city { margin: 3px 0 5px; font-size: 9px; }
+.widget-weather .weather-city small { font-size: 8px; }
+.widget-weather .weather-meta { gap: 6px; font-size: 8px; line-height: 1.25; }
+.widget-weather .weather-sun-times { gap: 10px; margin-top: 4px; font-size: 8px; }
+.widget-weather .weather-forecast {
+  gap: 3px;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.widget-weather .weather-forecast-day { gap: 1px; padding: 3px 1px; }
+.widget-weather .weather-forecast-day > span:first-child { font-size: 8px; }
+.widget-weather .weather-forecast-day .forecast-emoji { font-size: 12px; line-height: 1.15; }
+.widget-weather .weather-forecast-day strong { font-size: 9px; }
+.widget-weather .weather-forecast-day small { font-size: 8px; }
+.widget-weather .weather-search { gap: 5px; margin-top: 6px; }
+.widget-weather .weather-search input,
+.widget-weather .weather-search button { height: 26px; min-height: 26px; font-size: 9px; }
+.widget-weather .inline-error { margin: 4px 0 0; font-size: 8px; }
+
+/* 工作台入口/待办/笔记仍保留自己的滚动区域；主页小组件不再被拉成整行高度。 */
+.workspace-teaser { height: auto; min-height: 0; }
+.shortcut-widget { height: auto; }
+
+@media (min-width: 761px) {
+  .home-view { padding-top: clamp(14px, 2vh, 22px); padding-bottom: 12px; gap: clamp(10px, 1.2vh, 15px); }
+  .home-layout-grid { gap: clamp(11px, 1vw, 16px); }
+}
+@media (max-width: 900px) {
+  .home-widget.widget-hero,
+  .home-widget.widget-weather { align-self: stretch; }
+  .hero-card { min-height: 0; }
+}
+@media (max-width: 760px) {
+  .hero-card .hero-copy { padding-inline: 4px; }
+  .hero-card { min-height: 0; padding: 15px 13px; }
+  .hero-card .clock-display { font-size: clamp(40px, 10.8vw, 54px); padding-inline: .22em .28em; }
+  .hero-card .hero-aside { position: static; align-self: center; margin-top: 5px; }
+  .home-widget.widget-hero,
+  .home-widget.widget-weather { display: flex; }
+  .widget-weather .weather-card { height: auto; }
+}
+@media (max-width: 430px) {
+  .hero-card .hero-copy { padding-inline: 0; }
+  .hero-card .clock-display { font-size: clamp(38px, 10.2vw, 48px); letter-spacing: -.03em; }
+  .widget-weather .weather-card { padding: 12px; }
+}

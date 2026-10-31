@@ -1,44 +1,28 @@
-# Alaxee Start
+# Alaxee Start v0.9.4 更新说明
 
-Alaxee Start 是一个面向个人使用的浏览器主页与数字工作台。它把常用网站、待办、笔记、天气、个性化布局和个人资源整理在一个空间中。
+本补丁修复 v0.9.3 的头像工具模块导出缺失，并针对主页时间卡片、天气卡片和网格拉伸做了布局修正。
 
-## 当前设计原则
+## 本次修复
 
-- **先好用、再扩展**：优先做好视觉层级、信息密度、响应速度和日常操作。
-- **轻操作留在当前页面**：搜索、新建、收藏和浏览资源优先使用弹窗或侧边抽屉；复杂管理才进入独立页面。
-- **公共资源与私人数据分离**：内置资源目录对所有用户可见，但不会自动写入任何人的账户；用户主动收藏后才会保存到自己的快捷入口。
-- **私人书签不进入公共代码**：个人服务地址使用单独的 JSON 文件导入，不硬编码到面向所有用户的应用资源中。
-- **隐私默认优先**：通过资源库添加或 JSON 文件导入的快捷入口默认设为私人。
+- 补齐头像工具模块导出：`avatarDataUrlToBlob`、`createAvatarStorageReference`、`getAvatarStoragePath`、`isAvatarStorageReference` 等函数。
+- 同步 `.d.mts` 类型声明，确保 `App.vue` 与 `SettingsPage.vue` 可以正确导入。
+- 时间数字改为真正居中，增加右侧字形安全空间，避免最后一位数字被裁切。
+- 时间与天气模块在同一网格行保持等高，天气加载后不再单独拉长。
+- 其他主页模块按自身内容自然定高，不再无意义填满网格行。
+- 保留工作台入口、待办和笔记各自的内部滚动区域。
+- 收紧桌面端首页纵向间距，尽量让常用内容更容易出现在首屏。
 
-## v0.9.3 新增
+## 更新文件
 
-- 增加侧边抽屉式「资源书签库」，分类包含 AI 与效率、代码与项目、云平台与部署、数据库与数据、前端开发文档、API 与自动化。
-- 内置 GitHub、GitHub Actions、Cloudflare、Supabase、Vue、Vite、TypeScript、MDN、Open-Meteo 和 ChatGPT 等公共入口。
-- ChatGPT 入口打开 ChatGPT 网站；它不是某一条对话的专属深链。登录同一账号后，可从 ChatGPT 的历史记录继续对话。
-- 用户可以把公共书签添加到自己的快捷入口；添加时使用当前账号 ID，并强制设为私人。
-- 新增独立私人书签 JSON 导入。文件校验格式、网址协议、记录数量和字段长度，自动跳过重复网址，导入后统一归属当前账号并设为私人。
-- 移除前端共享资源中的个人服务地址预设，避免其他用户通过通用导入按钮获取你的个人入口。
-- 修复设置页头像上传提示与备份历史头像保留说明缺失的问题，确保 v0.9.2 对应的 UI 自动化测试能够验证真实组件。
+需要替换：
 
-## 技术结构
+- `src/lib/avatar-utils.mjs`
+- `src/lib/avatar-utils.d.mts`
+- `src/styles/main.css`
 
-- Vue 3 + TypeScript + Vite
-- Supabase Auth、PostgreSQL、RLS 与 Storage
-- Cloudflare Pages 托管前端
-- GitHub Actions 执行自动化测试和生产构建
+新增测试：
 
-## 数据说明
+- `tests/avatar-utils-exports.test.mjs`
+- `tests/home-layout-regression.test.mjs`
 
-公共资源目录是随应用发布的只读清单，不写入 Supabase。用户点击「添加到我的入口」后，才会以当前账号的私人快捷入口记录写入数据库。
-
-私人书签文件是独立的 JSON 文件，不包含在前端程序包中，也不应提交到 GitHub。该文件只用于你自己的账号导入。
-
-## 开发验证
-
-```bash
-npm test
-npm run typecheck
-npm run build
-```
-
-以上命令应依次通过。GitHub Actions 会执行对应自动检查。
+不需要执行 SQL，不需要修改数据库、环境变量或依赖文件。
