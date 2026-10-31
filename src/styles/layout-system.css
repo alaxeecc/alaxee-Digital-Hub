@@ -765,3 +765,88 @@
     padding: 8px;
   }
 }
+
+
+/* ATELIER layout direction — deliberately override the shared compact dashboard
+   measures while preserving each saved widget's order, visibility and grid span. */
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero,
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather {
+  min-height: 208px;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .widget-host > * {
+  min-height: 208px;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card {
+  min-height: 208px; height: 100%; padding: 26px 30px;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .greeting {
+  margin: 15px 0 5px; font-size: 23px; line-height: 1.25;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .greeting-sub {
+  font-size: 12px; line-height: 1.5;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .clock-display {
+  font-size: clamp(58px, 6vw, 88px); line-height: .98; letter-spacing: -.07em;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-card {
+  min-height: 208px; height: 100%; padding: 18px 20px;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-main strong {
+  font-size: 54px; line-height: 1;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-main span,
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-high-low {
+  font-size: 10px;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-search .search-panel {
+  height: 66px; min-height: 66px;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
+  min-height: 148px; padding: 20px 22px; gap: 14px;
+}
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget .shortcut-card {
+  min-height: 68px; padding: 10px 13px;
+}
+:root[data-visual-preset='atelier'] .shortcut-card::before {
+  position: static; inset: auto; transform: none; width: 20px; height: auto;
+  flex: 0 0 20px; background: none; opacity: 1; animation: none;
+}
+:root[data-visual-preset='atelier'] .shortcut-card:hover::before {
+  opacity: 1; animation: none; color: #fff8ed;
+}
+:root[data-visual-preset='atelier'] .brand-name span { color: var(--atelier-accent); }
+:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+  min-height: 148px; padding: 22px 24px;
+}
+@media (max-width: 760px) {
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero,
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather,
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .widget-host > * {
+    min-height: 156px;
+  }
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card {
+    min-height: 156px; padding: 18px 16px;
+  }
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .greeting {
+    font-size: 17px; margin: 8px 0 3px;
+  }
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .clock-display {
+    font-size: clamp(46px, 11vw, 62px);
+  }
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 156px; padding: 15px 14px;
+  }
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-main strong { font-size: 42px; }
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
+    min-height: 0; padding: 16px 13px;
+  }
+  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+    min-height: 128px; padding: 16px 14px;
+  }
+}
