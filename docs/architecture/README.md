@@ -1,0 +1,138 @@
+# ALAXEE v0.4 — Architecture Foundation
+
+> Status: Design baseline  
+> Scope: Architecture and migration plan only. No production code or database schema changes are included in this phase.
+
+## 1. Product direction
+
+ALAXEE is a **Personal Digital Hub**: a personal workspace that connects tools, services, data and AI through a consistent identity, permission model and interaction system.
+
+The product is not intended to replace specialist products such as dedicated note-taking, monitoring or workflow tools. Its job is to provide a coherent place to access them, surface useful state, and connect selected data and actions.
+
+Core principles:
+
+1. **Preserve the working product.** Existing capabilities and user data are the starting point, not disposable prototypes.
+2. **Light core, explicit contracts.** The core owns module discovery, lifecycle, layout, permissions boundaries and shared UI conventions. Feature modules own their business logic.
+3. **A module is not necessarily a widget.** A module can expose a route, commands, search, events, status, one or more widgets, or a combination. Not every screen should be converted into a card.
+4. **Built-in first, third-party later.** The first runtime uses trusted, statically bundled first-party modules. Do not execute arbitrary user-supplied JavaScript.
+5. **Cloud and local can coexist.** Supabase remains the current source of truth. Local-first behavior will be introduced incrementally, beginning with cache/offline capture and an explicit sync queue.
+6. **External services remain external.** Independent sub-services (for example a clipboard service) may have their own host and UI while integrating through shared identity, APIs and workspace widgets.
+7. **Security is part of the contract.** User-scoped access, RLS, least-privilege credentials, input validation, safe network requests and failure isolation are mandatory.
+
+## 2. Repository baseline inspected
+
+Repository: `alaxee99/Alaxee-start`  
+Default branch: `main`  
+Inspected main commit: `9e7d69e8721445f06e7717c4631957648ba12787`  
+Latest observed CI run for that commit: completed successfully.
+
+Relevant existing implementation:
+
+| Area | Current implementation | Architecture implication |
+|---|---|---|
+| App shell | `src/App.vue` | Owns global navigation, account shell, command palette and quick-action modal |
+| Home dashboard | `src/pages/HomePage.vue` | Owns the configurable start-page layout and currently renders five built-in widget-like sections |
+| Workspace | `src/pages/WorkspacePage.vue` | Owns bookmark, todo and note management; keep it as business UI for now |
+| Layout model | `src/lib/layout.ts` | Versioned layout profiles, visibility, ordering and span values already exist |
+| Command palette | `src/components/CommandPalette.vue` | Already searches bookmarks, todos and notes and supports keyboard navigation/actions |
+| Quick capture actions | `src/components/QuickActionModal.vue` | Already creates bookmarks, todos and notes without navigating away |
+| Auth | `src/stores/auth.ts`, `src/lib/supabase.ts` | Existing Supabase authentication boundary |
+| User data | Supabase tables and RLS | Existing user isolation must remain intact |
+| Preferences | `user_settings.layout` JSONB | Currently holds multiple preference namespaces; treat updates as merge operations |
+
+### Important baseline observations
+
+- The customizable dashboard is currently implemented in `HomePage.vue`, not `WorkspacePage.vue`. The first Widget Runtime should therefore evolve the Home dashboard. The Workspace page remains the management surface for existing user records.
+- Existing dashboard sections are fixed IDs: `hero`, `weather`, `search`, `bookmarks`, and `workspace`. The layout model supports three templates, visibility, order, density and spans of 4/6/8/12.
+- The command palette and quick-action modal already cover much of the proposed Command Palette / Quick Capture concept. Extend them through providers; do not replace them.
+- Current layout and visual/workspace preferences share the `user_settings.layout` JSONB document. Any new preference write must preserve unrelated keys. Do not add another large nested payload without a documented namespace and merge tests.
+- Repository release metadata is inconsistent at the inspected revision: `package.json` reports `0.1.1`, `CHANGELOG.md` contains `1.0.1`, and `RELEASE-NOTES.md` describes `1.0`. Resolve the release/version policy before publishing a new application version. Do not infer the stable baseline from the package version alone.
+
+## 3. Architecture decision summary
+
+| Decision | v0.4 direction |
+|---|---|
+| Module registry | Static, code-owned registry |
+| Widget loading | Vue async components using local dynamic imports |
+| Third-party code | Not supported by the first runtime |
+| Widget isolation | Component boundary, error handling, scoped/shared design tokens; no remote iframe execution in v0.4 |
+| Layout | Preserve current layout model and add a compatibility adapter |
+| Grid library | Do not add one before a behavior gap is proven; prototype CSS Grid first, then evaluate Vue 3-compatible options if freeform resizing is required |
+| Widget persistence | First evaluate a versioned, namespaced preference payload; no new table in the foundation phase |
+| Data access | Feature services remain responsible for data access; widgets receive narrow context/capabilities |
+| Status | Separate runtime health from the health of the external service being observed |
+| Events and notifications | Define compatible contracts now; implement storage/delivery in a later phase |
+| Credentials | No secrets in browser storage or VITE_ variables; server-side Worker secrets/proxies for external credentials |
+| Local-first | Incremental migration; no full data-layer rewrite |
+
+## 4. v0.4 work packages
+
+### WP0 — Baseline and compatibility
+
+- Record the inspected main commit and the currently accepted release baseline.
+- Resolve the version metadata inconsistency.
+- Preserve existing layout profiles and all user preference namespaces.
+- Add regression tests before refactoring dashboard rendering.
+
+### WP1 — Module Contract v1
+
+- Define module identity and API version.
+- Define optional capabilities: route, commands, search provider, widgets, status provider and event declarations.
+- Define the WidgetContext boundary.
+- Define runtime state separately from service state.
+- Keep the registry code-owned and statically bundled.
+
+### WP2 — Widget Runtime foundation
+
+- Introduce a small registry and a single WidgetHost.
+- Load widget components lazily.
+- Provide consistent loading, empty, stale and error UI.
+- Isolate a failing widget from sibling widgets.
+- Support refresh and unmount lifecycle.
+- Keep the current Home dashboard visually and behaviorally compatible.
+
+### WP3 — First migration proof
+
+Migrate one existing dashboard section at a time rather than rebuilding the page. Start with a simple section (for example Search), then migrate a data-bearing section (for example Weather) after the host contract is proven.
+
+Acceptance requires that the existing layout templates, order, visibility, responsive behavior and persistence continue to work.
+
+### WP4 — Status contract proof
+
+- Report widget runtime health independently from the status of a monitored service.
+- Attach timestamps and freshness limits to every status report.
+- Use `unknown` or `stale` when the collector cannot confirm current health.
+- Do not let a healthy widget imply a healthy external service.
+
+## 5. Explicit non-goals for v0.4
+
+- No third-party widget marketplace.
+- No low-code widget editor.
+- No arbitrary Custom API URL proxy.
+- No iframe execution of externally supplied widget bundles.
+- No conversion of every existing page into a widget.
+- No new notification delivery channels.
+- No full automation/workflow engine.
+- No full local-first rewrite or CRDT introduction.
+- No SSO provider implementation.
+- No production database migration unless a demonstrated requirement cannot be met with the existing schema.
+
+## 6. Definition of done
+
+The architecture foundation is accepted when:
+
+1. A widget can be registered without adding another large conditional branch to `HomePage.vue`.
+2. A widget component loads asynchronously and can fail without breaking sibling widgets.
+3. The host exposes a narrow, typed context rather than unrestricted global application internals.
+4. Runtime errors and external service health are reported as different concepts.
+5. Existing users retain their saved layout and preference data.
+6. Existing Command Palette and Quick Action behavior remains intact.
+7. RLS and account isolation are not weakened.
+8. Typecheck, unit tests and production build pass in CI.
+9. The first widget migration is reversible and does not require a database migration.
+
+## 7. Related specifications
+
+- [Module Contract v1](./module-contract-v1.md)
+- [Widget Runtime design](./widget-runtime-design.md)
+- [Architecture decisions](./decisions/ADR-0001-widget-runtime.md)
