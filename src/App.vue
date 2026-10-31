@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
+import { BookOpen, ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
 import CommandPalette from './components/CommandPalette.vue'
 import QuickActionModal from './components/QuickActionModal.vue'
+import ResourceLibraryDrawer from './components/ResourceLibraryDrawer.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from './lib/theme'
 import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferences } from './lib/workspace-preferences'
+import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-utils.mjs'
 
 const route = useRoute()
 const router = useRouter()
@@ -73,7 +75,16 @@ async function refreshAccountProfile() {
   if (error) console.warn('Could not load account profile:', error.message)
   if (user.value?.id !== userId) return
   accountName.value = data?.display_name?.trim() || user.value?.email?.split('@')[0] || '我的账户'
-  accountAvatar.value = data?.avatar_url || ''
+  const storedAvatar = data?.avatar_url || ''
+  if (isAvatarStorageReference(storedAvatar)) {
+    const path = getAvatarStoragePath(storedAvatar)
+    if (path) {
+      const signed = await supabase.storage.from('avatars').createSignedUrl(path, 3600)
+      if (user.value?.id === userId) accountAvatar.value = signed.data?.signedUrl || ''
+    }
+  } else {
+    accountAvatar.value = storedAvatar
+  }
 }
 
 watch(() => user.value?.id, () => {
@@ -98,6 +109,10 @@ function openCommandPalette() {
   window.dispatchEvent(new Event('alaxee:open-command-palette'))
 }
 
+function openResourceLibrary() {
+  window.dispatchEvent(new Event('alaxee:open-resource-library'))
+}
+
 async function handleSignOut() {
   try {
     await signOut()
@@ -117,6 +132,7 @@ async function handleSignOut() {
       </RouterLink>
       <nav class="top-nav">
         <RouterLink to="/" class="nav-link"><Home :size="16" /> <span>开始</span></RouterLink>
+        <button class="nav-link nav-action" type="button" @click="openResourceLibrary"><BookOpen :size="16" /> <span>资源库</span></button>
         <RouterLink v-if="isLoggedIn" to="/workspace" class="nav-link"><LayoutDashboard :size="16" /> <span>工作台</span></RouterLink>
         <RouterLink v-if="isLoggedIn" to="/settings" class="nav-link"><Settings :size="16" /> <span>设置</span></RouterLink>
       </nav>
@@ -155,5 +171,10 @@ async function handleSignOut() {
     <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
     <CommandPalette />
     <QuickActionModal />
+    <ResourceLibraryDrawer />
   </div>
 </template>
+
+<style scoped>
+.nav-action{border:0;background:transparent;font:inherit;cursor:pointer}
+</style>

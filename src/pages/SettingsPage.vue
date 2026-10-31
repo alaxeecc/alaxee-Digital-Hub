@@ -6,11 +6,13 @@ import { useAuth } from '../stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from '../lib/theme'
 import type { Database, SearchProvider } from '../lib/database.types'
 import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
-import { getAvatarFileError, isAllowedAvatarValue, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
+import { avatarDataUrlToBlob, createAvatarStorageReference, getAvatarFileError, getAvatarStoragePath, isAllowedAvatarValue, isAvatarStorageReference, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
 
 const { user } = useAuth()
 const displayName = ref('')
 const avatarUrl = ref('')
+const avatarStoredValue = ref<string | null>(null)
+const avatarChangeIntent = ref<'unchanged' | 'selected' | 'removed'>('unchanged')
 const avatarFileInput = ref<HTMLInputElement | null>(null)
 const avatarUploadMessage = ref('')
 const avatarUploadBusy = ref(false)
@@ -77,7 +79,8 @@ async function handleAvatarFile(event: Event) {
       throw new Error('压缩后的头像仍然过大，请换一张更简单的图片。')
     }
     avatarUrl.value = dataUrl
-    avatarUploadMessage.value = '头像已处理成 384 × 384 的小图。记得点击页面底部的“保存设置”。'
+    avatarChangeIntent.value = 'selected'
+    avatarUploadMessage.value = '头像已处理成 384 × 384 的小图。点击页面底部的“保存设置”后才会上传并生效。'
   } catch (err) {
     error.value = err instanceof Error ? err.message : '头像处理失败，请重试。'
   } finally {
@@ -87,6 +90,7 @@ async function handleAvatarFile(event: Event) {
 
 function removeAvatar() {
   avatarUrl.value = ''
+  avatarChangeIntent.value = 'removed'
   avatarUploadMessage.value = '已移除头像。点击页面底部的“保存设置”后生效。'
 }
 
@@ -98,7 +102,20 @@ async function loadSettings() {
     supabase.from('public_pages').select('slug,is_enabled,avatar_url,public_email,github_url').eq('user_id', user.value.id).single(),
     supabase.from('bookmarks').select('id,title,is_public').eq('user_id', user.value.id).order('sort_order'),
   ])
-  if (profile.data) { displayName.value = profile.data.display_name; avatarUrl.value = profile.data.avatar_url || ''; bio.value = profile.data.bio }
+  if (profile.data) {
+    displayName.value = profile.data.display_name
+    avatarStoredValue.value = profile.data.avatar_url || null
+    bio.value = profile.data.bio
+    if (isAvatarStorageReference(profile.data.avatar_url)) {
+      const storagePath = getAvatarStoragePath(profile.data.avatar_url)
+      const signed = storagePath ? await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600) : { data: null, error: new Error('头像存储路径无效。') }
+      avatarUrl.value = signed.data?.signedUrl || ''
+      if (signed.error) error.value = `头像预览加载失败：${signed.error.message}`
+    } else {
+      avatarUrl.value = profile.data.avatar_url || ''
+    }
+    avatarChangeIntent.value = 'unchanged'
+  }
   if (settings.data) { theme.value = settings.data.theme; accent.value = settings.data.accent; searchProvider.value = settings.data.search_provider; weatherCity.value = settings.data.weather_city; applyTheme(theme.value); applyAccent(accent.value) }
   if (page.data) { slug.value = page.data.slug; publicEnabled.value = page.data.is_enabled; publicEmail.value = page.data.public_email || ''; githubUrl.value = page.data.github_url || '' }
   bookmarks.value = links.data || []
@@ -107,7 +124,8 @@ async function loadSettings() {
 }
 
 async function saveSettings() {
-  if (!user.value) return
+  if (!user.value || busy.value) return
+  const accountId = user.value.id
   const cleanAvatar = avatarUrl.value.trim() || null
   const cleanEmail = publicEmail.value.trim().toLowerCase() || null
   const cleanGithub = githubUrl.value.trim() || null
@@ -117,21 +135,73 @@ async function saveSettings() {
   if (cleanGithub && !/^https:\/\/(www\.)?github\.com\/[A-Za-z0-9-]+\/?$/i.test(cleanGithub)) { error.value = 'GitHub 地址请使用 https://github.com/用户名 格式。'; return }
 
   busy.value = true; message.value = ''; error.value = ''
+  let uploadedAvatarPath: string | null = null
+  let databaseWriteAttempted = false
   try {
+    const previousAvatar = avatarStoredValue.value
+    let avatarToSave = avatarChangeIntent.value === 'removed' ? null : previousAvatar || cleanAvatar
+    let uploadedAvatarPreviewUrl = ''
+
+    // 只有明确选了新文件时才上传；未修改时保留存储引用，避免把会过期的签名 URL 写入数据库。
+    if (avatarChangeIntent.value === 'selected' && cleanAvatar?.startsWith('data:image/')) {
+      const imageBlob = avatarDataUrlToBlob(cleanAvatar)
+      const extension = imageBlob.type === 'image/png' ? 'png' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'webp'
+      uploadedAvatarPath = `${accountId}/${crypto.randomUUID()}.${extension}`
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(uploadedAvatarPath, imageBlob, {
+        cacheControl: '31536000', contentType: imageBlob.type, upsert: false,
+      })
+      if (uploadError) throw new Error(`头像上传失败：${uploadError.message}。请确认已完成头像存储配置。`)
+      avatarToSave = createAvatarStorageReference(uploadedAvatarPath)
+      const signed = await supabase.storage.from('avatars').createSignedUrl(uploadedAvatarPath, 3600)
+      if (signed.error || !signed.data?.signedUrl) throw new Error(`头像上传后无法生成预览：${signed.error?.message || '未知错误'}`)
+      uploadedAvatarPreviewUrl = signed.data.signedUrl
+    } else if (avatarChangeIntent.value === 'selected' && cleanAvatar && !cleanAvatar.startsWith('data:')) {
+      avatarToSave = cleanAvatar
+    }
+
+    if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止保存。')
+    databaseWriteAttempted = true
     const results = await Promise.all([
-      supabase.from('profiles').update({ display_name: displayName.value.trim(), avatar_url: cleanAvatar, bio: bio.value.trim() }).eq('user_id', user.value.id),
-      supabase.from('user_settings').update({ theme: theme.value, accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim() }).eq('user_id', user.value.id),
-      supabase.from('public_pages').update({ is_enabled: publicEnabled.value, display_name: displayName.value.trim(), bio: bio.value.trim(), avatar_url: cleanAvatar, public_email: cleanEmail, github_url: cleanGithub }).eq('user_id', user.value.id),
+      supabase.from('profiles').update({ display_name: displayName.value.trim(), avatar_url: avatarToSave, bio: bio.value.trim() }).eq('user_id', accountId).select('user_id').maybeSingle(),
+      supabase.from('user_settings').update({ theme: theme.value, accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim() }).eq('user_id', accountId).select('user_id').maybeSingle(),
+      supabase.from('public_pages').update({ is_enabled: publicEnabled.value, display_name: displayName.value.trim(), bio: bio.value.trim(), avatar_url: avatarToSave, public_email: cleanEmail, github_url: cleanGithub }).eq('user_id', accountId).select('user_id').maybeSingle(),
     ])
     const failed = results.find((result) => result.error)
     if (failed?.error) throw failed.error
+    const missing = results.find((result) => !result.data?.user_id)
+    if (missing) throw new Error('部分设置没有写入数据库。请刷新页面确认账户资料记录是否完整。')
+    if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止后续操作。')
+
+    if (uploadedAvatarPath) avatarUrl.value = uploadedAvatarPreviewUrl
+    else if (!avatarToSave) avatarUrl.value = ''
+    avatarStoredValue.value = avatarToSave
+    avatarChangeIntent.value = 'unchanged'
+
     applyTheme(theme.value)
     applyAccent(accent.value)
-    localStorage.setItem(`alaxee-theme:${user.value.id}`, theme.value)
-    message.value = '设置已保存。'
+    localStorage.setItem(`alaxee-theme:${accountId}`, theme.value)
+    message.value = '设置已保存。头像已安全保存。'
     window.dispatchEvent(new Event('alaxee:profile-updated'))
-  } catch (err) { error.value = err instanceof Error ? err.message : '保存失败。部分设置可能已经写入，请重新加载检查。' }
-  finally { busy.value = false }
+
+    // 保留旧头像文件：已导出的备份可能仍引用旧文件，立即删除会让旧备份无法完整恢复。
+    uploadedAvatarPath = null
+  } catch (err) {
+    if (uploadedAvatarPath) {
+      if (!databaseWriteAttempted) {
+        await supabase.storage.from('avatars').remove([uploadedAvatarPath])
+      } else {
+        // 并行更新可能部分成功；仅当数据库完全没有引用新文件时才清理它。
+        const reference = createAvatarStorageReference(uploadedAvatarPath)
+        const [profileCheck, pageCheck] = await Promise.all([
+          supabase.from('profiles').select('avatar_url').eq('user_id', accountId).maybeSingle(),
+          supabase.from('public_pages').select('avatar_url').eq('user_id', accountId).maybeSingle(),
+        ])
+        const isReferenced = profileCheck.data?.avatar_url === reference || pageCheck.data?.avatar_url === reference
+        if (!isReferenced && user.value?.id === accountId) await supabase.storage.from('avatars').remove([uploadedAvatarPath])
+      }
+    }
+    error.value = err instanceof Error ? err.message : '保存失败。部分设置可能已经写入，请重新加载检查。'
+  } finally { busy.value = false }
 }
 
 
@@ -294,9 +364,25 @@ async function restoreBackup() {
     await upsertRows('todos', plan.todos); completed++
     await upsertRows('notes', plan.notes); completed++
 
+    let avatarRestoreWarning = ''
     if (plan.profile) {
       displayName.value = String(plan.profile.display_name || '')
-      avatarUrl.value = String(plan.profile.avatar_url || '')
+      const restoredAvatar = String(plan.profile.avatar_url || '')
+      avatarStoredValue.value = restoredAvatar || null
+      avatarChangeIntent.value = 'unchanged'
+      if (isAvatarStorageReference(restoredAvatar)) {
+        const storagePath = getAvatarStoragePath(restoredAvatar)
+        if (storagePath) {
+          const signed = await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600)
+          avatarUrl.value = signed.data?.signedUrl || ''
+          if (signed.error) avatarRestoreWarning = `头像暂时无法读取：${signed.error.message}`
+        } else {
+          avatarUrl.value = ''
+          avatarRestoreWarning = '备份中的头像文件引用无效。'
+        }
+      } else {
+        avatarUrl.value = restoredAvatar
+      }
       bio.value = String(plan.profile.bio || '')
     }
     if (plan.settings) {
@@ -316,7 +402,8 @@ async function restoreBackup() {
     }
     bookmarks.value = plan.bookmarks.map((bookmark) => ({ id: String(bookmark.id), title: String(bookmark.title), is_public: Boolean(bookmark.is_public) }))
     backupDraft.value = null
-    backupMessage.value = '备份恢复完成。原有但不在备份中的记录没有被删除；与备份 ID 相同的记录已按备份内容更新。'
+    backupMessage.value = `备份恢复完成。原有但不在备份中的记录没有被删除；与备份 ID 相同的记录已按备份内容更新。${avatarRestoreWarning ? ` ${avatarRestoreWarning}` : ''}`
+    window.dispatchEvent(new Event('alaxee:profile-updated'))
   } catch (err) {
     const detail = err instanceof Error ? err.message : '未知错误。'
     backupError.value = `恢复在第 ${completed + 1}/6 个数据组停止：${detail}。已完成的部分不会自动回滚；可以修正问题后用同一份备份再次恢复。重复恢复是安全的，不会创建重复记录。`
@@ -348,7 +435,7 @@ onMounted(loadSettings)
           </div>
           <div class="avatar-editor-actions">
             <strong>个人头像</strong>
-            <small>选择本地图片即可，不需要填写图片链接。图片会自动裁切为正方形并压缩。</small>
+            <small>选择本地图片即可，不需要填写图片链接。图片会自动裁切、压缩，并上传到你的私有头像存储空间。</small>
             <div class="avatar-editor-buttons">
               <button class="secondary-button" type="button" :disabled="avatarUploadBusy" @click="openAvatarPicker"><Upload :size="15" /> {{ avatarUploadBusy ? '正在处理…' : '选择图片' }}</button>
               <button v-if="avatarUrl" class="text-button avatar-remove" type="button" :disabled="avatarUploadBusy" @click="removeAvatar"><X :size="14" /> 移除头像</button>
