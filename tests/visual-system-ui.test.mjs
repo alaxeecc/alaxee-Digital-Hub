@@ -102,6 +102,8 @@ test('Atelier is a full paper-and-ink visual direction, not a palette-only prese
   assert.ok(atelierArtwork.includes('class="atelier-artwork"'))
   assert.ok(atelierArtwork.includes('class="atelier-print"'))
   assert.ok(css.includes(":root[data-visual-preset='atelier'] .hero-card"))
+  assert.ok(css.includes('--atelier-accent: #e17a5a'))
+  assert.ok(css.includes('background: var(--atelier-accent)'))
   assert.ok(css.includes(":root[data-visual-preset='atelier'] .shortcut-card::before"))
   assert.ok(css.includes(":root[data-visual-preset='atelier'] .search-panel"))
   assert.ok(css.includes("data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero"))
