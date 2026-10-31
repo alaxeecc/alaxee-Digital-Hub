@@ -583,6 +583,33 @@ async function expectHomeWidgetGalleryReady(page: Page) {
   await expect(page.locator('.workspace-teaser')).toBeVisible()
 }
 
+test('settings preview is not overwritten by an older app-shell appearance request', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await stabilizePage(page)
+
+  let delayedAppSettingsRequest = false
+  await page.route(/\\/rest\\/v1\\/user_settings(?:\\?.*)?$/, async (route) => {
+    if (route.request().method() === 'GET' && !delayedAppSettingsRequest) {
+      delayedAppSettingsRequest = true
+      await new Promise((resolve) => setTimeout(resolve, 1400))
+    }
+    await route.continue()
+  })
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect.poll(() => delayedAppSettingsRequest).toBe(true)
+  await expect(page.locator('.home-view')).toBeVisible()
+  await page.getByRole('link', { name: '设置' }).click()
+  await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+
+  await page.locator('.visual-preset-card').filter({ hasText: '曦光' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-visual-preset', 'solstice')
+
+  // Let the deliberately delayed shell request finish; it must not restore stale settings.
+  await page.waitForTimeout(1500)
+  await expect(page.locator('html')).toHaveAttribute('data-visual-preset', 'solstice')
+})
+
 test('visual preset and motion gallery captures deterministic candidates', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.clock.setFixedTime(new Date('2026-11-01T12:00:00+09:00'))
