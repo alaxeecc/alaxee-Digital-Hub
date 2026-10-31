@@ -2,6 +2,7 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { invalidateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from '../lib/theme'
 import type { Database, Json, SearchProvider } from '../lib/database.types'
@@ -299,6 +300,7 @@ async function saveSettings() {
     const missing = results.find((result) => !result.data?.user_id)
     if (missing) throw new Error('部分设置没有写入数据库。请刷新页面确认账户资料记录是否完整。')
     if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止后续操作。')
+    invalidateUserSettings(accountId)
 
     if (uploadedAvatarPath) avatarUrl.value = uploadedAvatarPreviewUrl
     else if (!avatarToSave) avatarUrl.value = ''
