@@ -49,7 +49,10 @@ Run npm test. The visual-contract test checks that preset selectors, theme token
 
 
 ### Layout density and card proportions
-- [ ] A row containing Hero and Weather does not vertically stretch either card beyond its own content.
+- [ ] Hero and Weather have the same outer height in the paired desktop row before weather loads.
+- [ ] Hero and Weather retain the same outer height after weather loads.
+- [ ] Weather's default state remains compact; five-day forecast is collapsed until requested.
+- [ ] Expanding weather details is intentional and does not cause horizontal overflow.
 - [ ] Shortcut grid with 4 items
 - [ ] Shortcut grid with 8 items
 - [ ] Shortcut grid with 12+ items
