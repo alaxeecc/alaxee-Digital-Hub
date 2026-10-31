@@ -40,6 +40,7 @@ function submitSearch() {
         <RefreshCw :size="14" :class="{ spinning: weatherBusy }" />
       </button>
     </div>
+
     <template v-if="weather">
       <div class="weather-current-row">
         <span class="weather-current-emoji" aria-hidden="true">{{ getWeatherEmoji(weather.code) }}</span>
@@ -55,30 +56,44 @@ function submitSearch() {
           </div>
         </div>
       </div>
-      <p class="weather-city"><span>{{ weather.city }}</span><small>更新于 {{ weather.updatedAt }}</small></p>
-      <div class="weather-meta">
-        <span>体感 {{ Math.round(weather.apparent) }}°</span>
-        <span>湿度 {{ weather.humidity }}%</span>
-        <span>风速 {{ Math.round(weather.wind) }} km/h</span>
-      </div>
-      <div class="weather-sun-times"><span>日出 {{ weather.sunrise }}</span><span>日落 {{ weather.sunset }}</span></div>
-      <div v-if="weather.forecast.length" class="weather-forecast" aria-label="未来天气预报">
-        <div
-          v-for="day in weather.forecast"
-          :key="day.date"
-          class="weather-forecast-day"
-          :class="{ today: day.isToday }"
-        >
-          <span>{{ day.isToday ? '今天' : day.label }}</span>
-          <span class="forecast-emoji">{{ day.emoji }}</span>
-          <strong>{{ day.high === null ? '—' : `${Math.round(day.high)}°` }}</strong>
-          <small>{{ day.low === null ? '—' : `${Math.round(day.low)}°` }}</small>
+
+      <p class="weather-city">
+        <span>{{ weather.city }}</span>
+        <small>更新于 {{ weather.updatedAt }}</small>
+      </p>
+
+      <details class="weather-details">
+        <summary>详细天气 · 未来 5 日</summary>
+        <div class="weather-details-body">
+          <div class="weather-meta">
+            <span>体感 {{ Math.round(weather.apparent) }}°</span>
+            <span>湿度 {{ weather.humidity }}%</span>
+            <span>风速 {{ Math.round(weather.wind) }} km/h</span>
+          </div>
+          <div class="weather-sun-times">
+            <span>日出 {{ weather.sunrise }}</span>
+            <span>日落 {{ weather.sunset }}</span>
+          </div>
+          <div v-if="weather.forecast.length" class="weather-forecast" aria-label="未来天气预报">
+            <div
+              v-for="day in weather.forecast"
+              :key="day.date"
+              class="weather-forecast-day"
+              :class="{ today: day.isToday }"
+            >
+              <span>{{ day.isToday ? '今天' : day.label }}</span>
+              <span class="forecast-emoji">{{ day.emoji }}</span>
+              <strong>{{ day.high === null ? '—' : `${Math.round(day.high)}°` }}</strong>
+              <small>{{ day.low === null ? '—' : `${Math.round(day.low)}°` }}</small>
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
     </template>
     <template v-else>
       <p class="weather-empty">输入城市，查看当地实时天气与未来预报。</p>
     </template>
+
     <form class="weather-search" @submit.prevent="submitSearch">
       <input
         :value="input"
