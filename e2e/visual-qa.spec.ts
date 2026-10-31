@@ -677,6 +677,9 @@ test('visual preset and motion gallery captures deterministic candidates', async
       }
     }
 
+    // Motion assertions below target Aurora's animated ribbon, not the final gallery preset.
+    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'aurora' })
+
     const motionMetrics: Array<Record<string, string | boolean>> = []
     for (const motion of motions) {
       await page.evaluate((value) => { document.documentElement.dataset.motion = value }, motion)
