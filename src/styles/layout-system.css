@@ -525,6 +525,37 @@
   padding: 10px;
 }
 
+/* Wide displays get a broader canvas without changing laptop/standard desktop proportions. */
+@media (min-width: 1800px) {
+  .topbar,
+  .setup-banner,
+  .main-content,
+  .footer {
+    width: min(1680px, calc(100% - 112px));
+    max-width: 1680px;
+  }
+
+  .home-layout-grid > .home-widget.widget-hero {
+    max-width: 640px;
+  }
+
+  .home-layout-grid > .home-widget.widget-weather {
+    max-width: 380px;
+  }
+
+  .home-layout-grid > .home-widget.widget-search {
+    max-width: 1240px;
+  }
+
+  .home-layout-grid > .home-widget.widget-bookmarks {
+    max-width: 1480px;
+  }
+
+  .home-layout-grid > .home-widget.widget-workspace {
+    max-width: 1120px;
+  }
+}
+
 @media (min-width: 1500px) {
   .shortcut-widget .shortcut-grid {
     grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
