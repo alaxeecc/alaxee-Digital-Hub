@@ -187,28 +187,40 @@ function updateVisualMotion(motion: VisualPreferences['motion']) {
 }
 
 async function loadSettings() {
-  if (!user.value) return
+  const accountId = user.value?.id
+  if (!accountId) return
   settingsLoaded.value = false
+
   const [profile, settings, page, links] = await Promise.all([
-    supabase.from('profiles').select('display_name,avatar_url,bio').eq('user_id', user.value.id).single(),
-    supabase.from('user_settings').select('theme,accent,search_provider,weather_city,layout').eq('user_id', user.value.id).single(),
-    supabase.from('public_pages').select('slug,is_enabled,avatar_url,public_email,github_url').eq('user_id', user.value.id).single(),
-    supabase.from('bookmarks').select('id,title,is_public').eq('user_id', user.value.id).order('sort_order'),
+    supabase.from('profiles').select('display_name,avatar_url,bio').eq('user_id', accountId).single(),
+    supabase.from('user_settings').select('theme,accent,search_provider,weather_city,layout').eq('user_id', accountId).single(),
+    supabase.from('public_pages').select('slug,is_enabled,avatar_url,public_email,github_url').eq('user_id', accountId).single(),
+    supabase.from('bookmarks').select('id,title,is_public').eq('user_id', accountId).order('sort_order'),
   ])
+  if (user.value?.id !== accountId) return
+
+  let avatarRequest: Promise<{ url: string; error: string }> = Promise.resolve({ url: '', error: '' })
+  let wallpaperRequest: Promise<{ url: string; error: string }> = Promise.resolve({ url: '', error: '' })
+
   if (profile.data) {
     displayName.value = profile.data.display_name
     avatarStoredValue.value = profile.data.avatar_url || null
     bio.value = profile.data.bio
+    avatarChangeIntent.value = 'unchanged'
+
     if (isAvatarStorageReference(profile.data.avatar_url)) {
+      avatarUrl.value = ''
       const storagePath = getAvatarStoragePath(profile.data.avatar_url)
-      const signed = storagePath ? await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600) : { data: null, error: new Error('头像存储路径无效。') }
-      avatarUrl.value = signed.data?.signedUrl || ''
-      if (signed.error) error.value = `头像预览加载失败：${signed.error.message}`
+      avatarRequest = (async () => {
+        if (!storagePath) return { url: '', error: '头像存储路径无效。' }
+        const signed = await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600)
+        return { url: signed.data?.signedUrl || '', error: signed.error?.message || '' }
+      })()
     } else {
       avatarUrl.value = profile.data.avatar_url || ''
     }
-    avatarChangeIntent.value = 'unchanged'
   }
+
   if (settings.data) {
     theme.value = settings.data.theme
     accent.value = settings.data.accent
@@ -218,20 +230,43 @@ async function loadSettings() {
     visualPreferences.value = readVisualPreferences(settings.data.layout)
     applyTheme(theme.value)
     applyAccent(accent.value)
-    let savedWallpaperUrl = ''
+
     if (isWallpaperStorageReference(visualPreferences.value.wallpaperRef)) {
-      const path = getWallpaperStoragePath(visualPreferences.value.wallpaperRef)
-      if (path) {
-        const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
-        savedWallpaperUrl = signed.data?.signedUrl || ''
-        if (signed.error) error.value = `壁纸预览加载失败：${signed.error.message}`
-      }
+      // Keep the currently visible wallpaper while the new private signed URL loads.
+      applyVisualPreferences(visualPreferences.value, undefined, true)
+      const storagePath = getWallpaperStoragePath(visualPreferences.value.wallpaperRef)
+      wallpaperRequest = (async () => {
+        if (!storagePath) return { url: '', error: '壁纸存储路径无效。' }
+        const signed = await supabase.storage.from('wallpapers').createSignedUrl(storagePath, 86400)
+        return { url: signed.data?.signedUrl || '', error: signed.error?.message || '' }
+      })()
+    } else {
+      wallpaperPreviewUrl.value = ''
+      applyVisualPreferences(visualPreferences.value, null)
     }
-    wallpaperPreviewUrl.value = savedWallpaperUrl
-    applyVisualPreferences(visualPreferences.value, savedWallpaperUrl || null)
   }
-  if (page.data) { slug.value = page.data.slug; publicEnabled.value = page.data.is_enabled; publicEmail.value = page.data.public_email || ''; githubUrl.value = page.data.github_url || '' }
+
+  if (page.data) {
+    slug.value = page.data.slug
+    publicEnabled.value = page.data.is_enabled
+    publicEmail.value = page.data.public_email || ''
+    githubUrl.value = page.data.github_url || ''
+  }
   bookmarks.value = links.data || []
+
+  const [avatarResult, wallpaperResult] = await Promise.all([avatarRequest, wallpaperRequest])
+  if (user.value?.id !== accountId) return
+
+  if (profile.data && isAvatarStorageReference(profile.data.avatar_url)) {
+    avatarUrl.value = avatarResult.url
+    if (avatarResult.error) error.value = `头像预览加载失败：${avatarResult.error}`
+  }
+  if (settings.data) {
+    wallpaperPreviewUrl.value = wallpaperResult.url
+    applyVisualPreferences(visualPreferences.value, wallpaperResult.url || null)
+    if (wallpaperResult.error) error.value = `壁纸预览加载失败：${wallpaperResult.error}`
+  }
+
   const err = profile.error || settings.error || page.error || links.error
   if (err) error.value = err.message
   settingsLoaded.value = true

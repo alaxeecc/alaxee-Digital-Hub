@@ -16,7 +16,7 @@ import { invalidateUserSettings, loadUserSettings } from './lib/user-settings'
 
 const route = useRoute()
 const router = useRouter()
-const { user, isLoggedIn, signOut } = useAuth()
+const { user, isLoggedIn, signOut, ready } = useAuth()
 const accountMenuOpen = ref(false)
 const accountName = ref('')
 const accountAvatar = ref('')
@@ -105,7 +105,9 @@ async function loadAppearance(userId: string | undefined) {
   applyVisualPreferences(visual, wallpaperUrl)
 }
 
-watch(() => user.value?.id, (userId) => { void loadAppearance(userId) }, { immediate: true })
+watch(() => [ready.value, user.value?.id] as const, ([isReady, userId]) => {
+  if (isReady) void loadAppearance(userId)
+}, { immediate: true })
 
 function onVisualPreferencesUpdated() {
   void loadAppearance(user.value?.id)
@@ -132,7 +134,8 @@ async function refreshAccountProfile() {
   }
 }
 
-watch(() => user.value?.id, () => {
+watch(() => [ready.value, user.value?.id] as const, ([isReady]) => {
+  if (!isReady) return
   accountMenuOpen.value = false
   void refreshAccountProfile()
 }, { immediate: true })
@@ -183,8 +186,9 @@ async function handleSignOut() {
         <RouterLink v-if="isLoggedIn" to="/settings" class="nav-link"><Settings :size="16" /> <span>设置</span></RouterLink>
       </nav>
       <div class="account-area">
-        <button class="command-launcher" type="button" @click="openCommandPalette" aria-label="打开全局搜索"><Search :size=15 /><span>搜索或操作</span><kbd>Ctrl K</kbd></button>
-        <div v-if="isLoggedIn" ref="accountMenuRef" class="account-menu-wrap">
+        <button class="command-launcher" type="button" :disabled="!ready" @click="openCommandPalette" aria-label="打开全局搜索"><Search :size=15 /><span>搜索或操作</span><kbd>Ctrl K</kbd></button>
+        <span v-if="!ready" class="auth-status" role="status">正在恢复会话…</span>
+        <div v-else-if="isLoggedIn" ref="accountMenuRef" class="account-menu-wrap">
           <button class="account-trigger" type="button" :aria-expanded="accountMenuOpen" aria-haspopup="menu" @click="accountMenuOpen = !accountMenuOpen">
             <img v-if="accountAvatar" class="account-avatar-image" :src="accountAvatar" alt="" />
             <span v-else class="account-avatar-fallback"><UserRound :size="16" /></span>
@@ -211,7 +215,19 @@ async function handleSignOut() {
       Supabase 尚未连接：请在本地 `.env.local` 或 Cloudflare Pages 环境变量中设置项目 URL 和 Publishable Key。
     </div>
 
-    <main class="main-content">
+    <main v-if="!ready" class="main-content app-startup" role="status" aria-live="polite">
+      <section class="startup-card glass-panel">
+        <span class="eyebrow">ALAXEE START</span>
+        <div class="startup-mark">A</div>
+        <h1>正在恢复你的工作空间</h1>
+        <p>正在安全地连接账户并准备个人设置…</p>
+        <div class="startup-progress" aria-hidden="true"><span></span></div>
+        <div class="startup-skeleton" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </div>
+      </section>
+    </main>
+    <main v-else class="main-content">
       <RouterView />
     </main>
     <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
@@ -223,4 +239,19 @@ async function handleSignOut() {
 
 <style scoped>
 .nav-action{border:0;background:transparent;font:inherit;cursor:pointer}
+.command-launcher:disabled{opacity:.55;cursor:wait}
+.auth-status{color:var(--muted);font-size:11px;white-space:nowrap}
+.app-startup{display:grid;place-items:center;min-height:min(68vh,680px);padding:28px 0}
+.startup-card{width:min(100%,520px);padding:clamp(24px,4vw,36px);border-radius:24px;text-align:center}
+.startup-mark{display:grid;place-items:center;width:48px;height:48px;margin:22px auto 16px;border-radius:16px;background:linear-gradient(135deg,#7299fb,#856cde);color:#fff;font-size:27px;font-weight:850;box-shadow:0 9px 28px rgba(104,126,235,.25)}
+.startup-card h1{margin:0;font-size:clamp(18px,2vw,22px);letter-spacing:-.035em}
+.startup-card p{margin:9px 0 20px;color:var(--muted);font-size:12px}
+.startup-progress{height:3px;overflow:hidden;border-radius:99px;background:var(--border)}
+.startup-progress span{display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#8b7bea)}
+.startup-skeleton{display:grid;gap:8px;margin-top:22px}
+.startup-skeleton i{display:block;height:8px;border-radius:99px;background:var(--surface-strong)}
+.startup-skeleton i:nth-child(1){width:100%}
+.startup-skeleton i:nth-child(2){width:78%}
+.startup-skeleton i:nth-child(3){width:54%}
+@media(prefers-reduced-motion:reduce){.startup-progress span{width:100%;opacity:.65}}
 </style>
