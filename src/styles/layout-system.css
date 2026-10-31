@@ -1369,3 +1369,76 @@
     transition: none !important;
   }
 }
+
+
+/* Prototype artwork primitives and numbered node/field markers. */
+:root[data-visual-preset='observatory'] .observatory-routes {
+  fill: none;
+  stroke: rgba(222, 190, 126, .54);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 7;
+  vector-effect: non-scaling-stroke;
+}
+:root[data-visual-preset='observatory'] .observatory-nodes circle {
+  fill: #82cbd0;
+  stroke: rgba(223, 189, 124, .78);
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+:root[data-visual-preset='observatory'] .observatory-reticle {
+  fill: none;
+  stroke: rgba(224, 194, 137, .7);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+:root[data-visual-preset='atelier'] .atelier-columns {
+  fill: none;
+  stroke: rgba(218, 128, 96, .32);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+:root[data-visual-preset='atelier'][data-theme='light'] .atelier-columns {
+  stroke: rgba(91, 73, 57, .24);
+}
+:root[data-visual-preset='observatory'] .shortcut-widget .shortcut-grid {
+  counter-reset: signal-node;
+}
+:root[data-visual-preset='observatory'] .shortcut-card {
+  counter-increment: signal-node;
+}
+:root[data-visual-preset='observatory'] .shortcut-card::before {
+  content: counter(signal-node, decimal-leading-zero);
+  position: static;
+  inset: auto;
+  transform: none;
+  width: 22px;
+  height: auto;
+  flex: 0 0 22px;
+  background: none;
+  opacity: 1;
+  animation: none;
+  color: var(--signal-brass);
+  font: 700 9px ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .06em;
+}
+:root[data-visual-preset='observatory'] .shortcut-card:hover::before {
+  opacity: 1;
+  animation: none;
+  color: var(--signal-brass);
+}
+:root[data-visual-preset='observatory'] .shortcut-card::after {
+  border-radius: 5px;
+}
+:root[data-visual-preset='atelier'] .shortcut-card::before {
+  position: static;
+  inset: auto;
+  transform: none;
+  height: auto;
+  background: none;
+  opacity: 1;
+  animation: none;
+}
+:root[data-visual-preset='atelier'] .shortcut-card:hover::before {
+  opacity: 1;
+  animation: none;
+}
