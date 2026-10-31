@@ -102,7 +102,7 @@ test('each visual preset has its own animated texture rather than only a differe
 })
 
 
-test('Atelier is a full paper-and-ink visual direction, not a palette-only preset', () => {
+test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not palette-only presets', () => {
   assert.ok(app.includes('<AtelierArtwork />'))
   assert.ok(atelierArtwork.includes('class="atelier-artwork"'))
   assert.ok(atelierArtwork.includes('class="atelier-print"'))
@@ -119,4 +119,6 @@ test('Atelier is a full paper-and-ink visual direction, not a palette-only prese
   assert.ok(css.includes(":root[data-visual-preset='atelier'] .search-panel"))
   assert.ok(css.includes("data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero"))
   assert.ok(visualPreferences.includes("id: 'atelier', name: '编辑画布'"))
+  assert.ok(visualPreferences.includes("id: 'observatory', name: '信号图谱'"))
+  assert.ok(settings.includes('不只是更换配色'))
 })
