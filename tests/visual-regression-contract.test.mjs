@@ -1,0 +1,45 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { VISUAL_PRESETS, MOTION_LEVELS } from '../src/lib/visual-preferences.mjs'
+
+const css = readFileSync(new URL('../src/styles/main.css', import.meta.url), 'utf8')
+const app = readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8')
+const theme = readFileSync(new URL('../src/lib/theme.ts', import.meta.url), 'utf8')
+const widgetHost = readFileSync(new URL('../src/components/widgets/WidgetHost.vue', import.meta.url), 'utf8')
+
+test('all four saved visual presets retain a dedicated ambient background layer', () => {
+  assert.equal(VISUAL_PRESETS.length, 4)
+  for (const preset of VISUAL_PRESETS) {
+    assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']"))
+    assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "'] .ambient-backdrop::after"))
+  }
+})
+
+test('light theme and shared glass surface tokens remain available', () => {
+  assert.ok(css.includes(":root[data-theme='light']"))
+  assert.ok(css.includes('--surface:'))
+  assert.ok(css.includes('--border:'))
+  assert.ok(css.includes('.glass-panel'))
+})
+
+test('wallpaper preferences are applied through shared root variables', () => {
+  assert.ok(theme.includes('--wallpaper-image'))
+  assert.ok(theme.includes('--wallpaper-overlay'))
+  assert.ok(theme.includes('--wallpaper-blur'))
+  assert.ok(css.includes('var(--wallpaper-image)'))
+})
+
+test('full, subtle and off motion settings plus OS reduced-motion remain supported', () => {
+  assert.deepEqual([...MOTION_LEVELS], ['full', 'subtle', 'off'])
+  assert.ok(css.includes("data-motion='subtle'"))
+  assert.ok(css.includes("data-motion='off'"))
+  assert.ok(css.includes('prefers-reduced-motion: reduce'))
+})
+
+test('the ambient background stays at app shell level, not inside individual widgets', () => {
+  const backgroundIndex = app.indexOf('<div class="ambient-backdrop" aria-hidden="true"></div>')
+  const shellIndex = app.indexOf('<div class="app-shell">')
+  assert.ok(backgroundIndex >= 0 && shellIndex > backgroundIndex)
+  assert.ok(!widgetHost.includes('ambient-backdrop'))
+})
