@@ -1,17 +1,20 @@
 # ALAXEE Visual Regression Checklist
 
-> Status: automated source-contract coverage is added; actual browser visual approval is pending.
+> Status: two contrasting composition prototypes are in active visual review; no design is approved yet.
 
 ## Browser comparison matrix
 
 Capture screenshots from the same preview commit and viewport for each comparison. Compare against the current v0.3.0 visual baseline, not against an imagined redesign.
 
 ### Theme and ambient background
-- [ ] Dark theme + Aurora
-- [ ] Dark theme + Solstice
-- [ ] Dark theme + Prism
-- [ ] Dark theme + Nocturne
-- [ ] Light theme + all four presets
+- [ ] Dark theme + Aurora (legacy preset compatibility)
+- [ ] Dark theme + Solstice (legacy preset compatibility)
+- [ ] Dark theme + Prism (legacy preset compatibility)
+- [ ] Dark theme + Nocturne (legacy preset compatibility)
+- [ ] Dark theme + Signal Atlas (instrumented cartographic composition)
+- [ ] Dark theme + Editorial Canvas (publication/editorial composition)
+- [ ] Light theme + Signal Atlas
+- [ ] Light theme + Editorial Canvas
 - [ ] No custom wallpaper
 - [ ] Custom wallpaper with low / medium / high overlay
 - [ ] Wallpaper blur at 0px and a non-zero value
@@ -40,7 +43,7 @@ Capture screenshots from the same preview commit and viewport for each compariso
 
 ## Acceptance rules
 
-1. Preserve the existing four visual identities, glass surfaces, typography, wallpaper settings and background composition.
+1. Keep the four legacy preset IDs readable for saved preferences, but focus design acceptance on Signal Atlas and Editorial Canvas. The new directions must differ in composition, surfaces and type—not only palette.
 2. WidgetHost loading/error states must inherit the same theme tokens and must not introduce a competing page background.
 3. No horizontal overflow at 320px.
 4. The off and OS reduced-motion settings must not leave continuously animated UI elements running.
@@ -83,9 +86,11 @@ The Chromium Virtual QA workflow now generates browser screenshots and layout me
 - [x] OS `prefers-reduced-motion: reduce` overrides the selected motion preset and disables continuous animation.
 
 ### Still pending before visual sign-off
+- [ ] Compare Signal Atlas and Editorial Canvas side by side using identical seeded bookmarks, viewport and theme mode.
 - [ ] Review the new 1680px wide-screen composition against the original 1240px screenshots on an actual wide display.
 - [ ] Establish reviewed Playwright screenshot baselines in the fixed CI browser environment.
-- [ ] Compare all four visual presets, light theme, custom wallpaper, overlays and motion modes.
+- [ ] Review both prototype directions in dark/light modes, custom wallpaper, overlays and motion modes.
+- [ ] Confirm the four legacy presets remain functional for existing saved preferences.
 - [ ] Verify keyboard-only focus order and visible focus on every major interaction.
 - [ ] Verify successful save + refresh persistence for Home layout, Settings preferences and Workspace actions using isolated QA fixtures.
 - [ ] Add a second dedicated test account for automated private-data isolation checks without using a real personal account.
