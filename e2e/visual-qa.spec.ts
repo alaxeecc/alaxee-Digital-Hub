@@ -627,8 +627,8 @@ test('visual preset and motion gallery captures deterministic candidates', async
     { id: 'solstice', name: '曦光' },
     { id: 'prism', name: '棱镜花园' },
     { id: 'nocturne', name: '深海夜航' },
-    { id: 'observatory', name: '流动观测站' },
-    { id: 'atelier', name: '纸感工坊' },
+    { id: 'observatory', name: '信号图谱' },
+    { id: 'atelier', name: '编辑画布' },
   ] as const
   const motions = ['full', 'subtle', 'off'] as const
 
