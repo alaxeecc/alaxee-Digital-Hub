@@ -135,3 +135,25 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.match(layoutCss, /\.shortcut-card\s*\{\s*min-height:\s*50px/)
   assert.match(layoutCss, /background: linear-gradient\(145deg, rgba\(255,255,255,\.075\)/)
 })
+
+
+test('one shared glass material layer loads after theme and layout styles', async () => {
+  const mainEntry = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8')
+  const material = await readFile(new URL('../src/styles/visual-materials.css', import.meta.url), 'utf8')
+  assert.ok(mainEntry.indexOf("./styles/main.css") < mainEntry.indexOf("./styles/layout-system.css"))
+  assert.ok(mainEntry.indexOf("./styles/layout-system.css") < mainEntry.indexOf("./styles/visual-materials.css"))
+  for (const token of ['--alaxee-glass-surface:', '--alaxee-glass-border:', '--alaxee-glass-shadow:', '--alaxee-glass-blur:']) {
+    assert.ok(material.includes(token), `shared material token missing: ${token}`)
+  }
+  for (const surface of [
+    '.glass-panel', '.content-card', '.hero-card', '.weather-card',
+    '.search-panel', '.shortcut-section', '.shortcut-card',
+    '.workspace-teaser', '.workspace-stat', '.bookmark-managed-item',
+    '.todo-panel', '.notes-panel', '.account-panel', '.settings-actions',
+  ]) {
+    assert.ok(material.includes(surface), `surface is outside shared material contract: ${surface}`)
+  }
+  assert.ok(material.includes(":root[data-theme='light']"))
+  assert.doesNotMatch(material, /data-visual-preset/)
+  assert.match(material, /backdrop-filter: var\(--alaxee-glass-blur\)/)
+})
