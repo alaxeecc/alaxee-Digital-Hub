@@ -6,6 +6,7 @@ const css = await readFile(new URL('../src/styles/main.css', import.meta.url), '
 const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8')
 const settings = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
 const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
+const userSettings = await readFile(new URL('../src/lib/user-settings.ts', import.meta.url), 'utf8')
 const sql = await readFile(new URL('../supabase/migrations/0003_wallpapers_storage.sql', import.meta.url), 'utf8')
 
 test('app includes a decorative ambient layer that never intercepts pointer input', () => {
@@ -43,7 +44,8 @@ test('settings expose theme preset selection, motion intensity and local wallpap
 })
 
 test('application reloads private visual settings and creates a signed wallpaper URL', () => {
-  assert.match(app, /select\('theme,accent,layout'\)/)
+  assert.match(app, /loadUserSettings\(userId\)/)
+  assert.match(userSettings, /select\('theme,accent,search_provider,weather_city,layout'\)/)
   assert.match(app, /createSignedUrl\(path, 86400\)/)
   assert.match(app, /alaxee:visual-preferences-updated/)
 })
