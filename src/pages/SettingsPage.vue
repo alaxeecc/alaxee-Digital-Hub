@@ -50,8 +50,8 @@ const backupFileInput = ref<HTMLInputElement | null>(null)
 const backupDraft = ref<ValidBackup | null>(null)
 const backupFileName = ref('')
 const MAX_BACKUP_FILE_SIZE = 5 * 1024 * 1024
-const activeVisualPresets = VISUAL_PRESETS.filter((preset) => ['observatory', 'atelier'].includes(preset.id))
-const legacyVisualPresets = VISUAL_PRESETS.filter((preset) => !['observatory', 'atelier'].includes(preset.id))
+const activeVisualPresets = VISUAL_PRESETS.filter((preset) => ['aurora', 'observatory', 'atelier'].includes(preset.id))
+const legacyVisualPresets = VISUAL_PRESETS.filter((preset) => !['aurora', 'observatory', 'atelier'].includes(preset.id))
 
 function openAvatarPicker() {
   avatarFileInput.value?.click()
@@ -664,7 +664,7 @@ onMounted(loadSettings)
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
           <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>选择一个完整设计方向，不只是更换配色：这里会同时改变构图、字体、卡片材质和交互节奏。</small></div><span class="visual-live-dot">LIVE</span></div>
-          <div class="visual-directions-heading"><span>ACTIVE DIRECTIONS</span><small>两套完整的设计原型 · 不是单纯换色</small></div>
+          <div class="visual-directions-heading"><span>ACTIVE DIRECTIONS</span><small>原有玻璃风格 + 两套可选的视觉实验</small></div>
           <div class="visual-preset-grid visual-primary-grid">
             <button v-for="preset in activeVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
               <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
