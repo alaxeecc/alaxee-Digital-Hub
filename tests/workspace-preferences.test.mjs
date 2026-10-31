@@ -103,6 +103,21 @@ test('focus tasks exclude completed items and order by priority then due date', 
   assert.deepEqual(result.map((item) => item.id), ['urgent-high', 'later-high', 'normal'])
 })
 
+test('focus task selection does not mutate source data and respects the default limit', () => {
+  const todos = Array.from({ length: 5 }, (_, index) => ({
+    id: `task-${index}`,
+    title: `任务 ${index}`,
+    is_completed: false,
+    priority: 'normal',
+    due_at: `2026-11-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
+  }))
+  const originalOrder = todos.map((todo) => todo.id)
+  const result = selectFocusTodos(todos)
+  assert.equal(result.length, 3)
+  assert.deepEqual(todos.map((todo) => todo.id), originalOrder)
+  assert.deepEqual(result.map((todo) => todo.id), ['task-0', 'task-1', 'task-2'])
+})
+
 test('due date labels distinguish overdue, today, tomorrow, and future dates', () => {
   const now = new Date('2026-10-31T12:00:00')
   assert.equal(formatDueDate('2026-10-30T09:00:00', now), '逾期 1 天')

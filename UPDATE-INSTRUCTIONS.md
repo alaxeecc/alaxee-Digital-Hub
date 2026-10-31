@@ -1,41 +1,40 @@
-# Alaxee Start v0.6.0 update
+# v0.6.1 修复包操作说明
 
-This is a batch update based on the accepted v0.5.0 version. Apply all files below in one commit so the UI and preference helpers remain in sync.
+这是针对 v0.6.0 CI 报错的修复包。你已经提交过 v0.6.0 的更新，因此**不用重新上传整套 v0.6.0 文件，也不要重做之前的更新**。
 
-## Replace these existing files
+## 只需要替换这 6 个文件
 
-- `src/App.vue`
-- `src/components/CommandPalette.vue`
-- `src/pages/HomePage.vue`
-- `src/pages/WorkspacePage.vue`
-- `src/styles/main.css`
-- `README.md`
-- `CHANGELOG.md`
+在 GitHub 仓库中找到下面文件，打开编辑，删除原内容，再粘贴修复包里同名文件的全部内容：
 
-## Add these new files
+1. `src/lib/workspace-preferences.ts`（修复本次构建错误）
+2. `tests/workspace-preferences.test.mjs`（增加回归测试）
+3. `README.md`（完整中文说明）
+4. `CHANGELOG.md`（中文版本更新记录）
+5. `RELEASE-NOTES.md`（中文版本说明）
+6. `UPDATE-INSTRUCTIONS.md`（中文操作说明）
 
-- `src/lib/workspace-preferences.ts`
-- `tests/workspace-preferences.test.mjs`
-- `RELEASE-NOTES.md`
-- `UPDATE-INSTRUCTIONS.md`
+全部文件替换完成后，一次性提交到 `main` 分支即可。
 
-Keep the paths exactly as shown. When using GitHub's web editor, create missing folders automatically by entering the full path in **Add file → Create new file**. Do not upload the archive contents over the repository root as a single folder.
+## 这次报错是怎么修复的
 
-## Do not replace
+原代码在 `selectFocusTodos` 函数中声明了 `now` 参数，但函数内部没有使用它。项目启用了 TypeScript 的 `noUnusedParameters` 检查，因此构建失败。
 
-- `package.json` or `package-lock.json`
-- `src/lib/layout.ts`
-- `src/lib/database.types.ts`
-- Supabase migrations, `.env` files or Cloudflare environment variables
+本次直接从函数参数中删除这个未使用的参数。当前函数只按待办优先级和截止日期排序，不需要当前时间；日期是否逾期由 `formatDueDate` 单独负责。
 
-## Database and compatibility
+## 不要修改这些内容
 
-No SQL migration is required. Favorites and recent visits are stored inside the existing `user_settings.layout` JSONB value under a separate `workspace` property. The existing layout-profile properties are preserved. Existing settings without the new property automatically receive empty favorites/history. Todos use the existing `priority` and `due_at` columns; notes use the existing `is_pinned` column.
+- 不要修改 `package.json` 或 `package-lock.json`。
+- 不要修改 `src/lib/layout.ts`。
+- 不要修改 Supabase 数据库或运行 SQL。
+- 不要修改 `.env` 文件、Cloudflare 环境变量或 Pages 构建设置。
 
-All new private metadata remains account-scoped through the existing `user_settings` row and Supabase RLS. No public-page query was expanded.
+## 提交后会自动检查什么
 
-## Automated verification
+GitHub Actions 会自动运行：
 
-GitHub Actions already runs `npm test` followed by `npm run build`. This update adds nine Node built-in tests for workspace preferences and leaves the current test runner and dependencies unchanged. A successful CI run verifies all 20 unit tests, Vue/TypeScript checking and the production bundle.
+1. `npm test`：运行全部自动化测试。修复后应有 21 项测试。
+2. `npm run build`：执行完整 TypeScript 检查和 Vite 生产构建。
 
-After CI succeeds, Cloudflare Pages will deploy automatically. The only requested human check is a quick visual confirmation that the deployed home and workspace open correctly; the preference rules, ordering, cleanup and task-priority logic are covered by automated tests.
+两步全部成功后，Cloudflare Pages 会自动部署。你不需要重新逐项测试 v0.6.0 的功能。
+
+如果 CI 仍然失败，请把 Actions 页面中第一个红色失败步骤的完整错误信息发给我。

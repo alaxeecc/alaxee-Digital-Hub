@@ -1,56 +1,62 @@
-# Changelog
+# 版本更新记录
 
-## v0.6.0 — Personal workflow and responsive workspace
+## v0.6.1｜构建错误修复与中文文档
 
-- Added account-scoped favorite bookmarks and a bounded recent-visit list, stored in the existing `user_settings.layout` JSONB value; no schema migration is required.
-- Favorites and recent visits influence homepage shortcut ordering; recent visits are recorded from homepage links, workspace links and the global command palette.
-- Added a compact homepage focus area with high-priority/upcoming tasks and pinned notes; both link directly to their workspace records.
-- Added task priority and optional due date controls, plus per-task priority editing.
-- Added note pin/unpin controls; pinned notes appear in the homepage focus area.
-- Added mobile layout adjustments for focus cards and task creation controls.
-- Added built-in tests for preferences normalization, persistence compatibility, favorites, recency ordering, stale-reference cleanup, task ranking and due-date labels.
-- No SQL migration, new environment variable or npm dependency is required.
+- 修复 `selectFocusTodos` 中未使用的 `now` 参数，避免 TypeScript 的 `noUnusedParameters` 检查失败。
+- 增加待办筛选不修改原始数据、默认只取三条的回归测试。
+- 将项目 README、版本记录、发布说明和更新操作说明统一改为中文，保留必要的技术名称、命令和文件路径。
 
-## v0.5.0 — Weather and workspace polish
 
-- Expanded the weather card with a five-day outlook, daily high/low, precipitation probability, sunrise/sunset and a manual refresh control.
-- Added request sequencing so an older city lookup cannot overwrite a newer result.
-- Added a compact workspace overview for bookmarks, recent pending/completed todos and recent notes.
-- Added built-in Node.js unit tests for weather response parsing, weather-code mappings and layout-profile behaviour.
-- GitHub Actions now runs the automated tests before the TypeScript check and production build.
-- No database migration, secret or new npm dependency is required.
+## v0.6.0｜个人工作流升级
 
-## v0.4.0 — Global search and quick actions
+- 工作台中的快捷入口支持收藏；收藏入口会优先显示。
+- 自动记录最近访问的入口，最多保留最近 8 条，并按实际访问时间排序。
+- 首页增加今日重点区域，展示优先级较高的未完成待办和置顶笔记。
+- 新建待办时可以设置优先级和截止日期；已有待办也可以调整优先级。
+- 笔记支持置顶和取消置顶。
+- 优化首页重点卡片、工作台收藏区域和任务编辑区在手机窄屏下的排版。
+- 增加工作台偏好数据的自动化测试，覆盖收藏、最近访问、排序、清理、待办优先级和日期显示。
+- 不需要数据库迁移、不增加密钥、环境变量或 npm 依赖。
 
-- Added an app-wide command palette, available with Ctrl+K / Cmd+K or the top-bar search button.
-- Added account-scoped search for personal bookmarks, todos and notes.
-- Added quick actions to add bookmarks, todos and notes, and navigate to key areas.
-- Added keyboard navigation and contextual focus for workspace records.
-- No database migration or new secret is required.
+## v0.5.0｜天气与工作台完善
 
-## v0.3.1 — Independent home-layout profiles
+- 天气卡片增加未来五天预报、每日高低温、降水概率、日出日落和更新时间。
+- 增加请求顺序保护，避免较早发出的天气请求覆盖较新的查询结果。
+- 工作台增加快捷入口、待办和笔记概览。
+- 增加天气数据解析和天气代码映射测试。
+- GitHub Actions 在正式构建前自动运行测试。
 
-- Save the Balanced, Minimal and Dashboard layouts independently.
-- Preserve each template's widget visibility, order, width and density.
-- Keep compatibility with the earlier single-layout data format.
-- Confirm cloud settings updates before reporting a successful save.
+## v0.4.0｜全局搜索与快速操作
 
-## v0.3.0 — Shortcut manager
+- 增加全局命令面板，可用 `Ctrl + K` / `Cmd + K` 或顶部搜索按钮打开。
+- 登录用户可以搜索自己账户中的快捷入口、待办和笔记。
+- 增加快速新增入口、待办和笔记的操作。
+- 增加键盘方向键选择和回车执行操作。
+- 不需要新增数据库迁移或密钥。
 
-- Added bookmark create, edit and delete actions.
-- Added custom titles, URLs, emoji icons, categories and per-entry public/private settings.
-- Added search, category filters and saved ordering.
-- Reused the existing Supabase tables and row-level security policies.
+## v0.3.1｜主页模板独立保存
 
-## v0.2.0 — Personalization system
+- 融合平衡、极简和信息仪表盘三种模板分别保存布局。
+- 每个模板独立保留模块显隐、顺序、宽度和密度。
+- 兼容旧版单份布局数据。
+- 保存时检查 Supabase 是否真正更新成功。
 
-- Added Balanced, Minimal and Dashboard home layouts.
-- Added widget visibility, drag-and-drop ordering, width choices and compact/comfortable density.
-- Persisted signed-in users' layout preferences to `user_settings.layout`; guest preferences use local browser storage.
-- Added backward-compatible layout normalization.
+## v0.3.0｜快捷入口管理
 
-## v0.1.1 — Security and project foundation
+- 支持新增、编辑和删除快捷入口。
+- 支持自定义名称、网址、Emoji 图标和分类。
+- 每个入口可独立设为公开或私人。
+- 增加搜索、分类筛选和排序。
 
-- Tightened Supabase table grants and row-level security.
-- Restricted anonymous public-page reads to explicitly published fields and bookmarks.
-- Added GitHub Actions CI and Node.js version pinning.
+## v0.2.0｜主页自定义布局
+
+- 增加融合平衡、极简和信息仪表盘三种主页模板。
+- 支持模块显示/隐藏、拖动排序、宽度和页面密度调整。
+- 登录用户的布局保存到 Supabase；访客布局保存在当前浏览器。
+- 增加旧布局数据兼容处理。
+
+## v0.1.1｜安全与项目基础
+
+- 完善 Supabase 表权限和行级安全策略。
+- 匿名访客只能读取明确发布的公开资料和公开入口。
+- 增加 GitHub Actions 自动检查和 Node.js 版本配置。

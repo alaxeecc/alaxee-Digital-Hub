@@ -1,121 +1,113 @@
-# Alaxee Start 0.6.0
+# Alaxee Start（Alaxee 启程页）
 
-A personal browser start page and workspace built with Vue 3, TypeScript, Vite, and Supabase.
+当前修复版本：**v0.6.1**（基于 v0.6.0 的小版本修复）。
 
-## What's new in 0.2.0
+Alaxee Start 是一个个人浏览器主页与工作台。它把常用网站、天气、时间、待办和笔记放在一个可以自行调整的页面里。
 
-The home page now supports a hybrid layout model:
+## 当前功能
 
-- **Presets:** Balanced, Minimal, and Dashboard.
-- **Free editing:** show/hide widgets, reorder by drag-and-drop, move up/down with accessible buttons, choose widget width, and choose compact/comfortable density.
-- **Persistence:** authenticated users save their layout in `user_settings.layout` under their own RLS-protected row; guests save a local-only layout in the current browser.
-- **Responsive design:** 12-column desktop layout collapses to a single column on smaller screens. The clock, search and shortcuts remain the primary content.
+### 主页与布局
 
-No SQL migration is required for the layout editor. The `user_settings.layout` JSONB column already exists in migration `0001_initial_schema.sql`. The new layout normalizer remains compatible with the original v0.1 JSON format.
+- 提供「融合平衡」「极简」「信息仪表盘」三种主页模板。
+- 可以拖动模块调整顺序，也可以隐藏模块、调整模块宽度和页面密度。
+- 三种模板分别保存自己的布局；切换模板不会覆盖其他模板的设置。
+- 登录用户的布局保存到自己的 Supabase 账户；访客的布局只保存在当前浏览器。
 
-## Stack
+### 快捷入口
 
-- Vue 3 + TypeScript
-- Vite
-- Supabase Auth + PostgreSQL + Row Level Security
-- Cloudflare Pages
-- GitHub Actions
+- 新增、编辑和删除网站入口。
+- 自定义名称、网址、图标和分类。
+- 每个入口可以单独设置公开或私人。
+- 支持搜索、分类筛选、收藏和最近访问排序。
 
-## Environment variables
+### 搜索与快速操作
 
-Create `.env.local` from `.env.example` for local development:
+- 点击页面顶部的搜索框，或按 `Ctrl + K`（Mac 为 `Cmd + K`）打开全局命令面板。
+- 登录后可以搜索自己的快捷入口、待办和笔记。
+- 可以从命令面板快速新增入口、待办和笔记。
+
+### 天气与工作台
+
+- 天气卡片展示当前天气和未来五天预报，包括高低温、降水概率、日出和日落时间。
+- 工作台提供待办和笔记管理。
+- 待办支持优先级和截止日期；重要笔记可以置顶。
+- 首页会展示精选待办和置顶笔记，方便快速回到当天重点。
+
+## 技术组成
+
+- 前端：Vue 3、TypeScript、Vite
+- 登录与数据：Supabase Auth、PostgreSQL、Row Level Security（行级安全策略）
+- 网站托管：Cloudflare Pages
+- 代码仓库与自动检查：GitHub、GitHub Actions
+- 天气数据：Open-Meteo
+
+## 本地运行（开发者使用）
+
+需要 Node.js 22.16 或更新版本，以及 npm 10 或更新版本。
+
+1. 将 `.env.example` 复制为 `.env.local`。
+2. 在 `.env.local` 中填写 Supabase 项目地址和 Publishable Key：
 
 ```env
-VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
+VITE_SUPABASE_URL=https://你的项目编号.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=你的PublishableKey
 ```
 
-Only the Project URL and Publishable Key belong in the browser build. Never put a Supabase Secret key, legacy `service_role` key, database password, or Cloudflare secret in a `VITE_` variable. `.env.local` is ignored by Git.
-
-## Local development
-
-Requires Node.js 22.16+ and npm 10+.
+3. 安装依赖并启动开发服务器：
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Check types and create the production bundle:
+生成正式部署文件：
 
 ```bash
 npm run build
 ```
 
-Vite writes the production output to `dist/`.
+构建产物会放在 `dist/` 文件夹。
 
-## Home layout behaviour
+**安全提醒：** `VITE_` 开头的变量会进入浏览器前端，不能放 Supabase Secret Key、旧版 `service_role` 密钥、数据库密码或 Cloudflare 密钥。`.env.local` 不应上传到 GitHub。
 
-The layout editor is available from the start page through **自定义主页**.
+## 自动检查与测试
 
-- Selecting a preset replaces the current draft with that preset's defaults.
-- Widget visibility, order, width and density can then be adjusted.
-- Drag-and-drop reordering is supported; up/down buttons provide a keyboard/touch-friendly alternative.
-- Press **保存布局** to persist changes. The editor does not write every draft change immediately.
-- Logged-in users store the layout in their own `user_settings.layout` row. RLS protects that row.
-- Visitors store their layout in local browser storage; it is not synced across devices.
+提交代码后，GitHub Actions 会自动执行：
 
-Available widgets: clock/greeting, weather, search, bookmarks, and workspace entry.
+1. `npm test`：运行项目自带的自动化测试。
+2. `npm run build`：执行 TypeScript 检查并生成正式构建文件。
 
-## Supabase configuration
+只有自动测试和构建都通过，才算通过 CI。测试使用 Node.js 自带的测试工具，不需要额外安装测试框架。
 
-In Supabase Authentication → URL Configuration, include the deployed preview domain and `http://localhost:5173/**` in Redirect URLs. Keep email confirmation enabled while testing.
+在本地手动运行时：
 
-The initial schema is in `supabase/migrations/0001_initial_schema.sql`. Do not re-run it against a database that already has the tables unless you have checked the migration's idempotence and current schema first.
+```bash
+npm test
+npm run build
+```
 
-## GitHub Actions
+## Supabase 与数据安全
 
-The CI workflow runs dependency installation, `npm test`, and `npm run build` on pushes and pull requests to `main` and `develop`. Keep `package-lock.json` committed and use `npm ci` for reproducible installs.
+- 用户的私人入口、待办、笔记和个人设置由 Supabase 行级安全策略隔离。
+- 收藏和最近访问记录保存在现有 `user_settings.layout` JSONB 数据中，不需要新建数据库表。
+- 三套主页模板保存在同一设置字段的独立配置中，收藏/访问偏好放在单独的 `workspace` 子字段，不会覆盖布局配置。
+- 本项目已有数据库的情况下，不要因为更新前端而重复执行初始 SQL。
+- 公开主页默认不应公开私人资料；只有明确设为公开的内容才允许匿名访客查看。
 
-## Cloudflare Pages preview
+## Cloudflare Pages 部署设置
 
-- Framework: Vue or Vite
-- Build command: `npm run build`
-- Output directory: `dist`
-- Root directory: `/`
-- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for both Preview and Production builds.
+Cloudflare Pages 项目使用以下构建设置：
 
-Keep the existing production site and old Cloudflare resources untouched until the preview has passed functional, privacy, and account-isolation tests.
+- 框架预设：Vue 或 Vite
+- 构建命令：`npm run build`
+- 输出目录：`dist`
+- 根目录：`/`
+- `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_PUBLISHABLE_KEY`：Preview 和 Production 环境都需要设置
 
-> Note: `package.json` keeps the package metadata version at `0.1.1` to remain compatible with the already committed lockfile from the initial setup. The application feature release is tracked as `0.2.0` in `CHANGELOG.md`. Do not remove or replace the existing `package-lock.json` when applying this update.
+新版本应先部署到 `alaxee-start.pages.dev` 并完成必要验收。在新站稳定接管前，不要覆盖旧站 `alaxee.cc`，也不要删除仍在使用的旧 Cloudflare Worker、KV 或 D1 资源。
 
+## 版本说明
 
-## v0.4.0 全局搜索
+具体版本变化请查看 [CHANGELOG.md](./CHANGELOG.md)。面向使用者的当前版本更新说明请查看 [RELEASE-NOTES.md](./RELEASE-NOTES.md)。
 
-在任意非认证页面使用顶部搜索按钮，或按 `Ctrl+K` / `Cmd+K` 打开命令面板。登录用户可搜索自己的快捷入口、待办和笔记，并可快速添加入口、待办和笔记。访客可使用网页搜索及站点导航。快捷操作会定位到工作台中的对应输入区域。该功能复用现有 Supabase 表与 RLS 策略，无需新增数据库迁移。
-
-## v0.4.0 全局搜索与快速操作
-
-在顶部点击「搜索或操作」，或按 `Ctrl+K` / `Cmd+K` 打开全局命令面板。登录用户可搜索自己账户中的快捷入口、待办与笔记；快捷入口可以直接打开，待办和笔记可以定位到工作台中的对应记录。还可以快速添加快捷入口、待办和笔记。该版本不新增依赖或数据库迁移。
-
-
-## Automated verification
-
-Run `npm test` to execute the built-in Node.js unit tests. Run `npm run build` to run Vue/TypeScript checks and create the production bundle. GitHub Actions runs both steps for pushes and pull requests.
-
-
-## v0.5.0 weather and workspace
-
-The weather widget displays current conditions plus a five-day outlook, daily high/low, precipitation probability, sunrise/sunset and the last update time. The selected city is saved with the existing user settings (or local browser storage for guests). The workspace also shows a small overview of bookmarks, recent todos and recent notes.
-
-## Automated verification
-
-Run `npm test` for the built-in Node.js unit tests. The suite covers weather-code mapping, weather payload normalization, layout cloning and normalization, template-profile persistence, legacy layout migration, and widget ordering. Run `npm run build` for Vue/TypeScript checks and the production bundle. GitHub Actions runs both automatically. The tests use Node's built-in test runner; no additional npm dependency is needed.
-
-
-## v0.6.0 personal workflow
-
-- Mark bookmarks as favorites in the workspace. Favorite bookmarks appear first on the home page; recently opened bookmarks follow. Recent visits are recorded from the home page, workspace bookmark list and global command palette.
-- The homepage workspace widget shows a short priority-focused list of pending tasks and pinned notes. Selecting an item opens the corresponding record in the private workspace.
-- Todos support a priority and optional due date when created, and priority can be changed later. Notes can be pinned or unpinned; pinned notes appear on the homepage.
-- Favorite IDs and recent bookmark history are stored in the existing `user_settings.layout` JSONB value alongside the saved layout profiles. The existing RLS-protected user settings row keeps this metadata account-scoped. No SQL migration is required.
-- Guest recent-visit history is stored only in that browser's local storage. Favorites, tasks and private notes require sign-in.
-
-## v0.6.0 automated verification
-
-`npm test` now covers layout profiles, weather parsing, bookmark favorites, recent-visit ordering and bounds, malformed preference data, deletion cleanup, focus-task priority ordering, and due-date labels. GitHub Actions runs the tests before the production build. No additional npm package or environment variable was added.
+> 说明：`package.json` 中的版本号暂时保留为 `0.1.1`，是为了兼容仓库中已经提交的 `package-lock.json`。产品功能版本以更新记录中的版本号为准。更新时不要随意替换或删除 `package-lock.json`。

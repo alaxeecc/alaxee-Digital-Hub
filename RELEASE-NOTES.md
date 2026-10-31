@@ -1,28 +1,50 @@
-# Alaxee Start v0.6.0
+# Alaxee Start v0.6.1 修复说明
 
-## Favorites and recent bookmarks
+这是 v0.6.0 的小修复，不增加新功能。
 
-- Favorites can be toggled from the private workspace bookmark manager.
-- Favorites are prioritized on the homepage.
-- Recently visited bookmarks are recorded from homepage links, workspace links and global search results; the newest visits are shown first.
-- The history is bounded to the latest eight entries to keep user settings compact.
-- Preferences are stored in the existing user settings JSONB field, separately from the three layout profiles.
+- 修复 TypeScript 构建失败：移除 `selectFocusTodos` 中未被使用的 `now` 参数。
+- 增加一项自动回归测试，确认筛选待办时不会修改原始数组，并且默认最多返回三条。
+- README、更新记录和操作说明全部改为中文。
+- 不需要更改数据库、环境变量、依赖或 Cloudflare 设置。
 
-## Tasks and notes
+## v0.6.0 原有功能仍然保留
 
-- The homepage workspace card shows the top three pending tasks, prioritizing high priority and nearer due dates.
-- Pinned notes are shown alongside the focus list. Both tasks and notes link directly to their private workspace records.
-- New tasks can be given a priority and optional deadline; existing task priority can be changed.
-- Notes can be pinned or unpinned from the workspace.
 
-## Responsive refinements
+## 这次增加了什么
 
-- The homepage focus card and task composer adapt to narrow screens.
-- The workspace favorites/recent strip wraps cleanly on mobile.
+### 收藏与最近访问
 
-## Engineering and safety
+- 在工作台的快捷入口管理区域可以收藏或取消收藏。
+- 收藏的入口会优先出现在主页。
+- 从主页、工作台或全局搜索面板打开入口时，会记录最近访问时间。
+- 最近访问列表最多保留 8 条，并自动去重。
 
-- Added nine unit tests for bookmark preference normalization, persistence compatibility, favorites, recency ordering, cleanup, task prioritization and date labels.
-- The complete suite currently contains 20 Node built-in tests.
-- No database migration, new secret, new environment variable or npm dependency is required.
-- No public-page data path was changed; favorites, recent history, todos and notes remain in private user settings/tables protected by the existing RLS policies.
+### 今日重点与待办
+
+- 主页会展示最多三条尚未完成的重点待办。
+- 排序先看优先级，再看截止日期。
+- 新建待办时可以填写优先级和可选截止日期。
+- 已有待办也可以调整优先级。
+
+### 置顶笔记
+
+- 工作台中的笔记支持置顶和取消置顶。
+- 置顶笔记会出现在主页今日重点区域。
+- 点击主页中的待办或笔记可以定位到工作台中的对应内容。
+
+### 手机屏幕适配
+
+- 优化主页今日重点卡片和工作台收藏/最近访问区域的窄屏布局。
+- 优化待办编辑区域在手机上的排列方式。
+
+## 数据与隐私
+
+- 收藏和最近访问保存在现有 `user_settings.layout` JSONB 字段中的 `workspace` 子字段。
+- 原来的三套主页模板配置会完整保留。
+- 待办优先级和截止日期使用现有数据字段；笔记置顶使用现有 `is_pinned` 字段。
+- 不需要执行 SQL，不新增数据库表或 npm 依赖。
+- 私人数据仍由当前 Supabase 行级安全策略保护；没有扩大公开主页的数据查询范围。
+
+## 自动检查
+
+项目自带自动测试覆盖偏好数据规范化、收藏、最近访问排序、删除后的记录清理、待办排序和截止日期显示。GitHub Actions 会先运行 `npm test`，再运行 `npm run build`。

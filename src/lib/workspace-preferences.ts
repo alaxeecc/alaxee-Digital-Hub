@@ -127,7 +127,7 @@ export type FocusTodo = {
   due_at?: string | null
 }
 
-export function selectFocusTodos<T extends FocusTodo>(todos: T[], limit = 3, now = new Date()): T[] {
+export function selectFocusTodos<T extends FocusTodo>(todos: T[], limit = 3): T[] {
   const priorityRank: Record<string, number> = { high: 0, normal: 1, low: 2 }
   return todos
     .filter((todo) => !todo.is_completed)
