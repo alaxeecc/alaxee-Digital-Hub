@@ -473,6 +473,14 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
 })
 
 
+async function expectHomeWidgetGalleryReady(page: Page) {
+  await expect(page.locator('.hero-card')).toBeVisible()
+  await expect(page.locator('.weather-card')).toBeVisible()
+  await expect(page.locator('.search-panel')).toBeVisible()
+  await expect(page.locator('.shortcut-card')).toHaveCount(5)
+  await expect(page.locator('.workspace-teaser')).toBeVisible()
+}
+
 test('visual preset and motion gallery captures deterministic candidates', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.clock.setFixedTime(new Date('2026-11-01T12:00:00+09:00'))
@@ -512,6 +520,7 @@ test('visual preset and motion gallery captures deterministic candidates', async
       await page.getByRole('link', { name: '开始' }).click()
       await expect(page.locator('.home-view')).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
+      await expectHomeWidgetGalleryReady(page)
       await page.evaluate(() => document.fonts.ready)
 
       for (const viewport of [
@@ -538,6 +547,7 @@ test('visual preset and motion gallery captures deterministic candidates', async
       await page.getByRole('link', { name: '开始' }).click()
       await expect(page.locator('.home-view')).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
+      await expectHomeWidgetGalleryReady(page)
       await page.evaluate(() => document.fonts.ready)
       await page.screenshot({
         path: testInfo.outputPath(`motion-${motion}-desktop-1440.png`),
