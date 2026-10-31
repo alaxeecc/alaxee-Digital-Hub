@@ -132,19 +132,48 @@ test('workspace bookmark editor opens and closes without writing data', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('settings save action remains visible and does not overlap the last settings card', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/settings', { waitUntil: 'domcontentloaded' })
-  const lastCard = page.locator('.backup-card')
-  const saveActions = page.locator('.settings-actions')
-  await expect(lastCard).toBeVisible()
-  await saveActions.scrollIntoViewIfNeeded()
-  await expect(saveActions.getByRole('button', { name: /保存设置/ })).toBeVisible()
+for (const viewport of [
+  { id: 'desktop', width: 1440, height: 900 },
+  { id: 'mobile', width: 390, height: 844 },
+]) {
+  test(`settings save action stays compact and follows the settings content (${viewport.id})`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    await page.goto('/settings', { waitUntil: 'domcontentloaded' })
 
-  const cardBox = await lastCard.boundingBox()
-  const actionsBox = await saveActions.boundingBox()
-  expect(cardBox, 'The final settings card should have a measurable box.').not.toBeNull()
-  expect(actionsBox, 'The save actions should have a measurable box.').not.toBeNull()
-  expect(cardBox!.y + cardBox!.height, 'The fixed/sticky save actions must not cover the last card.')
-    .toBeLessThanOrEqual(actionsBox!.y + 2)
-})
+    const settingsGrid = page.locator('.settings-grid')
+    const saveActions = page.locator('.settings-actions')
+    await expect(settingsGrid).toBeVisible()
+    await expect(saveActions.getByRole('button', { name: /保存设置/ })).toBeVisible()
+
+    const metrics = await page.evaluate(() => {
+      const grid = document.querySelector<HTMLElement>('.settings-grid')
+      const actions = document.querySelector<HTMLElement>('.settings-actions')
+      if (!grid || !actions) return null
+
+      // offsetTop describes normal document flow; unlike getBoundingClientRect(),
+      // it is not shifted by sticky positioning relative to the current viewport.
+      const documentTop = (element: HTMLElement) => {
+        let top = 0
+        let current: HTMLElement | null = element
+        while (current) {
+          top += current.offsetTop
+          current = current.offsetParent as HTMLElement | null
+        }
+        return top
+      }
+
+      return {
+        gridBottom: documentTop(grid) + grid.offsetHeight,
+        actionsTop: documentTop(actions),
+        actionsWidth: actions.offsetWidth,
+        parentWidth: actions.parentElement?.clientWidth ?? 0,
+      }
+    })
+
+    expect(metrics, 'Settings layout elements should be measurable.').not.toBeNull()
+    expect(metrics!.actionsTop, 'The save action must follow the settings grid in normal document flow.')
+      .toBeGreaterThanOrEqual(metrics!.gridBottom - 1)
+    expect(metrics!.actionsWidth, 'The save action should not stretch across the empty page width.')
+      .toBeLessThanOrEqual(Math.min(320, metrics!.parentWidth * 0.85))
+  })
+}
