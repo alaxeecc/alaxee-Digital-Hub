@@ -21,6 +21,24 @@ const props = defineProps<{
 const emit = defineEmits<{
   (event: 'visit', bookmarkId: string): void
 }>()
+
+function updateCardSpotlight(event: PointerEvent): void {
+  // Fine mouse pointers only: do not create a moving light on touch input.
+  if (event.pointerType !== 'mouse') return
+  const card = event.currentTarget
+  if (!(card instanceof HTMLElement)) return
+
+  const bounds = card.getBoundingClientRect()
+  card.style.setProperty('--pointer-x', `${event.clientX - bounds.left}px`)
+  card.style.setProperty('--pointer-y', `${event.clientY - bounds.top}px`)
+}
+
+function resetCardSpotlight(event: PointerEvent): void {
+  const card = event.currentTarget
+  if (!(card instanceof HTMLElement)) return
+  card.style.removeProperty('--pointer-x')
+  card.style.removeProperty('--pointer-y')
+}
 </script>
 
 <template>
@@ -39,6 +57,8 @@ const emit = defineEmits<{
         target="_blank"
         rel="noopener noreferrer"
         @click="emit('visit', item.id)"
+        @pointermove="updateCardSpotlight"
+        @pointerleave="resetCardSpotlight"
       >
         <span class="shortcut-icon">{{ item.icon || '↗' }}</span>
         <span class="shortcut-title">{{ item.title }}</span>
