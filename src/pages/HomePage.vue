@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp,
-  Eye, EyeOff, GripVertical, SlidersHorizontal,
-  Sparkles, X,
+  ArrowDown, Check, ChevronDown, ChevronUp,
+  Eye, EyeOff, GripVertical, SlidersHorizontal, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import WidgetHost from '../components/widgets/WidgetHost.vue'
-import { getWidgetDefinition } from '../core/modules/registry'
+import { getDashboardWidgetDefinition } from '../core/modules/registry'
+import type { WidgetComponentProps } from '../core/modules/contract'
 import type { Json, SearchProvider } from '../lib/database.types'
 import { parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
 import {
@@ -28,8 +28,8 @@ const { user, isLoggedIn } = useAuth()
 const now = ref(new Date())
 let clockTimer: number | undefined
 const provider = ref<SearchProvider>('google')
-const searchWidgetDefinition = getWidgetDefinition('core.search.main')
-const weatherWidgetDefinition = getWidgetDefinition('core.weather.main')
+const welcomeName = computed(() => user.value?.user_metadata?.display_name || user.value?.email?.split('@')[0] || '朋友')
+const pendingTodoCount = computed(() => homeTodos.value.filter((todo) => !todo.is_completed).length)
 const bookmarks = ref<Bookmark[]>([])
 const homeTodos = ref<FocusTodo[]>([])
 const homeNotes = ref<HomeNote[]>([])
@@ -76,13 +76,6 @@ const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 3))
 const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 2))
 const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmarkIds.filter((id) => bookmarks.value.some((item) => item.id === id)).length)
 
-function isFavoriteBookmark(bookmarkId: string) {
-  return workspacePreferences.value.favoriteBookmarkIds.includes(bookmarkId)
-}
-
-function isRecentBookmark(bookmarkId: string) {
-  return workspacePreferences.value.recentBookmarks.some((item) => item.id === bookmarkId)
-}
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
   balanced: '首屏简洁，天气与工作台保持可见。推荐日常使用。',
@@ -215,6 +208,44 @@ function refreshWeather() {
 function updateWeatherInput(value: string) {
   weatherInput.value = value
 }
+
+const dashboardWidgetProps = computed<Record<WidgetId, WidgetComponentProps>>(() => ({
+  hero: {
+    timeLabel: timeLabel.value,
+    dateLabel: dateLabel.value,
+    isLoggedIn: isLoggedIn.value,
+    displayName: String(welcomeName.value),
+    greeting: greeting.value,
+  },
+  weather: {
+    weather: weather.value,
+    weatherCity: weatherCity.value,
+    weatherBusy: weatherBusy.value,
+    weatherError: weatherError.value,
+    input: weatherInput.value,
+    onRefresh: refreshWeather,
+    onSearch: loadWeather,
+    'onUpdate:input': updateWeatherInput,
+  },
+  search: {
+    provider: provider.value,
+    'onUpdate:provider': changeProvider,
+  },
+  bookmarks: {
+    isLoggedIn: isLoggedIn.value,
+    items: displayedBookmarks.value,
+    favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
+    recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
+    favoriteCount: favoriteCount.value,
+    onVisit: trackBookmarkVisit,
+  },
+  workspace: {
+    isLoggedIn: isLoggedIn.value,
+    pendingTodoCount: pendingTodoCount.value,
+    pinnedNotes: pinnedNotes.value,
+    focusTodos: focusTodos.value,
+  },
+}))
 
 function openLayoutEditor() {
   draftLayoutProfiles.value = normalizeLayoutSettings(layoutProfiles.value)
@@ -386,85 +417,11 @@ onUnmounted(() => {
         :class="[`widget-${widget.id}`, { 'widget-wide': widget.span === 12 }]"
         :style="{ gridColumn: `span ${widget.span}` }"
       >
-        <template v-if="widget.id === 'hero'">
-          <div class="hero-row hero-card glass-panel">
-            <div class="hero-copy">
-              <div class="eyebrow"><span class="pulse-dot"></span> ALAXEE START</div>
-              <h1 class="clock-display">{{ timeLabel }}</h1>
-              <p class="date-line">{{ dateLabel }}</p>
-              <h2 class="greeting">{{ isLoggedIn ? `欢迎回来，${user?.user_metadata?.display_name || user?.email?.split('@')[0] || '朋友'}` : '欢迎来到 Alaxee Start' }}</h2>
-              <p class="greeting-sub">{{ isLoggedIn ? '你的空间已经准备好了。' : greeting }}</p>
-            </div>
-            <div class="hero-aside">
-              <span class="hero-aside-label">TODAY</span>
-              <Sparkles :size="21" />
-              <span>{{ isLoggedIn ? 'Make it yours.' : 'Your space, your way.' }}</span>
-            </div>
-          </div>
-        </template>
-
-        <template v-else-if="widget.id === 'weather'">
-          <WidgetHost
-            :widget="weatherWidgetDefinition"
-            instance-id="core.weather.primary"
-            :component-props="{
-              weather,
-              weatherCity,
-              weatherBusy,
-              weatherError,
-              input: weatherInput,
-              onRefresh: refreshWeather,
-              onSearch: loadWeather,
-              'onUpdate:input': updateWeatherInput,
-            }"
-          />
-        </template>
-
-        <template v-else-if="widget.id === 'search'">
-          <WidgetHost
-            :widget="searchWidgetDefinition"
-            instance-id="core.search.primary"
-            :component-props="{ provider, 'onUpdate:provider': changeProvider }"
-          />
-        </template>
-
-        <template v-else-if="widget.id === 'bookmarks'">
-          <section class="shortcut-section glass-panel shortcut-widget">
-            <div class="section-heading">
-              <div><span class="eyebrow">QUICK ACCESS</span><h3>快捷入口</h3></div>
-              <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
-              <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
-            </div>
-            <div v-if="displayedBookmarks.length" class="shortcut-grid">
-              <a v-for="item in displayedBookmarks" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer" @click="trackBookmarkVisit(item.id)">
-                <span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><span v-if="isLoggedIn && isFavoriteBookmark(item.id)" class="shortcut-favorite-mark" aria-label="已收藏">★</span><small v-else-if="isLoggedIn && isRecentBookmark(item.id)" class="shortcut-recent-mark">最近</small><ArrowUpRight :size="14" class="shortcut-arrow" />
-              </a>
-            </div>
-            <p v-if="isLoggedIn" class="shortcut-footnote">{{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问</p>
-            <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
-          </section>
-        </template>
-
-        <template v-else-if="widget.id === 'workspace'">
-          <section class="workspace-teaser glass-panel workspace-focus-card">
-            <div class="workspace-focus-head">
-              <div><span class="eyebrow">YOUR WORKSPACE</span><h3>{{ isLoggedIn ? '今天的重点' : '创建自己的空间' }}</h3><p>{{ isLoggedIn ? `${homeTodos.filter((todo) => !todo.is_completed).length} 项待处理 · ${pinnedNotes.length} 条置顶笔记` : '登录后同步你的书签、待办和私人笔记。' }}</p></div>
-              <RouterLink :to="isLoggedIn ? '/workspace' : '/register'" class="primary-button compact">{{ isLoggedIn ? '打开工作台' : '创建账户' }} <ArrowUpRight :size="15" /></RouterLink>
-            </div>
-            <template v-if="isLoggedIn">
-              <div class="workspace-focus-columns">
-                <section class="workspace-focus-list"><strong>优先待办</strong>
-                  <RouterLink v-for="todo in focusTodos" :key="todo.id" :to="{ path: '/workspace', query: { action: 'open-todo', item: todo.id } }" class="workspace-focus-item"><span class="focus-priority" :class="`priority-${todo.priority}`"></span><span>{{ todo.title }}</span><small>{{ formatDueDate(todo.due_at) }}</small></RouterLink>
-                  <p v-if="!focusTodos.length" class="workspace-focus-empty">目前没有未完成任务。</p>
-                </section>
-                <section class="workspace-focus-list"><strong>置顶笔记</strong>
-                  <RouterLink v-for="note in pinnedNotes" :key="note.id" :to="{ path: '/workspace', query: { action: 'open-note', item: note.id } }" class="workspace-focus-item note-focus-item"><span>📌</span><span>{{ note.title || '随手记' }}</span><small>打开</small></RouterLink>
-                  <p v-if="!pinnedNotes.length" class="workspace-focus-empty">在工作台置顶重要笔记。</p>
-                </section>
-              </div>
-            </template>
-          </section>
-        </template>
+        <WidgetHost
+          :widget="getDashboardWidgetDefinition(widget.id)"
+          :instance-id="`dashboard-${widget.id}`"
+          :component-props="dashboardWidgetProps[widget.id]"
+        />
       </section>
     </div>
 
