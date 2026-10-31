@@ -29,7 +29,7 @@ test('layout cloning does not share mutable widget objects', () => {
   assert.equal(original.widgets[0].span, 8)
 })
 
-test('normalization removes invalid and duplicate widgets and adds missing widgets', () => {
+test('normalization removes malformed and duplicate entries, preserves unknown widget settings, and adds missing widgets', () => {
   const normalized = normalizeLayout({
     template: 'dashboard',
     density: 'compact',
@@ -42,10 +42,12 @@ test('normalization removes invalid and duplicate widgets and adds missing widge
   })
   assert.equal(normalized.template, 'dashboard')
   assert.equal(normalized.density, 'compact')
-  assert.deepEqual(normalized.widgets.map((widget) => widget.id), ['weather', 'hero', 'search', 'bookmarks', 'workspace'])
+  assert.deepEqual(normalized.widgets.map((widget) => widget.id), ['weather', 'unknown', 'hero', 'search', 'bookmarks', 'workspace'])
   assert.equal(normalized.widgets[0].visible, false)
   assert.equal(normalized.widgets[0].span, 6)
-  assert.equal(normalized.widgets[1].span, 6)
+  assert.equal(normalized.widgets[1].span, 12)
+  assert.equal(normalized.widgets[1].visible, true)
+  assert.equal(normalized.widgets[2].span, 6)
 })
 
 test('moving a widget changes order without mutating the source layout', () => {
