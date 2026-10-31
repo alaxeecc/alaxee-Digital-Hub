@@ -46,3 +46,12 @@ Capture screenshots from the same preview commit and viewport for each compariso
 ## Automated guard
 
 Run npm test. The visual-contract test checks that preset selectors, theme tokens, wallpaper variables, global background ownership and motion controls remain in the source. It does not generate screenshots or claim pixel-level comparison.
+
+
+### Layout density and card proportions
+- [ ] A row containing Hero and Weather does not vertically stretch either card beyond its own content.
+- [ ] Shortcut grid with 4 items
+- [ ] Shortcut grid with 8 items
+- [ ] Shortcut grid with 12+ items
+- [ ] Shortcut cards keep icon and label visually proportional at desktop, tablet and mobile widths.
+- [ ] Adding a new registered widget does not require a one-off CSS breakpoint for the existing shortcut count.
