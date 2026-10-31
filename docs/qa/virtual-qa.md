@@ -10,7 +10,7 @@ Virtual QA uses Playwright against the Cloudflare Pages branch preview. It is in
 - Record viewport/document dimensions and fail on horizontal overflow or uncaught page errors.
 - Exercise the Home layout editor and Workspace bookmark editor without saving or mutating account data.
 - Check that the Settings save action stays content-sized and follows the settings grid in normal document flow; do not compare an off-screen card's document position with a sticky element's viewport position.
-- Retain Playwright HTML reports, screenshots, and failure traces as workflow artifacts.
+- Retain Playwright HTML reports, screenshots, and failure traces as workflow artifacts. Settings also gets a real viewport screenshot plus a full-page document-flow screenshot with sticky positioning temporarily neutralized, so the long capture does not misrepresent the sticky bar as covering an arbitrary section.
 
 ## Required repository secrets
 
