@@ -47,8 +47,8 @@ test('settings expose theme preset selection, motion intensity and local wallpap
 test('application reloads private visual settings through the shared signed-image URL cache', () => {
   assert.match(app, /loadUserSettings\(userId\)/)
   assert.match(userSettings, /select\('theme,accent,search_provider,weather_city,layout'\)/)
-  assert.match(app, /getCachedStorageSignedUrl\('wallpapers', path, 86_400\)/)
-  assert.match(app, /getCachedStorageSignedUrl\('avatars', path, 86_400\)/)
+  assert.match(app, /getCachedStorageSignedUrl\('wallpapers', userId, path, 86_400\)/)
+  assert.match(app, /getCachedStorageSignedUrl\('avatars', userId, path, 86_400\)/)
   assert.match(storageMedia, /createSignedUrl\(path, expiresIn\)/)
   assert.match(app, /alaxee:visual-preferences-updated/)
 })
