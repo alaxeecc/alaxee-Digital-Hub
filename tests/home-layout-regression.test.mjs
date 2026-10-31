@@ -16,8 +16,7 @@ test('homepage Hero places the greeting and clock on opposite sides of a compact
 
 test('hero and weather roots stretch together through the WidgetHost wrapper', () => {
   assert.match(css, /\.home-widget\.widget-hero,[\s\S]*?\.home-widget\.widget-weather\s*\{[\s\S]*?align-self:\s*stretch/)
-  assert.match(css, /\.home-widget\.widget-hero \.widget-host\s*\{[\s\S]*?display:\s*flex/)
-  assert.match(css, /\.home-widget\.widget-weather \.widget-host\s*\{[\s\S]*?display:\s*flex/)
+  assert.match(css, /\.home-widget\.widget-hero \.widget-host,\s*\.home-widget\.widget-weather \.widget-host\s*\{[\s\S]*?display:\s*flex/)
   assert.match(css, /\.home-widget\.widget-hero \.widget-host > \.hero-card,[\s\S]*?\.home-widget\.widget-weather \.widget-host > \.weather-card/)
   assert.match(css, /min-height:\s*142px/)
 })
