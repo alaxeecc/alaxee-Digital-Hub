@@ -29,6 +29,8 @@
    Their content layout and sizing remain owned by the existing components. */
 #app .app-shell :is(
   .glass-panel,
+  .hero-card,
+  .weather-card,
   .content-card,
   .shortcut-section,
   .workspace-teaser,
@@ -92,6 +94,8 @@
 /* Keep hover feedback inside the same material family; themes only tint the edge. */
 #app .app-shell :is(
   .glass-panel,
+  .hero-card,
+  .weather-card,
   .content-card,
   .shortcut-section,
   .workspace-teaser,
