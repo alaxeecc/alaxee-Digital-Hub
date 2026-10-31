@@ -509,7 +509,7 @@ test('visual preset and motion gallery captures deterministic candidates', async
       await page.locator('.visual-preset-card').filter({ hasText: preset.name }).click()
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
 
-      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await page.getByRole('link', { name: '开始' }).click()
       await expect(page.locator('.home-view')).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
       await page.evaluate(() => document.fonts.ready)
@@ -535,7 +535,7 @@ test('visual preset and motion gallery captures deterministic candidates', async
       await page.getByLabel('动态效果').selectOption(motion)
       await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
 
-      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await page.getByRole('link', { name: '开始' }).click()
       await expect(page.locator('.home-view')).toBeVisible()
       await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
       await page.evaluate(() => document.fonts.ready)
