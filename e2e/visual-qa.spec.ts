@@ -184,6 +184,40 @@ for (const dialogCase of keyboardDialogCases) {
   })
 }
 
+
+test('command palette supports keyboard search, result navigation and focus return', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const launcher = page.getByRole('button', { name: '打开全局搜索' })
+  await expect(launcher).toBeVisible()
+  await launcher.focus()
+  await page.keyboard.press('Control+k')
+
+  const dialog = page.getByRole('dialog', { name: '全局搜索与快速操作' })
+  await expect(dialog).toBeVisible()
+  const search = dialog.getByRole('searchbox', { name: '全局搜索' })
+  await expect(search).toBeFocused()
+  await search.fill('打开')
+
+  const options = dialog.getByRole('option')
+  await expect(options.first()).toBeVisible()
+  await expect.poll(() => options.count()).toBeGreaterThan(1)
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+
+  await search.press('ArrowDown')
+  await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await search.press('ArrowUp')
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+
+  await page.keyboard.press('Shift+Tab')
+  await expect(options.last()).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(search).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(launcher).toBeFocused()
+})
+
 for (const viewport of [
   { id: 'desktop', width: 1440, height: 900 },
   { id: 'mobile', width: 390, height: 844 },
