@@ -17,6 +17,9 @@ Capture screenshots from the same preview commit and viewport for each compariso
 - [ ] Wallpaper blur at 0px and a non-zero value
 
 ### Motion and accessibility
+
+> The following items remain manual visual/accessibility review tasks. Runtime behavior for the three motion presets and OS reduced-motion override is now covered by Chromium assertions below.
+
 - [ ] Motion = full
 - [ ] Motion = subtle
 - [ ] Motion = off
@@ -76,6 +79,8 @@ The Chromium Virtual QA workflow now generates browser screenshots and layout me
 - [x] Guest authentication guard for private routes.
 - [x] Home layout editor and Workspace bookmark editor open/close interactions.
 - [x] Settings viewport screenshot is separate from the full-page document-flow screenshot to avoid sticky-position capture artifacts.
+- [x] Motion preset runtime assertions cover full / subtle / off animation behavior and the expected CSS animation timing.
+- [x] OS `prefers-reduced-motion: reduce` overrides the selected motion preset and disables continuous animation.
 
 ### Still pending before visual sign-off
 - [ ] Review the new 1680px wide-screen composition against the original 1240px screenshots on an actual wide display.
