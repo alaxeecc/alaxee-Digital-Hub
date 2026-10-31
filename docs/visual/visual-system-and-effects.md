@@ -127,3 +127,12 @@ This is a regression guard for source-level contracts, **not** a screenshot comp
 ## 8. Audited candidate register
 
 See [Effect research](./effect-research.md) for source-level findings, license caveats, dependency/quality risks and the decision record. A first native CSS/pointer spotlight has been added to shortcut cards; no effect library or WebGL dependency has been added.
+
+
+## 9. Content-driven layout rules
+
+The dashboard now aligns widgets to the start of their grid area and lets card content determine height. Widgets must not use `height: 100%` merely to match the tallest widget in a row unless the design explicitly requires equal-height content.
+
+Shortcut cards use an auto-filling grid with a minimum target width instead of a fixed four-column layout. This keeps card controls proportional to their containers as the count of shortcuts grows. New widgets should declare their grid span and intrinsic minimum height; they should not force other widgets in the row to stretch.
+
+This is a structural layout foundation, not the final visual tuning. Once the module set and widget types stabilise, tune typography, spacing and proportions using the same design tokens rather than adding one-off widths for every widget.
