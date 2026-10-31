@@ -54,3 +54,14 @@ test('shortcut spotlight is event-driven, mouse-only, touch-safe and keyboard-vi
   assert.ok(css.includes('.shortcut-card:focus-visible'))
   assert.ok(css.includes('.shortcut-card::after'))
 })
+
+
+test('dashboard cards use content height and shortcut grids adapt to available width', () => {
+  const lastGridRule = css.lastIndexOf('.home-layout-grid {')
+  const gridRule = css.slice(lastGridRule, css.indexOf('}', lastGridRule))
+  assert.ok(gridRule.includes('align-items: start'))
+  assert.ok(css.includes('.home-widget {\n  align-self: start'))
+  assert.ok(css.includes('.hero-card {\n  height: auto'))
+  assert.ok(css.includes('.widget-weather .weather-card {\n  height: auto'))
+  assert.ok(css.includes('grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr))'))
+})
