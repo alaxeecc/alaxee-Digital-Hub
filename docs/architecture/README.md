@@ -151,3 +151,19 @@ The architecture foundation is accepted when:
 - [Widget Runtime design](./widget-runtime-design.md)
 - [Architecture decisions](./decisions/ADR-0001-widget-runtime.md)
 - [Visual system and effects research](../visual/visual-system-and-effects.md)
+
+
+## 8. Implementation checkpoint — 2026-10-31
+
+The first five dashboard widgets now run through the shared WidgetHost. The dashboard registry is also the source of widget titles and layout-key validation; the existing three layout profiles keep their explicit order, visibility and spans. New registered widgets receive their declared default span and remain hidden by default unless a layout opts them in.
+
+Unknown widget IDs in persisted layout data are retained as inert settings and are not rendered by an older runtime. This avoids destructive data loss during a future downgrade.
+
+The Home dashboard now keeps each widget's computed props separate. The one-second clock update invalidates the Hero props without recreating the other four widgets' props objects.
+
+Automated verification on the current implementation commit:
+- 137 automated tests passed.
+- TypeScript typecheck passed.
+- Vite production build passed.
+
+This is still a first-party static registry, not a remote plugin marketplace or arbitrary-code runtime. Browser visual comparison is a separate acceptance gate and remains pending.
