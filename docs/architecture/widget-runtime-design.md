@@ -230,9 +230,19 @@ Search is extracted into `src/modules/core/search/SearchWidget.vue` and loaded t
 
 ### Step 4 — First data-bearing section (implemented)
 
-Weather is extracted into `src/modules/core/weather/WeatherWidget.vue`. The existing HomePage remains responsible for Open-Meteo requests, request sequencing and city preference persistence; the widget owns presentation and emits refresh/search/input actions. This proves the UI/business-logic boundary without moving data access prematurely.
+Weather is extracted into `src/modules/core/weather/WeatherWidget.vue`. The existing HomePage remains responsible for Open-Meteo requests, request sequencing and city preference persistence; the widget owns presentation and emits refresh/search/input actions.
 
-The first two migrations passed the repository CI. Manual desktop/mobile visual regression is still required before merge.
+### Step 5 — Generic dashboard rendering (implemented)
+
+All five existing Home dashboard sections are represented by registered components:
+
+- `core.hero.main` → `HeroWidget.vue`
+- `core.weather.main` → `WeatherWidget.vue`
+- `core.search.main` → `SearchWidget.vue`
+- `workspace.bookmarks.preview` → `BookmarksWidget.vue`
+- `workspace.focus.preview` → `WorkspaceWidget.vue`
+
+The registry maps each definition to its existing persisted layout ID through `layoutKey`. `HomePage.vue` now uses one generic `WidgetHost` renderer. Existing saved layout records are not rewritten. Manual desktop/mobile visual regression is still required before merge.
 
 ### Step 5 — Layout compatibility
 
