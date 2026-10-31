@@ -12,6 +12,7 @@ import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferenc
 import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-utils.mjs'
 import { readVisualPreferences, VISUAL_STORAGE_KEY_GUEST } from './lib/visual-preferences.mjs'
 import { getWallpaperStoragePath, isWallpaperStorageReference } from './lib/wallpaper-utils.mjs'
+import { invalidateUserSettings, loadUserSettings } from './lib/user-settings'
 
 const route = useRoute()
 const router = useRouter()
@@ -38,6 +39,7 @@ function onBookmarkVisited(event: Event) {
     const layout = writeWorkspacePreferences(data?.layout, preferences)
     const { error: updateError } = await supabase.from('user_settings').update({ layout }).eq('user_id', userId)
     if (updateError) console.warn('Could not save recent bookmark:', updateError.message)
+    else invalidateUserSettings(userId)
   }).catch((error) => console.warn('Could not save recent bookmark:', error))
 }
 
@@ -58,10 +60,14 @@ onUnmounted(() => {
 
 
 let appearanceLoadSequence = 0
+let appearanceLoaded = false
+let appearanceUserId: string | undefined
 
 async function loadAppearance(userId: string | undefined) {
   const sequence = ++appearanceLoadSequence
   if (!userId) {
+    appearanceLoaded = true
+    appearanceUserId = undefined
     applyTheme((localStorage.getItem('alaxee-theme:guest') as ThemePreference | null) || 'dark')
     applyAccent(localStorage.getItem('alaxee-accent:guest') || '#7c9cff')
     try {
@@ -72,12 +78,20 @@ async function loadAppearance(userId: string | undefined) {
     }
     return
   }
-  const { data, error } = await supabase.from('user_settings').select('theme,accent,layout').eq('user_id', userId).maybeSingle()
+  const sameAccount = appearanceLoaded && appearanceUserId === userId
+  appearanceLoaded = true
+  appearanceUserId = userId
+  const { data, error } = await loadUserSettings(userId)
   if (error) console.warn('Could not load appearance preferences:', error.message)
   if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
   applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
   applyAccent(data?.accent || '#7c9cff')
   const visual = readVisualPreferences(data?.layout)
+  // Apply theme/preset immediately; never make the whole appearance wait for a
+  // private wallpaper's signed URL. On account switch, clear the previous user's image.
+  if (!sameAccount || !isWallpaperStorageReference(visual.wallpaperRef)) {
+    applyVisualPreferences(visual, null)
+  }
   let wallpaperUrl: string | null = null
   if (isWallpaperStorageReference(visual.wallpaperRef)) {
     const path = getWallpaperStoragePath(visual.wallpaperRef)
