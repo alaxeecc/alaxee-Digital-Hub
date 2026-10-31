@@ -1,0 +1,150 @@
+import { test, expect, type Page } from '@playwright/test'
+
+const routes = [
+  { id: 'home', path: '/', selector: '.home-view' },
+  { id: 'workspace', path: '/workspace', selector: '.workspace-view' },
+  { id: 'settings', path: '/settings', selector: '.settings-view' },
+] as const
+
+const viewports = [
+  { id: 'wide-2560', width: 2560, height: 1440 },
+  { id: 'desktop-1440', width: 1440, height: 900 },
+  { id: 'tablet-1024', width: 1024, height: 768 },
+  { id: 'mobile-390', width: 390, height: 844 },
+  { id: 'narrow-320', width: 320, height: 720 },
+] as const
+
+async function stabilizePage(page: Page) {
+  // Keep weather cards deterministic without depending on a third-party API.
+  await page.route('**/geocoding-api.open-meteo.com/**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      results: [{
+        name: 'Seoul',
+        latitude: 37.5665,
+        longitude: 126.978,
+        country: 'South Korea',
+        admin1: 'Seoul',
+      }],
+    }),
+  }))
+  await page.route('**/api.open-meteo.com/v1/forecast**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      current: {
+        time: '2026-11-01T12:00',
+        temperature_2m: 17,
+        relative_humidity_2m: 48,
+        apparent_temperature: 16,
+        weather_code: 2,
+        wind_speed_10m: 2.4,
+      },
+      daily: {
+        time: ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'],
+        weather_code: [2, 1, 3, 61, 0],
+        temperature_2m_max: [20, 21, 18, 16, 19],
+        temperature_2m_min: [12, 13, 11, 10, 12],
+        precipitation_probability_max: [10, 5, 20, 70, 0],
+        sunrise: ['2026-11-01T06:50', '2026-11-02T06:51', '2026-11-03T06:52', '2026-11-04T06:53', '2026-11-05T06:54'],
+        sunset: ['2026-11-01T17:25', '2026-11-02T17:24', '2026-11-03T17:23', '2026-11-04T17:22', '2026-11-05T17:21'],
+      },
+    }),
+  }))
+}
+
+for (const routeInfo of routes) {
+  for (const viewport of viewports) {
+    test(`${routeInfo.id}: ${viewport.id} (${viewport.width}×${viewport.height})`, async ({ page }, testInfo) => {
+      const pageErrors: string[] = []
+      const consoleErrors: string[] = []
+      page.on('pageerror', (error) => pageErrors.push(error.message))
+      page.on('console', (message) => {
+        if (message.type() === 'error') consoleErrors.push(message.text())
+      })
+
+      await page.setViewportSize({ width: viewport.width, height: viewport.height })
+      await stabilizePage(page)
+      await page.goto(routeInfo.path, { waitUntil: 'domcontentloaded' })
+      await expect(page.locator(routeInfo.selector)).toBeVisible()
+
+      if (routeInfo.id === 'workspace') {
+        await expect(page.locator('.workspace-overview')).toBeVisible()
+      }
+      if (routeInfo.id === 'settings') {
+        await expect(page.locator('.settings-grid')).toBeVisible()
+        await expect(page.locator('.settings-actions')).toBeVisible()
+      }
+      if (routeInfo.id === 'home') {
+        await expect(page.locator('.home-widget').first()).toBeVisible()
+      }
+
+      await page.evaluate(() => document.fonts.ready)
+      await page.addStyleTag({
+        content: '*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important; }',
+      })
+      await page.waitForTimeout(200)
+
+      const metrics = await page.evaluate(() => ({
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        documentClientWidth: document.documentElement.clientWidth,
+        documentScrollWidth: document.documentElement.scrollWidth,
+        bodyScrollWidth: document.body.scrollWidth,
+        documentHeight: document.documentElement.scrollHeight,
+        devicePixelRatio: window.devicePixelRatio,
+      }))
+
+      const screenshotPath = testInfo.outputPath(`${routeInfo.id}-${viewport.id}.png`)
+      await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' })
+      await testInfo.attach('viewport-metrics', {
+        body: Buffer.from(JSON.stringify({ route: routeInfo, viewport, metrics }, null, 2)),
+        contentType: 'application/json',
+      })
+      await testInfo.attach('console-errors', {
+        body: Buffer.from(consoleErrors.join('\n') || '(none)'),
+        contentType: 'text/plain',
+      })
+
+      expect(metrics.documentScrollWidth, 'Document should not overflow horizontally.').toBeLessThanOrEqual(viewport.width + 1)
+      expect(metrics.bodyScrollWidth, 'Body should not overflow horizontally.').toBeLessThanOrEqual(viewport.width + 1)
+      expect(pageErrors, 'No uncaught browser runtime errors.').toEqual([])
+    })
+  }
+}
+
+test('home layout editor opens and closes without saving changes', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: '自定义主页' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '自定义主页' })).toBeVisible()
+  await page.getByRole('button', { name: '关闭编辑器' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('workspace bookmark editor opens and closes without writing data', async ({ page }) => {
+  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: '添加入口' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '添加快捷入口' })).toBeVisible()
+  await page.getByRole('button', { name: '关闭' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('settings save action remains visible and does not overlap the last settings card', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+  const lastCard = page.locator('.backup-card')
+  const saveActions = page.locator('.settings-actions')
+  await expect(lastCard).toBeVisible()
+  await saveActions.scrollIntoViewIfNeeded()
+  await expect(saveActions.getByRole('button', { name: /保存设置/ })).toBeVisible()
+
+  const cardBox = await lastCard.boundingBox()
+  const actionsBox = await saveActions.boundingBox()
+  expect(cardBox, 'The final settings card should have a measurable box.').not.toBeNull()
+  expect(actionsBox, 'The save actions should have a measurable box.').not.toBeNull()
+  expect(cardBox!.y + cardBox!.height, 'The fixed/sticky save actions must not cover the last card.')
+    .toBeLessThanOrEqual(actionsBox!.y + 2)
+})
