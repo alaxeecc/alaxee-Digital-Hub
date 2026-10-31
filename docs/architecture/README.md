@@ -151,6 +151,7 @@ The architecture foundation is accepted when:
 - [Widget Runtime design](./widget-runtime-design.md)
 - [Architecture decisions](./decisions/ADR-0001-widget-runtime.md)
 - [Visual system and effects research](../visual/visual-system-and-effects.md)
+- [Performance baseline and optimisation plan](./performance-baseline.md)
 
 
 ## 8. Implementation checkpoint — 2026-10-31
@@ -162,8 +163,19 @@ Unknown widget IDs in persisted layout data are retained as inert settings and a
 The Home dashboard now keeps each widget's computed props separate. The one-second clock update invalidates the Hero props without recreating the other four widgets' props objects.
 
 Automated verification on the current implementation commit:
-- 137 automated tests passed.
+- 143 automated tests passed.
 - TypeScript typecheck passed.
 - Vite production build passed.
 
 This is still a first-party static registry, not a remote plugin marketplace or arbitrary-code runtime. Browser visual comparison is a separate acceptance gate and remains pending.
+
+
+## 9. Layout and performance checkpoint — 2026-10-31
+
+The dashboard grid now uses content-driven widget heights instead of stretching all cards to the tallest item in a row. Shortcut cards use an auto-filling grid with a minimum card width, so adding more shortcuts changes the number of columns without requiring a hand-authored breakpoint for every count.
+
+Initial settings reads are shared between the app shell and Home through a short-lived, per-account request cache. The cache expires quickly and is invalidated after successful settings writes. Weather refresh for a saved city now runs after core Home settings have been applied and no longer delays Home initialisation.
+
+Private wallpaper storage and signed URLs are unchanged. Theme and preset preferences are applied before waiting for the signed image URL; the previous account's wallpaper is cleared when the active account changes.
+
+See [Performance baseline](./performance-baseline.md) for the observed request path, safe optimisations and the measurements still required. No browser performance score is claimed yet.
