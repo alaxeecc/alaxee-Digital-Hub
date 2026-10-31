@@ -1,0 +1,44 @@
+# Virtual QA
+
+Virtual QA uses Playwright against the Cloudflare Pages branch preview. It is intentionally separate from the Node.js unit-test suite.
+
+## Scope in v1
+
+- Sign in with the dedicated QA account using GitHub Actions secrets.
+- Verify that a signed-out visitor is redirected away from private routes.
+- Capture Home, Workspace, and Settings at 2560, 1440, 1024, 390, and 320 CSS pixels wide.
+- Record viewport/document dimensions and fail on horizontal overflow or uncaught page errors.
+- Exercise the Home layout editor and Workspace bookmark editor without saving or mutating account data.
+- Check that the Settings save action does not cover the final settings card.
+- Retain Playwright HTML reports, screenshots, and failure traces as workflow artifacts.
+
+## Required repository secrets
+
+Create these under Settings → Secrets and variables → Actions → Repository secrets:
+
+- QA_TEST_EMAIL: email of a dedicated test-only account.
+- QA_TEST_PASSWORD: password of that account.
+
+Do not use the owner account, do not paste credentials into source files, and do not print them in logs. The authenticated browser state is written only to the runner's temporary playwright/.auth/ directory, which is ignored by Git and is not uploaded as an artifact.
+
+## Local run
+
+1. Run npm ci.
+2. Run npx playwright install chromium.
+3. Set QA_TEST_EMAIL and QA_TEST_PASSWORD in your shell without committing them.
+4. Set PLAYWRIGHT_BASE_URL to the Cloudflare branch preview.
+5. Run npm run qa:e2e.
+6. Run npm run qa:report to open the HTML report.
+
+On Windows PowerShell, set the environment variables with $env:NAME = 'value' before running the scripts.
+
+## Screenshot policy
+
+The first captures are diagnostic artifacts, not approved visual baselines. Review them at the same browser/OS/viewport before adding toHaveScreenshot() expectations. Baseline updates must be reviewed manually; CI must never rewrite or bless snapshots automatically.
+
+## Known v1 boundaries
+
+- Chromium only; Firefox and WebKit are deferred.
+- The test account must already be verified and isolated from real personal data.
+- Tests avoid creating, editing, or deleting persisted user content.
+- The preview URL is the Cloudflare Pages branch alias for docs/v0.4-architecture-foundation; update it if the deployment branch is renamed.
