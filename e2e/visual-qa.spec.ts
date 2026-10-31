@@ -538,9 +538,11 @@ test('visual preset and motion gallery captures deterministic candidates', async
       }
     }
 
+    const motionMetrics: Array<Record<string, string | boolean>> = []
     for (const motion of ['full', 'subtle', 'off'] as const) {
       await page.goto('/settings', { waitUntil: 'domcontentloaded' })
       await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await page.locator('.visual-preset-card').filter({ hasText: '极光漫游' }).click()
       await page.getByLabel('动态效果').selectOption(motion)
       await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
 
@@ -549,13 +551,53 @@ test('visual preset and motion gallery captures deterministic candidates', async
       await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
       await expectHomeWidgetGalleryReady(page)
       await page.evaluate(() => document.fonts.ready)
+
+      const metrics = await page.evaluate(() => {
+        const root = document.documentElement
+        const widget = document.querySelector<HTMLElement>('.home-widget')
+        const backdrop = document.querySelector<HTMLElement>('.ambient-backdrop')
+        if (!widget || !backdrop) throw new Error('Motion probe elements are missing.')
+        const widgetStyle = getComputedStyle(widget)
+        const backdropBefore = getComputedStyle(backdrop, '::before')
+        const backdropAfter = getComputedStyle(backdrop, '::after')
+        return {
+          selectedMotion: root.dataset.motion || '',
+          reducedMotionMedia: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          widgetAnimationName: widgetStyle.animationName,
+          widgetAnimationDuration: widgetStyle.animationDuration,
+          backdropBeforeAnimationName: backdropBefore.animationName,
+          backdropBeforeAnimationDuration: backdropBefore.animationDuration,
+          backdropAfterAnimationName: backdropAfter.animationName,
+          backdropAfterAnimationDuration: backdropAfter.animationDuration,
+          backdropAfterOpacity: backdropAfter.opacity,
+        }
+      })
+      expect(metrics.selectedMotion).toBe(motion)
+      expect(metrics.reducedMotionMedia).toBe(false)
+      if (motion === 'full') {
+        expect(metrics.widgetAnimationName).not.toBe('none')
+        expect(metrics.backdropAfterAnimationName).toBe('alaxee-aurora-ribbon')
+      } else if (motion === 'subtle') {
+        expect(metrics.widgetAnimationDuration).toBe('0.35s')
+        expect(metrics.backdropAfterAnimationDuration).toBe('92s')
+      } else {
+        expect(metrics.widgetAnimationName).toBe('none')
+        expect(metrics.backdropAfterAnimationName).toBe('none')
+      }
+
       await page.screenshot({
         path: testInfo.outputPath(`motion-${motion}-desktop-1440.png`),
         fullPage: true,
         animations: 'disabled',
       })
+      motionMetrics.push(metrics)
       captures.push({ kind: 'motion', id: motion, viewport: 'desktop-1440' })
     }
+
+    await testInfo.attach('motion-runtime-metrics', {
+      body: Buffer.from(JSON.stringify(motionMetrics, null, 2)),
+      contentType: 'application/json',
+    })
 
     await testInfo.attach('visual-candidate-gallery-manifest', {
       body: Buffer.from(JSON.stringify({
@@ -579,4 +621,37 @@ test('visual preset and motion gallery captures deterministic candidates', async
       await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
     }
   }
+})
+
+test('OS reduced-motion preference overrides the selected full-motion preset', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+  await page.locator('.visual-preset-card').filter({ hasText: '极光漫游' }).click()
+  await page.getByLabel('动态效果').selectOption('full')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full')
+
+  await page.getByRole('link', { name: '开始' }).click()
+  await expectHomeWidgetGalleryReady(page)
+
+  const metrics = await page.evaluate(() => {
+    const widget = document.querySelector<HTMLElement>('.home-widget')
+    const backdrop = document.querySelector<HTMLElement>('.ambient-backdrop')
+    if (!widget || !backdrop) throw new Error('Reduced-motion probe elements are missing.')
+    const widgetStyle = getComputedStyle(widget)
+    const backdropAfter = getComputedStyle(backdrop, '::after')
+    return {
+      prefersReducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      widgetAnimationDurationSeconds: Number.parseFloat(widgetStyle.animationDuration),
+      widgetIterationCount: widgetStyle.animationIterationCount,
+      backdropAnimationDurationSeconds: Number.parseFloat(backdropAfter.animationDuration),
+      backdropIterationCount: backdropAfter.animationIterationCount,
+    }
+  })
+
+  expect(metrics.prefersReducedMotion).toBe(true)
+  expect(metrics.widgetAnimationDurationSeconds).toBeLessThanOrEqual(0.00001)
+  expect(metrics.backdropAnimationDurationSeconds).toBeLessThanOrEqual(0.00001)
+  expect(metrics.widgetIterationCount).toBe('1')
+  expect(metrics.backdropIterationCount).toBe('1')
 })
