@@ -459,7 +459,11 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
       await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
       await page.reload({ waitUntil: 'domcontentloaded' })
       await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
-      await expect(page.locator('html')).toHaveAttribute('data-theme', originalTheme === 'system' ? 'dark' : originalTheme)
+      if (originalTheme === 'system') {
+        await expect(page.locator('html')).toHaveAttribute('data-theme', /^(dark|light)$/)
+      } else {
+        await expect(page.locator('html')).toHaveAttribute('data-theme', originalTheme)
+      }
     }
   }
 })
