@@ -1,0 +1,139 @@
+/* ALAXEE — shared glass material contract
+   This file is deliberately imported after every theme/layout stylesheet.
+   Themes may change ambient color and artwork, but never card material. */
+
+:root {
+  color-scheme: dark;
+  --alaxee-glass-surface: rgba(18, 28, 51, .64);
+  --alaxee-glass-surface-raised: rgba(29, 42, 70, .52);
+  --alaxee-glass-highlight: rgba(255, 255, 255, .085);
+  --alaxee-glass-border: rgba(178, 196, 236, .22);
+  --alaxee-glass-shadow: 0 14px 34px rgba(3, 8, 24, .20), 0 1px 0 rgba(255, 255, 255, .09) inset;
+  --alaxee-glass-shadow-hover: 0 18px 40px rgba(3, 8, 24, .24), 0 1px 0 rgba(255, 255, 255, .12) inset;
+  --alaxee-glass-blur: blur(22px) saturate(1.12);
+  --alaxee-glass-radius: 16px;
+  --alaxee-glass-radius-inner: 12px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --alaxee-glass-surface: rgba(255, 255, 255, .66);
+  --alaxee-glass-surface-raised: rgba(255, 255, 255, .52);
+  --alaxee-glass-highlight: rgba(255, 255, 255, .78);
+  --alaxee-glass-border: rgba(82, 101, 151, .18);
+  --alaxee-glass-shadow: 0 12px 30px rgba(54, 70, 112, .10), 0 1px 0 rgba(255, 255, 255, .86) inset;
+  --alaxee-glass-shadow-hover: 0 16px 36px rgba(54, 70, 112, .15), 0 1px 0 rgba(255, 255, 255, .94) inset;
+}
+
+/* Primary surfaces: all use identical opacity, blur, edge treatment and depth.
+   Their content layout and sizing remain owned by the existing components. */
+#app .app-shell :is(
+  .glass-panel,
+  .content-card,
+  .shortcut-section,
+  .workspace-teaser,
+  .todo-panel,
+  .notes-panel,
+  .account-panel,
+  .visual-studio,
+  .settings-actions,
+  .avatar-editor
+) {
+  box-sizing: border-box;
+  border: 1px solid var(--alaxee-glass-border);
+  border-radius: var(--alaxee-glass-radius);
+  background:
+    linear-gradient(145deg, var(--alaxee-glass-highlight), rgba(255, 255, 255, .018) 58%),
+    var(--alaxee-glass-surface);
+  box-shadow: var(--alaxee-glass-shadow);
+  -webkit-backdrop-filter: var(--alaxee-glass-blur);
+  backdrop-filter: var(--alaxee-glass-blur);
+  background-clip: padding-box;
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+/* Secondary surfaces: nested cards and list items use the same glass recipe,
+   with slightly lighter depth so the hierarchy comes from spacing, not material. */
+#app .app-shell :is(
+  .shortcut-card,
+  .bookmark-managed-item,
+  .workspace-stat,
+  .note-item,
+  .todo-item,
+  .workspace-focus-card
+) {
+  box-sizing: border-box;
+  border: 1px solid var(--alaxee-glass-border);
+  border-radius: var(--alaxee-glass-radius-inner);
+  background:
+    linear-gradient(145deg, var(--alaxee-glass-highlight), rgba(255, 255, 255, .012) 62%),
+    var(--alaxee-glass-surface-raised);
+  box-shadow: 0 8px 22px rgba(3, 8, 24, .12), 0 1px 0 rgba(255, 255, 255, .06) inset;
+  -webkit-backdrop-filter: var(--alaxee-glass-blur);
+  backdrop-filter: var(--alaxee-glass-blur);
+  background-clip: padding-box;
+}
+
+/* Search is a first-class surface even though it is not a .glass-panel node. */
+#app .app-shell .search-panel {
+  box-sizing: border-box;
+  border: 1px solid var(--alaxee-glass-border);
+  border-radius: var(--alaxee-glass-radius);
+  background:
+    linear-gradient(105deg, rgba(129, 147, 223, .10), rgba(104, 190, 199, .055)),
+    linear-gradient(145deg, var(--alaxee-glass-highlight), rgba(255, 255, 255, .018) 58%),
+    var(--alaxee-glass-surface);
+  box-shadow: var(--alaxee-glass-shadow);
+  -webkit-backdrop-filter: var(--alaxee-glass-blur);
+  backdrop-filter: var(--alaxee-glass-blur);
+  background-clip: padding-box;
+}
+
+/* Keep hover feedback inside the same material family; themes only tint the edge. */
+#app .app-shell :is(
+  .glass-panel,
+  .content-card,
+  .shortcut-section,
+  .workspace-teaser,
+  .todo-panel,
+  .notes-panel,
+  .account-panel,
+  .visual-studio,
+  .settings-actions,
+  .avatar-editor,
+  .shortcut-card,
+  .bookmark-managed-item,
+  .workspace-stat,
+  .note-item,
+  .todo-item,
+  .workspace-focus-card,
+  .search-panel
+):hover {
+  border-color: color-mix(in srgb, var(--accent, #8e9bea) 34%, var(--alaxee-glass-border));
+  box-shadow: var(--alaxee-glass-shadow-hover);
+}
+
+/* Avoid an artificial blur/opacity penalty when the user asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  #app .app-shell :is(
+    .glass-panel,
+    .content-card,
+    .shortcut-section,
+    .workspace-teaser,
+    .todo-panel,
+    .notes-panel,
+    .account-panel,
+    .visual-studio,
+    .settings-actions,
+    .avatar-editor,
+    .shortcut-card,
+    .bookmark-managed-item,
+    .workspace-stat,
+    .note-item,
+    .todo-item,
+    .workspace-focus-card,
+    .search-panel
+  ) {
+    transition: none;
+  }
+}
