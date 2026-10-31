@@ -43,6 +43,20 @@ function safeWallpaperUrl(value: string | null | undefined): string | null {
   return null
 }
 
+export function preloadWallpaperImage(url: string): Promise<boolean> {
+  const safeUrl = safeWallpaperUrl(url)
+  if (!safeUrl) return Promise.resolve(false)
+
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.decoding = 'async'
+    image.onload = () => resolve(true)
+    image.onerror = () => resolve(false)
+    image.src = safeUrl
+    if (image.complete) resolve(image.naturalWidth > 0)
+  })
+}
+
 export function applyVisualPreferences(preferences: VisualPreferences, wallpaperUrl?: string | null, preserveCurrentWallpaper = false): void {
   const root = document.documentElement
   root.dataset.visualPreset = preferences.preset
