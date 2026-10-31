@@ -625,6 +625,8 @@ test('visual preset and motion gallery captures deterministic candidates', async
 
 test('OS reduced-motion preference overrides the selected full-motion preset', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await mockBookmarkCollection(page, 5)
+  await stabilizePage(page)
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
   await page.locator('.visual-preset-card').filter({ hasText: '极光漫游' }).click()
