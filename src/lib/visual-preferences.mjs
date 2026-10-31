@@ -7,8 +7,8 @@ export const VISUAL_PRESETS = Object.freeze([
   { id: 'solstice', name: '曦光', nameEn: 'SOLSTICE', description: '日出金色、暖橙光晕与柔和呼吸感', colors: ['#f3ad70', '#e98cac', '#e8d18b'] },
   { id: 'prism', name: '棱镜花园', nameEn: 'PRISM', description: '粉紫与青蓝折射，轻盈的玻璃质感', colors: ['#bd8df0', '#79cce4', '#f0a9cd'] },
   { id: 'nocturne', name: '深海夜航', nameEn: 'NOCTURNE', description: '深海蓝绿、缓慢波纹与克制的光点', colors: ['#45bdb4', '#488cbd', '#7b9cf0'] },
-  { id: 'observatory', name: '流动观测站', nameEn: 'LIVING OBSERVATORY', description: '测绘等高线、轨道扫描与黄铜定位信标', colors: ['#10283d', '#286071', '#d8b77b'] },
-  { id: 'atelier', name: '纸感工坊', nameEn: 'ATELIER / FIELD NOTES', description: '编辑部排版、纸张肌理与朱红印记', colors: ['#f0e8d8', '#292a25', '#c65b43'] },
+  { id: 'observatory', name: '信号图谱', nameEn: 'SIGNAL ATLAS', description: '精密测绘、信号路径与仪器化信息界面', colors: ['#071724', '#2a6570', '#dfbd7c'] },
+  { id: 'atelier', name: '编辑画布', nameEn: 'EDITORIAL CANVAS', description: '出版物式排版、纸墨层次与克制的朱红标记', colors: ['#f0e8d8', '#292a25', '#c65b43'] },
 ])
 
 export function createDefaultVisualPreferences() {
