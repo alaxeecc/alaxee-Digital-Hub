@@ -5,6 +5,7 @@ import {
   Eye, EyeOff, GripVertical, SlidersHorizontal, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { invalidateUserSettings, loadUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import WidgetHost from '../components/widgets/WidgetHost.vue'
 import { getDashboardWidgetDefinition, isDashboardWidgetRegistered } from '../core/modules/registry'
@@ -107,7 +108,7 @@ async function loadPersonalSettings() {
   workspacePreferences.value = createWorkspacePreferences()
   const [bookmarkResult, settingsResult, todoResult, noteResult] = await Promise.all([
     supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', currentUserId).order('sort_order'),
-    supabase.from('user_settings').select('search_provider,weather_city,layout').eq('user_id', currentUserId).maybeSingle(),
+    loadUserSettings(currentUserId),
     supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
     supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
   ])
@@ -123,7 +124,8 @@ async function loadPersonalSettings() {
     layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
     if (settingsResult.data.weather_city) {
       weatherCity.value = settingsResult.data.weather_city
-      await loadWeather(settingsResult.data.weather_city, false)
+      // Weather is useful but not critical to first paint. Load it in the background.
+      void loadWeather(settingsResult.data.weather_city, false)
     }
   } else if (!settingsResult.error) {
     layoutMetadata.value = {}
@@ -167,6 +169,7 @@ async function persistSettings(patch: { search_provider?: SearchProvider; weathe
     console.warn('Could not sync preference: no settings row was updated for the current user.')
     return false
   }
+  invalidateUserSettings(currentUserId)
   return true
 }
 
