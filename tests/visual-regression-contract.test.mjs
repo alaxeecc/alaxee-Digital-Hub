@@ -57,25 +57,25 @@ test('shortcut spotlight is event-driven, mouse-only, touch-safe and keyboard-vi
 })
 
 
-test('Hero and Weather stay paired through the WidgetHost wrapper with stable compact height', () => {
-  assert.ok(css.includes('.home-widget.widget-hero .widget-host > .hero-card'))
-  assert.ok(css.includes('.home-widget.widget-weather .widget-host > .weather-card'))
-  assert.ok(css.includes('align-self: stretch'))
-  assert.ok(css.includes('min-height: 142px'))
+test('Hero and Weather share one compact row before and after weather data loads', () => {
+  assert.ok(css.includes('align-items: stretch !important'))
+  assert.ok(css.includes('min-height: 112px !important'))
+  assert.ok(css.includes('.home-layout-grid > .home-widget.widget-hero > .widget-host'))
+  assert.ok(css.includes('.home-layout-grid > .home-widget.widget-weather > .widget-host'))
   const hero = readFileSync(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8')
   const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
   assert.ok(hero.includes('class="hero-time-block"'))
-  assert.ok(!hero.includes('class="hero-aside"'))
+  assert.ok(weather.includes('class="weather-placeholder"'))
   assert.ok(weather.includes('<details class="weather-details">'))
-  assert.ok(weather.includes('<summary>详细天气 · 未来 5 日</summary>'))
-  assert.ok(css.includes('grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr))'))
+  assert.ok(weather.includes('天气详情 · 未来 5 日 · 修改城市'))
+  assert.ok(weather.includes('class="weather-search"'))
 })
 
-
-test('dashboard cards never inherit equal grid-row heights or fixed blank minimum heights', () => {
-  assert.match(css, /\.home-layout-grid > \.home-widget \{[\s\S]*?height: auto !important/)
-  assert.match(css, /\.home-layout-grid > \.home-widget > \.widget-host \{[\s\S]*?flex: none !important/)
-  assert.match(css, /\.home-widget\.widget-hero \.hero-card \{[\s\S]*?min-height: 0 !important/)
-  assert.match(css, /\.home-widget\.widget-weather \.weather-card \{[\s\S]*?min-height: 0 !important/)
-  assert.match(weather, /weather-placeholder/)
+test('content-heavy controls stay compact until the user opens or expands them', () => {
+  assert.ok(css.includes('.shortcut-widget .shortcut-card'))
+  assert.ok(css.includes('min-height: 50px !important'))
+  assert.ok(css.includes('.search-panel'))
+  assert.ok(css.includes('height: 52px !important'))
+  assert.ok(css.includes('grid-auto-rows: min-content'))
 })
+
