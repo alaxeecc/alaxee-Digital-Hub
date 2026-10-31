@@ -646,6 +646,17 @@ test('visual preset and motion gallery captures deterministic candidates', async
     for (const preset of presets) {
       await page.locator('.visual-preset-card').filter({ hasText: preset.name }).click()
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
+      if (preset.id === 'observatory') {
+        await expect(page.locator('.observatory-routes')).toBeVisible()
+        await expect(page.locator('.observatory-nodes')).toBeVisible()
+      }
+      if (preset.id === 'atelier') {
+        await expect(page.locator('.atelier-columns')).toBeVisible()
+        const workspaceSurface = await page.locator('.workspace-teaser').evaluate((element) => getComputedStyle(element).backgroundColor)
+        expect(workspaceSurface, 'Editorial Canvas must not use the full saturated vermilion workspace panel.')
+          .not.toBe('rgb(225, 122, 90)')
+        expect(workspaceSurface).not.toBe('rgb(184, 78, 55)')
+      }
     }
     for (const motion of motions) {
       await page.getByLabel('动态效果').selectOption(motion)
