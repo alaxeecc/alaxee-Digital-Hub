@@ -96,6 +96,19 @@ for (const routeInfo of routes) {
         devicePixelRatio: window.devicePixelRatio,
       }))
 
+      // Sticky elements are pinned to one viewport position in a full-page capture.
+      // Save a real viewport image first, then make the document-flow capture neutral.
+      if (routeInfo.id === 'settings') {
+        await page.screenshot({
+          path: testInfo.outputPath(`${routeInfo.id}-${viewport.id}-viewport.png`),
+          fullPage: false,
+          animations: 'disabled',
+        })
+        await page.addStyleTag({
+          content: '.settings-actions { position: static !important; }',
+        })
+      }
+
       const screenshotPath = testInfo.outputPath(`${routeInfo.id}-${viewport.id}.png`)
       await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' })
       await testInfo.attach('viewport-metrics', {
