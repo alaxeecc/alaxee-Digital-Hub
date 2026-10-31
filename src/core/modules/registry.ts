@@ -101,6 +101,14 @@ const widgetDefinitions = moduleRegistry.flatMap((module) => module.widgets ?? [
 
 export const widgetRegistry: readonly WidgetDefinition[] = Object.freeze(widgetDefinitions)
 
+const dashboardWidgetsByLayoutKey = new Map<string, WidgetDefinition>(
+  widgetRegistry.map((widget) => [widget.layoutKey, widget] as const),
+)
+
+export function isDashboardWidgetRegistered(layoutKey: string): boolean {
+  return dashboardWidgetsByLayoutKey.has(layoutKey)
+}
+
 export function getWidgetDefinition(id: string): WidgetDefinition {
   const definition = widgetRegistry.find((widget) => widget.id === id)
   if (!definition) {
@@ -111,7 +119,7 @@ export function getWidgetDefinition(id: string): WidgetDefinition {
 
 /** Resolve an existing dashboard layout ID to its code-owned widget definition. */
 export function getDashboardWidgetDefinition(layoutKey: string): WidgetDefinition {
-  const definition = widgetRegistry.find((widget) => widget.layoutKey === layoutKey)
+  const definition = dashboardWidgetsByLayoutKey.get(layoutKey)
   if (!definition) {
     throw new Error(`No registered dashboard widget for layout ID: ${layoutKey}`)
   }
