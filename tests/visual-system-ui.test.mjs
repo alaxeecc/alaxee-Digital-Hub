@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const css = await readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8')
+const layoutCss = await readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8')
 const settings = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
 const observatoryArtwork = await readFile(new URL('../src/components/ObservatoryArtwork.vue', import.meta.url), 'utf8')
