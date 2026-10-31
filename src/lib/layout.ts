@@ -1,4 +1,4 @@
-import { widgetRegistry } from '../core/modules/registry'
+import { widgetRegistry } from '../core/modules/registry.ts'
 
 export type LayoutTemplate = 'balanced' | 'minimal' | 'dashboard'
 /** Layout IDs stay data-driven; the registry is the source of supported IDs. */
