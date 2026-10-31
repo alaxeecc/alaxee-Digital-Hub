@@ -1,0 +1,736 @@
+/*
+ * ALAXEE Start responsive layout system.
+ * Keep page widths, widget density and card sizing here rather than layering
+ * one-off overrides into main.css.
+ */
+
+/* Shared page frame: deliberate maximum widths prevent wide-screen stretching. */
+.topbar,
+.setup-banner,
+.main-content,
+.footer {
+  width: min(1240px, calc(100% - clamp(32px, 4vw, 64px)));
+  max-width: 1240px;
+}
+
+.topbar {
+  min-height: 56px;
+  margin-top: 14px;
+  padding: 7px 11px;
+  gap: 14px;
+  border-radius: 16px;
+}
+
+.brand-lockup {
+  min-width: 0;
+  gap: 9px;
+}
+
+.top-nav {
+  gap: 4px;
+  padding: 3px;
+}
+
+.nav-link,
+.login-link {
+  min-height: 34px;
+  padding: 8px 10px;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.account-area {
+  min-width: 0;
+  gap: 8px;
+}
+
+.command-launcher {
+  min-height: 34px;
+  padding: 7px 9px;
+  gap: 7px;
+  font-size: 11px;
+}
+
+.account-trigger {
+  min-height: 36px;
+  padding: 3px 8px 3px 4px;
+  gap: 7px;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.footer {
+  margin: 18px auto 16px;
+}
+
+/* Home: a centered, tiered composition instead of cards filling every pixel. */
+.home-view {
+  width: 100%;
+  padding: clamp(18px, 2.6vh, 28px) 0 18px;
+  gap: clamp(14px, 1.5vw, 20px);
+}
+
+.home-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  column-gap: clamp(10px, 1.1vw, 16px);
+  row-gap: clamp(12px, 1.3vw, 18px);
+  align-items: start;
+}
+
+.home-layout-grid > .home-widget {
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  align-self: start;
+}
+
+/* Hero + weather stay equal-height, but their visible surfaces have sensible caps. */
+.home-layout-grid > .home-widget.widget-hero,
+.home-layout-grid > .home-widget.widget-weather {
+  display: flex;
+  min-height: 112px;
+  align-self: stretch;
+}
+
+.home-layout-grid > .home-widget.widget-hero {
+  width: 100%;
+  max-width: 560px;
+  justify-self: end;
+}
+
+.home-layout-grid > .home-widget.widget-weather {
+  width: 100%;
+  max-width: 340px;
+  justify-self: start;
+}
+
+.home-layout-grid > .home-widget.widget-hero > .widget-host,
+.home-layout-grid > .home-widget.widget-weather > .widget-host {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 112px;
+}
+
+.home-layout-grid > .home-widget.widget-hero .widget-host > *,
+.home-layout-grid > .home-widget.widget-weather .widget-host > * {
+  width: 100%;
+  min-width: 0;
+  min-height: 112px;
+}
+
+.home-layout-grid > .home-widget.widget-hero .hero-card,
+.home-layout-grid > .home-widget.widget-weather .weather-card {
+  width: 100%;
+  height: 100%;
+  min-height: 112px;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+}
+
+.home-layout-grid > .home-widget.widget-hero .hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+.home-layout-grid > .home-widget.widget-hero .hero-copy,
+.home-layout-grid > .home-widget.widget-hero .hero-time-block {
+  min-width: 0;
+}
+
+.home-layout-grid > .home-widget.widget-hero .hero-time-block {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.home-layout-grid > .home-widget.widget-hero .eyebrow {
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.home-layout-grid > .home-widget.widget-hero .greeting {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.home-layout-grid > .home-widget.widget-hero .greeting-sub {
+  margin: 2px 0 0;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.home-layout-grid > .home-widget.widget-hero .clock-display {
+  margin: 0;
+  padding-right: .18em;
+  font-size: clamp(34px, 3vw, 40px);
+  line-height: 1;
+}
+
+.home-layout-grid > .home-widget.widget-hero .date-line {
+  margin: 3px 0 0;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 9px 11px;
+  gap: 0;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-heading {
+  min-height: 14px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-heading .section-kicker {
+  font-size: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-current-row {
+  margin-top: 2px;
+  gap: 7px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-current-emoji {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+  font-size: 18px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-main strong {
+  font-size: 26px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-main span,
+.home-layout-grid > .home-widget.widget-weather .weather-high-low {
+  font-size: 8px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-city {
+  margin: 2px 0 0;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-city small {
+  font-size: 8px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details {
+  margin-top: 3px;
+  font-size: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.2;
+  list-style: none;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details summary::after {
+  content: '+';
+  margin-left: 5px;
+  color: var(--accent);
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details[open] summary::after {
+  content: '−';
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 7px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-sun-times {
+  display: flex;
+  gap: 12px;
+  font-size: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-forecast {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 0;
+  padding-top: 7px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-forecast-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 2px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day > span:first-child,
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day small {
+  font-size: 8px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day .forecast-emoji {
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day strong {
+  font-size: 10px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-search {
+  display: flex;
+  gap: 5px;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-search input,
+.home-layout-grid > .home-widget.widget-weather .weather-search button {
+  height: 24px;
+  min-height: 24px;
+  font-size: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-search input {
+  padding-inline: 8px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-search button {
+  padding-inline: 9px;
+  white-space: nowrap;
+}
+
+.home-layout-grid > .home-widget.widget-weather .inline-error {
+  margin: 3px 0 0;
+  font-size: 9px;
+}
+
+/* Remaining home modules use their own content height and a centered measure. */
+.home-layout-grid > .home-widget.widget-search {
+  width: 100%;
+  max-width: 920px;
+  justify-self: center;
+}
+
+.home-layout-grid > .home-widget.widget-search .search-panel {
+  width: 100%;
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 12px 0 16px;
+  gap: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-bookmarks {
+  width: 100%;
+  max-width: 1120px;
+  justify-self: center;
+}
+
+.home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
+  height: auto;
+  min-height: 0;
+  padding: 11px 13px 12px;
+  gap: 9px;
+}
+
+.shortcut-widget .section-heading {
+  margin: 0;
+  min-height: 0;
+}
+
+.shortcut-widget .section-heading h3 {
+  font-size: 14px;
+}
+
+.shortcut-widget .shortcut-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+  gap: 7px;
+}
+
+.shortcut-widget .shortcut-card {
+  min-height: 50px;
+  height: auto;
+  padding: 7px 9px;
+  gap: 7px;
+}
+
+.shortcut-widget .shortcut-icon {
+  width: 28px;
+  height: 28px;
+  flex-basis: 28px;
+}
+
+.shortcut-widget .shortcut-title {
+  font-size: 11px;
+}
+
+.home-layout-grid > .home-widget.widget-workspace {
+  width: 100%;
+  max-width: 860px;
+  justify-self: center;
+}
+
+.home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+  height: auto;
+  min-height: 0;
+  padding: 12px 15px;
+}
+
+/* Workspace: content is grouped by task, not spread across an ultra-wide canvas. */
+.page-heading {
+  margin-bottom: 18px;
+}
+
+.workspace-overview {
+  gap: 10px;
+  margin: 12px 0 13px;
+}
+
+.workspace-stat {
+  padding: 11px 13px;
+}
+
+.workspace-favorites-strip {
+  gap: 6px;
+  margin: 10px 0;
+  padding: 8px 10px;
+}
+
+.workspace-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(12px, 1.2vw, 18px);
+}
+
+.workspace-grid > .content-card {
+  min-width: 0;
+  min-height: 0;
+  align-self: start;
+  padding: 18px;
+  border-radius: 18px;
+}
+
+.workspace-grid > .bookmarks-panel {
+  grid-column: 1 / -1;
+}
+
+.workspace-grid > .todo-panel,
+.workspace-grid > .notes-panel {
+  grid-column: span 6;
+}
+
+.workspace-grid > .account-panel {
+  grid-column: 5 / span 4;
+  justify-self: center;
+  width: 100%;
+  padding: 15px 17px;
+}
+
+.bookmark-managed-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+  max-height: min(56vh, 520px);
+  padding: 2px 5px 4px 1px;
+}
+
+.bookmark-managed-item {
+  min-height: 100px;
+  padding: 10px;
+  gap: 6px 8px;
+  border-radius: 12px;
+}
+
+.card-heading {
+  margin-bottom: 13px;
+}
+
+.bookmark-toolbar {
+  gap: 9px;
+}
+
+.todo-panel .managed-list,
+.notes-panel .notes-list {
+  max-height: min(48vh, 420px);
+}
+
+/* Settings: two balanced columns; low-density backup content no longer spans the whole screen. */
+.settings-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(12px, 1.2vw, 18px);
+}
+
+.settings-grid > .content-card {
+  grid-column: span 6;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 18px;
+  align-self: start;
+}
+
+.settings-grid > .backup-card {
+  grid-column: span 6;
+}
+
+.avatar-editor {
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.visual-studio {
+  gap: 11px;
+  padding: 13px;
+  margin: 6px 0 14px;
+}
+
+.field-label {
+  gap: 6px;
+}
+
+.settings-actions {
+  margin-top: 15px;
+  padding: 10px;
+}
+
+@media (min-width: 1500px) {
+  .shortcut-widget .shortcut-grid {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  }
+}
+
+@media (max-width: 1050px) {
+  .workspace-grid > .todo-panel,
+  .workspace-grid > .notes-panel {
+    grid-column: span 6;
+  }
+
+  .workspace-grid > .account-panel {
+    grid-column: 4 / span 6;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    width: min(100% - 32px, 900px);
+  }
+
+  .home-layout-grid > .home-widget.widget-hero {
+    max-width: 520px;
+  }
+
+  .home-layout-grid > .home-widget.widget-weather {
+    max-width: 320px;
+  }
+
+  .home-layout-grid > .home-widget.widget-bookmarks {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar,
+  .setup-banner,
+  .main-content,
+  .footer {
+    width: min(100% - 24px, 680px);
+  }
+
+  .topbar {
+    min-height: 0;
+    margin-top: 9px;
+    padding: 7px 9px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .top-nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    border-top: 1px solid var(--border);
+    padding: 7px 1px 0;
+  }
+
+  .account-area {
+    margin-left: auto;
+    gap: 6px;
+  }
+
+  .account-trigger-copy,
+  .account-chevron {
+    display: none;
+  }
+
+  .home-view {
+    padding-top: 16px;
+    gap: 13px;
+  }
+
+  .home-layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .home-layout-grid > .home-widget {
+    grid-column: 1 / -1 !important;
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+
+  .home-layout-grid > .home-widget.widget-hero,
+  .home-layout-grid > .home-widget.widget-weather {
+    min-height: 108px;
+  }
+
+  .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  .home-layout-grid > .home-widget.widget-weather > .widget-host {
+    min-height: 108px;
+  }
+
+  .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  .home-layout-grid > .home-widget.widget-weather .widget-host > * {
+    min-height: 108px;
+  }
+
+  .home-layout-grid > .home-widget.widget-hero .hero-card,
+  .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 108px;
+  }
+
+  .home-layout-grid > .home-widget.widget-hero .hero-card {
+    padding: 9px 11px;
+  }
+
+  .home-layout-grid > .home-widget.widget-hero .clock-display {
+    font-size: clamp(32px, 7vw, 38px);
+  }
+
+  .home-layout-grid > .home-widget.widget-search {
+    max-width: 100%;
+  }
+
+  .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+    padding: 11px 12px;
+  }
+
+  .workspace-grid,
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .workspace-grid > .bookmarks-panel,
+  .workspace-grid > .todo-panel,
+  .workspace-grid > .notes-panel,
+  .workspace-grid > .account-panel,
+  .settings-grid > .content-card,
+  .settings-grid > .backup-card {
+    grid-column: 1 / -1;
+  }
+
+  .workspace-grid > .account-panel {
+    justify-self: stretch;
+  }
+
+  .workspace-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+
+  .workspace-stat {
+    padding: 10px 11px;
+  }
+
+  .workspace-grid > .content-card,
+  .settings-grid > .content-card {
+    padding: 15px;
+  }
+
+  .bookmark-managed-list {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 46vh;
+  }
+
+  .bookmark-managed-item {
+    min-height: 92px;
+  }
+
+  .todo-panel .managed-list,
+  .notes-panel .notes-list {
+    max-height: 40vh;
+  }
+
+  .settings-actions {
+    bottom: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-name {
+    font-size: 10px;
+  }
+
+  .brand-mark {
+    width: 33px;
+    height: 33px;
+  }
+
+  .workspace-grid > .content-card,
+  .settings-grid > .content-card {
+    padding: 13px;
+  }
+
+  .workspace-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .avatar-editor {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .visual-studio {
+    padding: 11px;
+  }
+
+  .settings-actions {
+    padding: 8px;
+  }
+}
