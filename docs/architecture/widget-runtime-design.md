@@ -131,7 +131,22 @@ Recommended approach:
 6. Prototype CSS Grid with the existing spans. Evaluate a Vue 3-compatible grid library only if an actual requirement (freeform x/y placement, collision handling, true resize handles) cannot be implemented cleanly.
 7. Do not assume Vue 2's `vue-grid-layout` package is suitable for this Vue 3 application. Any candidate library must be checked for Vue 3 support, maintenance activity, license, keyboard accessibility, mobile behavior and bundle impact before adoption.
 
-## 7. Persistence strategy
+## 7. Visual integration
+
+The existing home page already has a deliberate visual system: glass surfaces, translucent panels, ambient background layers, four visual presets, user wallpapers, adjustable overlay/blur, and three motion modes.
+
+The Widget Runtime must preserve and reuse this system:
+
+- Keep the global ambient background and wallpaper layer owned by the App shell.
+- Let widgets inherit theme and visual preset CSS variables from the document root.
+- Reuse `.glass-panel` and existing controls instead of creating a second widget-specific design language.
+- Keep host loading/error UI visually consistent with the current glass surfaces.
+- Ensure motion honors `:root[data-motion='subtle']`, `:root[data-motion='off']` and the operating system's reduced-motion preference.
+- Treat new WebGL, particle, fluid and other visual effects as a separate evidence-based design workstream. Inspect original source, live demo, dependencies, license, compatibility, mobile behavior and performance before adoption. Effects are opt-in/progressive enhancements, never required for basic widget usability.
+
+Do not replace or flatten the existing visual direction into generic dashboard cards during the runtime migration.
+
+## 8. Persistence strategy
 
 ### Foundation phase: no new table
 
@@ -163,7 +178,7 @@ Any future table requires a SQL migration, generated type updates, RLS policies,
 
 Do not create `widget_definitions` or a user-editable code registry table for the built-in-only runtime. Code definitions belong in the application bundle until third-party distribution is a real supported feature.
 
-## 8. Error and health isolation
+## 9. Error and health isolation
 
 Keep two state stores/concepts distinct:
 
@@ -179,7 +194,7 @@ Examples:
 
 A successful component render is never proof that the observed service is healthy.
 
-## 9. Refresh and performance
+## 10. Refresh and performance
 
 - Default to manual refresh or conservative per-widget intervals.
 - Do not create one timer per rendered item without lifecycle cleanup.
@@ -190,7 +205,7 @@ A successful component render is never proof that the observed service is health
 - Avoid continuous writes of transient widget state to Supabase.
 - Measure initial bundle size and render cost before enabling many widgets.
 
-## 10. Security boundaries
+## 11. Security boundaries
 
 - Browser code contains only public Supabase client configuration.
 - Secrets remain in Cloudflare Worker Secrets or an appropriately protected server-side store.
@@ -199,7 +214,7 @@ A successful component render is never proof that the observed service is health
 - Any generic URL fetch feature is deferred until SSRF protections are implemented.
 - A third-party iframe would need a separate origin, restrictive sandbox flags, a narrow postMessage protocol and explicit capability grants. This is a future marketplace design, not part of the v1 built-in runtime.
 
-## 11. Migration sequence
+## 12. Migration sequence
 
 ### Step 1 — Contract and tests
 
@@ -225,7 +240,7 @@ Adapt the existing layout profiles to registry IDs. Verify all three templates, 
 
 Only after the runtime is proven should we select a first new integration such as GitHub Actions status or Cloudflare usage. Choose based on API stability, credential needs, practical value and how clearly it validates the contract.
 
-## 12. Rollback and release safety
+## 13. Rollback and release safety
 
 - Work on a feature branch; do not commit the foundation directly to `main`.
 - Keep the old dashboard render path available until the new host passes acceptance.
