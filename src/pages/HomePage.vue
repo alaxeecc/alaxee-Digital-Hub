@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp, CloudSun,
+  ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp,
   Eye, EyeOff, GripVertical, SlidersHorizontal,
-  Sparkles, X, RefreshCw,
+  Sparkles, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import WidgetHost from '../components/widgets/WidgetHost.vue'
 import { getWidgetDefinition } from '../core/modules/registry'
 import type { Json, SearchProvider } from '../lib/database.types'
-import { getWeatherDescription, getWeatherEmoji, parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
+import { parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
 import {
   cloneLayout, createLayout, createLayoutSettings, moveWidget, normalizeLayout, normalizeLayoutSettings,
   saveLayoutProfile, switchLayoutTemplate, widgetLabels,
@@ -29,6 +29,7 @@ const now = ref(new Date())
 let clockTimer: number | undefined
 const provider = ref<SearchProvider>('google')
 const searchWidgetDefinition = getWidgetDefinition('core.search.main')
+const weatherWidgetDefinition = getWidgetDefinition('core.weather.main')
 const bookmarks = ref<Bookmark[]>([])
 const homeTodos = ref<FocusTodo[]>([])
 const homeNotes = ref<HomeNote[]>([])
@@ -211,8 +212,8 @@ function refreshWeather() {
   if (city.trim()) void loadWeather(city, false)
 }
 
-function weatherText(code: number) {
-  return getWeatherDescription(code)
+function updateWeatherInput(value: string) {
+  weatherInput.value = value
 }
 
 function openLayoutEditor() {
@@ -403,35 +404,20 @@ onUnmounted(() => {
         </template>
 
         <template v-else-if="widget.id === 'weather'">
-          <div class="weather-card glass-panel">
-            <div class="weather-heading">
-              <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
-              <button class="weather-refresh" type="button" aria-label="刷新天气" title="刷新天气" :disabled="weatherBusy || !weatherCity" @click="refreshWeather"><RefreshCw :size="14" :class="{ spinning: weatherBusy }" /></button>
-            </div>
-            <template v-if="weather">
-              <div class="weather-current-row">
-                <span class="weather-current-emoji" aria-hidden="true">{{ getWeatherEmoji(weather.code) }}</span>
-                <div class="weather-current-copy">
-                  <div class="weather-main"><strong>{{ Math.round(weather.temperature) }}°</strong><span>{{ weatherText(weather.code) }}</span></div>
-                  <div class="weather-high-low"><span v-if="weather.todayHigh !== null">高 {{ Math.round(weather.todayHigh) }}°</span><span v-if="weather.todayLow !== null">低 {{ Math.round(weather.todayLow) }}°</span><span v-if="weather.precipitation !== null">降水 {{ weather.precipitation }}%</span></div>
-                </div>
-              </div>
-              <p class="weather-city"><span>{{ weather.city }}</span><small>更新于 {{ weather.updatedAt }}</small></p>
-              <div class="weather-meta"><span>体感 {{ Math.round(weather.apparent) }}°</span><span>湿度 {{ weather.humidity }}%</span><span>风速 {{ Math.round(weather.wind) }} km/h</span></div>
-              <div class="weather-sun-times"><span>日出 {{ weather.sunrise }}</span><span>日落 {{ weather.sunset }}</span></div>
-              <div v-if="weather.forecast.length" class="weather-forecast" aria-label="未来天气预报">
-                <div v-for="day in weather.forecast" :key="day.date" class="weather-forecast-day" :class="{ today: day.isToday }">
-                  <span>{{ day.isToday ? '今天' : day.label }}</span><span class="forecast-emoji">{{ day.emoji }}</span><strong>{{ day.high === null ? '—' : `${Math.round(day.high)}°` }}</strong><small>{{ day.low === null ? '—' : `${Math.round(day.low)}°` }}</small>
-                </div>
-              </div>
-            </template>
-            <template v-else><p class="weather-empty">输入城市，查看当地实时天气与未来预报。</p></template>
-            <form class="weather-search" @submit.prevent="loadWeather(weatherInput)">
-              <input v-model="weatherInput" aria-label="天气城市" placeholder="输入城市，例如 Shanghai" />
-              <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询' }}</button>
-            </form>
-            <p v-if="weatherError" class="inline-error">{{ weatherError }}</p>
-          </div>
+          <WidgetHost
+            :widget="weatherWidgetDefinition"
+            instance-id="core.weather.primary"
+            :component-props="{
+              weather,
+              weatherCity,
+              weatherBusy,
+              weatherError,
+              input: weatherInput,
+              onRefresh: refreshWeather,
+              onSearch: loadWeather,
+              'onUpdate:input': updateWeatherInput,
+            }"
+          />
         </template>
 
         <template v-else-if="widget.id === 'search'">
