@@ -12,7 +12,7 @@ const widgetHost = readFileSync(new URL('../src/components/widgets/WidgetHost.vu
 const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 
 test('all four saved visual presets retain a dedicated ambient background layer', () => {
-  assert.equal(VISUAL_PRESETS.length, 4)
+  assert.equal(VISUAL_PRESETS.length, 5)
   for (const preset of VISUAL_PRESETS) {
     assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']"))
     assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "'] .ambient-backdrop::after"))
