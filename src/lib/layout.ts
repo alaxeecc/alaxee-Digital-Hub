@@ -160,3 +160,76 @@ export function moveWidget(layout: DashboardLayout, from: number, to: number): D
     widgets,
   }
 }
+
+export type DashboardLayoutSettings = {
+  version: 2
+  activeTemplate: LayoutTemplate
+  layouts: Record<LayoutTemplate, DashboardLayout>
+}
+
+function isLayoutTemplate(value: unknown): value is LayoutTemplate {
+  return value === 'balanced' || value === 'minimal' || value === 'dashboard'
+}
+
+export function createLayoutSettings(activeTemplate: LayoutTemplate = 'balanced'): DashboardLayoutSettings {
+  return {
+    version: 2,
+    activeTemplate,
+    layouts: {
+      balanced: createLayout('balanced'),
+      minimal: createLayout('minimal'),
+      dashboard: createLayout('dashboard'),
+    },
+  }
+}
+
+/**
+ * Read both the original single-layout format and the new per-template format.
+ * Existing users keep their current customized layout during the upgrade.
+ */
+export function normalizeLayoutSettings(input: unknown): DashboardLayoutSettings {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return createLayoutSettings()
+
+  const raw = input as Record<string, unknown>
+  if (raw.version === 2 && raw.layouts && typeof raw.layouts === 'object' && !Array.isArray(raw.layouts)) {
+    const supplied = raw.layouts as Record<string, unknown>
+    const layouts: Record<LayoutTemplate, DashboardLayout> = {
+      balanced: normalizeLayout(supplied.balanced ?? createLayout('balanced')),
+      minimal: normalizeLayout(supplied.minimal ?? createLayout('minimal')),
+      dashboard: normalizeLayout(supplied.dashboard ?? createLayout('dashboard')),
+    }
+    return {
+      version: 2,
+      activeTemplate: isLayoutTemplate(raw.activeTemplate) ? raw.activeTemplate : 'balanced',
+      layouts,
+    }
+  }
+
+  const legacy = normalizeLayout(input)
+  const settings = createLayoutSettings(legacy.template)
+  settings.layouts[legacy.template] = cloneLayout(legacy)
+  settings.activeTemplate = legacy.template
+  return settings
+}
+
+/** Save one template without overwriting the user's other template profiles. */
+export function saveLayoutProfile(
+  settings: DashboardLayoutSettings,
+  layout: DashboardLayout,
+): DashboardLayoutSettings {
+  const next = normalizeLayoutSettings(settings)
+  const normalized = normalizeLayout(layout)
+  next.layouts[normalized.template] = cloneLayout(normalized)
+  next.activeTemplate = normalized.template
+  return next
+}
+
+/** Change the active template while keeping every saved template profile. */
+export function switchLayoutTemplate(
+  settings: DashboardLayoutSettings,
+  template: LayoutTemplate,
+): DashboardLayoutSettings {
+  const next = normalizeLayoutSettings(settings)
+  next.activeTemplate = template
+  return next
+}

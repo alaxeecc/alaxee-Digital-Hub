@@ -9,8 +9,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import type { Json, SearchProvider } from '../lib/database.types'
 import {
-  cloneLayout, createLayout, moveWidget, normalizeLayout, widgetLabels,
-  type DashboardLayout, type DashboardWidget, type LayoutTemplate, type WidgetId, type WidgetSpan,
+  cloneLayout, createLayout, createLayoutSettings, moveWidget, normalizeLayout, normalizeLayoutSettings,
+  saveLayoutProfile, switchLayoutTemplate, widgetLabels,
+  type DashboardLayout, type DashboardLayoutSettings, type DashboardWidget, type LayoutTemplate, type WidgetId, type WidgetSpan,
 } from '../lib/layout'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
@@ -33,6 +34,8 @@ const layoutMessage = ref('')
 const layoutError = ref('')
 const layout = ref<DashboardLayout>(createLayout())
 const draftLayout = ref<DashboardLayout>(createLayout())
+const layoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
+const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
 
 const greeting = computed(() => {
@@ -96,25 +99,38 @@ async function loadPersonalSettings() {
   const currentUserId = user.value.id
   const [bookmarkResult, settingsResult] = await Promise.all([
     supabase.from('bookmarks').select('id,title,url,icon,category').order('sort_order'),
-    supabase.from('user_settings').select('search_provider,weather_city,layout').maybeSingle(),
+    supabase.from('user_settings').select('search_provider,weather_city,layout').eq('user_id', currentUserId).maybeSingle(),
   ])
   if (user.value?.id !== currentUserId) return
   if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
   if (!settingsResult.error && settingsResult.data) {
     provider.value = settingsResult.data.search_provider || provider.value
-    layout.value = normalizeLayout(settingsResult.data.layout)
+    layoutProfiles.value = normalizeLayoutSettings(settingsResult.data.layout)
+    layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
     if (settingsResult.data.weather_city) {
       weatherCity.value = settingsResult.data.weather_city
       await loadWeather(settingsResult.data.weather_city, false)
     }
+  } else if (!settingsResult.error) {
+    layoutProfiles.value = createLayoutSettings()
+    layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
   }
 }
 
 async function persistSettings(patch: { search_provider?: SearchProvider; weather_city?: string; layout?: Json }) {
   if (!user.value) return false
-  const { error } = await supabase.from('user_settings').update(patch).eq('user_id', user.value.id)
+  const currentUserId = user.value.id
+  const { data, error } = await supabase.from('user_settings')
+    .update(patch)
+    .eq('user_id', currentUserId)
+    .select('user_id')
+    .maybeSingle()
   if (error) {
     console.warn('Could not sync preference:', error.message)
+    return false
+  }
+  if (!data?.user_id || user.value?.id !== currentUserId) {
+    console.warn('Could not sync preference: no settings row was updated for the current user.')
     return false
   }
   return true
@@ -167,14 +183,19 @@ function weatherText(code: number) {
 }
 
 function openLayoutEditor() {
-  draftLayout.value = cloneLayout(layout.value)
+  draftLayoutProfiles.value = normalizeLayoutSettings(layoutProfiles.value)
+  draftLayout.value = cloneLayout(draftLayoutProfiles.value.layouts[draftLayoutProfiles.value.activeTemplate])
   layoutMessage.value = ''
   layoutError.value = ''
   editorOpen.value = true
 }
 
 function applyTemplate(template: LayoutTemplate) {
-  draftLayout.value = createLayout(template)
+  if (template === draftLayout.value.template) return
+  const savedCurrent = saveLayoutProfile(draftLayoutProfiles.value, draftLayout.value)
+  const switched = switchLayoutTemplate(savedCurrent, template)
+  draftLayoutProfiles.value = switched
+  draftLayout.value = cloneLayout(switched.layouts[template])
 }
 
 function toggleWidget(widget: DashboardWidget) {
@@ -208,7 +229,7 @@ function handleDrop(targetId: WidgetId, event: DragEvent) {
   draggedWidgetId.value = null
 }
 
-function serializeLayout(value: DashboardLayout): Json {
+function serializeLayoutSettings(value: DashboardLayoutSettings): Json {
   return JSON.parse(JSON.stringify(value)) as Json
 }
 
@@ -217,14 +238,16 @@ async function saveLayout() {
   layoutError.value = ''
   layoutMessage.value = ''
   const next = normalizeLayout(draftLayout.value)
+  const nextProfiles = saveLayoutProfile(draftLayoutProfiles.value, next)
   try {
     if (user.value) {
-      const saved = await persistSettings({ layout: serializeLayout(next) })
-      if (!saved) throw new Error('云端保存失败，请检查登录状态和数据库连接后重试。')
+      const saved = await persistSettings({ layout: serializeLayoutSettings(nextProfiles) })
+      if (!saved) throw new Error('云端没有确认保存成功。请重新登录后再试；本次修改尚未应用。')
     } else {
-      localStorage.setItem('alaxee-layout:guest', JSON.stringify(next))
+      localStorage.setItem('alaxee-layout:guest', JSON.stringify(nextProfiles))
     }
-    layout.value = next
+    layoutProfiles.value = nextProfiles
+    layout.value = cloneLayout(nextProfiles.layouts[nextProfiles.activeTemplate])
     editorOpen.value = false
     layoutMessage.value = '主页布局已保存。'
   } catch (err) {
@@ -235,7 +258,10 @@ async function saveLayout() {
 }
 
 function resetLayout() {
-  draftLayout.value = createLayout('balanced')
+  const balanced = createLayout('balanced')
+  const selected = switchLayoutTemplate(draftLayoutProfiles.value, 'balanced')
+  draftLayoutProfiles.value = saveLayoutProfile(selected, balanced)
+  draftLayout.value = cloneLayout(balanced)
 }
 
 async function initializeHome() {
@@ -249,9 +275,11 @@ async function initializeHome() {
     weatherCity.value = localStorage.getItem('alaxee-weather-city:guest') || ''
     const savedLayout = localStorage.getItem('alaxee-layout:guest')
     try {
-      layout.value = savedLayout ? normalizeLayout(JSON.parse(savedLayout)) : createLayout()
+      layoutProfiles.value = normalizeLayoutSettings(savedLayout ? JSON.parse(savedLayout) : null)
+      layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
     } catch {
-      layout.value = createLayout()
+      layoutProfiles.value = createLayoutSettings()
+      layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
       localStorage.removeItem('alaxee-layout:guest')
     }
     if (weatherCity.value) await loadWeather(weatherCity.value, false)
@@ -356,7 +384,7 @@ onUnmounted(() => { if (clockTimer) window.clearInterval(clockTimer) })
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="editorOpen = false">
       <section class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title">
         <header class="editor-header">
-          <div><span class="eyebrow">PERSONALIZE YOUR START</span><h2 id="layout-editor-title">自定义主页</h2><p>先选一个模板，再按自己的习惯调整模块。</p></div>
+          <div><span class="eyebrow">PERSONALIZE YOUR START</span><h2 id="layout-editor-title">自定义主页</h2><p>每个模板都会单独记住布局；调整完成后点击保存布局。</p></div>
           <button class="icon-button" type="button" aria-label="关闭编辑器" @click="editorOpen = false"><X :size="17" /></button>
         </header>
 

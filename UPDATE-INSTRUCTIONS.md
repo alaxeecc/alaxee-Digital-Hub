@@ -1,27 +1,28 @@
-# Alaxee Start v0.3.0 update
+# Alaxee Start v0.3.1 — 模板布局持久化修复
 
-This patch updates shortcut management in the existing Vue + Supabase project.
+## 本次修复
+- 三套模板（融合平衡、极简模式、信息仪表盘）分别保存用户自定义的模块顺序、显隐状态、宽度和布局密度。
+- 在模板间切换时，保留当前编辑中的配置；切回其他模板时恢复该模板上次保存的自定义布局，而不是重新加载默认模板。
+- 点击“保存布局”后，将当前模板和其他模板的配置一起写入现有 `user_settings.layout` JSONB 字段。
+- 兼容旧版单布局数据：升级后会把旧配置保留到它所属的模板，不需要迁移 SQL。
+- 云端保存现在会验证是否确实更新到当前用户的设置记录，避免“没有报错但实际零行更新”仍显示保存成功。
 
-## Files to replace
+## 替换文件
+请在 GitHub 仓库 `Alaxee-start` 的 `main` 分支替换以下两个文件的全部内容：
 
-Copy these files into the root of the existing `Alaxee-start` repository, preserving the directory structure:
+1. `src/lib/layout.ts`
+2. `src/pages/HomePage.vue`
 
-- `src/pages/WorkspacePage.vue`
-- `src/styles/main.css`
-- `CHANGELOG.md`
-- `README.md`
+不要替换其他文件。无需修改 `package.json`、`package-lock.json`，也无需在 Supabase 执行 SQL。
 
-Replace the complete contents of each matching file. Do not replace `package-lock.json`, `package.json`, `.env` files, Supabase keys, or `src/lib/layout.ts`.
+## 验收步骤
+1. GitHub Actions 的 CI 必须通过。
+2. Cloudflare Pages 最新 Production Deployment 必须显示 Success。
+3. 登录测试账号，打开“自定义主页”。
+4. 在“融合平衡”模板中拖动模块、隐藏一个模块或调整宽度，点击“保存布局”。
+5. 刷新页面，确认该模板的修改仍在。
+6. 切换到“极简模式”，调整并保存；再切回“融合平衡”，确认之前的融合平衡布局仍保留。
+7. 再切到“信息仪表盘”，调整并保存；重新打开编辑器、刷新页面，分别切换三个模板，确认三个模板都保留各自配置。
+8. 使用第二个账号登录，确认其布局与第一个账号相互独立。
 
-## Database
-
-No SQL change or migration is required. The implementation uses the existing `bookmarks` columns: `title`, `url`, `icon`, `category`, `is_public`, and `sort_order`, along with the existing owner-only row-level security policies.
-
-## After commit
-
-1. Commit the four files to the current `main` branch.
-2. Check the GitHub Actions `CI` workflow.
-3. After CI passes, let Cloudflare Pages deploy the preview.
-4. Test create, edit, delete, category filtering, search, public/private visibility, and sorting with both test accounts. Confirm one account cannot see or modify the other account's shortcuts.
-
-The package metadata version remains unchanged to avoid disturbing the already-committed lockfile. The application feature release is tracked as 0.3.0 in `CHANGELOG.md`.
+旧站 `alaxee.cc` 不需要改动。
