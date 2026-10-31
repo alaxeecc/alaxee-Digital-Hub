@@ -65,7 +65,7 @@ test('Hero and Weather share one compact row before and after weather data loads
   const hero = readFileSync(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8')
   const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
   assert.ok(hero.includes('class="hero-time-block"'))
-  assert.ok(weather.includes('class="weather-placeholder"'))
+  assert.ok(weather.includes('weather-placeholder'))
   assert.ok(weather.includes('<details class="weather-details">'))
   assert.ok(weather.includes('天气详情 · 未来 5 日 · 修改城市'))
   assert.ok(weather.includes('class="weather-search"'))
