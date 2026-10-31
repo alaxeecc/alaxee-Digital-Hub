@@ -324,73 +324,51 @@ for (const densityCase of bookmarkDensityCases) {
 }
 
 
-test('wide canvas experiment: compare current 1240px frame with a 1680px proposal', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 2560, height: 1440 })
-  await mockBookmarkCollection(page, 8)
-  await stabilizePage(page)
 
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
-  await page.evaluate(() => document.fonts.ready)
+for (const layoutCase of [
+  { id: 'desktop-1440', width: 1440, height: 900, expectedFrameWidth: 1240 },
+  { id: 'wide-2560', width: 2560, height: 1440, expectedFrameWidth: 1680 },
+]) {
+  test(`adaptive page frame: ${layoutCase.id}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: layoutCase.width, height: layoutCase.height })
+    await mockBookmarkCollection(page, 8)
+    await stabilizePage(page)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
 
-  const measureFrame = () => page.evaluate(() => {
-    const frame = document.querySelector<HTMLElement>('.main-content')
-    const shortcuts = document.querySelector<HTMLElement>('.home-widget.widget-bookmarks')
-    const search = document.querySelector<HTMLElement>('.home-widget.widget-search')
-    return {
-      frameWidth: frame?.getBoundingClientRect().width ?? 0,
-      shortcutsWidth: shortcuts?.getBoundingClientRect().width ?? 0,
-      searchWidth: search?.getBoundingClientRect().width ?? 0,
-      documentScrollWidth: document.documentElement.scrollWidth,
-    }
-  })
-
-  const current = await measureFrame()
-  await page.screenshot({
-    path: testInfo.outputPath('home-wide-2560-current-layout.png'),
-    fullPage: true,
-    animations: 'disabled',
-  })
-
-  // This is a screenshot-only design probe. It does not alter app CSS or become
-  // the approved layout until the resulting comparison has been reviewed.
-  await page.addStyleTag({
-    content: `
-      @media (min-width: 1800px) {
-        .topbar, .setup-banner, .main-content, .footer {
-          width: min(1680px, calc(100% - 112px));
-          max-width: 1680px;
-        }
-        .home-layout-grid > .home-widget.widget-hero { max-width: 640px; }
-        .home-layout-grid > .home-widget.widget-weather { max-width: 380px; }
-        .home-layout-grid > .home-widget.widget-search { max-width: 1240px; }
-        .home-layout-grid > .home-widget.widget-bookmarks { max-width: 1480px; }
-        .home-layout-grid > .home-widget.widget-workspace { max-width: 1120px; }
+    const metrics = await page.evaluate(() => {
+      const frame = document.querySelector<HTMLElement>('.main-content')
+      const header = document.querySelector<HTMLElement>('.topbar')
+      return {
+        frameWidth: frame?.getBoundingClientRect().width ?? 0,
+        headerWidth: header?.getBoundingClientRect().width ?? 0,
+        documentScrollWidth: document.documentElement.scrollWidth,
       }
-    `,
-  })
+    })
 
-  const proposal = await measureFrame()
-  await page.screenshot({
-    path: testInfo.outputPath('home-wide-2560-1680px-proposal.png'),
-    fullPage: true,
-    animations: 'disabled',
-  })
+    expect(metrics.frameWidth).toBeCloseTo(layoutCase.expectedFrameWidth, 0)
+    expect(metrics.headerWidth).toBeCloseTo(layoutCase.expectedFrameWidth, 0)
+    expect(metrics.documentScrollWidth).toBeLessThanOrEqual(layoutCase.width)
 
-  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.bookmark-managed-item')).toHaveCount(8, { timeout: 20_000 })
-  await page.screenshot({
-    path: testInfo.outputPath('workspace-wide-2560-1680px-proposal.png'),
-    fullPage: true,
-    animations: 'disabled',
-  })
+    await page.screenshot({
+      path: testInfo.outputPath(`home-${layoutCase.id}-adaptive-frame.png`),
+      fullPage: true,
+      animations: 'disabled',
+    })
 
-  expect(proposal.frameWidth, 'The experimental frame should be wider than the current frame.')
-    .toBeGreaterThan(current.frameWidth)
-  expect(proposal.documentScrollWidth, 'The wide-screen proposal must not overflow horizontally.')
-    .toBeLessThanOrEqual(2560)
-  await testInfo.attach('wide-canvas-comparison', {
-    body: Buffer.from(JSON.stringify({ current, proposal }, null, 2)),
-    contentType: 'application/json',
+    if (layoutCase.id === 'wide-2560') {
+      await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.bookmark-managed-item')).toHaveCount(8, { timeout: 20_000 })
+      await page.screenshot({
+        path: testInfo.outputPath('workspace-wide-2560-adaptive-frame.png'),
+        fullPage: true,
+        animations: 'disabled',
+      })
+    }
+
+    await testInfo.attach('adaptive-frame-metrics', {
+      body: Buffer.from(JSON.stringify({ ...layoutCase, ...metrics }, null, 2)),
+      contentType: 'application/json',
+    })
   })
-})
+}
