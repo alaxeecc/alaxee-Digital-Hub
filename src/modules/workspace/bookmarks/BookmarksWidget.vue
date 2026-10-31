@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import { ArrowUpRight } from '@lucide/vue'
+import { RouterLink } from 'vue-router'
+
+type BookmarkItem = {
+  id: string
+  title: string
+  url: string
+  icon: string
+  category: string
+}
+
+const props = defineProps<{
+  isLoggedIn: boolean
+  items: BookmarkItem[]
+  favoriteBookmarkIds: string[]
+  recentBookmarkIds: string[]
+  favoriteCount: number
+}>()
+
+const emit = defineEmits<{
+  (event: 'visit', bookmarkId: string): void
+}>()
+</script>
+
+<template>
+  <section class="shortcut-section glass-panel shortcut-widget">
+    <div class="section-heading">
+      <div><span class="eyebrow">QUICK ACCESS</span><h3>快捷入口</h3></div>
+      <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
+      <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
+    </div>
+    <div v-if="items.length" class="shortcut-grid">
+      <a
+        v-for="item in items"
+        :key="item.id"
+        class="shortcut-card glass-panel"
+        :href="item.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        @click="emit('visit', item.id)"
+      >
+        <span class="shortcut-icon">{{ item.icon || '↗' }}</span>
+        <span class="shortcut-title">{{ item.title }}</span>
+        <span v-if="isLoggedIn && favoriteBookmarkIds.includes(item.id)" class="shortcut-favorite-mark" aria-label="已收藏">★</span>
+        <small v-else-if="isLoggedIn && recentBookmarkIds.includes(item.id)" class="shortcut-recent-mark">最近</small>
+        <ArrowUpRight :size="14" class="shortcut-arrow" />
+      </a>
+    </div>
+    <p v-if="isLoggedIn" class="shortcut-footnote">
+      {{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问
+    </p>
+    <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
+  </section>
+</template>
