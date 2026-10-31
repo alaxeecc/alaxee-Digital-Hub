@@ -230,7 +230,28 @@ Search providers must:
 
 Events and commands should be declared as typed capabilities when implemented. Do not create a generic event bus or notification engine before at least two real modules need to exchange events.
 
-## 9. Styling and accessibility
+## 9. Visual continuity and effects
+
+The runtime must preserve the existing ALAXEE visual system rather than introducing a generic admin-dashboard skin.
+
+Current visual foundations that must remain authoritative:
+
+- `src/styles/main.css`: shared glass surfaces, borders, shadows, spacing and interaction styles.
+- `src/lib/visual-preferences.mjs` and `src/lib/theme.ts`: visual preset, theme, wallpaper, overlay, blur and motion preference behavior.
+- Root attributes such as `data-theme`, `data-visual-preset`, `data-wallpaper` and `data-motion`.
+
+Rules for new widgets:
+
+- Use existing semantic CSS variables (for example `--surface`, `--surface-strong`, `--border`, `--text`, `--muted`, `--faint`, `--accent` and `--shadow`) instead of hard-coded theme colors.
+- Reuse established classes/primitives such as `glass-panel` where appropriate. Avoid nesting extra glass cards around a widget that already renders its own panel.
+- Widgets do not own the page background, wallpaper, global glow layers or visual preset selection.
+- Motion must honor the existing `data-motion` modes (`full`, `subtle`, `off`) and `prefers-reduced-motion`. Do not add always-on high-frequency animation by default.
+- New decorative effects must be selected from inspected, licensed, compatible implementations with documented performance cost. Prefer progressive enhancement and static fallbacks.
+- A widget must remain usable when blur, animation, WebGL or other optional effects are unavailable.
+
+The shared design system is a product constraint and part of the module contract, not optional decoration.
+
+## 10. Styling and accessibility
 
 - Widgets consume shared design tokens and existing UI primitives.
 - Do not bundle a separate CSS framework per widget.
@@ -239,7 +260,7 @@ Events and commands should be declared as typed capabilities when implemented. D
 - Widgets must support keyboard focus, accessible names and reduced-motion preferences.
 - A widget cannot change document-level theme variables or global page layout outside its host.
 
-## 10. Compatibility policy
+## 11. Compatibility policy
 
 - V1 runtime supports `apiVersion: 1`.
 - V1 widget configurations declare their own `configVersion`.
