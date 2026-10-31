@@ -22,7 +22,7 @@
 1. **Shared settings request:** App and Home use one loader. Concurrent/near-concurrent reads for the same account share one request and a short two-second cache window. Cache entries are keyed by user ID, are not shared across accounts, are not retained after errors, and can be invalidated after successful settings writes.
 2. **Weather is non-blocking:** saved-city weather refresh starts after the core account settings have populated the page. The user can interact with Home while geocoding/forecast requests complete.
 3. **Progressive visual application:** theme and visual preset are applied before waiting for a private wallpaper signed URL. On account switch, the old account's wallpaper is cleared immediately; for the same account, an already-applied wallpaper can remain visible while its refreshed URL is being prepared.
-4. **Content-driven card heights:** the dashboard grid aligns widgets to their own content rather than stretching all cards to the tallest item in a row.
+4. **Stable Hero/Weather pair:** the actual widget roots inside WidgetHost share the paired row height. The weather widget keeps detailed metrics and the five-day forecast collapsed by default, so resolving weather does not unexpectedly enlarge its card.
 5. **Responsive shortcut grid:** shortcut card columns auto-fill according to a minimum card width, reducing unused horizontal space without tying the layout to a fixed number of shortcuts.
 
 ## What has deliberately not changed
@@ -47,9 +47,10 @@ Use the actual deployed preview and browser DevTools Network/Performance panels.
 
 The next likely work items, ranked by evidence:
 1. Add small loading skeletons to prevent the logged-in Home from briefly looking like an empty guest page while private records load.
-2. Consider a shared initial account bootstrap that passes the already-loaded profile/settings snapshot to pages without extra reads.
-3. Review whether the auth bootstrap can mount the app before session restoration without causing protected-route flashes. Do not change it without inspecting route guards.
-4. Inspect actual wallpaper transfer size and cache headers before introducing IndexedDB, a public CDN or image transformations.
+2. Measure the paired Hero/Weather row in the actual browser at desktop, tablet and phone widths; automated source checks cannot prove pixel alignment.
+3. Consider a shared initial account bootstrap that passes the already-loaded profile/settings snapshot to pages without extra reads.
+4. Review whether the auth bootstrap can mount the app before session restoration without causing protected-route flashes. Do not change it without inspecting route guards.
+5. Inspect actual wallpaper transfer size and cache headers before introducing IndexedDB, a public CDN or image transformations.
 
 ## Design principle
 
