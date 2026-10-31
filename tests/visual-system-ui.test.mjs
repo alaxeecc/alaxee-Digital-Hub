@@ -6,6 +6,7 @@ const css = await readFile(new URL('../src/styles/main.css', import.meta.url), '
 const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8')
 const settings = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
 const observatoryArtwork = await readFile(new URL('../src/components/ObservatoryArtwork.vue', import.meta.url), 'utf8')
+const atelierArtwork = await readFile(new URL('../src/components/AtelierArtwork.vue', import.meta.url), 'utf8')
 const packageJson = await readFile(new URL('../package.json', import.meta.url), 'utf8')
 const visualPreferences = await readFile(new URL('../src/lib/visual-preferences.mjs', import.meta.url), 'utf8')
 const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
@@ -93,4 +94,16 @@ test('each visual preset has its own animated texture rather than only a differe
     assert.ok(css.includes(texture), `${preset} texture is missing`)
     assert.match(css, new RegExp(`@keyframes ${animation}`))
   }
+})
+
+
+test('Atelier is a full paper-and-ink visual direction, not a palette-only preset', () => {
+  assert.ok(app.includes('<AtelierArtwork />'))
+  assert.ok(atelierArtwork.includes('class="atelier-artwork"'))
+  assert.ok(atelierArtwork.includes('class="atelier-print"'))
+  assert.ok(css.includes(":root[data-visual-preset='atelier'] .hero-card"))
+  assert.ok(css.includes(":root[data-visual-preset='atelier'] .shortcut-card::before"))
+  assert.ok(css.includes(":root[data-visual-preset='atelier'] .search-panel"))
+  assert.ok(css.includes("data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero"))
+  assert.ok(visualPreferences.includes("id: 'atelier', name: '纸感工坊'"))
 })
