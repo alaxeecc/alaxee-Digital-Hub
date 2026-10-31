@@ -661,7 +661,7 @@ onMounted(loadSettings)
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
-          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>切换的是整套视觉语言：构图、字体、卡片材质与动态节奏。</small></div><span class="visual-live-dot">LIVE</span></div>
+          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>选择一个完整设计方向，不只是更换配色：这里会同时改变构图、字体、卡片材质和交互节奏。</small></div><span class="visual-live-dot">LIVE</span></div>
           <div class="visual-preset-grid">
             <button v-for="preset in VISUAL_PRESETS" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
               <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
