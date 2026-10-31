@@ -659,6 +659,13 @@ test('visual preset and motion gallery captures deterministic candidates', async
     await expectHomeWidgetGalleryReady(page)
     await page.evaluate(() => document.fonts.ready)
 
+    // The Settings page already supersedes the app-shell request on mount.
+    // Repeat the cancellation after navigation so no late initial restore can
+    // overwrite the deterministic gallery's root-attribute probes.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
+    })
+
     for (const preset of presets) {
       await page.evaluate((id) => { document.documentElement.dataset.visualPreset = id }, preset.id)
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
