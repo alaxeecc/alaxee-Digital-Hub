@@ -20,8 +20,7 @@
     "@lucide/vue": "1.64.0",
     "@supabase/supabase-js": "2.118.0",
     "vue": "3.5.44",
-    "vue-router": "4.6.2",
-    "fluid-core": "0.4.0"
+    "vue-router": "4.6.2"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.0.10",

@@ -7,7 +7,7 @@ export const VISUAL_PRESETS = Object.freeze([
   { id: 'solstice', name: '曦光', nameEn: 'SOLSTICE', description: '日出金色、暖橙光晕与柔和呼吸感', colors: ['#f3ad70', '#e98cac', '#e8d18b'] },
   { id: 'prism', name: '棱镜花园', nameEn: 'PRISM', description: '粉紫与青蓝折射，轻盈的玻璃质感', colors: ['#bd8df0', '#79cce4', '#f0a9cd'] },
   { id: 'nocturne', name: '深海夜航', nameEn: 'NOCTURNE', description: '深海蓝绿、缓慢波纹与克制的光点', colors: ['#45bdb4', '#488cbd', '#7b9cf0'] },
-  { id: 'observatory', name: '流动观测站', nameEn: 'LIVING OBSERVATORY', description: '深海底色、轨道网格与黄铜定位刻度', colors: ['#10283d', '#286071', '#d8b77b'] },
+  { id: 'observatory', name: '流动观测站', nameEn: 'LIVING OBSERVATORY', description: '测绘等高线、轨道扫描与黄铜定位信标', colors: ['#10283d', '#286071', '#d8b77b'] },
 ])
 
 export function createDefaultVisualPreferences() {
