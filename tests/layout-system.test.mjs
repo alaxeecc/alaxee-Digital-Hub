@@ -46,5 +46,5 @@ test('settings cards use balanced columns and backup no longer fills a whole row
 
 test('mobile layouts collapse to a single column without horizontal overflow', () => {
   assert.match(layout, /@media \(max-width: 760px\)[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/)
-  assert.match(layout, /@media \(max-width: 760px\)[\s\S]*?max-width: 680px/)
+  assert.ok(layout.includes('width: min(100% - 24px, 680px)'))
 })
