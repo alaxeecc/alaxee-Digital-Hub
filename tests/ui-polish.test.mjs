@@ -52,7 +52,7 @@ test('replacing an avatar does not delete old private files referenced by existi
 test('restoring a backup resolves its private avatar reference and refreshes the account menu', () => {
   const restoreSection = settings.slice(settings.indexOf('async function restoreBackup'), settings.indexOf('async function toggleBookmarkPublic'))
   assert.match(restoreSection, /isAvatarStorageReference\(restoredAvatar\)/)
-  assert.match(restoreSection, /createSignedUrl\(storagePath, 3600\)/)
+  assert.match(restoreSection, /getCachedStorageSignedUrl\('avatars', storagePath, 86_400\)/)
   assert.match(restoreSection, /alaxee:profile-updated/)
 })
 
