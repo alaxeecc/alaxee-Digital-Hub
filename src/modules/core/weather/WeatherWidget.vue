@@ -63,7 +63,7 @@ function submitSearch() {
       </p>
 
       <details class="weather-details">
-        <summary>详细天气 · 未来 5 日</summary>
+        <summary>天气详情 · 未来 5 日 · 修改城市</summary>
         <div class="weather-details-body">
           <div class="weather-meta">
             <span>体感 {{ Math.round(weather.apparent) }}°</span>
@@ -87,6 +87,15 @@ function submitSearch() {
               <small>{{ day.low === null ? '—' : `${Math.round(day.low)}°` }}</small>
             </div>
           </div>
+          <form class="weather-search" @submit.prevent="submitSearch">
+            <input
+              :value="input"
+              aria-label="天气城市"
+              placeholder="输入城市，例如 Shanghai"
+              @input="updateInput"
+            />
+            <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询城市' }}</button>
+          </form>
         </div>
       </details>
     </template>
@@ -94,22 +103,23 @@ function submitSearch() {
       <div class="weather-current-row weather-placeholder" aria-hidden="true">
         <span class="weather-current-emoji">☁️</span>
         <div class="weather-current-copy">
-          <div class="weather-main"><strong>—°</strong><span>等待天气数据</span></div>
+          <div class="weather-main"><strong>—°</strong><span>{{ weatherBusy ? '正在获取天气…' : '等待天气数据' }}</span></div>
           <div class="weather-high-low"><span>高 —°</span><span>低 —°</span></div>
         </div>
       </div>
-      <p class="weather-city weather-placeholder-city">输入城市，查看当地天气</p>
+      <p class="weather-city weather-placeholder-city">
+        {{ weatherBusy ? '正在读取当地天气' : (weatherCity || '输入城市以查看天气') }}
+      </p>
+      <form class="weather-search" @submit.prevent="submitSearch">
+        <input
+          :value="input"
+          aria-label="天气城市"
+          placeholder="输入城市，例如 Shanghai"
+          @input="updateInput"
+        />
+        <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询城市' }}</button>
+      </form>
     </template>
-
-    <form class="weather-search" @submit.prevent="submitSearch">
-      <input
-        :value="input"
-        aria-label="天气城市"
-        placeholder="输入城市，例如 Shanghai"
-        @input="updateInput"
-      />
-      <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询' }}</button>
-    </form>
     <p v-if="weatherError" class="inline-error">{{ weatherError }}</p>
   </div>
 </template>
