@@ -1,31 +1,64 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { ArrowUpRight, Check, Circle, ExternalLink, FileText, Plus, Trash2 } from '@lucide/vue'
+import { computed, onMounted, ref } from 'vue'
+import {
+  ArrowUpRight, Check, ChevronDown, ChevronUp, Circle, ExternalLink,
+  FileText, GripVertical, Pencil, Plus, Search, Trash2, X,
+} from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 
-type Bookmark = { id: string; title: string; url: string; icon: string; category: string; is_public: boolean }
+type Bookmark = {
+  id: string
+  title: string
+  url: string
+  icon: string
+  category: string
+  is_public: boolean
+  sort_order: number
+}
 type Todo = { id: string; title: string; is_completed: boolean; priority: string }
 type Note = { id: string; title: string; content: string; updated_at: string }
+type BookmarkForm = { title: string; url: string; icon: string; category: string; is_public: boolean }
 
 const { user } = useAuth()
 const bookmarks = ref<Bookmark[]>([])
 const todos = ref<Todo[]>([])
 const notes = ref<Note[]>([])
 const busy = ref(true)
+const savingBookmark = ref(false)
 const error = ref('')
-const bookmarkTitle = ref('')
-const bookmarkUrl = ref('')
+const success = ref('')
+const bookmarkSearch = ref('')
+const activeCategory = ref('全部')
+const editorOpen = ref(false)
+const editingId = ref<string | null>(null)
+const draggedBookmarkId = ref<string | null>(null)
+const orderingBookmarks = ref(false)
+const bookmarkForm = ref<BookmarkForm>(emptyBookmarkForm())
 const todoTitle = ref('')
 const noteTitle = ref('')
 const noteContent = ref('')
+
+function emptyBookmarkForm(): BookmarkForm {
+  return { title: '', url: '', icon: '↗', category: '常用', is_public: false }
+}
+
+const categories = computed(() => ['全部', ...new Set(bookmarks.value.map((item) => item.category.trim() || '未分类'))])
+const filteredBookmarks = computed(() => {
+  const query = bookmarkSearch.value.trim().toLocaleLowerCase()
+  return bookmarks.value.filter((item) => {
+    const matchesCategory = activeCategory.value === '全部' || (item.category.trim() || '未分类') === activeCategory.value
+    const matchesQuery = !query || `${item.title} ${item.url} ${item.category}`.toLocaleLowerCase().includes(query)
+    return matchesCategory && matchesQuery
+  })
+})
 
 async function loadWorkspace() {
   if (!user.value) return
   busy.value = true
   error.value = ''
   const [bookmarkResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', user.value.id).order('sort_order'),
+    supabase.from('bookmarks').select('id,title,url,icon,category,is_public,sort_order').eq('user_id', user.value.id).order('sort_order').order('created_at'),
     supabase.from('todos').select('id,title,is_completed,priority').eq('user_id', user.value.id).order('created_at', { ascending: false }).limit(30),
     supabase.from('notes').select('id,title,content,updated_at').eq('user_id', user.value.id).order('updated_at', { ascending: false }).limit(10),
   ])
@@ -34,25 +67,144 @@ async function loadWorkspace() {
   bookmarks.value = (bookmarkResult.data || []) as Bookmark[]
   todos.value = (todoResult.data || []) as Todo[]
   notes.value = (noteResult.data || []) as Note[]
+  if (!categories.value.includes(activeCategory.value)) activeCategory.value = '全部'
   busy.value = false
 }
 
-async function addBookmark() {
-  if (!user.value || !bookmarkTitle.value.trim() || !bookmarkUrl.value.trim()) return
-  let url = bookmarkUrl.value.trim()
-  if (!/^https?:\/\//i.test(url)) url = `https://${url}`
-  try {
-    const { error: insertError } = await supabase.from('bookmarks').insert({ title: bookmarkTitle.value.trim(), url, icon: '↗', category: 'General' })
-    if (insertError) throw insertError
-    bookmarkTitle.value = ''; bookmarkUrl.value = ''
-    await loadWorkspace()
-  } catch (err) { error.value = err instanceof Error ? err.message : '添加入口失败。' }
+function openAddBookmark() {
+  editingId.value = null
+  bookmarkForm.value = emptyBookmarkForm()
+  error.value = ''
+  editorOpen.value = true
 }
 
-async function deleteBookmark(id: string) {
-  const { error: deleteError } = await supabase.from('bookmarks').delete().eq('id', id)
+function openEditBookmark(item: Bookmark) {
+  editingId.value = item.id
+  bookmarkForm.value = {
+    title: item.title,
+    url: item.url,
+    icon: item.icon || '↗',
+    category: item.category || '常用',
+    is_public: item.is_public,
+  }
+  error.value = ''
+  editorOpen.value = true
+}
+
+function closeBookmarkEditor() {
+  if (savingBookmark.value) return
+  editorOpen.value = false
+}
+
+function normalizedUrl(value: string) {
+  let candidate = value.trim()
+  if (!candidate) throw new Error('请填写网站网址。')
+  if (!/^https?:\/\//i.test(candidate)) candidate = `https://${candidate}`
+  let parsed: URL
+  try { parsed = new URL(candidate) } catch { throw new Error('网址格式不正确，请检查后重试。') }
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('只支持 HTTP 或 HTTPS 网站地址。')
+  return parsed.toString()
+}
+
+async function saveBookmark() {
+  if (!user.value) return
+  const title = bookmarkForm.value.title.trim()
+  const category = bookmarkForm.value.category.trim() || '未分类'
+  const icon = bookmarkForm.value.icon.trim() || '↗'
+  if (!title) { error.value = '请填写入口名称。'; return }
+  if (title.length > 80) { error.value = '入口名称不能超过 80 个字符。'; return }
+  if (category.length > 40) { error.value = '分类名称不能超过 40 个字符。'; return }
+  if (icon.length > 32) { error.value = '图标内容不能超过 32 个字符。'; return }
+  let url = ''
+  try { url = normalizedUrl(bookmarkForm.value.url) } catch (err) {
+    error.value = err instanceof Error ? err.message : '网址格式不正确。'
+    return
+  }
+  savingBookmark.value = true
+  error.value = ''
+  try {
+    const payload = { title, url, icon, category, is_public: bookmarkForm.value.is_public }
+    const result = editingId.value
+      ? await supabase.from('bookmarks').update(payload).eq('id', editingId.value).eq('user_id', user.value.id)
+      : await supabase.from('bookmarks').insert({ ...payload, sort_order: bookmarks.value.length })
+    if (result.error) throw result.error
+    editorOpen.value = false
+    success.value = editingId.value ? '快捷入口已更新。' : '快捷入口已添加。'
+    await loadWorkspace()
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '保存快捷入口失败。'
+  } finally {
+    savingBookmark.value = false
+  }
+}
+
+async function deleteBookmark(item: Bookmark) {
+  if (!window.confirm(`确定删除「${item.title}」吗？此操作无法撤销。`)) return
+  const { error: deleteError } = await supabase.from('bookmarks').delete().eq('id', item.id).eq('user_id', user.value?.id || '')
   if (deleteError) error.value = deleteError.message
-  else await loadWorkspace()
+  else {
+    const remaining = bookmarks.value.filter((entry) => entry.id !== item.id)
+    if (remaining.length) await persistBookmarkOrder(remaining)
+    success.value = '快捷入口已删除。'
+    await loadWorkspace()
+  }
+}
+
+async function persistBookmarkOrder(next: Bookmark[]) {
+  if (!user.value || orderingBookmarks.value) return
+  orderingBookmarks.value = true
+  const previous = bookmarks.value
+  bookmarks.value = next.map((item, index) => ({ ...item, sort_order: index }))
+  try {
+    const results = await Promise.all(bookmarks.value.map((item) =>
+      supabase.from('bookmarks').update({ sort_order: item.sort_order }).eq('id', item.id).eq('user_id', user.value!.id),
+    ))
+    const failed = results.find((result) => result.error)
+    if (failed?.error) {
+      bookmarks.value = previous
+      error.value = `排序保存失败：${failed.error.message}`
+      return
+    }
+    success.value = '入口顺序已保存。'
+  } finally {
+    orderingBookmarks.value = false
+  }
+}
+
+function moveBookmark(item: Bookmark, offset: number) {
+  const from = bookmarks.value.findIndex((entry) => entry.id === item.id)
+  const to = from + offset
+  if (from < 0 || to < 0 || to >= bookmarks.value.length) return
+  const next = [...bookmarks.value]
+  const [moving] = next.splice(from, 1)
+  next.splice(to, 0, moving)
+  void persistBookmarkOrder(next)
+}
+
+function onBookmarkDragStart(item: Bookmark, event: DragEvent) {
+  if (activeCategory.value !== '全部' || bookmarkSearch.value.trim()) {
+    event.preventDefault()
+    return
+  }
+  draggedBookmarkId.value = item.id
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', item.id)
+  }
+}
+
+function onBookmarkDrop(target: Bookmark, event: DragEvent) {
+  event.preventDefault()
+  const sourceId = draggedBookmarkId.value || event.dataTransfer?.getData('text/plain')
+  draggedBookmarkId.value = null
+  if (!sourceId || sourceId === target.id || activeCategory.value !== '全部' || bookmarkSearch.value.trim()) return
+  const from = bookmarks.value.findIndex((entry) => entry.id === sourceId)
+  const to = bookmarks.value.findIndex((entry) => entry.id === target.id)
+  if (from < 0 || to < 0) return
+  const next = [...bookmarks.value]
+  const [moving] = next.splice(from, 1)
+  next.splice(to, 0, moving)
+  void persistBookmarkOrder(next)
 }
 
 async function addTodo() {
@@ -93,14 +245,35 @@ onMounted(loadWorkspace)
 <template>
   <section class="workspace-view">
     <div class="page-heading"><div><span class="eyebrow">PRIVATE SPACE</span><h1>我的工作台</h1><p>只有登录到此账户的人才能访问这些内容。</p></div><div class="user-avatar">{{ (user?.email?.[0] || 'A').toUpperCase() }}</div></div>
-    <p v-if="error" class="form-error">{{ error }}</p>
+    <p v-if="error" class="form-error workspace-feedback">{{ error }}</p>
+    <p v-if="success" class="form-success workspace-feedback">{{ success }}</p>
     <p v-if="busy" class="muted-line">正在读取你的数据…</p>
     <div class="workspace-grid">
       <section class="content-card glass-panel bookmarks-panel">
-        <div class="card-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2>我的快捷入口</h2></div><span class="count-pill">{{ bookmarks.length }}</span></div>
-        <form class="inline-add" @submit.prevent="addBookmark"><input v-model="bookmarkTitle" placeholder="网站名称" aria-label="网站名称" required /><input v-model="bookmarkUrl" placeholder="https://example.com" aria-label="网站网址" required /><button class="square-add" type="submit" aria-label="添加"><Plus :size="18" /></button></form>
-        <div v-if="bookmarks.length" class="managed-list"><div v-for="item in bookmarks" :key="item.id" class="managed-item"><span class="list-icon">{{ item.icon || '↗' }}</span><div class="managed-main"><strong>{{ item.title }}</strong><a :href="item.url" target="_blank" rel="noopener noreferrer">{{ item.url }} <ExternalLink :size="11" /></a></div><span class="visibility-tag" :class="item.is_public ? 'public' : 'private'">{{ item.is_public ? '公开' : '私人' }}</span><button class="quiet-icon" @click="deleteBookmark(item.id)" aria-label="删除入口"><Trash2 :size="15" /></button></div></div>
-        <p v-else class="empty-state">还没有快捷入口。添加你常用的网站吧。</p>
+        <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2>我的快捷入口</h2><p class="small-muted">管理名称、网址、图标、分类、公开状态和首页顺序。</p></div><span class="count-pill">{{ bookmarks.length }} 个入口</span></div>
+        <div class="bookmark-toolbar">
+          <label class="bookmark-search"><Search :size="15" /><input v-model="bookmarkSearch" placeholder="搜索名称、网址或分类…" aria-label="搜索快捷入口" /></label>
+          <button class="primary-button compact" type="button" @click="openAddBookmark"><Plus :size="15" /> 添加入口</button>
+        </div>
+        <div v-if="categories.length > 1" class="category-filter" aria-label="按分类筛选">
+          <button v-for="category in categories" :key="category" type="button" :class="{ active: activeCategory === category }" @click="activeCategory = category">{{ category }}</button>
+        </div>
+        <div v-if="filteredBookmarks.length" class="managed-list bookmark-managed-list">
+          <div v-for="item in filteredBookmarks" :key="item.id" class="managed-item bookmark-managed-item" :class="{ dragging: draggedBookmarkId === item.id }" draggable="true" @dragstart="onBookmarkDragStart(item, $event)" @dragover.prevent @drop="onBookmarkDrop(item, $event)" @dragend="draggedBookmarkId = null">
+            <span class="drag-handle" title="拖动排序"><GripVertical :size="15" /></span>
+            <span class="list-icon bookmark-list-icon">{{ item.icon || '↗' }}</span>
+            <div class="managed-main"><strong>{{ item.title }}</strong><a :href="item.url" target="_blank" rel="noopener noreferrer">{{ item.url }} <ExternalLink :size="11" /></a><small class="bookmark-category-label">{{ item.category || '未分类' }}</small></div>
+            <span class="visibility-tag" :class="item.is_public ? 'public' : 'private'">{{ item.is_public ? '公开' : '私人' }}</span>
+            <div class="bookmark-row-actions">
+              <button class="quiet-icon" type="button" :disabled="activeCategory !== '全部' || !!bookmarkSearch.trim() || bookmarks.findIndex(x => x.id === item.id) === 0" aria-label="上移入口" title="上移" @click="moveBookmark(item, -1)"><ChevronUp :size="14" /></button>
+              <button class="quiet-icon" type="button" :disabled="activeCategory !== '全部' || !!bookmarkSearch.trim() || bookmarks.findIndex(x => x.id === item.id) === bookmarks.length - 1" aria-label="下移入口" title="下移" @click="moveBookmark(item, 1)"><ChevronDown :size="14" /></button>
+              <button class="quiet-icon" type="button" aria-label="编辑入口" title="编辑" @click="openEditBookmark(item)"><Pencil :size="14" /></button>
+              <button class="quiet-icon danger-icon" type="button" aria-label="删除入口" title="删除" @click="deleteBookmark(item)"><Trash2 :size="14" /></button>
+            </div>
+          </div>
+        </div>
+        <p v-else class="empty-state">{{ bookmarks.length ? '没有匹配的快捷入口。' : '还没有快捷入口。添加你常用的网站吧。' }}</p>
+        <p v-if="activeCategory === '全部' && !bookmarkSearch.trim() && bookmarks.length > 1" class="bookmark-sort-hint">拖动左侧把手，或使用上下箭头调整首页显示顺序。</p>
       </section>
 
       <section class="content-card glass-panel todo-panel">
@@ -118,6 +291,20 @@ onMounted(loadWorkspace)
       </section>
 
       <section class="content-card glass-panel account-panel"><span class="eyebrow">YOUR SPACE</span><h2>个人空间设置</h2><p>管理主页主题、天气城市、公开资料和快捷入口权限。</p><RouterLink to="/settings" class="primary-button compact">打开设置 <ArrowUpRight :size="15" /></RouterLink></section>
+    </div>
+
+    <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="closeBookmarkEditor">
+      <section class="bookmark-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="bookmark-editor-title">
+        <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>设置这个入口在你的工作台和主页中的显示方式。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
+        <form class="bookmark-form" @submit.prevent="saveBookmark">
+          <label class="field-label">入口名称<input v-model="bookmarkForm.title" class="text-input" maxlength="80" placeholder="例如：GitHub" required /></label>
+          <label class="field-label">网站网址<input v-model="bookmarkForm.url" class="text-input" type="text" inputmode="url" placeholder="https://github.com" required /></label>
+          <div class="bookmark-form-pair"><label class="field-label">图标 / Emoji<input v-model="bookmarkForm.icon" class="text-input" maxlength="32" placeholder="↗ 或 🐙" /></label><label class="field-label">分类<input v-model="bookmarkForm.category" class="text-input" maxlength="40" list="bookmark-category-options" placeholder="例如：开发工具" /><datalist id="bookmark-category-options"><option v-for="category in categories.filter(x => x !== '全部')" :key="category" :value="category" /></datalist></label></div>
+          <label class="bookmark-public-toggle"><input v-model="bookmarkForm.is_public" type="checkbox" /><span><strong>允许显示在公开主页</strong><small>只有启用公开主页时，这个入口才会对访客显示。</small></span></label>
+          <p v-if="error" class="form-error">{{ error }}</p>
+          <footer class="editor-actions"><button class="secondary-button" type="button" @click="closeBookmarkEditor">取消</button><button class="primary-button" type="submit" :disabled="savingBookmark"><Check :size="16" /> {{ savingBookmark ? '保存中…' : '保存入口' }}</button></footer>
+        </form>
+      </section>
     </div>
   </section>
 </template>

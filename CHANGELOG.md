@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — Shortcut Manager
+
+- Rebuilt workspace shortcut management with add, edit, and delete actions.
+- Added URL validation and automatic `https://` completion for bare domains.
+- Added editable icon/emoji, free-form categories, and per-shortcut public/private visibility.
+- Added category filtering and text search.
+- Added drag-and-drop plus accessible up/down controls for shortcut ordering.
+- Persists ordering in the existing `bookmarks.sort_order` column.
+- No database migration is required; the existing bookmark schema and owner-only RLS policies are reused.
+
 ## 0.2.0 — Personalization system
 
 - Added three home layouts: Balanced, Minimal, and Dashboard.

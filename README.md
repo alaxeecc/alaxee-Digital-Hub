@@ -1,6 +1,17 @@
-# Alaxee Start 0.2.0
+# Alaxee Start 0.3.0
 
 A personal browser start page and workspace built with Vue 3, TypeScript, Vite, and Supabase.
+
+## What's new in 0.3.0
+
+The workspace now includes a full shortcut manager:
+
+- Add, edit, and delete shortcuts.
+- Set a display name, URL, emoji/icon text, and custom category.
+- Choose whether each shortcut may appear on the public profile.
+- Search shortcuts and filter by category.
+- Reorder shortcuts by drag-and-drop or accessible up/down buttons.
+- Shortcut ordering is saved to the existing `bookmarks.sort_order` field; no SQL migration is required.
 
 ## What's new in 0.2.0
 
@@ -51,7 +62,7 @@ Vite writes the production output to `dist/`.
 
 ## Home layout behaviour
 
-The layout editor is available from the start page through **自定义主页**.
+The layout editor is available from the start page through **自定义主页**. Shortcut management is available in **我的工作台**.
 
 - Selecting a preset replaces the current draft with that preset's defaults.
 - Widget visibility, order, width and density can then be adjusted.
@@ -66,7 +77,7 @@ Available widgets: clock/greeting, weather, search, bookmarks, and workspace ent
 
 In Supabase Authentication → URL Configuration, include the deployed preview domain and `http://localhost:5173/**` in Redirect URLs. Keep email confirmation enabled while testing.
 
-The initial schema is in `supabase/migrations/0001_initial_schema.sql`. Do not re-run it against a database that already has the tables unless you have checked the migration's idempotence and current schema first.
+The initial schema is in `supabase/migrations/0001_initial_schema.sql`. Version 0.3.0 uses the existing bookmark columns and policies, so it does not require a new SQL migration. Do not re-run the initial migration against a database that already has the tables.
 
 ## GitHub Actions
 
