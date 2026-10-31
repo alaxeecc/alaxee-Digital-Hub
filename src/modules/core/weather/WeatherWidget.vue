@@ -91,7 +91,14 @@ function submitSearch() {
       </details>
     </template>
     <template v-else>
-      <p class="weather-empty">输入城市，查看当地实时天气与未来预报。</p>
+      <div class="weather-current-row weather-placeholder" aria-hidden="true">
+        <span class="weather-current-emoji">☁️</span>
+        <div class="weather-current-copy">
+          <div class="weather-main"><strong>—°</strong><span>等待天气数据</span></div>
+          <div class="weather-high-low"><span>高 —°</span><span>低 —°</span></div>
+        </div>
+      </div>
+      <p class="weather-city weather-placeholder-city">输入城市，查看当地天气</p>
     </template>
 
     <form class="weather-search" @submit.prevent="submitSearch">
