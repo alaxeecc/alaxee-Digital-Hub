@@ -224,13 +224,15 @@ Add contract types, registry types, normalization tests and status semantics. No
 
 Add `WidgetHost.vue` with a test fixture and loading/error handling. Verify sibling isolation.
 
-### Step 3 — One low-risk existing section
+### Step 3 — First low-risk section (implemented)
 
-Extract Search or Hero into a local async component and load it through the registry. Keep its visual output and layout unchanged.
+Search is extracted into `src/modules/core/search/SearchWidget.vue` and loaded through the static registry and `WidgetHost`. Search-provider changes still update the existing `user_settings.search_provider` preference.
 
-### Step 4 — One data-bearing section
+### Step 4 — First data-bearing section (implemented)
 
-Extract Weather only after the first widget path is stable. Validate refresh, error, stale and cleanup behavior.
+Weather is extracted into `src/modules/core/weather/WeatherWidget.vue`. The existing HomePage remains responsible for Open-Meteo requests, request sequencing and city preference persistence; the widget owns presentation and emits refresh/search/input actions. This proves the UI/business-logic boundary without moving data access prematurely.
+
+The first two migrations passed the repository CI. Manual desktop/mobile visual regression is still required before merge.
 
 ### Step 5 — Layout compatibility
 
