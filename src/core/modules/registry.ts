@@ -19,8 +19,29 @@ const searchModule: ModuleDefinition = {
   ],
 }
 
+
+const weatherModule: ModuleDefinition = {
+  id: 'core.weather',
+  version: '1.0.0',
+  apiVersion: 1,
+  title: '天气',
+  description: '当前天气和未来预报',
+  widgets: [
+    {
+      id: 'core.weather.main',
+      moduleId: 'core.weather',
+      title: '天气',
+      description: '当前天气和未来预报',
+      apiVersion: 1,
+      defaultSpan: 4,
+      load: () => import('../../modules/core/weather/WeatherWidget.vue'),
+    },
+  ],
+}
+
 export const moduleRegistry: readonly ModuleDefinition[] = Object.freeze([
   searchModule,
+  weatherModule,
 ])
 
 const widgetDefinitions = moduleRegistry.flatMap((module) => module.widgets ?? [])
