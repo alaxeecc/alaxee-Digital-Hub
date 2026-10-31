@@ -1470,6 +1470,50 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   margin-top: 7px;
 }
 
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-sun-times {
+  display: flex;
+  gap: 12px;
+  font-size: 9px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-forecast {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 0;
+  padding-top: 7px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-details-body .weather-forecast-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 2px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day > span:first-child,
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day small {
+  font-size: 8px;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day .forecast-emoji {
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.home-layout-grid > .home-widget.widget-weather .weather-forecast-day strong {
+  font-size: 10px;
+}
+
 .home-layout-grid > .home-widget.widget-weather .weather-search {
   display: flex;
   gap: 5px;
