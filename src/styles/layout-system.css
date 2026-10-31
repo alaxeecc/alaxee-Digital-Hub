@@ -1537,3 +1537,120 @@
     text-align: left;
   }
 }
+
+
+/* Visual studio thumbnails preview the actual visual metaphor, not generic glow dots. */
+.preset-art-observatory {
+  --preset-a: #061521;
+  --preset-b: #1d4e61;
+  --preset-c: #b99b68;
+  background-image:
+    linear-gradient(rgba(127, 191, 198, .12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127, 191, 198, .12) 1px, transparent 1px),
+    repeating-radial-gradient(circle at 73% 45%, transparent 0 7px, rgba(221, 194, 139, .58) 8px, transparent 9px 14px),
+    linear-gradient(130deg, var(--preset-a), var(--preset-b) 72%, var(--preset-c));
+  background-size: 12px 12px, 12px 12px, 100% 100%, 100% 100%;
+}
+.preset-art-observatory::before {
+  top: 20px;
+  left: 9px;
+  width: 30px;
+  height: 1px;
+  border-radius: 0;
+  background: #dfbd7c;
+  filter: none;
+  transform: rotate(-22deg);
+}
+.preset-art-observatory::after {
+  right: 7px;
+  bottom: auto;
+  top: 12px;
+  width: 21px;
+  height: 21px;
+  border-color: rgba(223, 189, 124, .82);
+  box-shadow: 0 0 0 4px rgba(121, 201, 205, .12), 0 0 0 8px rgba(121, 201, 205, .08);
+}
+.preset-art-observatory i {
+  top: 22px;
+  left: 42px;
+  width: 4px;
+  height: 4px;
+  background: #86d2d2;
+  filter: none;
+  animation: none;
+}
+.preset-art-observatory b {
+  top: 8px;
+  left: 12px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #dfbd7c;
+  box-shadow: 18px 16px 0 rgba(134, 210, 210, .95), 36px 25px 0 rgba(223, 189, 124, .95);
+}
+.preset-art-observatory em {
+  left: 12px;
+  bottom: 11px;
+  width: 43px;
+  height: 1px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(134, 210, 210, .9);
+  transform: rotate(14deg);
+}
+.preset-art-atelier {
+  --preset-a: #eee6d6;
+  --preset-b: #d7cbb6;
+  --preset-c: #a94b36;
+  background-image:
+    linear-gradient(90deg, transparent 0 14%, rgba(179, 74, 51, .85) 14.5%, transparent 15%),
+    repeating-linear-gradient(0deg, transparent 0 9px, rgba(52, 49, 41, .16) 10px, transparent 11px 14px),
+    linear-gradient(105deg, var(--preset-a), var(--preset-b));
+}
+.preset-art-atelier::before {
+  top: 5px;
+  left: auto;
+  right: 9px;
+  width: 29px;
+  height: 29px;
+  border: 1px solid rgba(174, 74, 51, .84);
+  background: transparent;
+  filter: none;
+}
+.preset-art-atelier::after {
+  right: -5px;
+  bottom: -16px;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(79, 67, 51, .42);
+  box-shadow: none;
+}
+.preset-art-atelier i {
+  top: 7px;
+  left: 10px;
+  width: 2px;
+  height: 32px;
+  border-radius: 0;
+  background: rgba(174, 74, 51, .8);
+  filter: none;
+  animation: none;
+}
+.preset-art-atelier b {
+  top: 9px;
+  right: 16px;
+  width: 4px;
+  height: 4px;
+  border-radius: 0;
+  background: #a94b36;
+  box-shadow: -22px 15px 0 rgba(52, 49, 41, .65);
+}
+.preset-art-atelier em {
+  left: 18px;
+  bottom: 8px;
+  width: 24px;
+  height: 1px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(52, 49, 41, .58);
+  transform: none;
+}
