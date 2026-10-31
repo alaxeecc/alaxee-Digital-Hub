@@ -11,6 +11,7 @@ import { createLayout, widgetLabels } from '../src/lib/layout.ts'
 test('module and widget identifiers are unique and every widget has a local loader', () => {
   assert.equal(new Set(moduleRegistry.map((module) => module.id)).size, moduleRegistry.length)
   assert.equal(new Set(widgetRegistry.map((widget) => widget.id)).size, widgetRegistry.length)
+  assert.equal(new Set(widgetRegistry.map((widget) => widget.layoutKey)).size, widgetRegistry.length)
 
   for (const widget of widgetRegistry) {
     assert.equal(typeof widget.load, 'function')
