@@ -4,7 +4,7 @@ import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { invalidateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
-import { applyAccent, applyTheme, type ThemePreference } from '../lib/theme'
+import { applyAccent, applyTheme, preloadWallpaperImage, type ThemePreference } from '../lib/theme'
 import type { Database, Json, SearchProvider } from '../lib/database.types'
 import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
 import { avatarDataUrlToBlob, createAvatarStorageReference, getAvatarFileError, getAvatarStoragePath, isAllowedAvatarValue, isAvatarStorageReference, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
@@ -187,6 +187,9 @@ function updateVisualMotion(motion: VisualPreferences['motion']) {
 }
 
 async function loadSettings() {
+  // The settings page becomes the source of truth while it is open. Cancel any
+  // older app-shell appearance request so it cannot overwrite live previews.
+  window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
   const accountId = user.value?.id
   if (!accountId) return
   settingsLoaded.value = false
@@ -212,9 +215,16 @@ async function loadSettings() {
       avatarUrl.value = ''
       const storagePath = getAvatarStoragePath(profile.data.avatar_url)
       avatarRequest = (async () => {
-        if (!storagePath) return { url: '', error: '头像存储路径无效。' }
-        const signed = await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600)
-        return { url: signed.data?.signedUrl || '', error: signed.error?.message || '' }
+        try {
+          if (!storagePath) return { url: '', error: '头像存储路径无效。' }
+          const signed = await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600)
+          const url = signed.data?.signedUrl || ''
+          if (signed.error) return { url: '', error: signed.error.message }
+          if (url && !await preloadWallpaperImage(url)) return { url: '', error: '头像图片暂时无法显示。' }
+          return { url, error: '' }
+        } catch (requestError) {
+          return { url: '', error: requestError instanceof Error ? requestError.message : '头像请求失败。' }
+        }
       })()
     } else {
       avatarUrl.value = profile.data.avatar_url || ''
@@ -236,9 +246,16 @@ async function loadSettings() {
       applyVisualPreferences(visualPreferences.value, undefined, true)
       const storagePath = getWallpaperStoragePath(visualPreferences.value.wallpaperRef)
       wallpaperRequest = (async () => {
-        if (!storagePath) return { url: '', error: '壁纸存储路径无效。' }
-        const signed = await supabase.storage.from('wallpapers').createSignedUrl(storagePath, 86400)
-        return { url: signed.data?.signedUrl || '', error: signed.error?.message || '' }
+        try {
+          if (!storagePath) return { url: '', error: '壁纸存储路径无效。' }
+          const signed = await supabase.storage.from('wallpapers').createSignedUrl(storagePath, 86400)
+          const url = signed.data?.signedUrl || ''
+          if (signed.error) return { url: '', error: signed.error.message }
+          if (url && !await preloadWallpaperImage(url)) return { url: '', error: '壁纸图片暂时无法显示。' }
+          return { url, error: '' }
+        } catch (requestError) {
+          return { url: '', error: requestError instanceof Error ? requestError.message : '壁纸请求失败。' }
+        }
       })()
     } else {
       wallpaperPreviewUrl.value = ''
@@ -262,8 +279,12 @@ async function loadSettings() {
     if (avatarResult.error) error.value = `头像预览加载失败：${avatarResult.error}`
   }
   if (settings.data) {
-    wallpaperPreviewUrl.value = wallpaperResult.url
-    applyVisualPreferences(visualPreferences.value, wallpaperResult.url || null)
+    // Swap the CSS background only after the replacement image is fully decoded.
+    // On a temporary signing/network failure, keep the already visible backdrop.
+    if (wallpaperResult.url) {
+      wallpaperPreviewUrl.value = wallpaperResult.url
+      applyVisualPreferences(visualPreferences.value, wallpaperResult.url)
+    }
     if (wallpaperResult.error) error.value = `壁纸预览加载失败：${wallpaperResult.error}`
   }
 
