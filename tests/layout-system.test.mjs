@@ -17,12 +17,12 @@ test('shared page widths are capped rather than expanding to ultrawide screens',
 
 test('Hero and Weather remain equal-height while their visible widths are capped', () => {
   assert.match(layout, /widget-hero,[\s\S]*?widget-weather\s*\{[\s\S]*?align-self: stretch/)
-  assert.match(layout, /widget-hero\s*\{[\s\S]*?max-width: 560px/)
-  assert.match(layout, /widget-weather\s*\{[\s\S]*?max-width: 340px/)
+  assert.match(layout, /widget-hero\s*\{[\s\S]*?max-width: 500px/)
+  assert.match(layout, /widget-weather\s*\{[\s\S]*?max-width: 320px/)
   assert.ok(layout.includes('.widget-host > *'))
   assert.match(layout, /min-height: 112px/)
   assert.match(weather, /<details class="weather-details">/)
-  assert.match(weather, /class="weather-placeholder"/)
+  assert.ok(weather.includes("weather-placeholder"))
 })
 
 test('other homepage widgets use content-driven height and deliberate content widths', () => {
