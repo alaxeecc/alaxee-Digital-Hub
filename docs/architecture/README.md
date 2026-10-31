@@ -54,10 +54,10 @@ The first runtime proof has been implemented on the v0.4 development branch:
 
 - Static first-party module registry is in place.
 - `WidgetHost.vue` supports local async loading, loading/error UI and child render-error capture.
-- Search has been extracted into `SearchWidget.vue` and is loaded through the registry.
-- Weather has been extracted into `WeatherWidget.vue` and is loaded through the registry.
-- Search-provider persistence and weather data-fetching/city preference logic remain in the existing HomePage business layer.
-- Existing layout IDs, profiles, ordering, visibility, density and spans have not been migrated or replaced.
+- All five existing Home dashboard sections (Hero, Weather, Search, Bookmarks and Workspace focus) are now code-registered modules with asynchronously loaded widget components.
+- `HomePage.vue` renders the dashboard through one generic `WidgetHost` path; it no longer contains a per-widget rendering branch.
+- Search-provider persistence and weather data-fetching/city preference logic remain in the HomePage business layer.
+- A `layoutKey` compatibility mapping preserves existing layout IDs, profiles, ordering, visibility, density and spans without a data migration.
 - Existing glass-panel styling and global visual/motion preferences remain the source of truth.
 
 CI has passed for the first Search migration and the Search + Weather migration. Desktop/mobile visual regression still requires manual browser review before this branch is considered ready to merge.
