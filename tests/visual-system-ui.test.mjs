@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 const css = await readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8')
 const settings = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
+const fluidBackdrop = await readFile(new URL('../src/components/FluidBackdrop.vue', import.meta.url), 'utf8')
 const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
 const userSettings = await readFile(new URL('../src/lib/user-settings.ts', import.meta.url), 'utf8')
 const storageMedia = await readFile(new URL('../src/lib/storage-media.ts', import.meta.url), 'utf8')
@@ -16,7 +17,7 @@ test('app includes a decorative ambient layer that never intercepts pointer inpu
 })
 
 test('visual system offers multiple animated preset backgrounds', () => {
-  for (const preset of ['aurora', 'solstice', 'prism', 'nocturne']) {
+  for (const preset of ['aurora', 'solstice', 'prism', 'nocturne', 'observatory']) {
     assert.match(css, new RegExp(`data-visual-preset=['"]${preset}['"]`))
   }
   assert.match(css, /@keyframes alaxee-ambient-drift/)
@@ -64,6 +65,16 @@ test('wallpapers bucket is private and only owner-scoped policies are granted', 
   assert.match(sql, /bucket_id = 'wallpapers'[\s\S]*?storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/)
   assert.doesNotMatch(sql, /to anon/)
   assert.doesNotMatch(sql, /public\.avatar_owner_has_public_page/)
+})
+
+test('the Observatory theme uses a custom WebGL composition and its own card material', () => {
+  assert.match(fluidBackdrop, /import\\('fluid-core'\\)/)
+  assert.match(fluidBackdrop, /field: 'topo'/)
+  assert.match(fluidBackdrop, /layer: \\{ field: 'flow'/)
+  assert.match(fluidBackdrop, /layer2: \\{ field: 'chladni'/)
+  assert.match(fluidBackdrop, /\.destroy\\(\\)/)
+  assert.match(css, /data-visual-preset='observatory'.*\.glass-panel/s)
+  assert.match(settings, /流动观测站/)
 })
 
 test('each visual preset has its own animated texture rather than only a different color palette', () => {
