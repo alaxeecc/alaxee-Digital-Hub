@@ -17,6 +17,8 @@ export const widgetHostContextKey: InjectionKey<Readonly<WidgetHostContext>> =
 
 export interface WidgetDefinition {
   readonly id: string
+  /** Maps this widget to an existing dashboard layout ID during the v0.4 compatibility migration. */
+  readonly layoutKey: string
   readonly moduleId: string
   readonly title: string
   readonly description?: string
