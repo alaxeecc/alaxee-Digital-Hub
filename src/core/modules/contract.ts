@@ -24,6 +24,8 @@ export interface WidgetDefinition {
   readonly description?: string
   readonly apiVersion: WidgetApiVersion
   readonly defaultSpan: WidgetSpan
+  /** New widgets are hidden by default unless a layout preset explicitly includes them. */
+  readonly defaultVisible?: boolean
   /**
    * Only local, statically bundled components are allowed in the first runtime.
    * Do not resolve component URLs or executable source from user-controlled data.
