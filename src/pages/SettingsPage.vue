@@ -3,6 +3,7 @@ import { onMounted, ref, shallowRef } from 'vue'
 import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { invalidateUserSettings } from '../lib/user-settings'
+import { getCachedStorageSignedUrl } from '../lib/storage-media'
 import { useAuth } from '../stores/auth'
 import { applyAccent, applyTheme, preloadWallpaperImage, type ThemePreference } from '../lib/theme'
 import type { Database, Json, SearchProvider } from '../lib/database.types'
@@ -217,9 +218,7 @@ async function loadSettings() {
       avatarRequest = (async () => {
         try {
           if (!storagePath) return { url: '', error: '头像存储路径无效。' }
-          const signed = await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600)
-          const url = signed.data?.signedUrl || ''
-          if (signed.error) return { url: '', error: signed.error.message }
+          const url = await getCachedStorageSignedUrl('avatars', storagePath, 86_400)
           if (url && !await preloadWallpaperImage(url)) return { url: '', error: '头像图片暂时无法显示。' }
           return { url, error: '' }
         } catch (requestError) {
@@ -248,9 +247,7 @@ async function loadSettings() {
       wallpaperRequest = (async () => {
         try {
           if (!storagePath) return { url: '', error: '壁纸存储路径无效。' }
-          const signed = await supabase.storage.from('wallpapers').createSignedUrl(storagePath, 86400)
-          const url = signed.data?.signedUrl || ''
-          if (signed.error) return { url: '', error: signed.error.message }
+          const url = await getCachedStorageSignedUrl('wallpapers', storagePath, 86_400)
           if (url && !await preloadWallpaperImage(url)) return { url: '', error: '壁纸图片暂时无法显示。' }
           return { url, error: '' }
         } catch (requestError) {
@@ -323,9 +320,8 @@ async function saveSettings() {
       })
       if (uploadError) throw new Error(`头像上传失败：${uploadError.message}。请确认已完成头像存储配置。`)
       avatarToSave = createAvatarStorageReference(uploadedAvatarPath)
-      const signed = await supabase.storage.from('avatars').createSignedUrl(uploadedAvatarPath, 3600)
-      if (signed.error || !signed.data?.signedUrl) throw new Error(`头像上传后无法生成预览：${signed.error?.message || '未知错误'}`)
-      uploadedAvatarPreviewUrl = signed.data.signedUrl
+      uploadedAvatarPreviewUrl = await getCachedStorageSignedUrl('avatars', uploadedAvatarPath, 86_400)
+      if (!await preloadWallpaperImage(uploadedAvatarPreviewUrl)) throw new Error('头像上传后无法加载预览图片。')
     } else if (avatarChangeIntent.value === 'selected' && cleanAvatar && !cleanAvatar.startsWith('data:')) {
       avatarToSave = cleanAvatar
     }
@@ -340,9 +336,8 @@ async function saveSettings() {
       })
       if (wallpaperUploadError) throw new Error(`壁纸上传失败：${wallpaperUploadError.message}。请确认已完成壁纸存储配置。`)
       wallpaperToSave = createWallpaperStorageReference(uploadedWallpaperPath)
-      const signedWallpaper = await supabase.storage.from('wallpapers').createSignedUrl(uploadedWallpaperPath, 86400)
-      if (signedWallpaper.error || !signedWallpaper.data?.signedUrl) throw new Error(`壁纸上传后无法生成预览：${signedWallpaper.error?.message || '未知错误'}`)
-      wallpaperPreviewAfterSave = signedWallpaper.data.signedUrl
+      wallpaperPreviewAfterSave = await getCachedStorageSignedUrl('wallpapers', uploadedWallpaperPath, 86_400)
+      if (!await preloadWallpaperImage(wallpaperPreviewAfterSave)) throw new Error('壁纸上传后无法加载预览图片。')
     }
     const visualToSave = { ...visualPreferences.value, wallpaperRef: wallpaperToSave }
     const nextLayout = writeVisualPreferences(settingsLayout.value, visualToSave) as Json
@@ -582,9 +577,13 @@ async function restoreBackup() {
       if (isAvatarStorageReference(restoredAvatar)) {
         const storagePath = getAvatarStoragePath(restoredAvatar)
         if (storagePath) {
-          const signed = await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600)
-          avatarUrl.value = signed.data?.signedUrl || ''
-          if (signed.error) avatarRestoreWarning = `头像暂时无法读取：${signed.error.message}`
+          try {
+            avatarUrl.value = await getCachedStorageSignedUrl('avatars', storagePath, 86_400)
+            if (!await preloadWallpaperImage(avatarUrl.value)) avatarRestoreWarning = '头像图片暂时无法显示。'
+          } catch (restoreError) {
+            avatarUrl.value = ''
+            avatarRestoreWarning = `头像暂时无法读取：${restoreError instanceof Error ? restoreError.message : '未知错误'}`
+          }
         } else {
           avatarUrl.value = ''
           avatarRestoreWarning = '备份中的头像文件引用无效。'
