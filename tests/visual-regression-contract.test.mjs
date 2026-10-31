@@ -43,3 +43,14 @@ test('the ambient background stays at app shell level, not inside individual wid
   assert.ok(backgroundIndex >= 0 && shellIndex > backgroundIndex)
   assert.ok(!widgetHost.includes('ambient-backdrop'))
 })
+
+
+test('shortcut spotlight is event-driven, mouse-only, touch-safe and keyboard-visible', () => {
+  const bookmarks = readFileSync(new URL('../src/modules/workspace/bookmarks/BookmarksWidget.vue', import.meta.url), 'utf8')
+  assert.ok(bookmarks.includes('@pointermove="updateCardSpotlight"'))
+  assert.ok(bookmarks.includes('@pointerleave="resetCardSpotlight"'))
+  assert.ok(bookmarks.includes("event.pointerType !== 'mouse'"))
+  assert.ok(css.includes('@media (hover: hover) and (pointer: fine)'))
+  assert.ok(css.includes('.shortcut-card:focus-visible'))
+  assert.ok(css.includes('.shortcut-card::after'))
+})
