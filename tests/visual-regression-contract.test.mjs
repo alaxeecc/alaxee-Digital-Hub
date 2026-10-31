@@ -56,12 +56,16 @@ test('shortcut spotlight is event-driven, mouse-only, touch-safe and keyboard-vi
 })
 
 
-test('dashboard cards use content height and shortcut grids adapt to available width', () => {
-  const lastGridRule = css.lastIndexOf('.home-layout-grid {')
-  const gridRule = css.slice(lastGridRule, css.indexOf('}', lastGridRule))
-  assert.ok(gridRule.includes('align-items: start'))
-  assert.ok(css.includes('.home-widget {\n  align-self: start'))
-  assert.ok(css.includes('.hero-card {\n  height: auto'))
-  assert.ok(css.includes('.widget-weather .weather-card {\n  height: auto'))
+test('Hero and Weather stay paired through the WidgetHost wrapper with stable compact height', () => {
+  assert.ok(css.includes('.home-widget.widget-hero .widget-host > .hero-card'))
+  assert.ok(css.includes('.home-widget.widget-weather .widget-host > .weather-card'))
+  assert.ok(css.includes('align-self: stretch'))
+  assert.ok(css.includes('min-height: 142px'))
+  const hero = readFileSync(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8')
+  const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
+  assert.ok(hero.includes('class="hero-time-block"'))
+  assert.ok(!hero.includes('class="hero-aside"'))
+  assert.ok(weather.includes('<details class="weather-details">'))
+  assert.ok(weather.includes('<summary>详细天气 · 未来 5 日</summary>'))
   assert.ok(css.includes('grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr))'))
 })
