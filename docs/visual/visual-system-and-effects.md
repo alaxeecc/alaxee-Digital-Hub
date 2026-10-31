@@ -1,7 +1,7 @@
 # ALAXEE Visual System & Effects Research
 
 > Purpose: Preserve the existing visual identity while allowing evidence-based visual improvements.
-> Status: Current implementation inspected; external effect references are a research queue, not approved dependencies.
+> Status: Signal Atlas and Editorial Canvas are the active composition prototypes. External effect references remain a research queue, not approved dependencies.
 
 ## 1. Current visual baseline
 
@@ -11,14 +11,14 @@ The current application has a functional shared visual system. The four original
 
 - Shared theme tokens and glass surfaces are defined in `src/styles/main.css`.
 - The App shell owns the global `.ambient-backdrop` layers.
-- The current visual presets are `aurora`, `solstice`, `prism` and `nocturne`.
+- The four legacy preset IDs remain supported alongside the `observatory` (Signal Atlas) and `atelier` (Editorial Canvas) prototypes.
 - User wallpaper support includes an overlay-strength value and blur value.
 - Visual preferences are normalized in `src/lib/visual-preferences.mjs`.
 - Theme and visual preferences are applied in `src/lib/theme.ts` and `src/App.vue`.
 - Motion levels are `full`, `subtle` and `off`; the CSS also honors `prefers-reduced-motion`.
 - Existing modules use shared surfaces and controls such as `.glass-panel`, `--surface`, `--border`, `--text`, `--muted`, `--accent` and `--shadow`.
 
-### ### Legacy visual presets
+### Legacy visual presets
 
 Aurora, Solstice, Prism and Nocturne remain selectable so existing stored preferences keep resolving. They are not the active redesign target and should not be treated as approved design directions merely because their controls still exist.
 
@@ -85,7 +85,9 @@ Do not copy an effect based only on a screenshot or promotional demo. Inspect th
 
 - Maintain one global background controller in the App shell.
 - Keep preset selection, wallpaper, overlay, blur and motion settings compatible.
-- Investigate fluid/particle/WebGL techniques as optional layers, not as replacements for the four current presets.
+- Signal Atlas uses static SVG cartography and lightweight CSS motion; it must never initialize WebGL.
+- Editorial Canvas uses static SVG print marks and CSS surface treatments; no texture image or rendering loop is required.
+- Keep fluid/particle/WebGL work outside the default runtime unless a separate, measured experiment proves its value and safety.
 - Avoid continuous pointer-following GPU effects on mobile by default.
 
 ### Cards, buttons and links
