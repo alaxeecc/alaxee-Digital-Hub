@@ -1423,8 +1423,7 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 
 
 /* ALAXEE — ATELIER / FIELD NOTES
-   An editorial paper-and-ink direction. Solid planes and type do the work;
-   no backdrop blur, canvas, WebGL, image textures or continuous render loop. */
+   Editorial typography over cool translucent glass; lightweight CSS + SVG only. */
 :root[data-visual-preset='atelier'] {
   --bg: #0d1424; --surface: rgba(26, 36, 60, .62); --surface-strong: rgba(31, 43, 70, .80);
   --border: rgba(177, 194, 232, .20); --text: #edf2ff; --muted: #aab7d2; --faint: #7f8eae;
@@ -1498,24 +1497,25 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   backdrop-filter: blur(22px) saturate(1.08); -webkit-backdrop-filter: blur(22px) saturate(1.08);
 }
 :root[data-visual-preset='atelier'] .hero-card {
-  position: relative; overflow: hidden; min-height: 176px; padding: 24px 28px;
+  position: relative; overflow: hidden; min-height: 132px; padding: 14px 18px;
   border-left: 4px solid var(--atelier-accent); border-radius: 5px; background: linear-gradient(145deg, rgba(255,255,255,.075), transparent), color-mix(in srgb, var(--surface-strong) 88%, transparent);
   box-shadow: var(--shadow);
 }
 :root[data-visual-preset='atelier'] .hero-card::after {
   content: ''; position: absolute; right: -45px; top: -115px; width: 240px; height: 240px;
-  border: 1px solid rgba(216,128,96,.40); border-radius: 50%;
-  box-shadow: 0 0 0 18px rgba(216,128,96,.055), 0 0 0 36px rgba(216,128,96,.035); pointer-events: none;
+  border: 1px solid rgba(155,164,235,.34); border-radius: 50%;
+  box-shadow: 0 0 0 18px rgba(155,164,235,.05), 0 0 0 36px rgba(155,164,235,.03); pointer-events: none;
 }
 :root[data-visual-preset='atelier'] .hero-card .eyebrow { color: var(--atelier-accent); font: 700 10px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .18em; }
 :root[data-visual-preset='atelier'] .hero-card .greeting { margin: 12px 0 4px; font: 600 20px/1.25 Georgia, 'Songti SC', 'Noto Serif SC', serif; letter-spacing: -.02em; }
 :root[data-visual-preset='atelier'] .hero-card .greeting-sub { color: var(--muted); font-size: 12px; }
 :root[data-visual-preset='atelier'] .hero-card .clock-display { font: 500 clamp(54px, 5.8vw, 82px)/.98 Georgia, 'Times New Roman', serif; letter-spacing: -.065em; color: var(--text); background: none; -webkit-text-fill-color: currentColor; }
 :root[data-visual-preset='atelier'] .hero-card .date-line { color: var(--muted); font: 600 10px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .07em; }
-:root[data-visual-preset='atelier'] .weather-card { min-height: 176px; padding: 18px 20px; border-top: 3px solid var(--atelier-accent); border-radius: 5px; background: color-mix(in srgb, var(--surface) 86%, transparent); box-shadow: 4px 4px 0 rgba(183,85,58,.10); }
+:root[data-visual-preset='atelier'] .weather-card {
+  min-height: 132px; padding: 12px 14px; border-top: 3px solid var(--atelier-accent); border-radius: 5px; background: color-mix(in srgb, var(--surface) 86%, transparent); box-shadow: 4px 4px 0 rgba(183,85,58,.10); }
 :root[data-visual-preset='atelier'] .weather-heading .section-kicker { color: var(--muted); font: 700 10px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .18em; }
 :root[data-visual-preset='atelier'] .weather-main strong { color: var(--text); font: 500 46px Georgia, 'Times New Roman', serif; letter-spacing: -.06em; }
-:root[data-visual-preset='atelier'] .weather-current-emoji { border-radius: 5px; background: rgba(194,91,64,.12); }
+:root[data-visual-preset='atelier'] .weather-current-emoji { border-radius: 5px; background: rgba(115,134,225,.12); }
 :root[data-visual-preset='atelier'] .search-panel {
   min-height: 54px; height: 54px; padding-inline: 16px;
   border: 1px solid var(--border); border-left: 3px solid var(--atelier-accent);
