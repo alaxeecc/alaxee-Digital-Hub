@@ -1107,6 +1107,7 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 :root[data-visual-preset='solstice'] { --preset-glow-a: #f3ad70; --preset-glow-b: #e98cac; --preset-glow-c: #e8d18b; --preset-shadow: rgba(223,142,105,.20); }
 :root[data-visual-preset='prism'] { --preset-glow-a: #bd8df0; --preset-glow-b: #79cce4; --preset-glow-c: #f0a9cd; --preset-shadow: rgba(168,130,229,.22); }
 :root[data-visual-preset='nocturne'] { --preset-glow-a: #45bdb4; --preset-glow-b: #488cbd; --preset-glow-c: #7b9cf0; --preset-shadow: rgba(57,172,171,.19); }
+:root[data-visual-preset='observatory'] { --preset-glow-a: #6daebf; --preset-glow-b: #d8b77b; --preset-glow-c: #91a9c6; --preset-shadow: rgba(40,104,126,.24); --surface: rgba(10,22,35,.78); --surface-strong: rgba(12,28,43,.94); --border: rgba(137,178,195,.18); }
 
 .glass-panel, .content-card {
   position: relative;
@@ -1294,4 +1295,128 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   .shortcut-card::after {
     transition: none;
   }
+}
+
+
+/* ALAXEE — Living Observatory: an original material system around a
+   lazy-loaded, locally bundled WebGL contour/flow composition. */
+:root[data-visual-preset='observatory'] .ambient-backdrop::before {
+  inset: -4%;
+  opacity: .48;
+  filter: blur(34px) saturate(.82);
+  background:
+    radial-gradient(ellipse at 72% 14%, rgba(45,116,143,.28), transparent 34%),
+    radial-gradient(ellipse at 16% 76%, rgba(33,89,105,.20), transparent 38%),
+    radial-gradient(ellipse at 52% 48%, rgba(197,158,103,.07), transparent 56%),
+    linear-gradient(135deg, #06111d, #0a1b2a 55%, #0b1825);
+  animation: none;
+}
+:root[data-visual-preset='observatory'] .ambient-backdrop::after {
+  z-index: 1;
+  opacity: .38;
+  background-image:
+    linear-gradient(rgba(146,190,202,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(146,190,202,.07) 1px, transparent 1px),
+    radial-gradient(circle at 76% 24%, transparent 0 88px, rgba(210,183,134,.18) 89px, transparent 90px 130px, rgba(210,183,134,.10) 131px, transparent 132px),
+    radial-gradient(circle at 76% 24%, rgba(220,190,135,.70) 0 2px, transparent 3px),
+    linear-gradient(118deg, transparent 0 49.8%, rgba(124,177,191,.09) 50%, transparent 50.2%);
+  background-size: 76px 76px, 76px 76px, 100% 100%, 100% 100%, 100% 100%;
+  animation: observatory-grid-drift 70s linear infinite;
+}
+:root[data-visual-preset='observatory'][data-wallpaper='true'] .ambient-backdrop::after {
+  opacity: .12;
+}
+@keyframes observatory-grid-drift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 76px 38px, -38px 76px, 0 0, 0 0, 2% -1%; }
+}
+
+:root[data-visual-preset='observatory'] .glass-panel,
+:root[data-visual-preset='observatory'] .content-card {
+  background:
+    linear-gradient(148deg, rgba(190,220,225,.055), transparent 46%),
+    linear-gradient(155deg, rgba(14,34,50,.94), rgba(8,19,31,.88));
+  border-color: rgba(133,177,194,.22);
+  box-shadow:
+    0 24px 64px rgba(0,7,17,.30),
+    0 1px 0 rgba(219,200,160,.12) inset,
+    0 -1px 0 rgba(88,147,167,.10) inset;
+}
+:root[data-visual-preset='observatory'] .glass-panel:hover,
+:root[data-visual-preset='observatory'] .content-card:hover {
+  border-color: rgba(216,183,123,.36);
+}
+:root[data-visual-preset='observatory'] .topbar {
+  background: rgba(7,19,30,.84);
+  border-color: rgba(128,174,193,.22);
+  box-shadow: 0 16px 48px rgba(0,7,17,.26), 0 1px 0 rgba(219,200,160,.10) inset;
+}
+:root[data-visual-preset='observatory'] .eyebrow,
+:root[data-visual-preset='observatory'] .section-kicker {
+  color: #b8c9ca;
+}
+:root[data-visual-preset='observatory'] .page-heading h1,
+:root[data-visual-preset='observatory'] .content-card h2,
+:root[data-visual-preset='observatory'] .section-heading h3 {
+  letter-spacing: -.045em;
+}
+:root[data-visual-preset='observatory'] .shortcut-card {
+  background: linear-gradient(145deg, rgba(25,55,70,.78), rgba(8,23,36,.92));
+  border-color: rgba(128,178,192,.19);
+}
+:root[data-visual-preset='observatory'] .shortcut-icon {
+  background: linear-gradient(145deg, rgba(100,157,174,.20), rgba(216,183,123,.10));
+  color: #d7c292;
+  border: 1px solid rgba(183,202,195,.12);
+}
+:root[data-visual-preset='observatory'] .brand-mark {
+  background: linear-gradient(135deg, #497d91, #c5a56e);
+  box-shadow: 0 8px 24px rgba(70,135,151,.26);
+}
+:root[data-visual-preset='observatory'] .visual-studio {
+  background: linear-gradient(145deg, rgba(60,100,116,.16), transparent 64%), rgba(8,22,34,.75);
+  border-color: rgba(139,184,196,.22);
+}
+.preset-art-observatory {
+  --preset-a: #071521;
+  --preset-b: #245369;
+  --preset-c: #d2b27b;
+  background:
+    radial-gradient(circle at 70% 28%, rgba(238,205,144,.88) 0 2px, transparent 3px),
+    repeating-radial-gradient(circle at 70% 28%, transparent 0 7px, rgba(194,218,211,.34) 8px, transparent 9px 14px),
+    linear-gradient(135deg, var(--preset-a), var(--preset-b) 68%, var(--preset-c));
+}
+.preset-art-observatory::after {
+  width: 68px;
+  height: 68px;
+  top: -12px;
+  right: -22px;
+  bottom: auto;
+  border: 1px solid rgba(232,208,160,.66);
+  box-shadow: 0 0 0 8px rgba(133,187,195,.10), 0 0 0 17px rgba(133,187,195,.07);
+}
+.preset-art-observatory i {
+  width: 38px;
+  height: 1px;
+  top: 22px;
+  left: 7px;
+  border-radius: 0;
+  background: rgba(220,190,135,.82);
+  filter: none;
+  transform: rotate(-24deg);
+}
+.preset-art-observatory b {
+  top: 31px;
+  left: 21px;
+  right: auto;
+  background: #d8b77b;
+  box-shadow: 18px -18px 0 rgba(170,205,211,.85);
+}
+.preset-art-observatory em {
+  width: 44px;
+  height: 12px;
+  left: 7px;
+  bottom: 7px;
+  border-top: 1px solid rgba(177,211,216,.78);
+  transform: rotate(-7deg);
 }
