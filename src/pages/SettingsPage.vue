@@ -40,6 +40,7 @@ const githubUrl = ref('')
 const publicOrigin = window.location.origin
 const bookmarks = ref<Array<{ id: string; title: string; is_public: boolean }>>([])
 const busy = ref(false)
+const settingsLoaded = ref(false)
 const message = ref('')
 const error = ref('')
 const backupBusy = ref(false)
@@ -187,6 +188,7 @@ function updateVisualMotion(motion: VisualPreferences['motion']) {
 
 async function loadSettings() {
   if (!user.value) return
+  settingsLoaded.value = false
   const [profile, settings, page, links] = await Promise.all([
     supabase.from('profiles').select('display_name,avatar_url,bio').eq('user_id', user.value.id).single(),
     supabase.from('user_settings').select('theme,accent,search_provider,weather_city,layout').eq('user_id', user.value.id).single(),
@@ -232,6 +234,7 @@ async function loadSettings() {
   bookmarks.value = links.data || []
   const err = profile.error || settings.error || page.error || links.error
   if (err) error.value = err.message
+  settingsLoaded.value = true
 }
 
 async function saveSettings() {
@@ -576,7 +579,7 @@ onMounted(loadSettings)
 </script>
 
 <template>
-  <section class="settings-view">
+  <section class="settings-view" :data-settings-ready="settingsLoaded">
     <div class="page-heading"><div><span class="eyebrow">偏好设置</span><h1>设置</h1><p>管理你的个人体验，以及你主动选择公开的信息。</p></div><ShieldCheck :size="28" class="muted-icon" /></div>
     <p v-if="message" class="form-success">{{ message }}</p><p v-if="error" class="form-error">{{ error }}</p>
     <div class="settings-grid">
