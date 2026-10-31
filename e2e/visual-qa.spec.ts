@@ -192,3 +192,133 @@ for (const viewport of [
       .toBeLessThanOrEqual(2)
   })
 }
+
+
+const bookmarkDensityCases = [
+  { count: 4, viewport: { width: 1440, height: 900 } },
+  { count: 5, viewport: { width: 1440, height: 900 } },
+  { count: 8, viewport: { width: 1440, height: 900 } },
+  { count: 12, viewport: { width: 1440, height: 900 } },
+  { count: 20, viewport: { width: 1440, height: 900 } },
+  { count: 5, viewport: { width: 390, height: 844 } },
+  { count: 20, viewport: { width: 390, height: 844 } },
+] as const
+
+function makeBookmarkFixture(count: number) {
+  return Array.from({ length: count }, (_, index) => {
+    const number = String(index + 1).padStart(2, '0')
+    return {
+      id: `qa-bookmark-${number}`,
+      title: `QA Shortcut ${number}`,
+      url: `https://example.com/qa/${number}`,
+      icon: String((index % 9) + 1),
+      category: ['Tools', 'Development', 'Media', 'Reading'][index % 4],
+      is_public: false,
+      sort_order: index,
+    }
+  })
+}
+
+async function mockBookmarkCollection(page: Page, count: number) {
+  const records = makeBookmarkFixture(count)
+
+  // Replace only read-only bookmark requests. No database rows are created,
+  // updated or deleted by this density test.
+  await page.route('**/rest/v1/bookmarks*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue()
+      return
+    }
+
+    await route.fulfill({
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'content-range': `0-${Math.max(0, count - 1)}/${count}`,
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Content-Range, Preference-Applied',
+      },
+      body: JSON.stringify(records),
+    })
+  })
+}
+
+for (const densityCase of bookmarkDensityCases) {
+  test(`bookmark density: ${densityCase.count} items at ${densityCase.viewport.width}px`, async ({ page }, testInfo) => {
+    const { count, viewport } = densityCase
+    await page.setViewportSize(viewport)
+    await mockBookmarkCollection(page, count)
+    await stabilizePage(page)
+
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const homeCards = page.locator('.shortcut-card')
+    const expectedHomeCount = Math.min(count, 8)
+    await expect(homeCards).toHaveCount(expectedHomeCount, { timeout: 20_000 })
+
+    const homeMetrics = await page.locator('.shortcut-grid').evaluate((element) => {
+      const grid = element as HTMLElement
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.shortcut-card'))
+      const bounds = cards.map((card) => {
+        const rect = card.getBoundingClientRect()
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+      })
+      return {
+        scrollWidth: grid.scrollWidth,
+        clientWidth: grid.clientWidth,
+        columns: getComputedStyle(grid).gridTemplateColumns,
+        cardBounds: bounds,
+      }
+    })
+
+    expect(homeMetrics.scrollWidth, 'Home shortcut grid should not overflow its own container.')
+      .toBeLessThanOrEqual(homeMetrics.clientWidth + 1)
+    await page.screenshot({
+      path: testInfo.outputPath(`home-bookmarks-${count}-${viewport.width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    })
+
+    await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+    const workspaceCards = page.locator('.bookmark-managed-item')
+    await expect(workspaceCards).toHaveCount(count, { timeout: 20_000 })
+
+    const workspaceMetrics = await page.locator('.bookmark-managed-list').evaluate((element) => {
+      const list = element as HTMLElement
+      const cards = Array.from(list.querySelectorAll<HTMLElement>('.bookmark-managed-item'))
+      const bounds = cards.map((card) => {
+        const rect = card.getBoundingClientRect()
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
+      })
+      return {
+        scrollWidth: list.scrollWidth,
+        clientWidth: list.clientWidth,
+        scrollHeight: list.scrollHeight,
+        clientHeight: list.clientHeight,
+        columns: getComputedStyle(list).gridTemplateColumns,
+        cardBounds: bounds,
+      }
+    })
+
+    expect(workspaceMetrics.scrollWidth, 'Workspace bookmark collection should not overflow horizontally.')
+      .toBeLessThanOrEqual(workspaceMetrics.clientWidth + 1)
+    if (count === 20) {
+      expect(workspaceMetrics.scrollHeight, 'Long bookmark collections should be scrollable inside their list region.')
+        .toBeGreaterThan(workspaceMetrics.clientHeight)
+    }
+
+    await testInfo.attach('bookmark-density-layout', {
+      body: Buffer.from(JSON.stringify({
+        count,
+        viewport,
+        home: homeMetrics,
+        workspace: workspaceMetrics,
+      }, null, 2)),
+      contentType: 'application/json',
+    })
+    await page.screenshot({
+      path: testInfo.outputPath(`workspace-bookmarks-${count}-${viewport.width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    })
+  })
+}
