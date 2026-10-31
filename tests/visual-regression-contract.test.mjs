@@ -12,12 +12,13 @@ const widgetHost = readFileSync(new URL('../src/components/widgets/WidgetHost.vu
 const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 
 test('saved visual presets retain their dedicated background layers', () => {
-  assert.equal(VISUAL_PRESETS.length, 5)
+  assert.equal(VISUAL_PRESETS.length, 6)
   for (const preset of VISUAL_PRESETS) assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']"))
   for (const preset of VISUAL_PRESETS.slice(0, 4)) {
     assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "'] .ambient-backdrop::after"))
   }
   assert.ok(css.includes(":root[data-visual-preset='observatory'] .observatory-artwork"))
+  assert.ok(css.includes(":root[data-visual-preset='atelier'] .atelier-artwork"))
 })
 
 test('light theme and shared glass surface tokens remain available', () => {
@@ -46,6 +47,7 @@ test('the ambient background stays at app shell level, not inside individual wid
   const shellIndex = app.indexOf('<div class="app-shell">')
   assert.ok(backgroundIndex >= 0 && shellIndex > backgroundIndex)
   assert.ok(app.includes('<ObservatoryArtwork />'))
+  assert.ok(app.includes('<AtelierArtwork />'))
   assert.ok(!widgetHost.includes('ambient-backdrop'))
 })
 
