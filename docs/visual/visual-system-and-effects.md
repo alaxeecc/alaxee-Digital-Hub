@@ -5,7 +5,7 @@
 
 ## 1. Current visual baseline
 
-The current application already contains a distinctive visual system. v0.4 must evolve it, not replace it with a generic admin-dashboard theme.
+The current application has a functional shared visual system. The four original presets remain available for saved-preference compatibility, but they are not the design target for the next visual review. The two active composition prototypes are Signal Atlas and Editorial Canvas.
 
 ### Existing implementation
 
@@ -18,16 +18,18 @@ The current application already contains a distinctive visual system. v0.4 must 
 - Motion levels are `full`, `subtle` and `off`; the CSS also honors `prefers-reduced-motion`.
 - Existing modules use shared surfaces and controls such as `.glass-panel`, `--surface`, `--border`, `--text`, `--muted`, `--accent` and `--shadow`.
 
-### The four established visual directions
+### ### Legacy visual presets
 
-| Preset | Existing identity | Design intent |
+Aurora, Solstice, Prism and Nocturne remain selectable so existing stored preferences keep resolving. They are not the active redesign target and should not be treated as approved design directions merely because their controls still exist.
+
+### Active composition prototypes
+
+| Direction | Identity | Composition rule |
 |---|---|---|
-| Aurora | Blue/purple, teal light and flowing bands | Cool, atmospheric, energetic |
-| Solstice | Warm orange, gold and soft rose glow | Warm, calm and welcoming |
-| Prism | Purple, cyan and pink refraction | Lighter, glassy and playful |
-| Nocturne | Deep teal, ocean blue and slow ripple | Quiet, immersive and restrained |
+| Signal Atlas (`observatory`) | Cartographic instrument / signal control surface | Mapped field artwork, asymmetric instrument panels, clear operational hierarchy, cyan/brass accents |
+| Editorial Canvas (`atelier`) | Independent publication / personal index | Paper-and-ink planes, editorial typography, ruled shortcut index and restrained vermilion markers |
 
-These are the existing design directions, not a request to add four more themes. New effects should deepen or refine them without fragmenting the visual language.
+The two prototypes use the same application content, user layout configuration and widget components. Their difference lives in the visual composition and component surfaces, not in duplicated product logic.
 
 ## 2. Visual architecture rules
 
