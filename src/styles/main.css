@@ -519,3 +519,17 @@ button { color: inherit; }
 }
 .shortcut-recent-mark{margin-left:auto;color:var(--muted);font-size:9px;white-space:nowrap}
 .recent-strip-label{margin-left:5px;color:var(--muted)!important;background:transparent!important;padding-left:0!important}
+
+/* v0.7.0：本地数据备份与合并恢复 */
+.backup-card { grid-column: 1 / -1; }
+.backup-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
+.backup-actions .primary-button,.backup-actions .secondary-button { min-height:38px; }
+.visually-hidden { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+.backup-feedback { margin-top:12px; }
+.backup-restore-preview { margin-top:14px; padding:13px; border:1px solid var(--border); border-radius:12px; background:var(--surface,rgba(255,255,255,.035)); }
+.backup-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12px; }
+.backup-counts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.backup-counts span { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; color:var(--muted); font-size:10px; }
+.backup-counts strong { color:var(--text); font-size:12px; }
+.backup-restore-preview .small-muted { margin:11px 0; line-height:1.65; }
+@media(max-width:480px) { .backup-actions { display:grid; grid-template-columns:1fr; } .backup-actions button { width:100%; } }

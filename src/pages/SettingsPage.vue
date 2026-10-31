@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Save, ShieldCheck } from '@lucide/vue'
+import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from '../lib/theme'
-import type { SearchProvider } from '../lib/database.types'
+import type { Database, SearchProvider } from '../lib/database.types'
+import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
 
 const { user } = useAuth()
 const displayName = ref('')
@@ -23,6 +24,13 @@ const bookmarks = ref<Array<{ id: string; title: string; is_public: boolean }>>(
 const busy = ref(false)
 const message = ref('')
 const error = ref('')
+const backupBusy = ref(false)
+const backupMessage = ref('')
+const backupError = ref('')
+const backupFileInput = ref<HTMLInputElement | null>(null)
+const backupDraft = ref<ValidBackup | null>(null)
+const backupFileName = ref('')
+const MAX_BACKUP_FILE_SIZE = 5 * 1024 * 1024
 
 async function loadSettings() {
   if (!user.value) return
@@ -66,6 +74,197 @@ async function saveSettings() {
   finally { busy.value = false }
 }
 
+
+function openBackupPicker() {
+  backupFileInput.value?.click()
+}
+
+function downloadJsonFile(payload: Record<string, unknown>, fileName: string) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = fileName
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+async function exportBackup() {
+  if (!user.value || backupBusy.value) return
+  backupBusy.value = true
+  backupMessage.value = ''
+  backupError.value = ''
+  backupDraft.value = null
+  try {
+    const accountId = user.value.id
+    const [profile, settings, page, links, todos, notes] = await Promise.all([
+      supabase.from('profiles').select('*').eq('user_id', accountId).maybeSingle(),
+      supabase.from('user_settings').select('*').eq('user_id', accountId).maybeSingle(),
+      supabase.from('public_pages').select('*').eq('user_id', accountId).maybeSingle(),
+      supabase.from('bookmarks').select('*').eq('user_id', accountId).order('sort_order'),
+      supabase.from('todos').select('*').eq('user_id', accountId).order('created_at'),
+      supabase.from('notes').select('*').eq('user_id', accountId).order('updated_at'),
+    ])
+    const failed = [profile, settings, page, links, todos, notes].find((result) => result.error)
+    if (failed?.error) throw failed.error
+    if (user.value?.id !== accountId) throw new Error('账号状态发生变化，请重新操作。')
+
+    const backup = createBackupDocument({
+      accountId,
+      exportedAt: new Date().toISOString(),
+      profile: profile.data,
+      settings: settings.data,
+      publicPage: page.data,
+      bookmarks: links.data || [],
+      todos: todos.data || [],
+      notes: notes.data || [],
+    })
+    const backupSize = new Blob([JSON.stringify(backup)]).size
+    if (backupSize > MAX_BACKUP_FILE_SIZE) throw new Error('备份文件超过 5 MB。请先整理较早的笔记或记录后再导出。')
+    const day = new Date().toISOString().slice(0, 10)
+    downloadJsonFile(backup, `Alaxee-Start-备份-${day}.json`)
+    backupMessage.value = `备份文件已生成：${(links.data || []).length} 个快捷入口、${(todos.data || []).length} 条待办、${(notes.data || []).length} 篇笔记。请妥善保管文件。`
+  } catch (err) {
+    backupError.value = err instanceof Error ? err.message : '生成备份失败，请稍后重试。'
+  } finally {
+    backupBusy.value = false
+  }
+}
+
+async function handleBackupFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  backupMessage.value = ''
+  backupError.value = ''
+  backupDraft.value = null
+  if (!file) return
+  if (file.size > MAX_BACKUP_FILE_SIZE) {
+    backupError.value = '备份文件不能超过 5 MB。'
+    return
+  }
+  if (!user.value) {
+    backupError.value = '请先登录后再恢复备份。'
+    return
+  }
+  try {
+    const parsed: unknown = JSON.parse(await file.text())
+    const validation = validateBackupDocument(parsed, user.value.id)
+    if (!validation.valid) throw new Error(validation.error)
+    backupDraft.value = validation
+    backupFileName.value = file.name
+    backupMessage.value = '文件检查通过。请确认下方恢复范围后再开始恢复。'
+  } catch (err) {
+    backupError.value = err instanceof Error ? err.message : '无法读取备份文件。'
+  }
+}
+
+async function restoreBackup() {
+  const draft = backupDraft.value
+  if (!user.value || !draft || backupBusy.value) return
+  const accountId = user.value.id
+  if (draft.accountId !== accountId) {
+    backupDraft.value = null
+    backupError.value = '当前登录账号与选择备份时的账号不同。为保护数据，已取消恢复，请重新选择属于当前账号的备份。'
+    return
+  }
+  const plan = buildRestorePlan(draft.data, accountId)
+  backupBusy.value = true
+  backupMessage.value = ''
+  backupError.value = ''
+  let completed = 0
+  try {
+    const ensureAccount = () => {
+      if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止恢复。')
+    }
+    const updateSingle = async (table: 'profiles' | 'user_settings' | 'public_pages', row: Record<string, unknown> | null) => {
+      if (!row) return
+      ensureAccount()
+      let written = 0
+      let failure: string | null = null
+      if (table === 'profiles') {
+        const result = await supabase.from('profiles').update(row as unknown as Database['public']['Tables']['profiles']['Update']).eq('user_id', accountId).select('user_id')
+        written = result.data?.length || 0
+        failure = result.error?.message || null
+      } else if (table === 'user_settings') {
+        const result = await supabase.from('user_settings').update(row as unknown as Database['public']['Tables']['user_settings']['Update']).eq('user_id', accountId).select('user_id')
+        written = result.data?.length || 0
+        failure = result.error?.message || null
+      } else {
+        const result = await supabase.from('public_pages').update(row as unknown as Database['public']['Tables']['public_pages']['Update']).eq('user_id', accountId).select('user_id')
+        written = result.data?.length || 0
+        failure = result.error?.message || null
+      }
+      const tableLabel = ({ profiles: '个人资料', user_settings: '个人设置', public_pages: '公开主页配置' } as const)[table]
+      if (failure) throw new Error(`${tableLabel} 恢复失败：${failure}`)
+      if (written !== 1) throw new Error(`${tableLabel} 没有对应记录或没有确认写入，请检查账号状态。`)
+    }
+    const upsertRows = async (table: 'bookmarks' | 'todos' | 'notes', rows: Array<Record<string, unknown>>) => {
+      if (!rows.length) return
+      const tableLabel = ({ bookmarks: '快捷入口', todos: '待办', notes: '笔记' } as const)[table]
+      for (let start = 0; start < rows.length; start += 200) {
+        ensureAccount()
+        const chunk = rows.slice(start, start + 200)
+        let written = 0
+        let failure: string | null = null
+        if (table === 'bookmarks') {
+          const result = await supabase.from('bookmarks').upsert(chunk as unknown as Database['public']['Tables']['bookmarks']['Insert'][], { onConflict: 'id' }).select('id')
+          written = result.data?.length || 0
+          failure = result.error?.message || null
+        } else if (table === 'todos') {
+          const result = await supabase.from('todos').upsert(chunk as unknown as Database['public']['Tables']['todos']['Insert'][], { onConflict: 'id' }).select('id')
+          written = result.data?.length || 0
+          failure = result.error?.message || null
+        } else {
+          const result = await supabase.from('notes').upsert(chunk as unknown as Database['public']['Tables']['notes']['Insert'][], { onConflict: 'id' }).select('id')
+          written = result.data?.length || 0
+          failure = result.error?.message || null
+        }
+        if (failure) throw new Error(`${tableLabel} 恢复失败：${failure}`)
+        if (written !== chunk.length) throw new Error(`${tableLabel} 写入数量未能确认，请检查权限后重试。`)
+      }
+    }
+
+    await updateSingle('profiles', plan.profile); completed++
+    await updateSingle('user_settings', plan.settings); completed++
+    await updateSingle('public_pages', plan.publicPage); completed++
+    await upsertRows('bookmarks', plan.bookmarks); completed++
+    await upsertRows('todos', plan.todos); completed++
+    await upsertRows('notes', plan.notes); completed++
+
+    if (plan.profile) {
+      displayName.value = String(plan.profile.display_name || '')
+      avatarUrl.value = String(plan.profile.avatar_url || '')
+      bio.value = String(plan.profile.bio || '')
+    }
+    if (plan.settings) {
+      theme.value = plan.settings.theme as ThemePreference
+      accent.value = String(plan.settings.accent || '#7c9cff')
+      searchProvider.value = plan.settings.search_provider as SearchProvider
+      weatherCity.value = String(plan.settings.weather_city || '')
+      applyTheme(theme.value)
+      applyAccent(accent.value)
+      localStorage.setItem(`alaxee-theme:${accountId}`, theme.value)
+    }
+    if (plan.publicPage) {
+      slug.value = String(plan.publicPage.slug || '')
+      publicEnabled.value = Boolean(plan.publicPage.is_enabled)
+      publicEmail.value = String(plan.publicPage.public_email || '')
+      githubUrl.value = String(plan.publicPage.github_url || '')
+    }
+    bookmarks.value = plan.bookmarks.map((bookmark) => ({ id: String(bookmark.id), title: String(bookmark.title), is_public: Boolean(bookmark.is_public) }))
+    backupDraft.value = null
+    backupMessage.value = '备份恢复完成。原有但不在备份中的记录没有被删除；与备份 ID 相同的记录已按备份内容更新。'
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : '未知错误。'
+    backupError.value = `恢复在第 ${completed + 1}/6 个数据组停止：${detail}。已完成的部分不会自动回滚；可以修正问题后用同一份备份再次恢复。重复恢复是安全的，不会创建重复记录。`
+  } finally {
+    backupBusy.value = false
+  }
+}
+
 async function toggleBookmarkPublic(bookmark: { id: string; is_public: boolean }) {
   const next = !bookmark.is_public
   const { error: updateError } = await supabase.from('bookmarks').update({ is_public: next }).eq('id', bookmark.id)
@@ -103,6 +302,17 @@ onMounted(loadSettings)
         <p class="small-muted">只有启用公开主页且单独标记为公开的入口，才会出现在你的公开主页。</p>
         <div v-if="bookmarks.length" class="managed-list"><label v-for="bookmark in bookmarks" :key="bookmark.id" class="managed-item"><span class="managed-main"><strong>{{ bookmark.title }}</strong></span><span class="visibility-tag" :class="bookmark.is_public ? 'public' : 'private'">{{ bookmark.is_public ? '公开' : '私人' }}</span><input type="checkbox" :checked="bookmark.is_public" @change="toggleBookmarkPublic(bookmark)" /></label></div>
         <p v-else class="empty-state">添加快捷入口后，可以在这里逐个设置公开权限。</p>
+      </section>
+      <section class="content-card glass-panel backup-card"><span class="eyebrow">DATA BACKUP</span><h2>数据备份与恢复</h2>
+        <p class="small-muted">把个人资料、外观设置、主页配置、全部快捷入口、待办和笔记导出为一个 JSON 文件（最大 5 MB）。备份只在本地生成，不会上传到第三方。</p>
+        <div class="backup-actions"><button class="primary-button compact" type="button" :disabled="backupBusy" @click="exportBackup"><Download :size="15" /> {{ backupBusy ? '处理中…' : '导出完整备份' }}</button><button class="secondary-button" type="button" :disabled="backupBusy" @click="openBackupPicker"><Upload :size="15" /> 选择备份文件</button><input ref="backupFileInput" class="visually-hidden" type="file" accept=".json,application/json" @change="handleBackupFile" /></div>
+        <p v-if="backupMessage" class="form-success backup-feedback">{{ backupMessage }}</p><p v-if="backupError" class="form-error backup-feedback">{{ backupError }}</p>
+        <div v-if="backupDraft" class="backup-restore-preview">
+          <div class="backup-preview-heading"><strong>准备恢复：{{ backupFileName }}</strong><button class="quiet-icon" type="button" aria-label="取消恢复" @click="backupDraft = null"><X :size="15" /></button></div>
+          <div class="backup-counts"><span>快捷入口 <strong>{{ backupDraft.summary.bookmarks }}</strong></span><span>待办 <strong>{{ backupDraft.summary.todos }}</strong></span><span>笔记 <strong>{{ backupDraft.summary.notes }}</strong></span></div>
+          <p class="small-muted">仅支持恢复到生成备份时的同一个账号。恢复采用合并方式：相同 ID 的记录以备份为准，其他现有记录保留，不会批量删除数据。公开主页开关及每个入口的公开/私人状态也会按备份恢复，请先确认。请勿关闭页面，直到恢复完成。</p>
+          <button class="primary-button compact" type="button" :disabled="backupBusy" @click="restoreBackup"><Upload :size="15" /> {{ backupBusy ? '恢复中…' : '确认合并恢复' }}</button>
+        </div>
       </section>
     </div>
     <div class="settings-actions"><button class="primary-button" :disabled="busy" @click="saveSettings"><Save :size="17" /> {{ busy ? '保存中…' : '保存设置' }}</button></div>
