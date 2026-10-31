@@ -1339,16 +1339,22 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 }
 
 .home-layout-grid > .home-widget.widget-hero .hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: space-between;
   padding: 10px 14px !important;
   gap: 10px;
 }
 
 .home-layout-grid > .home-widget.widget-hero .hero-copy,
 .home-layout-grid > .home-widget.widget-hero .hero-time-block {
+  min-width: 0;
+}
+
+.home-layout-grid > .home-widget.widget-hero .hero-time-block {
   text-align: right;
   font-variant-numeric: tabular-nums lining-nums;
-
-  min-width: 0;
 }
 
 .home-layout-grid > .home-widget.widget-hero .eyebrow {
@@ -1542,11 +1548,6 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   }
 
   .home-layout-grid > .home-widget.widget-hero .hero-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  justify-content: space-between;
- {
     padding: 9px 11px !important;
   }
 
