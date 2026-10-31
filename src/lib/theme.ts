@@ -43,18 +43,31 @@ function safeWallpaperUrl(value: string | null | undefined): string | null {
   return null
 }
 
+const preloadedImages = new Map<string, { image: HTMLImageElement; promise: Promise<boolean> }>()
+
 export function preloadWallpaperImage(url: string): Promise<boolean> {
   const safeUrl = safeWallpaperUrl(url)
   if (!safeUrl) return Promise.resolve(false)
 
-  return new Promise((resolve) => {
-    const image = new Image()
-    image.decoding = 'async'
+  const cached = preloadedImages.get(safeUrl)
+  if (cached) return cached.promise
+
+  const image = new Image()
+  image.decoding = 'async'
+  const promise = new Promise<boolean>((resolve) => {
     image.onload = () => resolve(true)
     image.onerror = () => resolve(false)
     image.src = safeUrl
     if (image.complete) resolve(image.naturalWidth > 0)
   })
+
+  // Keep the decoded image alive for this SPA session so revisiting Settings
+  // does not have to fetch or decode the same private wallpaper again.
+  preloadedImages.set(safeUrl, { image, promise })
+  void promise.then((loaded) => {
+    if (!loaded) preloadedImages.delete(safeUrl)
+  })
+  return promise
 }
 
 export function applyVisualPreferences(preferences: VisualPreferences, wallpaperUrl?: string | null, preserveCurrentWallpaper = false): void {
