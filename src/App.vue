@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Home, LayoutDashboard, LogIn, LogOut, Settings, UserRound } from '@lucide/vue'
+import { Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
+import CommandPalette from './components/CommandPalette.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from './lib/theme'
@@ -23,6 +24,10 @@ watch(() => user.value?.id, async (userId) => {
   applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
   applyAccent(data?.accent || '#7c9cff')
 }, { immediate: true })
+
+function openCommandPalette() {
+  window.dispatchEvent(new Event('alaxee:open-command-palette'))
+}
 
 async function handleSignOut() {
   try {
@@ -47,6 +52,7 @@ async function handleSignOut() {
         <RouterLink v-if="isLoggedIn" to="/settings" class="nav-link"><Settings :size="16" /> <span>设置</span></RouterLink>
       </nav>
       <div class="account-area">
+        <button class="command-launcher" type="button" @click="openCommandPalette" aria-label="打开全局搜索"><Search :size=15 /><span>搜索或操作</span><kbd>Ctrl K</kbd></button>
         <template v-if="isLoggedIn">
           <span class="user-chip"><UserRound :size="14" /> {{ user?.email }}</span>
           <button class="icon-button" title="退出登录" @click="handleSignOut"><LogOut :size="17" /></button>
@@ -63,5 +69,6 @@ async function handleSignOut() {
       <RouterView />
     </main>
     <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
+    <CommandPalette />
   </div>
 </template>

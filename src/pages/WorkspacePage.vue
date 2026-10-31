@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowUpRight, Check, ChevronDown, ChevronUp, Circle, ExternalLink,
   FileText, GripVertical, Pencil, Plus, Search, Trash2, X,
@@ -21,6 +22,8 @@ type Note = { id: string; title: string; content: string; updated_at: string }
 type BookmarkForm = { title: string; url: string; icon: string; category: string; is_public: boolean }
 
 const { user } = useAuth()
+const route = useRoute()
+const router = useRouter()
 const bookmarks = ref<Bookmark[]>([])
 const todos = ref<Todo[]>([])
 const notes = ref<Note[]>([])
@@ -38,6 +41,8 @@ const bookmarkForm = ref<BookmarkForm>(emptyBookmarkForm())
 const todoTitle = ref('')
 const noteTitle = ref('')
 const noteContent = ref('')
+const todoInputEl = ref<HTMLInputElement | null>(null)
+const noteContentEl = ref<HTMLTextAreaElement | null>(null)
 
 function emptyBookmarkForm(): BookmarkForm {
   return { title: '', url: '', icon: '↗', category: '常用', is_public: false }
@@ -239,7 +244,41 @@ async function deleteNote(id: string) {
   else await loadWorkspace()
 }
 
-onMounted(loadWorkspace)
+async function handleRouteAction() {
+  const action = typeof route.query.action === 'string' ? route.query.action : ''
+  if (!action) return
+  await nextTick()
+  if (action === 'add-bookmark') {
+    openAddBookmark()
+  } else if (action === 'add-todo' || action === 'focus-todo') {
+    todoInputEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    todoInputEl.value?.focus()
+  } else if (action === 'add-note' || action === 'focus-note') {
+    noteContentEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    noteContentEl.value?.focus()
+  } else if (action === 'open-todo' || action === 'open-note') {
+    if (busy.value) await loadWorkspace()
+    await nextTick()
+    const recordId = typeof route.query.item === 'string' ? route.query.item : ''
+    const target = recordId ? document.getElementById(`workspace-${action === 'open-todo' ? 'todo' : 'note'}-${recordId}`) : null
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      target.classList.add('command-target-highlight')
+      window.setTimeout(() => target.classList.remove('command-target-highlight'), 1800)
+    } else if (action === 'open-todo') {
+      todoInputEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    } else {
+      noteContentEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }
+  await router.replace({ path: '/workspace' })
+}
+
+onMounted(async () => {
+  await loadWorkspace()
+  await handleRouteAction()
+})
+watch(() => route.query.action, () => { void handleRouteAction() })
 </script>
 
 <template>
@@ -278,15 +317,15 @@ onMounted(loadWorkspace)
 
       <section class="content-card glass-panel todo-panel">
         <div class="card-heading"><div><span class="eyebrow">TODAY</span><h2>待办事项</h2></div><span class="count-pill">{{ todos.filter(t => !t.is_completed).length }} 未完成</span></div>
-        <form class="inline-add" @submit.prevent="addTodo"><input v-model="todoTitle" placeholder="添加一项任务…" aria-label="新的待办" required /><button class="square-add" type="submit" aria-label="添加任务"><Plus :size="18" /></button></form>
-        <div v-if="todos.length" class="managed-list"><div v-for="todo in todos" :key="todo.id" class="managed-item todo-row"><button class="todo-toggle" :aria-label="todo.is_completed ? '标记未完成' : '标记完成'" @click="toggleTodo(todo)"><Check v-if="todo.is_completed" :size="15" /><Circle v-else :size="15" /></button><span class="todo-title" :class="{ completed: todo.is_completed }">{{ todo.title }}</span><button class="quiet-icon" @click="deleteTodo(todo.id)" aria-label="删除任务"><Trash2 :size="15" /></button></div></div>
+        <form class="inline-add" @submit.prevent="addTodo"><input ref="todoInputEl" v-model="todoTitle" placeholder="添加一项任务…" aria-label="新的待办" required /><button class="square-add" type="submit" aria-label="添加任务"><Plus :size="18" /></button></form>
+        <div v-if="todos.length" class="managed-list"><div v-for="todo in todos" :id="`workspace-todo-${todo.id}`" :key="todo.id" class="managed-item todo-row"><button class="todo-toggle" :aria-label="todo.is_completed ? '标记未完成' : '标记完成'" @click="toggleTodo(todo)"><Check v-if="todo.is_completed" :size="15" /><Circle v-else :size="15" /></button><span class="todo-title" :class="{ completed: todo.is_completed }">{{ todo.title }}</span><button class="quiet-icon" @click="deleteTodo(todo.id)" aria-label="删除任务"><Trash2 :size="15" /></button></div></div>
         <p v-else class="empty-state">今天还没有任务。先从一件小事开始。</p>
       </section>
 
       <section class="content-card glass-panel notes-panel">
         <div class="card-heading"><div><span class="eyebrow">PRIVATE NOTES</span><h2>快速笔记</h2></div><FileText :size="19" class="muted-icon" /></div>
-        <form class="note-compose" @submit.prevent="addNote"><input v-model="noteTitle" placeholder="笔记标题（可选）" aria-label="笔记标题" /><textarea v-model="noteContent" placeholder="记录一个想法、链接或待处理事项…" aria-label="笔记内容" rows="3" required></textarea><button class="primary-button compact" type="submit">保存笔记 <ArrowUpRight :size="15" /></button></form>
-        <div v-if="notes.length" class="notes-list"><article v-for="note in notes" :key="note.id" class="note-item"><div class="note-item-head"><strong>{{ note.title }}</strong><button class="quiet-icon" @click="deleteNote(note.id)" aria-label="删除笔记"><Trash2 :size="14" /></button></div><p>{{ note.content }}</p><time>{{ new Date(note.updated_at).toLocaleString() }}</time></article></div>
+        <form class="note-compose" @submit.prevent="addNote"><input v-model="noteTitle" placeholder="笔记标题（可选）" aria-label="笔记标题" /><textarea ref="noteContentEl" v-model="noteContent" placeholder="记录一个想法、链接或待处理事项…" aria-label="笔记内容" rows="3" required></textarea><button class="primary-button compact" type="submit">保存笔记 <ArrowUpRight :size="15" /></button></form>
+        <div v-if="notes.length" class="notes-list"><article v-for="note in notes" :id="`workspace-note-${note.id}`" :key="note.id" class="note-item"><div class="note-item-head"><strong>{{ note.title }}</strong><button class="quiet-icon" @click="deleteNote(note.id)" aria-label="删除笔记"><Trash2 :size="14" /></button></div><p>{{ note.content }}</p><time>{{ new Date(note.updated_at).toLocaleString() }}</time></article></div>
         <p v-else class="empty-state">保存的笔记只属于当前账户。</p>
       </section>
 

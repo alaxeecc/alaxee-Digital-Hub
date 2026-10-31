@@ -1,17 +1,6 @@
-# Alaxee Start 0.3.0
+# Alaxee Start 0.2.0
 
 A personal browser start page and workspace built with Vue 3, TypeScript, Vite, and Supabase.
-
-## What's new in 0.3.0
-
-The workspace now includes a full shortcut manager:
-
-- Add, edit, and delete shortcuts.
-- Set a display name, URL, emoji/icon text, and custom category.
-- Choose whether each shortcut may appear on the public profile.
-- Search shortcuts and filter by category.
-- Reorder shortcuts by drag-and-drop or accessible up/down buttons.
-- Shortcut ordering is saved to the existing `bookmarks.sort_order` field; no SQL migration is required.
 
 ## What's new in 0.2.0
 
@@ -62,7 +51,7 @@ Vite writes the production output to `dist/`.
 
 ## Home layout behaviour
 
-The layout editor is available from the start page through **自定义主页**. Shortcut management is available in **我的工作台**.
+The layout editor is available from the start page through **自定义主页**.
 
 - Selecting a preset replaces the current draft with that preset's defaults.
 - Widget visibility, order, width and density can then be adjusted.
@@ -77,7 +66,7 @@ Available widgets: clock/greeting, weather, search, bookmarks, and workspace ent
 
 In Supabase Authentication → URL Configuration, include the deployed preview domain and `http://localhost:5173/**` in Redirect URLs. Keep email confirmation enabled while testing.
 
-The initial schema is in `supabase/migrations/0001_initial_schema.sql`. Version 0.3.0 uses the existing bookmark columns and policies, so it does not require a new SQL migration. Do not re-run the initial migration against a database that already has the tables.
+The initial schema is in `supabase/migrations/0001_initial_schema.sql`. Do not re-run it against a database that already has the tables unless you have checked the migration's idempotence and current schema first.
 
 ## GitHub Actions
 
@@ -94,3 +83,12 @@ The CI workflow runs dependency installation and `npm run build` on pushes and p
 Keep the existing production site and old Cloudflare resources untouched until the preview has passed functional, privacy, and account-isolation tests.
 
 > Note: `package.json` keeps the package metadata version at `0.1.1` to remain compatible with the already committed lockfile from the initial setup. The application feature release is tracked as `0.2.0` in `CHANGELOG.md`. Do not remove or replace the existing `package-lock.json` when applying this update.
+
+
+## v0.4.0 全局搜索
+
+在任意非认证页面使用顶部搜索按钮，或按 `Ctrl+K` / `Cmd+K` 打开命令面板。登录用户可搜索自己的快捷入口、待办和笔记，并可快速添加入口、待办和笔记。访客可使用网页搜索及站点导航。快捷操作会定位到工作台中的对应输入区域。该功能复用现有 Supabase 表与 RLS 策略，无需新增数据库迁移。
+
+## v0.4.0 全局搜索与快速操作
+
+在顶部点击「搜索或操作」，或按 `Ctrl+K` / `Cmd+K` 打开全局命令面板。登录用户可搜索自己账户中的快捷入口、待办与笔记；快捷入口可以直接打开，待办和笔记可以定位到工作台中的对应记录。还可以快速添加快捷入口、待办和笔记。该版本不新增依赖或数据库迁移。

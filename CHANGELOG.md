@@ -1,15 +1,5 @@
 # Changelog
 
-## 0.3.0 — Shortcut Manager
-
-- Rebuilt workspace shortcut management with add, edit, and delete actions.
-- Added URL validation and automatic `https://` completion for bare domains.
-- Added editable icon/emoji, free-form categories, and per-shortcut public/private visibility.
-- Added category filtering and text search.
-- Added drag-and-drop plus accessible up/down controls for shortcut ordering.
-- Persists ordering in the existing `bookmarks.sort_order` column.
-- No database migration is required; the existing bookmark schema and owner-only RLS policies are reused.
-
 ## 0.2.0 — Personalization system
 
 - Added three home layouts: Balanced, Minimal, and Dashboard.
@@ -24,3 +14,32 @@
 - Restricted anonymous public-page reads to explicitly published fields and bookmarks.
 - Added GitHub Actions CI and Node.js version pinning.
 - Improved theme handling and responsive layout.
+
+## [0.4.0] - 2026-10-31
+
+### Added
+- App-wide command palette, available with Ctrl+K / Cmd+K or the top-bar search button.
+- Search personal bookmarks, todos, and notes within the signed-in account.
+- Quick actions to add bookmarks, todos, notes, and navigate to key areas.
+- Keyboard navigation in search results (Arrow keys, Enter, Escape).
+- Context-aware focus when opening the workspace from a quick action.
+
+### Security
+- Search uses the existing Supabase client and account-scoped queries; Row Level Security remains the authorization boundary.
+- No database migration or new secrets required.
+
+## [0.4.0] - 2026-10-31
+
+### Added
+- App-wide command palette, available with Ctrl+K / Cmd+K or the top-bar search button.
+- Search personal bookmarks, todos, and notes within the signed-in account.
+- Quick actions to add bookmarks, todos, notes, and navigate to key areas.
+- Keyboard navigation in search results (Arrow keys, Enter, Escape).
+- Clicking a todo or note result navigates to and highlights that record in the workspace.
+- Context-aware focus when opening workspace creation actions.
+
+### Security and compatibility
+- Search uses the current Supabase user ID and existing RLS policies.
+- Search results are cleared and reloaded when the signed-in user changes.
+- No database migration, secret, or npm dependency is required.
+- The v0.3.1 per-template layout persistence remains unchanged.

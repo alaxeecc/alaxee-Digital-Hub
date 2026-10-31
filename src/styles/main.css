@@ -424,3 +424,12 @@ button { color: inherit; }
   .bookmark-form-pair { grid-template-columns: 1fr; }
   .bookmark-editor { padding: 17px; }
 }
+
+
+/* v0.4.0 global command launcher */
+.command-launcher{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:10px;background:var(--soft,rgba(255,255,255,.05));color:var(--muted,#a8b0c3);font:inherit;font-size:12px;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.command-launcher:hover{background:var(--soft-strong,rgba(255,255,255,.1));border-color:var(--accent,#7c9cff);color:var(--text,#edf1ff)}
+.command-launcher kbd{padding:2px 5px;border:1px solid var(--line,rgba(255,255,255,.16));border-radius:5px;font-size:10px;color:inherit}
+@media(max-width:760px){.command-launcher span,.command-launcher kbd{display:none}.command-launcher{padding:9px}}
+
+.command-target-highlight{animation:commandTargetPulse 1.8s ease both;outline:1px solid var(--accent,#7c9cff);outline-offset:3px;border-radius:12px}@keyframes commandTargetPulse{0%,100%{box-shadow:0 0 0 0 rgba(124,156,255,0)}35%{box-shadow:0 0 0 7px rgba(124,156,255,.18)}}

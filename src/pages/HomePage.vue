@@ -257,6 +257,10 @@ async function saveLayout() {
   }
 }
 
+function onOpenLayoutEditorEvent() {
+  openLayoutEditor()
+}
+
 function resetLayout() {
   const balanced = createLayout('balanced')
   const selected = switchLayoutTemplate(draftLayoutProfiles.value, 'balanced')
@@ -288,10 +292,14 @@ async function initializeHome() {
 
 watch(() => user.value?.id, () => { void initializeHome() })
 onMounted(async () => {
+  window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
   await initializeHome()
 })
-onUnmounted(() => { if (clockTimer) window.clearInterval(clockTimer) })
+onUnmounted(() => {
+  if (clockTimer) window.clearInterval(clockTimer)
+  window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
+})
 </script>
 
 <template>

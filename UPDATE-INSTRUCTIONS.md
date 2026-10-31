@@ -1,28 +1,29 @@
-# Alaxee Start v0.3.1 — 模板布局持久化修复
+# Alaxee Start v0.4.0 更新说明
 
-## 本次修复
-- 三套模板（融合平衡、极简模式、信息仪表盘）分别保存用户自定义的模块顺序、显隐状态、宽度和布局密度。
-- 在模板间切换时，保留当前编辑中的配置；切回其他模板时恢复该模板上次保存的自定义布局，而不是重新加载默认模板。
-- 点击“保存布局”后，将当前模板和其他模板的配置一起写入现有 `user_settings.layout` JSONB 字段。
-- 兼容旧版单布局数据：升级后会把旧配置保留到它所属的模板，不需要迁移 SQL。
-- 云端保存现在会验证是否确实更新到当前用户的设置记录，避免“没有报错但实际零行更新”仍显示保存成功。
+本更新在 v0.3.1 稳定版本上增加全局搜索与快速操作。不新增 npm 依赖、不修改 Supabase 数据库、不执行 SQL。
 
-## 替换文件
-请在 GitHub 仓库 `Alaxee-start` 的 `main` 分支替换以下两个文件的全部内容：
+## 需要新增或替换的文件
 
-1. `src/lib/layout.ts`
-2. `src/pages/HomePage.vue`
+1. `src/App.vue`：完整替换。
+2. `src/components/CommandPalette.vue`：新增文件；若 `src/components` 文件夹不存在，先创建文件夹。
+3. `src/pages/HomePage.vue`：完整替换。
+4. `src/pages/WorkspacePage.vue`：完整替换。
+5. `src/styles/main.css`：完整替换。
+6. `CHANGELOG.md`、`README.md`：可选更新文档，不影响程序运行。
 
-不要替换其他文件。无需修改 `package.json`、`package-lock.json`，也无需在 Supabase 执行 SQL。
+请不要替换 `src/lib/layout.ts`、`package.json`、`package-lock.json`、Supabase migrations、环境变量或任何密钥文件。v0.3.1 的模板独立保存逻辑保持不变。
 
-## 验收步骤
-1. GitHub Actions 的 CI 必须通过。
-2. Cloudflare Pages 最新 Production Deployment 必须显示 Success。
-3. 登录测试账号，打开“自定义主页”。
-4. 在“融合平衡”模板中拖动模块、隐藏一个模块或调整宽度，点击“保存布局”。
-5. 刷新页面，确认该模板的修改仍在。
-6. 切换到“极简模式”，调整并保存；再切回“融合平衡”，确认之前的融合平衡布局仍保留。
-7. 再切到“信息仪表盘”，调整并保存；重新打开编辑器、刷新页面，分别切换三个模板，确认三个模板都保留各自配置。
-8. 使用第二个账号登录，确认其布局与第一个账号相互独立。
+## 部署
 
-旧站 `alaxee.cc` 不需要改动。
+提交到 GitHub `main` 分支后，等待 GitHub Actions CI 通过，再确认 Cloudflare Pages 最新 Production 部署成功。
+
+## 验收
+
+- 在首页、工作台、设置页按 `Ctrl+K`（macOS 为 `Cmd+K`）打开搜索面板。
+- 点击顶部「搜索或操作」按钮也能打开。
+- 登录账号能搜索本账号的快捷入口、待办和笔记；点击入口会打开网站，点击待办/笔记会跳转工作台并定位到对应记录。
+- 快速操作可以添加快捷入口、待办和笔记，并定位到相应输入区域。
+- 输入任意词语可使用 Google 搜索网页。
+- 退出账号后，搜索面板不应继续显示上一个账号的数据。
+- 用第二个账号登录，确认搜索结果只属于第二个账号。
+- 再检查 v0.3.1 模板保存：三个模板调整后保存，切换、刷新仍各自保留。
