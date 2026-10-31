@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { ArrowUpRight, Check, Circle, ExternalLink, FileText, Plus, Trash2 } from 'lucide-vue-next'
+import { ArrowUpRight, Check, Circle, ExternalLink, FileText, Plus, Trash2 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
 
@@ -42,7 +42,7 @@ async function addBookmark() {
   let url = bookmarkUrl.value.trim()
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`
   try {
-    const { error: insertError } = await supabase.from('bookmarks').insert({ user_id: user.value.id, title: bookmarkTitle.value.trim(), url, icon: '↗', category: 'General' })
+    const { error: insertError } = await supabase.from('bookmarks').insert({ title: bookmarkTitle.value.trim(), url, icon: '↗', category: 'General' })
     if (insertError) throw insertError
     bookmarkTitle.value = ''; bookmarkUrl.value = ''
     await loadWorkspace()
@@ -57,7 +57,7 @@ async function deleteBookmark(id: string) {
 
 async function addTodo() {
   if (!user.value || !todoTitle.value.trim()) return
-  const { error: insertError } = await supabase.from('todos').insert({ user_id: user.value.id, title: todoTitle.value.trim() })
+  const { error: insertError } = await supabase.from('todos').insert({ title: todoTitle.value.trim() })
   if (insertError) error.value = insertError.message
   else { todoTitle.value = ''; await loadWorkspace() }
 }
@@ -76,7 +76,7 @@ async function deleteTodo(id: string) {
 
 async function addNote() {
   if (!user.value || !noteContent.value.trim()) return
-  const { error: insertError } = await supabase.from('notes').insert({ user_id: user.value.id, title: noteTitle.value.trim() || '随手记', content: noteContent.value.trim() })
+  const { error: insertError } = await supabase.from('notes').insert({ title: noteTitle.value.trim() || '随手记', content: noteContent.value.trim() })
   if (insertError) error.value = insertError.message
   else { noteTitle.value = ''; noteContent.value = ''; await loadWorkspace() }
 }

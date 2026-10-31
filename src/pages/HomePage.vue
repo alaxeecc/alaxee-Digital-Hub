@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ArrowUpRight, CloudSun, Github, Globe2, Search, Sparkles } from 'lucide-vue-next'
+import { ArrowUpRight, CloudSun, Code2, Globe2, Search, Sparkles } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
+import type { SearchProvider } from '../lib/database.types'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
 type WeatherResult = { temperature: number; apparent: number; code: number; humidity: number; wind: number; city: string }
@@ -11,7 +12,7 @@ const { user, isLoggedIn } = useAuth()
 const now = ref(new Date())
 let clockTimer: number | undefined
 const query = ref('')
-const provider = ref(localStorage.getItem('alaxee-search-provider') || 'google')
+const provider = ref<SearchProvider>('google')
 const bookmarks = ref<Bookmark[]>([])
 const weatherCity = ref('')
 const weatherInput = ref('')
@@ -46,15 +47,15 @@ function submitSearch() {
   query.value = ''
 }
 
-function changeProvider(value: string) {
+function changeProvider(value: SearchProvider) {
   provider.value = value
-  localStorage.setItem('alaxee-search-provider', value)
-  void persistSetting({ search_provider: value })
+  if (user.value) void persistSetting({ search_provider: value })
+  else localStorage.setItem('alaxee-search-provider:guest', value)
 }
 
 function onProviderChange(event: Event) {
   const target = event.target
-  if (target instanceof HTMLSelectElement) changeProvider(target.value)
+  if (target instanceof HTMLSelectElement && ['google', 'bing', 'baidu', 'duckduckgo'].includes(target.value)) changeProvider(target.value as SearchProvider)
 }
 
 async function loadPersonalSettings() {
@@ -73,7 +74,7 @@ async function loadPersonalSettings() {
   }
 }
 
-async function persistSetting(patch: { search_provider?: string; weather_city?: string }) {
+async function persistSetting(patch: { search_provider?: SearchProvider; weather_city?: string }) {
   if (!user.value) return
   const { error } = await supabase.from('user_settings').update(patch).eq('user_id', user.value.id)
   if (error) console.warn('Could not sync preference:', error.message)
@@ -95,8 +96,8 @@ async function loadWeather(city: string) {
     const data = await forecastResponse.json() as { current: { temperature_2m: number; relative_humidity_2m: number; apparent_temperature: number; weather_code: number; wind_speed_10m: number } }
     weather.value = { temperature: data.current.temperature_2m, apparent: data.current.apparent_temperature, code: data.current.weather_code, humidity: data.current.relative_humidity_2m, wind: data.current.wind_speed_10m, city: [place.name, place.admin1, place.country].filter(Boolean).join(' · ') }
     weatherCity.value = cleanCity
-    localStorage.setItem('alaxee-weather-city', cleanCity)
-    void persistSetting({ weather_city: cleanCity })
+    if (user.value) void persistSetting({ weather_city: cleanCity })
+    else localStorage.setItem('alaxee-weather-city:guest', cleanCity)
     weatherInput.value = ''
   } catch (err) {
     weatherError.value = err instanceof Error ? err.message : '天气查询失败。'
@@ -118,9 +119,16 @@ function weatherText(code: number) {
 
 onMounted(async () => {
   clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
-  weatherCity.value = localStorage.getItem('alaxee-weather-city') || ''
-  if (isLoggedIn.value) await loadPersonalSettings()
-  else if (weatherCity.value) await loadWeather(weatherCity.value)
+  if (isLoggedIn.value) {
+    await loadPersonalSettings()
+  } else {
+    const savedProvider = localStorage.getItem('alaxee-search-provider:guest')
+    provider.value = savedProvider && ['google', 'bing', 'baidu', 'duckduckgo'].includes(savedProvider)
+      ? savedProvider as SearchProvider
+      : 'google'
+    weatherCity.value = localStorage.getItem('alaxee-weather-city:guest') || ''
+    if (weatherCity.value) await loadWeather(weatherCity.value)
+  }
 })
 onUnmounted(() => { if (clockTimer) window.clearInterval(clockTimer) })
 </script>
@@ -168,7 +176,7 @@ onUnmounted(() => { if (clockTimer) window.clearInterval(clockTimer) })
         <a v-for="item in bookmarks.slice(0, 8)" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
       </div>
       <div v-else class="guest-shortcuts">
-        <a class="shortcut-card glass-panel" href="https://github.com" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon"><Github :size="23" /></span><span class="shortcut-title">GitHub</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
+        <a class="shortcut-card glass-panel" href="https://github.com" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon"><Code2 :size="23" /></span><span class="shortcut-title">GitHub</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
         <a class="shortcut-card glass-panel" href="https://www.wikipedia.org" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon"><Globe2 :size="23" /></span><span class="shortcut-title">Wikipedia</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
         <a class="shortcut-card glass-panel" href="https://chatgpt.com" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon"><Sparkles :size="23" /></span><span class="shortcut-title">AI Assistant</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a>
         <RouterLink class="shortcut-card glass-panel add-shortcut" :to="isLoggedIn ? '/workspace' : '/register'"><span class="shortcut-icon">＋</span><span class="shortcut-title">添加个人入口</span></RouterLink>

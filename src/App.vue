@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Home, LayoutDashboard, LogIn, LogOut, Settings, UserRound } from 'lucide-vue-next'
-import { isSupabaseConfigured } from './lib/supabase'
+import { Home, LayoutDashboard, LogIn, LogOut, Settings, UserRound } from '@lucide/vue'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
+import { applyAccent, applyTheme, type ThemePreference } from './lib/theme'
 
 const route = useRoute()
 const router = useRouter()
 const { user, isLoggedIn, signOut } = useAuth()
-const showNav = computed(() => route.path !== '/login' && route.path !== '/register')
+const showNav = computed(() => route.path !== '/login' && route.path !== '/register' && route.path !== '/reset-password')
 
-onMounted(() => {
-  const savedTheme = localStorage.getItem('alaxee-theme')
-  if (savedTheme === 'light') document.documentElement.dataset.theme = 'light'
-})
+watch(() => user.value?.id, async (userId) => {
+  if (!userId) {
+    applyTheme((localStorage.getItem('alaxee-theme:guest') as ThemePreference | null) || 'dark')
+    applyAccent(localStorage.getItem('alaxee-accent:guest') || '#7c9cff')
+    return
+  }
+  const { data, error } = await supabase.from('user_settings').select('theme,accent').eq('user_id', userId).maybeSingle()
+  if (error) console.warn('Could not load theme preference:', error.message)
+  if (user.value?.id !== userId) return
+  applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
+  applyAccent(data?.accent || '#7c9cff')
+}, { immediate: true })
 
 async function handleSignOut() {
   try {
