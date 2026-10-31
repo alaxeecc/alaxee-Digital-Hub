@@ -12,8 +12,8 @@ import {
 const accountId = '123e4567-e89b-42d3-a456-426614174000'
 const fileId = '123e4567-e89b-42d3-a456-426614174001'
 
- test('defines four distinct visual presets with Chinese names and design descriptions', () => {
-  assert.equal(VISUAL_PRESETS.length, 4)
+ test('defines five distinct visual presets with Chinese names and design descriptions', () => {
+  assert.equal(VISUAL_PRESETS.length, 5)
   assert.equal(new Set(VISUAL_PRESETS.map((item) => item.id)).size, 4)
   assert.ok(VISUAL_PRESETS.every((item) => item.name.length > 0 && item.description.length > 0))
 })
