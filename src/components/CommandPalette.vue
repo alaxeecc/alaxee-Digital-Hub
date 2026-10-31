@@ -121,6 +121,7 @@ function closePalette() {
 
 async function runItem(item: PaletteItem) {
   if (item.kind === 'bookmark' && item.url) {
+    window.dispatchEvent(new CustomEvent('alaxee:bookmark-visited', { detail: { id: item.id.replace(/^bookmark-/, '') } }))
     window.open(item.url, '_blank', 'noopener,noreferrer')
     closePalette()
     return

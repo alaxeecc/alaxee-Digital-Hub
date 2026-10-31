@@ -14,8 +14,13 @@ import {
   saveLayoutProfile, switchLayoutTemplate, widgetLabels,
   type DashboardLayout, type DashboardLayoutSettings, type DashboardWidget, type LayoutTemplate, type WidgetId, type WidgetSpan,
 } from '../lib/layout'
+import {
+  createWorkspacePreferences, formatDueDate, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
+  WORKSPACE_PREFERENCES_GUEST_KEY, type FocusTodo, type WorkspacePreferences,
+} from '../lib/workspace-preferences'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
+type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
 const { user, isLoggedIn } = useAuth()
 const now = ref(new Date())
@@ -23,6 +28,9 @@ let clockTimer: number | undefined
 const query = ref('')
 const provider = ref<SearchProvider>('google')
 const bookmarks = ref<Bookmark[]>([])
+const homeTodos = ref<FocusTodo[]>([])
+const homeNotes = ref<HomeNote[]>([])
+const workspacePreferences = ref<WorkspacePreferences>(createWorkspacePreferences())
 const weatherCity = ref('')
 const weatherInput = ref('')
 const weather = ref<WeatherSnapshot | null>(null)
@@ -63,7 +71,20 @@ const guestBookmarks: Bookmark[] = [
   { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media' },
   { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading' },
 ]
-const displayedBookmarks = computed(() => isLoggedIn.value ? bookmarks.value.slice(0, 8) : guestBookmarks)
+const displayedBookmarks = computed(() => isLoggedIn.value
+  ? rankBookmarks(bookmarks.value, workspacePreferences.value).slice(0, 8)
+  : guestBookmarks)
+const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 3))
+const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 2))
+const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmarkIds.filter((id) => bookmarks.value.some((item) => item.id === id)).length)
+
+function isFavoriteBookmark(bookmarkId: string) {
+  return workspacePreferences.value.favoriteBookmarkIds.includes(bookmarkId)
+}
+
+function isRecentBookmark(bookmarkId: string) {
+  return workspacePreferences.value.recentBookmarks.some((item) => item.id === bookmarkId)
+}
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
   balanced: '首屏简洁，天气与工作台保持可见。推荐日常使用。',
@@ -96,15 +117,29 @@ function onProviderChange(event: Event) {
 }
 
 async function loadPersonalSettings() {
-  if (!isLoggedIn.value || !user.value) return
+  if (!isLoggedIn.value || !user.value) {
+    bookmarks.value = []
+    homeTodos.value = []
+    homeNotes.value = []
+    return
+  }
   const currentUserId = user.value.id
-  const [bookmarkResult, settingsResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category').order('sort_order'),
+  bookmarks.value = []
+  homeTodos.value = []
+  homeNotes.value = []
+  workspacePreferences.value = createWorkspacePreferences()
+  const [bookmarkResult, settingsResult, todoResult, noteResult] = await Promise.all([
+    supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', currentUserId).order('sort_order'),
     supabase.from('user_settings').select('search_provider,weather_city,layout').eq('user_id', currentUserId).maybeSingle(),
+    supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
+    supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
   ])
   if (user.value?.id !== currentUserId) return
   if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
+  if (!todoResult.error && todoResult.data) homeTodos.value = todoResult.data as FocusTodo[]
+  if (!noteResult.error && noteResult.data) homeNotes.value = noteResult.data as HomeNote[]
   if (!settingsResult.error && settingsResult.data) {
+    workspacePreferences.value = readWorkspacePreferences(settingsResult.data.layout)
     provider.value = settingsResult.data.search_provider || provider.value
     layoutProfiles.value = normalizeLayoutSettings(settingsResult.data.layout)
     layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
@@ -113,6 +148,7 @@ async function loadPersonalSettings() {
       await loadWeather(settingsResult.data.weather_city, false)
     }
   } else if (!settingsResult.error) {
+    workspacePreferences.value = createWorkspacePreferences()
     layoutProfiles.value = createLayoutSettings()
     layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
   }
@@ -228,7 +264,19 @@ function handleDrop(targetId: WidgetId, event: DragEvent) {
 }
 
 function serializeLayoutSettings(value: DashboardLayoutSettings): Json {
-  return JSON.parse(JSON.stringify(value)) as Json
+  return JSON.parse(JSON.stringify({ ...value, workspace: workspacePreferences.value })) as Json
+}
+
+function trackBookmarkVisit(bookmarkId: string) {
+  window.dispatchEvent(new CustomEvent('alaxee:bookmark-visited', { detail: { id: bookmarkId } }))
+}
+
+function handleBookmarkVisited(event: Event) {
+  const detail = (event as CustomEvent<{ id?: string }>).detail
+  if (detail?.id) {
+    workspacePreferences.value = recordRecentBookmark(workspacePreferences.value, detail.id)
+    if (!user.value) localStorage.setItem(WORKSPACE_PREFERENCES_GUEST_KEY, JSON.stringify(workspacePreferences.value))
+  }
 }
 
 async function saveLayout() {
@@ -242,7 +290,7 @@ async function saveLayout() {
       const saved = await persistSettings({ layout: serializeLayoutSettings(nextProfiles) })
       if (!saved) throw new Error('云端没有确认保存成功。请重新登录后再试；本次修改尚未应用。')
     } else {
-      localStorage.setItem('alaxee-layout:guest', JSON.stringify(nextProfiles))
+      localStorage.setItem('alaxee-layout:guest', JSON.stringify(serializeLayoutSettings(nextProfiles)))
     }
     layoutProfiles.value = nextProfiles
     layout.value = cloneLayout(nextProfiles.layouts[nextProfiles.activeTemplate])
@@ -270,14 +318,24 @@ async function initializeHome() {
   if (isLoggedIn.value) {
     await loadPersonalSettings()
   } else {
+    bookmarks.value = []
+    homeTodos.value = []
+    homeNotes.value = []
     const savedProvider = localStorage.getItem('alaxee-search-provider:guest')
     provider.value = savedProvider && ['google', 'bing', 'baidu', 'duckduckgo'].includes(savedProvider)
       ? savedProvider as SearchProvider
       : 'google'
     weatherCity.value = localStorage.getItem('alaxee-weather-city:guest') || ''
     const savedLayout = localStorage.getItem('alaxee-layout:guest')
+    const savedWorkspacePreferences = localStorage.getItem(WORKSPACE_PREFERENCES_GUEST_KEY)
+    let parsedSavedLayout: unknown = null
+    try { parsedSavedLayout = savedLayout ? JSON.parse(savedLayout) : null } catch { localStorage.removeItem('alaxee-layout:guest') }
+    workspacePreferences.value = readWorkspacePreferences(parsedSavedLayout)
+    if (savedWorkspacePreferences) {
+      try { workspacePreferences.value = normalizeWorkspacePreferences(JSON.parse(savedWorkspacePreferences)) } catch { localStorage.removeItem(WORKSPACE_PREFERENCES_GUEST_KEY) }
+    }
     try {
-      layoutProfiles.value = normalizeLayoutSettings(savedLayout ? JSON.parse(savedLayout) : null)
+      layoutProfiles.value = normalizeLayoutSettings(parsedSavedLayout)
       layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
     } catch {
       layoutProfiles.value = createLayoutSettings()
@@ -291,6 +349,7 @@ async function initializeHome() {
 watch(() => user.value?.id, () => { void initializeHome() })
 onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
+  window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
   await initializeHome()
 })
@@ -298,6 +357,7 @@ onUnmounted(() => {
   weatherRequestSequence += 1
   if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
+  window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
 })
 </script>
 
@@ -384,18 +444,33 @@ onUnmounted(() => {
               <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
             </div>
             <div v-if="displayedBookmarks.length" class="shortcut-grid">
-              <a v-for="item in displayedBookmarks" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer">
-                <span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><ArrowUpRight :size="14" class="shortcut-arrow" />
+              <a v-for="item in displayedBookmarks" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer" @click="trackBookmarkVisit(item.id)">
+                <span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><span v-if="isLoggedIn && isFavoriteBookmark(item.id)" class="shortcut-favorite-mark" aria-label="已收藏">★</span><small v-else-if="isLoggedIn && isRecentBookmark(item.id)" class="shortcut-recent-mark">最近</small><ArrowUpRight :size="14" class="shortcut-arrow" />
               </a>
             </div>
+            <p v-if="isLoggedIn" class="shortcut-footnote">{{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问</p>
             <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
           </section>
         </template>
 
         <template v-else-if="widget.id === 'workspace'">
-          <section class="workspace-teaser glass-panel">
-            <div><span class="eyebrow">YOUR WORKSPACE</span><h3>{{ isLoggedIn ? '继续整理你的空间' : '创建自己的空间' }}</h3><p>{{ isLoggedIn ? '待办、笔记和个人资料都在这里。' : '登录后同步你的书签、待办和私人笔记。' }}</p></div>
-            <RouterLink :to="isLoggedIn ? '/workspace' : '/register'" class="primary-button compact">{{ isLoggedIn ? '打开工作台' : '创建账户' }} <ArrowUpRight :size="15" /></RouterLink>
+          <section class="workspace-teaser glass-panel workspace-focus-card">
+            <div class="workspace-focus-head">
+              <div><span class="eyebrow">YOUR WORKSPACE</span><h3>{{ isLoggedIn ? '今天的重点' : '创建自己的空间' }}</h3><p>{{ isLoggedIn ? `${homeTodos.filter((todo) => !todo.is_completed).length} 项待处理 · ${pinnedNotes.length} 条置顶笔记` : '登录后同步你的书签、待办和私人笔记。' }}</p></div>
+              <RouterLink :to="isLoggedIn ? '/workspace' : '/register'" class="primary-button compact">{{ isLoggedIn ? '打开工作台' : '创建账户' }} <ArrowUpRight :size="15" /></RouterLink>
+            </div>
+            <template v-if="isLoggedIn">
+              <div class="workspace-focus-columns">
+                <section class="workspace-focus-list"><strong>优先待办</strong>
+                  <RouterLink v-for="todo in focusTodos" :key="todo.id" :to="{ path: '/workspace', query: { action: 'open-todo', item: todo.id } }" class="workspace-focus-item"><span class="focus-priority" :class="`priority-${todo.priority}`"></span><span>{{ todo.title }}</span><small>{{ formatDueDate(todo.due_at) }}</small></RouterLink>
+                  <p v-if="!focusTodos.length" class="workspace-focus-empty">目前没有未完成任务。</p>
+                </section>
+                <section class="workspace-focus-list"><strong>置顶笔记</strong>
+                  <RouterLink v-for="note in pinnedNotes" :key="note.id" :to="{ path: '/workspace', query: { action: 'open-note', item: note.id } }" class="workspace-focus-item note-focus-item"><span>📌</span><span>{{ note.title || '随手记' }}</span><small>打开</small></RouterLink>
+                  <p v-if="!pinnedNotes.length" class="workspace-focus-empty">在工作台置顶重要笔记。</p>
+                </section>
+              </div>
+            </template>
           </section>
         </template>
       </section>

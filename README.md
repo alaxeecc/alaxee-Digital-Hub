@@ -1,4 +1,4 @@
-# Alaxee Start 0.2.0
+# Alaxee Start 0.6.0
 
 A personal browser start page and workspace built with Vue 3, TypeScript, Vite, and Supabase.
 
@@ -106,3 +106,16 @@ The weather widget displays current conditions plus a five-day outlook, daily hi
 ## Automated verification
 
 Run `npm test` for the built-in Node.js unit tests. The suite covers weather-code mapping, weather payload normalization, layout cloning and normalization, template-profile persistence, legacy layout migration, and widget ordering. Run `npm run build` for Vue/TypeScript checks and the production bundle. GitHub Actions runs both automatically. The tests use Node's built-in test runner; no additional npm dependency is needed.
+
+
+## v0.6.0 personal workflow
+
+- Mark bookmarks as favorites in the workspace. Favorite bookmarks appear first on the home page; recently opened bookmarks follow. Recent visits are recorded from the home page, workspace bookmark list and global command palette.
+- The homepage workspace widget shows a short priority-focused list of pending tasks and pinned notes. Selecting an item opens the corresponding record in the private workspace.
+- Todos support a priority and optional due date when created, and priority can be changed later. Notes can be pinned or unpinned; pinned notes appear on the homepage.
+- Favorite IDs and recent bookmark history are stored in the existing `user_settings.layout` JSONB value alongside the saved layout profiles. The existing RLS-protected user settings row keeps this metadata account-scoped. No SQL migration is required.
+- Guest recent-visit history is stored only in that browser's local storage. Favorites, tasks and private notes require sign-in.
+
+## v0.6.0 automated verification
+
+`npm test` now covers layout profiles, weather parsing, bookmark favorites, recent-visit ordering and bounds, malformed preference data, deletion cleanup, focus-task priority ordering, and due-date labels. GitHub Actions runs the tests before the production build. No additional npm package or environment variable was added.

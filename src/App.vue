@@ -1,16 +1,40 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
 import CommandPalette from './components/CommandPalette.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from './lib/theme'
+import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferences } from './lib/workspace-preferences'
 
 const route = useRoute()
 const router = useRouter()
 const { user, isLoggedIn, signOut } = useAuth()
 const showNav = computed(() => route.path !== '/login' && route.path !== '/register' && route.path !== '/reset-password')
+
+let bookmarkVisitQueue: Promise<void> = Promise.resolve()
+
+function onBookmarkVisited(event: Event) {
+  const detail = (event as CustomEvent<{ id?: string }>).detail
+  const bookmarkId = detail?.id?.trim()
+  const userId = user.value?.id
+  if (!bookmarkId || !userId || !isSupabaseConfigured) return
+
+  bookmarkVisitQueue = bookmarkVisitQueue.then(async () => {
+    if (user.value?.id !== userId) return
+    const { data, error } = await supabase.from('user_settings').select('layout').eq('user_id', userId).maybeSingle()
+    if (error || user.value?.id !== userId) return
+    const preferences = recordRecentBookmark(readWorkspacePreferences(data?.layout), bookmarkId)
+    const layout = writeWorkspacePreferences(data?.layout, preferences)
+    const { error: updateError } = await supabase.from('user_settings').update({ layout }).eq('user_id', userId)
+    if (updateError) console.warn('Could not save recent bookmark:', updateError.message)
+  }).catch((error) => console.warn('Could not save recent bookmark:', error))
+}
+
+onMounted(() => window.addEventListener('alaxee:bookmark-visited', onBookmarkVisited))
+onUnmounted(() => window.removeEventListener('alaxee:bookmark-visited', onBookmarkVisited))
+
 
 watch(() => user.value?.id, async (userId) => {
   if (!userId) {

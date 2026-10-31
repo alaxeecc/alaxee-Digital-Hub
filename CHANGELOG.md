@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.0 — Personal workflow and responsive workspace
+
+- Added account-scoped favorite bookmarks and a bounded recent-visit list, stored in the existing `user_settings.layout` JSONB value; no schema migration is required.
+- Favorites and recent visits influence homepage shortcut ordering; recent visits are recorded from homepage links, workspace links and the global command palette.
+- Added a compact homepage focus area with high-priority/upcoming tasks and pinned notes; both link directly to their workspace records.
+- Added task priority and optional due date controls, plus per-task priority editing.
+- Added note pin/unpin controls; pinned notes appear in the homepage focus area.
+- Added mobile layout adjustments for focus cards and task creation controls.
+- Added built-in tests for preferences normalization, persistence compatibility, favorites, recency ordering, stale-reference cleanup, task ranking and due-date labels.
+- No SQL migration, new environment variable or npm dependency is required.
+
 ## v0.5.0 — Weather and workspace polish
 
 - Expanded the weather card with a five-day outlook, daily high/low, precipitation probability, sunrise/sunset and a manual refresh control.
