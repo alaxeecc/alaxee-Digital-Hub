@@ -63,7 +63,9 @@ async function save() {
       const { data, error: orderError } = await supabase.from('bookmarks')
         .select('sort_order').eq('user_id', userId).order('sort_order', { ascending: false }).limit(1).maybeSingle()
       if (orderError) throw orderError
-      sortOrder = Number.isInteger(data?.sort_order) ? Number(data.sort_order) + 1 : 0
+      if (data && Number.isInteger(data.sort_order)) {
+        sortOrder = Number(data.sort_order) + 1
+      }
     }
     if (action === 'bookmark') {
       const payload = buildQuickActionPayload('bookmark', form.value, userId, sortOrder)
