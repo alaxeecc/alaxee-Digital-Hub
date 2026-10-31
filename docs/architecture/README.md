@@ -48,6 +48,20 @@ Relevant existing implementation:
 - Current layout and visual/workspace preferences share the `user_settings.layout` JSONB document. Any new preference write must preserve unrelated keys. Do not add another large nested payload without a documented namespace and merge tests.
 - Repository release metadata is inconsistent at the inspected revision: `package.json` reports `0.1.1`, `CHANGELOG.md` contains `1.0.1`, and `RELEASE-NOTES.md` describes `1.0`. Resolve the release/version policy before publishing a new application version. Do not infer the stable baseline from the package version alone.
 
+## 2.1 Implementation status (2026-10-31)
+
+The first runtime proof has been implemented on the v0.4 development branch:
+
+- Static first-party module registry is in place.
+- `WidgetHost.vue` supports local async loading, loading/error UI and child render-error capture.
+- Search has been extracted into `SearchWidget.vue` and is loaded through the registry.
+- Weather has been extracted into `WeatherWidget.vue` and is loaded through the registry.
+- Search-provider persistence and weather data-fetching/city preference logic remain in the existing HomePage business layer.
+- Existing layout IDs, profiles, ordering, visibility, density and spans have not been migrated or replaced.
+- Existing glass-panel styling and global visual/motion preferences remain the source of truth.
+
+CI has passed for the first Search migration and the Search + Weather migration. Desktop/mobile visual regression still requires manual browser review before this branch is considered ready to merge.
+
 ## 3. Architecture decision summary
 
 | Decision | v0.4 direction |
