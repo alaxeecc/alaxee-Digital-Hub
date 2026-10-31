@@ -2,11 +2,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp, CloudSun,
-  Eye, EyeOff, GripVertical, Search, SlidersHorizontal,
+  Eye, EyeOff, GripVertical, SlidersHorizontal,
   Sparkles, X, RefreshCw,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
+import WidgetHost from '../components/widgets/WidgetHost.vue'
+import { getWidgetDefinition } from '../core/modules/registry'
 import type { Json, SearchProvider } from '../lib/database.types'
 import { getWeatherDescription, getWeatherEmoji, parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
 import {
@@ -25,8 +27,8 @@ type HomeNote = { id: string; title: string; content: string; is_pinned: boolean
 const { user, isLoggedIn } = useAuth()
 const now = ref(new Date())
 let clockTimer: number | undefined
-const query = ref('')
 const provider = ref<SearchProvider>('google')
+const searchWidgetDefinition = getWidgetDefinition('core.search.main')
 const bookmarks = ref<Bookmark[]>([])
 const homeTodos = ref<FocusTodo[]>([])
 const homeNotes = ref<HomeNote[]>([])
@@ -60,12 +62,6 @@ const dateLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { weekday: 'lo
 const timeLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now.value))
 const visibleWidgets = computed(() => layout.value.widgets.filter((widget) => widget.visible))
 const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter((widget) => widget.visible))
-const searchUrls: Record<SearchProvider, string> = {
-  google: 'https://www.google.com/search?q=',
-  bing: 'https://www.bing.com/search?q=',
-  baidu: 'https://www.baidu.com/s?wd=',
-  duckduckgo: 'https://duckduckgo.com/?q=',
-}
 const guestBookmarks: Bookmark[] = [
   { id: 'guest-github', title: 'GitHub', url: 'https://github.com', icon: '⌘', category: 'Development' },
   { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI' },
@@ -93,28 +89,10 @@ const templateDescriptions: Record<LayoutTemplate, string> = {
   dashboard: '信息密度更高，适合希望一屏看到更多内容。',
 }
 
-function submitSearch() {
-  const value = query.value.trim()
-  if (!value) return
-  const looksLikeUrl = /^(https?:\/\/|[\w-]+\.[a-z]{2,})(\/.*)?$/i.test(value)
-  const destination = looksLikeUrl
-    ? (value.startsWith('http') ? value : `https://${value}`)
-    : `${searchUrls[provider.value] || searchUrls.google}${encodeURIComponent(value)}`
-  window.open(destination, '_blank', 'noopener,noreferrer')
-  query.value = ''
-}
-
 async function changeProvider(value: SearchProvider) {
   provider.value = value
   if (user.value) await persistSettings({ search_provider: value })
   else localStorage.setItem('alaxee-search-provider:guest', value)
-}
-
-function onProviderChange(event: Event) {
-  const target = event.target
-  if (target instanceof HTMLSelectElement && ['google', 'bing', 'baidu', 'duckduckgo'].includes(target.value)) {
-    void changeProvider(target.value as SearchProvider)
-  }
 }
 
 async function loadPersonalSettings() {
@@ -457,14 +435,11 @@ onUnmounted(() => {
         </template>
 
         <template v-else-if="widget.id === 'search'">
-          <form class="search-panel glass-panel" @submit.prevent="submitSearch">
-            <Search :size="21" class="search-icon" />
-            <input v-model="query" placeholder="搜索网页，或直接输入网址…" aria-label="搜索网页或输入网址" />
-            <select :value="provider" aria-label="搜索引擎" @change="onProviderChange">
-              <option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option>
-            </select>
-            <button type="submit" class="search-submit" aria-label="搜索"><ArrowUpRight :size="20" /></button>
-          </form>
+          <WidgetHost
+            :widget="searchWidgetDefinition"
+            instance-id="core.search.primary"
+            :component-props="{ provider, 'onUpdate:provider': changeProvider }"
+          />
         </template>
 
         <template v-else-if="widget.id === 'bookmarks'">
