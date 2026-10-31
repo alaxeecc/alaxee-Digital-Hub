@@ -6,10 +6,14 @@ import { useAuth } from '../stores/auth'
 import { applyAccent, applyTheme, type ThemePreference } from '../lib/theme'
 import type { Database, SearchProvider } from '../lib/database.types'
 import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
+import { getAvatarFileError, isAllowedAvatarValue, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
 
 const { user } = useAuth()
 const displayName = ref('')
 const avatarUrl = ref('')
+const avatarFileInput = ref<HTMLInputElement | null>(null)
+const avatarUploadMessage = ref('')
+const avatarUploadBusy = ref(false)
 const bio = ref('')
 const theme = ref<ThemePreference>('dark')
 const accent = ref('#7c9cff')
@@ -32,6 +36,60 @@ const backupDraft = ref<ValidBackup | null>(null)
 const backupFileName = ref('')
 const MAX_BACKUP_FILE_SIZE = 5 * 1024 * 1024
 
+function openAvatarPicker() {
+  avatarFileInput.value?.click()
+}
+
+async function handleAvatarFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  avatarUploadMessage.value = ''
+  if (!file) return
+  const fileError = getAvatarFileError(file)
+  if (fileError) {
+    error.value = fileError
+    return
+  }
+
+  avatarUploadBusy.value = true
+  error.value = ''
+  try {
+    const bitmap = await createImageBitmap(file)
+    const canvas = document.createElement('canvas')
+    const size = 384
+    canvas.width = size
+    canvas.height = size
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('浏览器无法处理这张图片，请换一张图片试试。')
+    const scale = Math.max(size / bitmap.width, size / bitmap.height)
+    const width = bitmap.width * scale
+    const height = bitmap.height * scale
+    context.drawImage(bitmap, (size - width) / 2, (size - height) / 2, width, height)
+    bitmap.close()
+
+    let dataUrl = canvas.toDataURL('image/webp', 0.82)
+    if (dataUrl.length > MAX_AVATAR_DATA_URL_LENGTH) dataUrl = canvas.toDataURL('image/webp', 0.68)
+    if (!/^data:image\/(?:webp|png|jpeg);base64,/i.test(dataUrl)) {
+      throw new Error('图片压缩失败，请换一张 JPG、PNG 或 WebP 图片。')
+    }
+    if (dataUrl.length > MAX_AVATAR_DATA_URL_LENGTH) {
+      throw new Error('压缩后的头像仍然过大，请换一张更简单的图片。')
+    }
+    avatarUrl.value = dataUrl
+    avatarUploadMessage.value = '头像已处理成 384 × 384 的小图。记得点击页面底部的“保存设置”。'
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '头像处理失败，请重试。'
+  } finally {
+    avatarUploadBusy.value = false
+  }
+}
+
+function removeAvatar() {
+  avatarUrl.value = ''
+  avatarUploadMessage.value = '已移除头像。点击页面底部的“保存设置”后生效。'
+}
+
 async function loadSettings() {
   if (!user.value) return
   const [profile, settings, page, links] = await Promise.all([
@@ -53,7 +111,8 @@ async function saveSettings() {
   const cleanAvatar = avatarUrl.value.trim() || null
   const cleanEmail = publicEmail.value.trim().toLowerCase() || null
   const cleanGithub = githubUrl.value.trim() || null
-  if (cleanAvatar && !/^https:\/\//i.test(cleanAvatar)) { error.value = '头像地址必须以 https:// 开头。'; return }
+  if (cleanAvatar && !isAllowedAvatarValue(cleanAvatar)) { error.value = '头像只能使用有效的 HTTPS 图片地址或本页上传的图片。'; return }
+  if (cleanAvatar?.startsWith('data:') && cleanAvatar.length > MAX_AVATAR_DATA_URL_LENGTH) { error.value = '头像图片过大，请重新选择图片。'; return }
   if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) { error.value = '公开邮箱格式不正确。'; return }
   if (cleanGithub && !/^https:\/\/(www\.)?github\.com\/[A-Za-z0-9-]+\/?$/i.test(cleanGithub)) { error.value = 'GitHub 地址请使用 https://github.com/用户名 格式。'; return }
 
@@ -70,6 +129,7 @@ async function saveSettings() {
     applyAccent(accent.value)
     localStorage.setItem(`alaxee-theme:${user.value.id}`, theme.value)
     message.value = '设置已保存。'
+    window.dispatchEvent(new Event('alaxee:profile-updated'))
   } catch (err) { error.value = err instanceof Error ? err.message : '保存失败。部分设置可能已经写入，请重新加载检查。' }
   finally { busy.value = false }
 }
@@ -277,33 +337,48 @@ onMounted(loadSettings)
 
 <template>
   <section class="settings-view">
-    <div class="page-heading"><div><span class="eyebrow">PREFERENCES</span><h1>设置</h1><p>管理你的个人体验，以及你主动选择公开的信息。</p></div><ShieldCheck :size="28" class="muted-icon" /></div>
+    <div class="page-heading"><div><span class="eyebrow">偏好设置</span><h1>设置</h1><p>管理你的个人体验，以及你主动选择公开的信息。</p></div><ShieldCheck :size="28" class="muted-icon" /></div>
     <p v-if="message" class="form-success">{{ message }}</p><p v-if="error" class="form-error">{{ error }}</p>
     <div class="settings-grid">
-      <section class="content-card glass-panel"><span class="eyebrow">PERSONAL PROFILE</span><h2>个人资料</h2>
-        <label class="field-label">显示名称<input v-model="displayName" class="text-input" maxlength="60" /></label>
-        <label class="field-label">头像图片 URL<input v-model="avatarUrl" class="text-input" type="url" placeholder="https://example.com/avatar.webp" /></label>
-        <label class="field-label">个人简介<textarea v-model="bio" class="text-input" rows="3" maxlength="240"></textarea></label>
+      <section id="profile-settings" class="content-card glass-panel profile-settings-card"><span class="eyebrow">个人资料</span><h2>个人资料</h2>
+        <div class="avatar-editor">
+          <div class="avatar-editor-preview">
+            <img v-if="avatarUrl" :src="avatarUrl" alt="头像预览" />
+            <span v-else>{{ (displayName || user?.email || 'A').trim().slice(0, 1).toUpperCase() }}</span>
+          </div>
+          <div class="avatar-editor-actions">
+            <strong>个人头像</strong>
+            <small>选择本地图片即可，不需要填写图片链接。图片会自动裁切为正方形并压缩。</small>
+            <div class="avatar-editor-buttons">
+              <button class="secondary-button" type="button" :disabled="avatarUploadBusy" @click="openAvatarPicker"><Upload :size="15" /> {{ avatarUploadBusy ? '正在处理…' : '选择图片' }}</button>
+              <button v-if="avatarUrl" class="text-button avatar-remove" type="button" :disabled="avatarUploadBusy" @click="removeAvatar"><X :size="14" /> 移除头像</button>
+            </div>
+            <p v-if="avatarUploadMessage" class="avatar-upload-hint">{{ avatarUploadMessage }}</p>
+            <input ref="avatarFileInput" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif" @change="handleAvatarFile" />
+          </div>
+        </div>
+        <label class="field-label">显示名称<input v-model="displayName" class="text-input" maxlength="60" placeholder="输入你希望显示的名称" /></label>
+        <label class="field-label">个人简介<textarea v-model="bio" class="text-input" rows="3" maxlength="240" placeholder="写一句简单的自我介绍…"></textarea></label>
       </section>
-      <section class="content-card glass-panel"><span class="eyebrow">APPEARANCE</span><h2>外观与体验</h2>
+      <section class="content-card glass-panel"><span class="eyebrow">外观与体验</span><h2>外观与体验</h2>
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <label class="field-label">搜索引擎<select v-model="searchProvider" class="text-input"><option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option></select></label>
         <label class="field-label">天气城市<input v-model="weatherCity" class="text-input" placeholder="例如 Shanghai" /></label>
       </section>
-      <section class="content-card glass-panel public-settings"><span class="eyebrow">PUBLIC PROFILE</span><h2>公开主页</h2>
+      <section class="content-card glass-panel public-settings"><span class="eyebrow">公开主页</span><h2>公开主页</h2>
         <label class="switch-row"><span><strong>启用公开主页</strong><small>关闭时，访客无法查看你的个人主页。</small></span><input v-model="publicEnabled" type="checkbox" /></label>
         <div class="public-url">{{ publicOrigin }}/u/{{ slug }}</div>
         <label class="field-label">公开邮箱（可选）<input v-model="publicEmail" class="text-input" type="email" placeholder="留空则不公开" /></label>
         <label class="field-label">GitHub 地址（可选）<input v-model="githubUrl" class="text-input" type="url" placeholder="https://github.com/username" /></label>
         <p class="small-muted">只有启用公开主页后，这里的头像、邮箱和 GitHub 地址才可被访客读取。登录邮箱和密码不会公开。</p>
       </section>
-      <section class="content-card glass-panel"><span class="eyebrow">BOOKMARK PRIVACY</span><h2>快捷入口公开权限</h2>
+      <section class="content-card glass-panel"><span class="eyebrow">快捷入口权限</span><h2>快捷入口公开权限</h2>
         <p class="small-muted">只有启用公开主页且单独标记为公开的入口，才会出现在你的公开主页。</p>
         <div v-if="bookmarks.length" class="managed-list"><label v-for="bookmark in bookmarks" :key="bookmark.id" class="managed-item"><span class="managed-main"><strong>{{ bookmark.title }}</strong></span><span class="visibility-tag" :class="bookmark.is_public ? 'public' : 'private'">{{ bookmark.is_public ? '公开' : '私人' }}</span><input type="checkbox" :checked="bookmark.is_public" @change="toggleBookmarkPublic(bookmark)" /></label></div>
         <p v-else class="empty-state">添加快捷入口后，可以在这里逐个设置公开权限。</p>
       </section>
-      <section class="content-card glass-panel backup-card"><span class="eyebrow">DATA BACKUP</span><h2>数据备份与恢复</h2>
+      <section class="content-card glass-panel backup-card"><span class="eyebrow">数据安全</span><h2>数据备份与恢复</h2>
         <p class="small-muted">把个人资料、外观设置、主页配置、全部快捷入口、待办和笔记导出为一个 JSON 文件（最大 5 MB）。备份只在本地生成，不会上传到第三方。</p>
         <div class="backup-actions"><button class="primary-button compact" type="button" :disabled="backupBusy" @click="exportBackup"><Download :size="15" /> {{ backupBusy ? '处理中…' : '导出完整备份' }}</button><button class="secondary-button" type="button" :disabled="backupBusy" @click="openBackupPicker"><Upload :size="15" /> 选择备份文件</button><input ref="backupFileInput" class="visually-hidden" type="file" accept=".json,application/json" @change="handleBackupFile" /></div>
         <p v-if="backupMessage" class="form-success backup-feedback">{{ backupMessage }}</p><p v-if="backupError" class="form-error backup-feedback">{{ backupError }}</p>

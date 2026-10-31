@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
+import { ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
 import CommandPalette from './components/CommandPalette.vue'
 import QuickActionModal from './components/QuickActionModal.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
@@ -12,6 +12,10 @@ import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferenc
 const route = useRoute()
 const router = useRouter()
 const { user, isLoggedIn, signOut } = useAuth()
+const accountMenuOpen = ref(false)
+const accountName = ref('')
+const accountAvatar = ref('')
+const accountMenuRef = ref<HTMLElement | null>(null)
 const showNav = computed(() => route.path !== '/login' && route.path !== '/register' && route.path !== '/reset-password')
 
 let bookmarkVisitQueue: Promise<void> = Promise.resolve()
@@ -33,8 +37,18 @@ function onBookmarkVisited(event: Event) {
   }).catch((error) => console.warn('Could not save recent bookmark:', error))
 }
 
-onMounted(() => window.addEventListener('alaxee:bookmark-visited', onBookmarkVisited))
-onUnmounted(() => window.removeEventListener('alaxee:bookmark-visited', onBookmarkVisited))
+onMounted(() => {
+  window.addEventListener('alaxee:bookmark-visited', onBookmarkVisited)
+  window.addEventListener('pointerdown', onGlobalPointerDown)
+  window.addEventListener('keydown', onGlobalKeydown)
+  window.addEventListener('alaxee:profile-updated', onProfileUpdated)
+})
+onUnmounted(() => {
+  window.removeEventListener('alaxee:bookmark-visited', onBookmarkVisited)
+  window.removeEventListener('pointerdown', onGlobalPointerDown)
+  window.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('alaxee:profile-updated', onProfileUpdated)
+})
 
 
 watch(() => user.value?.id, async (userId) => {
@@ -49,6 +63,36 @@ watch(() => user.value?.id, async (userId) => {
   applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
   applyAccent(data?.accent || '#7c9cff')
 }, { immediate: true })
+
+async function refreshAccountProfile() {
+  const userId = user.value?.id
+  accountName.value = ''
+  accountAvatar.value = ''
+  if (!userId) return
+  const { data, error } = await supabase.from('profiles').select('display_name,avatar_url').eq('user_id', userId).maybeSingle()
+  if (error) console.warn('Could not load account profile:', error.message)
+  if (user.value?.id !== userId) return
+  accountName.value = data?.display_name?.trim() || user.value?.email?.split('@')[0] || '我的账户'
+  accountAvatar.value = data?.avatar_url || ''
+}
+
+watch(() => user.value?.id, () => {
+  accountMenuOpen.value = false
+  void refreshAccountProfile()
+}, { immediate: true })
+
+function onProfileUpdated() {
+  void refreshAccountProfile()
+}
+
+function onGlobalPointerDown(event: PointerEvent) {
+  const target = event.target
+  if (target instanceof Node && !accountMenuRef.value?.contains(target)) accountMenuOpen.value = false
+}
+
+function onGlobalKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') accountMenuOpen.value = false
+}
 
 function openCommandPalette() {
   window.dispatchEvent(new Event('alaxee:open-command-palette'))
@@ -78,10 +122,25 @@ async function handleSignOut() {
       </nav>
       <div class="account-area">
         <button class="command-launcher" type="button" @click="openCommandPalette" aria-label="打开全局搜索"><Search :size=15 /><span>搜索或操作</span><kbd>Ctrl K</kbd></button>
-        <template v-if="isLoggedIn">
-          <span class="user-chip"><UserRound :size="14" /> {{ user?.email }}</span>
-          <button class="icon-button" title="退出登录" @click="handleSignOut"><LogOut :size="17" /></button>
-        </template>
+        <div v-if="isLoggedIn" ref="accountMenuRef" class="account-menu-wrap">
+          <button class="account-trigger" type="button" :aria-expanded="accountMenuOpen" aria-haspopup="menu" @click="accountMenuOpen = !accountMenuOpen">
+            <img v-if="accountAvatar" class="account-avatar-image" :src="accountAvatar" alt="" />
+            <span v-else class="account-avatar-fallback"><UserRound :size="16" /></span>
+            <span class="account-trigger-copy"><strong>{{ accountName || '我的账户' }}</strong><small>{{ user?.email }}</small></span>
+            <ChevronDown :size="14" class="account-chevron" />
+          </button>
+          <Transition name="account-menu">
+            <div v-if="accountMenuOpen" class="account-popover" role="menu">
+              <div class="account-popover-head">
+                <strong>{{ accountName || '我的账户' }}</strong>
+                <small>{{ user?.email }}</small>
+              </div>
+              <RouterLink to="/settings" class="account-popover-link" role="menuitem" @click="accountMenuOpen = false"><Settings :size="16" /> 个人资料与设置</RouterLink>
+              <RouterLink to="/workspace" class="account-popover-link" role="menuitem" @click="accountMenuOpen = false"><LayoutDashboard :size="16" /> 打开工作台</RouterLink>
+              <button class="account-popover-link account-signout" type="button" role="menuitem" @click="handleSignOut"><LogOut :size="16" /> 退出登录</button>
+            </div>
+          </Transition>
+        </div>
         <RouterLink v-else to="/login" class="login-link"><LogIn :size="16" /> 登录</RouterLink>
       </div>
     </header>
