@@ -471,3 +471,102 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
     }
   }
 })
+
+
+test('visual preset and motion gallery captures deterministic candidates', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.clock.setFixedTime(new Date('2026-11-01T12:00:00+09:00'))
+  await mockBookmarkCollection(page, 5)
+  await stabilizePage(page)
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+
+  const themeSelect = page.getByLabel('主题')
+  const originalTheme = await themeSelect.inputValue()
+  let darkThemeSaved = false
+  const captures: Array<{ kind: string; id: string; viewport: string }> = []
+
+  try {
+    // Keep the gallery comparable: all preset candidates use the same dark base.
+    if (originalTheme !== 'dark') {
+      await themeSelect.selectOption('dark')
+      await page.locator('.settings-actions').getByRole('button', { name: /保存设置/ }).click()
+      await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      darkThemeSaved = true
+    }
+
+    const presets = [
+      { id: 'aurora', name: '极光漫游' },
+      { id: 'solstice', name: '曦光' },
+      { id: 'prism', name: '棱镜花园' },
+      { id: 'nocturne', name: '深海夜航' },
+    ] as const
+
+    for (const preset of presets) {
+      await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await page.locator('.visual-preset-card').filter({ hasText: preset.name }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
+
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.home-view')).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
+      await page.evaluate(() => document.fonts.ready)
+
+      for (const viewport of [
+        { id: 'desktop-1440', width: 1440, height: 900 },
+        { id: 'mobile-390', width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height })
+        await page.waitForTimeout(150)
+        await page.screenshot({
+          path: testInfo.outputPath(`preset-${preset.id}-${viewport.id}.png`),
+          fullPage: true,
+          animations: 'disabled',
+        })
+        captures.push({ kind: 'preset', id: preset.id, viewport: viewport.id })
+      }
+    }
+
+    for (const motion of ['full', 'subtle', 'off'] as const) {
+      await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await page.getByLabel('动态效果').selectOption(motion)
+      await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
+
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.home-view')).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({
+        path: testInfo.outputPath(`motion-${motion}-desktop-1440.png`),
+        fullPage: true,
+        animations: 'disabled',
+      })
+      captures.push({ kind: 'motion', id: motion, viewport: 'desktop-1440' })
+    }
+
+    await testInfo.attach('visual-candidate-gallery-manifest', {
+      body: Buffer.from(JSON.stringify({
+        baseTheme: 'dark',
+        frozenTime: '2026-11-01T12:00:00+09:00',
+        bookmarkFixtureCount: 5,
+        captures,
+        note: 'Diagnostic gallery only; not an approved screenshot baseline.',
+      }, null, 2)),
+      contentType: 'application/json',
+    })
+  } finally {
+    if (darkThemeSaved) {
+      await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await page.getByLabel('主题').selectOption(originalTheme)
+      await page.locator('.settings-actions').getByRole('button', { name: /保存设置/ }).click()
+      await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
+    }
+  }
+})
