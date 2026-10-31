@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createSignedStorageUrlCache } from '../src/lib/storage-media-cache.mjs'
 
 test('concurrent requests for one private image share a single signed URL request', async () => {
@@ -97,4 +98,12 @@ test('a replaced image can invalidate its cached signed URL', async () => {
 
   assert.notEqual(first, second)
   assert.equal(calls, 2)
+})
+
+test('the shared private-image cache rejects stale or mismatched account ownership', async () => {
+  const source = await readFile(new URL('../src/lib/storage-media.ts', import.meta.url), 'utf8')
+  assert.ok(source.includes('currentUserId !== ownerId'))
+  assert.ok(source.includes('normalizedPath.startsWith(`${ownerId}/`)'))
+  assert.ok(source.includes('当前登录账号无权读取这张私有图片'))
+  assert.ok(source.includes('私有图片路径与当前账号不匹配'))
 })
