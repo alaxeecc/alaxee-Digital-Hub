@@ -2,6 +2,11 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import type { FluidMount, FluidParams } from 'fluid-core'
 
+// WebGL stays opt-in for local GPU testing until it is verified across real devices.
+// Production previews use the CSS-only Observatory fallback by default.
+const WEBGL_BACKDROP_ENABLED = import.meta.env.DEV
+  && import.meta.env.VITE_ENABLE_FLUID_BACKDROP === 'true'
+
 const host = ref<HTMLDivElement | null>(null)
 let instance: FluidMount | null = null
 let observer: MutationObserver | null = null
@@ -11,7 +16,9 @@ let unavailable = false
 
 function isActive() {
   const root = document.documentElement
-  return root.dataset.visualPreset === 'observatory' && root.dataset.wallpaper !== 'true'
+  return WEBGL_BACKDROP_ENABLED
+    && root.dataset.visualPreset === 'observatory'
+    && root.dataset.wallpaper !== 'true'
 }
 
 function getParams(): FluidParams {
