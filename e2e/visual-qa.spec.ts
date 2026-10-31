@@ -734,6 +734,22 @@ test('visual preset and motion gallery captures deterministic candidates', async
       captures.push({ kind: 'motion', id: motion, viewport: 'desktop-1440' })
     }
 
+    // Capture Atelier's light paper treatment as a separate variant too.
+    await page.evaluate(() => {
+      const root = document.documentElement
+      root.dataset.visualPreset = 'atelier'
+      root.dataset.theme = 'light'
+      root.dataset.motion = 'off'
+    })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.waitForTimeout(120)
+    await page.screenshot({
+      path: testInfo.outputPath('preset-atelier-light-desktop-1440.png'),
+      fullPage: true,
+      animations: 'disabled',
+    })
+    captures.push({ kind: 'preset-light', id: 'atelier', viewport: 'desktop-1440' })
+
     await testInfo.attach('motion-runtime-metrics', {
       body: Buffer.from(JSON.stringify(motionMetrics, null, 2)),
       contentType: 'application/json',
