@@ -120,7 +120,7 @@ async function loadAppearance(userId: string | undefined) {
 
   let candidateUrl = ''
   try {
-    candidateUrl = await getCachedStorageSignedUrl('wallpapers', path, 86_400)
+    candidateUrl = await getCachedStorageSignedUrl('wallpapers', userId, path, 86_400)
   } catch (error) {
     console.warn('Could not load private wallpaper:', error)
   }
@@ -161,7 +161,7 @@ async function refreshAccountProfile() {
     const path = getAvatarStoragePath(storedAvatar)
     if (path) {
       try {
-        const url = await getCachedStorageSignedUrl('avatars', path, 86_400)
+        const url = await getCachedStorageSignedUrl('avatars', userId, path, 86_400)
         if (user.value?.id === userId) accountAvatar.value = url
       } catch (error) {
         console.warn('Could not load account avatar:', error)
