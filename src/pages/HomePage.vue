@@ -5,6 +5,7 @@ import {
   Eye, EyeOff, GripVertical, SlidersHorizontal, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { useDialogFocus } from '../lib/dialog-focus'
 import { invalidateUserSettings, loadUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import WidgetHost from '../components/widgets/WidgetHost.vue'
@@ -42,6 +43,7 @@ const weatherBusy = ref(false)
 const weatherError = ref('')
 let weatherRequestSequence = 0
 const editorOpen = ref(false)
+const layoutEditorDialog = ref<HTMLElement | null>(null)
 const savingLayout = ref(false)
 const layoutMessage = ref('')
 const layoutError = ref('')
@@ -51,6 +53,10 @@ const layoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const layoutMetadata = ref<Record<string, unknown>>({})
 const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
+
+useDialogFocus(editorOpen, layoutEditorDialog, () => {
+  editorOpen.value = false
+})
 
 const greeting = computed(() => {
   const hour = now.value.getHours()
@@ -450,7 +456,7 @@ onUnmounted(() => {
     <p v-if="layoutMessage" class="form-success home-feedback">{{ layoutMessage }}</p>
 
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="editorOpen = false">
-      <section class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title">
+      <section ref="layoutEditorDialog" class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title" tabindex="-1">
         <header class="editor-header">
           <div><span class="eyebrow">PERSONALIZE YOUR START</span><h2 id="layout-editor-title">自定义主页</h2><p>每个模板都会单独记住布局；调整完成后点击保存布局。</p></div>
           <button class="icon-button" type="button" aria-label="关闭编辑器" @click="editorOpen = false"><X :size="17" /></button>

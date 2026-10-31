@@ -6,6 +6,7 @@ import {
   FileText, GripVertical, Pencil, Plus, Search, Trash2, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { useDialogFocus } from '../lib/dialog-focus'
 import { invalidateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import { createWorkspacePreferences, pruneWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, toggleFavoriteBookmark, writeWorkspacePreferences, type WorkspacePreferences } from '../lib/workspace-preferences'
@@ -40,6 +41,7 @@ const success = ref('')
 const bookmarkSearch = ref('')
 const activeCategory = ref('全部')
 const editorOpen = ref(false)
+const bookmarkEditorDialog = ref<HTMLElement | null>(null)
 const editingId = ref<string | null>(null)
 const draggedBookmarkId = ref<string | null>(null)
 const orderingBookmarks = ref(false)
@@ -157,6 +159,8 @@ function closeBookmarkEditor() {
   if (savingBookmark.value) return
   editorOpen.value = false
 }
+
+useDialogFocus(editorOpen, bookmarkEditorDialog, closeBookmarkEditor)
 
 function normalizedUrl(value: string) {
   let candidate = value.trim()
@@ -421,7 +425,7 @@ watch(() => route.query.action, () => { void handleRouteAction() })
     </div>
 
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="closeBookmarkEditor">
-      <section class="bookmark-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="bookmark-editor-title">
+      <section ref="bookmarkEditorDialog" class="bookmark-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="bookmark-editor-title" tabindex="-1">
         <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>设置这个入口在你的工作台和主页中的显示方式。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
         <form class="bookmark-form" @submit.prevent="saveBookmark">
           <label class="field-label">入口名称<input v-model="bookmarkForm.title" class="text-input" maxlength="80" placeholder="例如：GitHub" required /></label>

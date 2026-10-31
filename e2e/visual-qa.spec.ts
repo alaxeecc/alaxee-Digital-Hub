@@ -145,6 +145,45 @@ test('workspace bookmark editor opens and closes without writing data', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+
+const keyboardDialogCases = [
+  { name: 'home layout editor', path: '/', trigger: '自定义主页', heading: '自定义主页' },
+  { name: 'workspace bookmark editor', path: '/workspace', trigger: '添加入口', heading: '添加快捷入口' },
+] as const
+
+for (const dialogCase of keyboardDialogCases) {
+  test(`${dialogCase.name} traps keyboard focus and restores it after Escape`, async ({ page }) => {
+    await page.goto(dialogCase.path, { waitUntil: 'domcontentloaded' })
+    const trigger = page.getByRole('button', { name: dialogCase.trigger })
+    await expect(trigger).toBeVisible()
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: dialogCase.heading })).toBeVisible()
+
+    const firstButton = dialog.getByRole('button').first()
+    const lastButton = dialog.getByRole('button').last()
+    await expect(firstButton).toBeFocused()
+
+    const focusOutline = await firstButton.evaluate((element) => {
+      const style = window.getComputedStyle(element)
+      return { style: style.outlineStyle, width: style.outlineWidth }
+    })
+    expect(focusOutline, 'Keyboard focus must have a visible outline.').toEqual({ style: 'solid', width: '2px' })
+
+    await page.keyboard.press('Shift+Tab')
+    await expect(lastButton).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(firstButton).toBeFocused()
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  })
+}
+
 for (const viewport of [
   { id: 'desktop', width: 1440, height: 900 },
   { id: 'mobile', width: 390, height: 844 },
