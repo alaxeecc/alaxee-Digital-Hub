@@ -224,7 +224,7 @@ test('Workspace overview editor previews visibility, order and width changes wit
   )
   expect(restoredOrder).toEqual(originalOrder)
 })
-test('Cloudflare analytics overview uses owner-only observed metrics and can be refreshed', async ({ page }) => {
+test('Cloudflare analytics overview uses owner-only observed metrics and can be refreshed', async ({ page }, testInfo) => {
   let requestCount = 0
   await page.route('**/api/cloudflare/metrics', async (route) => {
     requestCount += 1
@@ -276,6 +276,11 @@ test('Cloudflare analytics overview uses owner-only observed metrics and can be 
     await expect(card).toContainText('3.2 ms / 12.5 ms')
     await expect(card).toContainText('流量分析数据，不等同账单计量。')
     await expect.poll(() => requestCount).toBeGreaterThan(0)
+
+    await testInfo.attach('cloudflare-analytics-card-preview', {
+      body: await page.screenshot({ animations: 'disabled' }),
+      contentType: 'image/png',
+    })
 
     await card.getByRole('button', { name: '刷新数据' }).click()
     await expect.poll(() => requestCount).toBeGreaterThan(1)
