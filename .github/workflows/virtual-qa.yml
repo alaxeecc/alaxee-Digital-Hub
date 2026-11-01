@@ -2,11 +2,12 @@ name: Virtual QA
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, docs/v0.4-architecture-foundation]
   workflow_dispatch:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: alaxee-start-virtual-qa-${{ github.ref }}
@@ -21,8 +22,8 @@ jobs:
       CI: 'true'
       QA_TEST_EMAIL: ${{ secrets.QA_TEST_EMAIL }}
       QA_TEST_PASSWORD: ${{ secrets.QA_TEST_PASSWORD }}
-      PLAYWRIGHT_BASE_URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
       EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,6 +46,41 @@ jobs:
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
 
+      - name: Resolve exact Cloudflare Pages Preview URL for this commit
+        shell: bash
+        run: |
+          expected_sha="$EXPECTED_PREVIEW_SHA"
+          api_url="https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$expected_sha/check-runs"
+
+          for attempt in {1..30}; do
+            checks_json="$(curl --fail --silent --show-error \
+              --header 'Accept: application/vnd.github+json' \
+              --header "Authorization: Bearer $GITHUB_TOKEN" \
+              --header 'X-GitHub-Api-Version: 2022-11-28' \
+              "$api_url?per_page=100")"
+
+            cloudflare_status="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages")] | last | .status // empty')"
+            cloudflare_conclusion="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages")] | last | .conclusion // empty')"
+            preview_url="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages" and .status == "completed" and .conclusion == "success")] | last | .output.summary // empty' | grep -oE 'https://[a-z0-9-]+\.alaxee-start\.pages\.dev' | head -n 1 || true)"
+
+            if [ -n "$preview_url" ]; then
+              echo "PLAYWRIGHT_BASE_URL=$preview_url" >> "$GITHUB_ENV"
+              echo "Resolved immutable Cloudflare Pages Preview: $preview_url"
+              exit 0
+            fi
+
+            if [ "$cloudflare_status" = "completed" ] && [ "$cloudflare_conclusion" != "success" ]; then
+              echo "::error::Cloudflare Pages deployment did not succeed for $expected_sha."
+              exit 1
+            fi
+
+            echo "Cloudflare Preview is not ready yet (status: ${cloudflare_status:-pending}; attempt $attempt/30)."
+            sleep 10
+          done
+
+          echo "::error::Could not resolve a successful Cloudflare Preview URL for $expected_sha."
+          exit 1
+
       - name: Wait for Cloudflare Pages preview to match this commit
         shell: bash
         run: |
@@ -56,7 +92,7 @@ jobs:
               exit 0
             fi
 
-            actual_sha="$(printf '%s' "$html" | grep -oE 'name="alaxee-build-sha" content="[0-9a-f]{40}"' | sed -E 's/.*content="([^"]+)".*/\1/' | head -n 1)"
+            actual_sha="$(printf '%s' "$html" | grep -oE 'name="alaxee-build-sha" content="[0-9a-f]{40}"' | sed -E 's/.*content="([^"]+)".*/\1/' | head -n 1 || true)"
             echo "Preview build is ${actual_sha:-not available yet}; expected $expected_sha (attempt $attempt/30)."
             sleep 10
           done
