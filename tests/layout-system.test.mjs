@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8')
 const layout = await readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8')
 const weather = await readFile(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
+const settingsPage = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
 
 test('the responsive layout system loads after the visual theme stylesheet', () => {
   assert.ok(main.indexOf("./styles/main.css") < main.indexOf("./styles/layout-system.css"))
@@ -39,10 +40,14 @@ test('workspace cards form a balanced two-column layout with a compact account c
   assert.match(layout, /\.bookmark-managed-item\s*\{[\s\S]*?min-height: 100px/)
 })
 
-test('settings cards use balanced columns and backup no longer fills a whole row', () => {
-  assert.match(layout, /\.settings-grid > \.content-card\s*\{\s*grid-column: span 6/)
-  assert.match(layout, /\.settings-grid > \.backup-card\s*\{\s*grid-column: span 6/)
-  assert.match(layout, /\.content-card\s*\{[\s\S]*?padding: 18px/)
+test('Settings uses a responsive master-detail category rail and one focused content panel', () => {
+  assert.match(layout, /\.settings-shell\s*\{[\s\S]*?grid-template-columns: 224px minmax\(0, 1fr\)/)
+  assert.match(layout, /\.settings-nav\s*\{[\s\S]*?position: sticky/)
+  assert.match(layout, /\.settings-grid\s*\{[\s\S]*?display: flex;[\s\S]*?flex-direction: column/)
+  assert.match(layout, /\.settings-grid > \.content-card\s*\{[\s\S]*?width: 100%/)
+  assert.match(settingsPage, /aria-label="设置分类"/)
+  assert.match(settingsPage, /v-show="activeSettingsSection === 'appearance'"/)
+  assert.match(settingsPage, /v-show="activeSettingsSection === 'search'"/)
 })
 
 test('mobile layouts collapse to a single column without horizontal overflow', () => {
