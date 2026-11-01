@@ -129,8 +129,13 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.ok(layoutCss.includes('.visual-primary-grid'))
   assert.ok(layoutCss.includes('.legacy-visual-presets'))
   assert.ok(settings.includes("['aurora', 'observatory', 'atelier']"))
-  assert.ok(layoutCss.includes('max-width: 500px'))
-  assert.ok(layoutCss.includes('max-width: 320px'))
+  assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-hero\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
+  assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-weather\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
+  for (const preset of ['observatory', 'atelier']) {
+    assert.match(layoutCss, new RegExp(`:root\\[data-visual-preset='\\${preset}'\\] \\\.home-layout-grid > \\\.home-widget\\.widget-hero\\s*\\{[^}]*max-width:\\s*none;[^}]*justify-self:\\s*stretch;`, 's'))
+    assert.match(layoutCss, new RegExp(`:root\\[data-visual-preset='\\${preset}'\\] \\\.home-layout-grid > \\\.home-widget\\.widget-weather\\s*\\{[^}]*max-width:\\s*none;[^}]*justify-self:\\s*stretch;`, 's'))
+  }
+  assert.doesNotMatch(layoutCss, /widget-(?:hero|weather)[^}]*max-width:\\s*(?:500|520|320)px/)
   assert.doesNotMatch(layoutCss, /min-height:\s*(?:176|208|218)px/)
   assert.match(layoutCss, /\.shortcut-card\s*\{\s*min-height:\s*50px/)
   assert.match(layoutCss, /background: linear-gradient\(145deg, rgba\(255,255,255,\.075\)/)
