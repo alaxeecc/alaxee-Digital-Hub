@@ -458,3 +458,21 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No PR merge, main/Production, DNS, database/RLS or legacy `alaxee.cc` changes are authorized.
+
+
+## 20. Exact-SHA validation for checkpoint d948b87 — 2026-11-01 (Asia/Seoul)
+
+- PR #1 remains open Draft, branch `docs/v0.4-architecture-foundation`, base `main`; exact tested head: `d948b87b9bea9da1280c0129f84969e02aa84931`.
+- CI run #41318389566: **success** for this exact SHA.
+- Cloudflare Pages check run ID `124883400520`: **success** for this exact SHA; immutable Preview `https://9586d083.alaxee-start.pages.dev`.
+- Chromium Virtual QA run #41318389584: **in progress** at this check; job/check run ID `124883285493`, exact SHA verified.
+- PR #5 remains open Draft at exact head `91db10060240b728f8dc83a6c4d9797e23540e4b`; previous exact-head CI, Virtual QA and Cloudflare Preview results remain successful. Owner visual approval has not been recorded.
+- `main` remains `9e7d69e8721445f06e7717c4631957648ba12787`.
+
+### Next action
+
+- Verify PR #1 Virtual QA run #41318389584 for its exact SHA once on the next interaction. If successful, begin the bounded read-only audit of the current Home composition and glass-system layout. Do not start a new visual implementation before identifying one measurable issue and retaining Preview visual review as the acceptance gate.
+
+### Safety
+
+- Do not merge PRs or alter `main`, Production, DNS, database/RLS or legacy `alaxee.cc` without explicit owner authorization.
