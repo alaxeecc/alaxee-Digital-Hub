@@ -196,6 +196,35 @@ test('workspace bookmark editor opens and closes without writing data', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+test('Workspace overview editor previews visibility, order and width changes without saving', async ({ page }) => {
+  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+  const overview = page.locator('.workspace-overview')
+  await expect(overview).toBeVisible()
+  const originalOrder = await overview.locator('.workspace-stat').evaluateAll((elements) =>
+    elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
+  )
+  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+
+  await page.getByRole('button', { name: '自定义概览' }).click()
+  const editor = page.getByRole('region', { name: '自定义工作台概览' })
+  await expect(editor).toBeVisible()
+
+  const notesOption = editor.locator('.workspace-dashboard-option').filter({ hasText: '最近笔记' })
+  await notesOption.getByRole('checkbox').uncheck()
+  await notesOption.getByRole('combobox').selectOption('6')
+  await notesOption.getByRole('button', { name: '上移概览卡片：最近笔记' }).click()
+
+  // Edits remain isolated in the draft until the user presses Save.
+  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(editor).toHaveCount(0)
+  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  const restoredOrder = await overview.locator('.workspace-stat').evaluateAll((elements) =>
+    elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
+  )
+  expect(restoredOrder).toEqual(originalOrder)
+})
+
 
 const keyboardDialogCases = [
   { name: 'home layout editor', path: '/', trigger: '自定义主页', heading: '自定义主页' },
