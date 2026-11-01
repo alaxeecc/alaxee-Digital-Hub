@@ -220,53 +220,101 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - Do not close or merge any PR, change `main`, deploy Production, alter DNS, change database/RLS, or modify legacy `alaxee.cc` without explicit owner authorization.
 
 
-## 13. Glass baseline implementation — 2026-11-01 (Asia/Seoul)
+## 13. Active glass-baseline implementation — 2026-11-01 (Asia/Seoul)
 
-> This section supersedes Section 12's “next action” after the glass-baseline PR was opened. Dynamic SHAs and checks must be re-read live after each commit.
+> This section supersedes Section 12's next action. Query live GitHub before relying on any branch SHA or check status.
 
-### Product decision
+### Product direction
 
-- The active visual target is the existing default Aurora translucent-glass baseline. No additional theme or material direction is being designed in this phase.
-- Improve the existing page's hierarchy, spacing, glass depth, typography, contrast and responsive balance in small reviewable batches.
-- Keep the six existing persisted preset identifiers and saved user preferences compatible. No migration or forced account-level preset rewrite is part of this PR.
+- The owner stopped multi-theme ideation and selected one visual target for the current phase: the existing default Aurora translucent / frosted-glass baseline.
+- Focus on making the current experience coherent and polished: composition, information hierarchy, content density, spacing, typography, contrast, glass translucency/depth and responsive balance.
+- Do not introduce further themes or material recipes during this phase.
+- Preserve all six existing persisted preset identifiers and saved preferences. No user-setting migration or forced account-level preference change is authorized.
 
-### Paused workstreams
+### Paused theme workstreams
 
-- PR #2: open Draft, renamed and marked paused research reference; no theme proposal approved.
-- PR #4: open Draft, renamed and marked paused material experiment; not mergeable at last check; no BOARD / FOLIO / STATION recipe approved.
-- Do not close, merge, extend or promote either paused workstream without owner direction.
+- PR #2 — [Design Direction & Experience Roadmap](https://github.com/alaxee99/Alaxee-start/pull/2): open Draft; title/body marked **Paused — research reference**. Candidate themes are not approved.
+- PR #4 — [Home material recipes](https://github.com/alaxee99/Alaxee-start/pull/4): open Draft; title/body marked **Paused — experiment reference**. BOARD / FOLIO / STATION are not approved; PR remains mergeable=false at last check.
+- Preserve both as history. Do not close, merge, extend or promote either without owner direction.
 
-### New implementation PR
+### Active implementation — PR #5
 
-- PR #5: [Focus appearance settings on the glass baseline](https://github.com/alaxee99/Alaxee-start/pull/5).
+- PR: [Focus appearance settings on the glass baseline](https://github.com/alaxee99/Alaxee-start/pull/5), open Draft, not merged.
 - Branch: `feat/home-glass-baseline`; base: `docs/v0.4-architecture-foundation`.
-- Before this checkpoint update, the feature head was `b3c5bbdbf24a406246e385bfb34058a7f11ff0e1`; this checkpoint commit itself advances the branch, so re-fetch the exact PR head before relying on any SHA or check result.
-- Implemented:
-  - Aurora is the only first-tier preset shown in Appearance settings.
-  - The other five preset IDs remain in a collapsed “other saved themes” section; it auto-opens when an account's currently saved preference is not Aurora.
-  - No change to preset IDs, default preference, preference normalization or storage format.
-  - Single primary preset card uses a deliberate single-column feature layout.
-  - Visual-system documentation and regression assertions now describe the one-glass-baseline phase.
-- No Home widget layout, glass material values, wallpaper, database, RLS, Production, DNS or legacy-site changes are included in this first batch.
+- Exact head at last check: `7841aaec35b47cd2aad2df4ec383326ee847e25f`.
+- Changes: Aurora alone is displayed as the first-tier appearance direction; other five persisted presets remain in a collapsed “other saved themes” section, automatically expanded for accounts currently using a non-Aurora preset; one-column feature presentation; documentation and UI regression expectations updated.
+- No preset ID, default preference, settings storage format, wallpaper flow, database, RLS, Production, DNS or legacy-site changes.
 
-### Validation workflow repair
+### Verification infrastructure correction
 
-- The previous v0.4 development branch workflows listened only for PRs targeting `main` / `develop`, so PR #5 received no CI or Virtual QA run initially.
-- Synced the already-tested workflow changes from PR #3 onto the v0.4 development branch:
-  - CI now also listens for PRs targeting `docs/v0.4-architecture-foundation`.
-  - Virtual QA now resolves the immutable Cloudflare Preview URL from the exact commit's successful Cloudflare check and verifies the embedded build SHA before running Chromium.
-  - Virtual QA uses `checks: read` only.
-- Development branch workflow commits: CI `4d02720bff02b1d31248ccce916a30a47fde33f8`; Virtual QA `c31e907333c1c4d2452ded707276d02705fc7c08`.
-- On exact development head `c31e907…`, CI run #277 completed successfully. Virtual QA run #177 and Cloudflare Pages deployment were still in progress at last inspection.
-- PR #5's exact pre-checkpoint head `b3c5bbd…`: CI run #279 completed successfully; Virtual QA run #179 and Cloudflare Pages deployment were still in progress at last inspection. This is not visual acceptance.
+- Fixed the development branch workflow triggers: CI and Virtual QA now also respond to PRs targeting `docs/v0.4-architecture-foundation`.
+- Virtual QA resolves the immutable Cloudflare Pages Preview URL from the exact commit's successful Cloudflare check and checks the page's embedded build SHA before Chromium.
+- Workflow files were synced from the already-tested PR #3 implementation; changes are on the non-production development branch.
+- PR #1 exact head `c31e907333c1c4d2452ded707276d02705fc7c08`: CI run #277 success; Cloudflare Preview success `https://678d9d46.alaxee-start.pages.dev`; Virtual QA run #177 was in progress at last check.
+- PR #5 exact head `7841aaec35b47cd2aad2df4ec383326ee847e25f`: Cloudflare Pages Preview success `https://863b1036.alaxee-start.pages.dev`; CI run #279 and Virtual QA run #280 were still in progress at last check. Virtual QA had resolved and SHA-verified the exact Preview; Chromium execution was underway.
+- Do not infer final QA or visual acceptance from a successful Preview build or a workflow that is still running.
 
-### Current next action
+### Next action
 
-- Re-fetch PR #5's exact head and verify the latest CI, Cloudflare Preview and Virtual QA all correspond to that same SHA.
-- Inspect the Preview screenshot for Appearance settings at desktop/mobile sizes. Then proceed to the first small Home glass-composition polish batch based on the actual Home Preview screenshots.
-- Keep PR #5 Draft until automated verification and the owner's visual review are complete.
+- Re-check CI and Virtual QA for the exact current PR #5 head. Inspect its uploaded Appearance desktop/mobile screenshots once QA completes.
+- Then start the next small Home glass-composition polish iteration from the actual Preview screenshots, not from another theme concept.
+- Keep PR #5 Draft until automated checks and the owner's visual review are complete.
 
 ### Safety
 
-- PR #1, #2, #3, #4 and #5 remain Draft/open; nothing has been merged.
-- Do not alter `main`, Production, DNS, database/RLS, or `alaxee.cc` without explicit authorization.
+- PR #1 through PR #5 remain open Draft; nothing has been merged.
+- No changes to `main`, Production, DNS, database/RLS or legacy `alaxee.cc` are authorized.
+
+
+## 14. PR #5 — Aurora glass baseline + Home composition — 2026-11-01 (Asia/Seoul)
+
+> This section supersedes earlier PR #5 summaries in Sections 12–13. The checkpoint commit itself advances the feature branch; always re-fetch live head SHA and checks after this update.
+
+### Owner-approved direction
+
+- One active visual direction for this phase: the existing default Aurora translucent / frosted-glass baseline.
+- No new themes or material recipes. Work on visual quality through composition, hierarchy, spacing, contrast, typography, restrained glass surfaces and responsive balance.
+- Keep all existing six persisted preset IDs and account preferences compatible. Do not force-migrate saved preferences.
+
+### PR and branch
+
+- PR #5: [Establish the glass baseline and refine Home composition](https://github.com/alaxee99/Alaxee-start/pull/5)
+- State: open Draft, not merged.
+- Branch: `feat/home-glass-baseline`; base: `docs/v0.4-architecture-foundation`.
+- Exact feature head before this checkpoint sync: `05f7cbe9a6180e8c41f783975632951b43e2acf6`. This file sync creates a new commit; query PR #5 again for the resulting head.
+- Implemented:
+  - Aurora alone appears as the first-tier Appearance preset.
+  - Five other persisted presets stay in a collapsed “other saved themes” section; that section expands automatically when the selected saved preset is not Aurora.
+  - Existing preset identifiers, default value, preference normalization and storage are unchanged.
+  - Single Aurora card uses a deliberate one-column feature presentation.
+  - A five-shortcut Home collection uses five columns at desktop widths (>=900px), preventing the specific 4+1 orphan-row case; other counts retain the normal auto-fit grid.
+  - Chromium QA now asserts all five cards share one row at 1440px and captures the Appearance panel at 1440px / 390px.
+  - Visual-system documentation and regression assertions describe Aurora glass as the only active design target.
+- This batch does not change glass material tokens, Home widget positions/sizing beyond the five-item shortcut grid, wallpaper, database, RLS, Production, DNS, or legacy `alaxee.cc`.
+
+### Verification
+
+- Earlier Settings-only exact head `7841aaec35b47cd2aad2df4ec383326ee847e25f`:
+  - CI run #280: success.
+  - Cloudflare Preview: success, `https://863b1036.alaxee-start.pages.dev`.
+  - Virtual QA run #180: success; artifact `virtual-qa-180`, ID `13086760153`.
+  - This successful run predates the new five-shortcut layout and extra Appearance screenshots; it is not verification of the latest code.
+- Exact pre-sync head `05f7cbe…`: Cloudflare build was in progress at last check; no final CI / Virtual QA result was confirmed for that SHA.
+- The current head after this checkpoint sync must pass CI, exact-SHA Cloudflare Preview and Virtual QA before further work. Visual approval remains a separate owner review.
+
+### Paused theme PRs
+
+- PR #2 remains open Draft, explicitly paused as research reference.
+- PR #4 remains open Draft, explicitly paused as material experiment; mergeable=false at last check.
+- Neither workstream is approved for further extension or promotion.
+
+### Next action
+
+- Verify CI / Cloudflare Preview / Virtual QA for the exact current PR #5 head.
+- Inspect the new Appearance panel and five-shortcut screenshots from its own QA artifact.
+- Then continue only with one small Home glass-baseline composition improvement at a time.
+
+### Safety
+
+- PR #5 remains Draft. No PR is merged or closed.
+- Do not change `main`, Production, DNS, database/RLS, or `alaxee.cc` without explicit owner authorization.
