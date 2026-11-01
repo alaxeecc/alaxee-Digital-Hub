@@ -560,15 +560,31 @@ const bookmarkDensityCases = [
 ] as const
 
 function makeBookmarkFixture(count: number) {
+  const titles = [
+    'GitHub',
+    'ChatGPT',
+    'YouTube',
+    'Bilibili',
+    'Cloud Clipboard',
+    'Short URL Console',
+    'Design Reference Library',
+    'Personal Dashboard',
+    'Documentation Archive',
+    'Image Workspace',
+    'Status Monitor',
+    'Long Research Collection',
+  ]
+  const icons = ['⌘', '✦', '▶', '哔', '▣', '↗', '◈', '⌂', '≡', '▧', '◉', '⌕']
+  const categories = ['Development', 'AI', 'Media', 'Entertainment', 'Tools', 'Tools', 'Design', 'Workspace', 'Reading', 'Creative', 'Monitoring', 'Reading']
   return Array.from({ length: count }, (_, index) => {
     const number = String(index + 1).padStart(2, '0')
     return {
       id: `qa-bookmark-${number}`,
-      title: `QA Shortcut ${number}`,
+      title: titles[index] || `QA Shortcut ${number}`,
       url: `https://example.com/qa/${number}`,
-      icon: String((index % 9) + 1),
-      category: ['Tools', 'Development', 'Media', 'Reading'][index % 4],
-      is_public: false,
+      icon: icons[index] || String((index % 9) + 1),
+      category: categories[index] || 'Other',
+      is_public: index % 4 === 0,
       sort_order: index,
     }
   })
@@ -676,8 +692,30 @@ async function mockBalancedDashboardLayout(page: Page) {
         : {}
       return {
         ...row,
+        theme: 'dark',
+        accent: '#7c9cff',
+        search_provider: 'google',
+        weather_city: 'Seoul',
         layout: {
           ...currentLayout,
+          visual: {
+            version: 1,
+            preset: 'aurora',
+            motion: 'off',
+            wallpaperRef: null,
+            wallpaperOverlay: 0.42,
+            wallpaperBlur: 0,
+          },
+          workspaceDashboard: {
+            version: 1,
+            widgets: [
+              { id: 'bookmarks', visible: true, span: 6 },
+              { id: 'pending-todos', visible: true, span: 3 },
+              { id: 'completed-todos', visible: true, span: 3 },
+              { id: 'notes', visible: true, span: 6 },
+              { id: 'cloudflare-analytics', visible: false, span: 6 },
+            ],
+          },
           version: 2,
           activeTemplate: 'balanced',
           layouts: {
