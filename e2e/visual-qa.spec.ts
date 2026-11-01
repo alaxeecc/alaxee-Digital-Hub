@@ -224,6 +224,74 @@ test('Workspace overview editor previews visibility, order and width changes wit
   )
   expect(restoredOrder).toEqual(originalOrder)
 })
+test('Workspace overview layout persists after refresh and is restored', async ({ page }, testInfo) => {
+  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.workspace-overview')).toBeVisible()
+  await page.getByRole('button', { name: '自定义概览' }).click()
+
+  const editor = page.getByRole('region', { name: '自定义工作台概览' })
+  const notesOption = editor.locator('.workspace-dashboard-option').filter({ hasText: '最近笔记' })
+  const notesToggle = notesOption.getByRole('checkbox')
+  const notesWidth = notesOption.getByRole('combobox')
+  const originalVisible = await notesToggle.isChecked()
+  const originalSpan = await notesWidth.inputValue()
+  const changedVisible = !originalVisible
+  const changedSpan = originalSpan === '3' ? '6' : '3'
+  let saveAttempted = false
+
+  async function saveNotesWidget(visible: boolean, span: string) {
+    const option = page.getByRole('region', { name: '自定义工作台概览' })
+      .locator('.workspace-dashboard-option').filter({ hasText: '最近笔记' })
+    await option.getByRole('checkbox').setChecked(visible)
+    await option.getByRole('combobox').selectOption(span)
+    await page.getByRole('button', { name: /保存布局/ }).click()
+    await expect(page.locator('.workspace-feedback')).toContainText('工作台概览布局已保存。')
+    await expect(page.locator('.workspace-dashboard-editor')).toHaveCount(0)
+  }
+
+  try {
+    saveAttempted = true
+    await saveNotesWidget(changedVisible, changedSpan)
+    const notesCard = page.locator('.workspace-stat-notes')
+    await expect(notesCard).toHaveCount(changedVisible ? 1 : 0)
+    if (changedVisible) {
+      await expect.poll(() => notesCard.evaluate((element) => (element as HTMLElement).style.gridColumn))
+        .toBe(`span ${changedSpan}`)
+    }
+
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.workspace-overview')).toBeVisible()
+    await expect(page.locator('.workspace-stat-notes')).toHaveCount(changedVisible ? 1 : 0)
+    if (changedVisible) {
+      await expect.poll(() => page.locator('.workspace-stat-notes')
+        .evaluate((element) => (element as HTMLElement).style.gridColumn))
+        .toBe(`span ${changedSpan}`)
+    }
+
+    await testInfo.attach('workspace-overview-persistence', {
+      body: Buffer.from(JSON.stringify({
+        originalVisible, originalSpan, persistedVisible: changedVisible, persistedSpan: changedSpan,
+      })),
+      contentType: 'application/json',
+    })
+  } finally {
+    if (saveAttempted) {
+      await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.workspace-overview')).toBeVisible()
+      await page.getByRole('button', { name: '自定义概览' }).click()
+      await saveNotesWidget(originalVisible, originalSpan)
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.workspace-overview')).toBeVisible()
+      await expect(page.locator('.workspace-stat-notes')).toHaveCount(originalVisible ? 1 : 0)
+      if (originalVisible) {
+        await expect.poll(() => page.locator('.workspace-stat-notes')
+          .evaluate((element) => (element as HTMLElement).style.gridColumn))
+          .toBe(`span ${originalSpan}`)
+      }
+    }
+  }
+})
+
 
 
 const keyboardDialogCases = [
