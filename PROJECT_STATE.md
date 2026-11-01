@@ -852,3 +852,33 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - Do not work directly on `main`. Do not merge PR #1 or any other PR. Do not force-push, rewrite branches, or update the integration branch from main during this bootstrap. No Production, DNS, Supabase data/schema/RLS, Cloudflare Production or legacy `alaxee.cc` changes.
+
+
+## 34. Free model comparison plan and local workspace location — 2026-11-02 (Asia/Seoul)
+
+### Model strategy
+
+- Owner asks whether OpenCode's built-in free cloud models may outperform local Qwen3.5 9B. Decision: do a small, controlled comparison rather than test every catalog entry.
+- Keep local `lmstudio/qwen/qwen3.5-9b` as the private/offline baseline.
+- First cloud candidate: `opencode/glm-5.3-flash-free`.
+- Second cloud candidate: `opencode/deepseek-v4.1-flash-free`.
+- OpenCode official Console docs list both as free for a limited time and state zero-retention/no-training provider policies. They are cloud-hosted; prompts/code leave the local PC. Do not send secrets, env files, tokens, service-role keys or other credentials. Test first with synthetic/non-sensitive code in a disposable workspace.
+- Other free entries (including Flint, MiMo, Beam and anonymous/trial models) are not initial candidates because some are used to collect improvement feedback or retain requests; don't send private project code to those.
+- Free catalog availability can change. OpenCode Console may require provider authentication; do not add paid credits, payment details or start a paid subscription for this comparison. Stop if a payment/top-up prompt appears.
+
+### Local workspace status
+
+- Owner reports the ALAXEE Start repository is opened in OpenCode at `C:\\AData\\Projects\\Alaxee-start`.
+- The local working branch, local HEAD SHA and clean/dirty status have **not yet been verified from OpenCode's Git output**. Do not begin source edits until those are verified.
+- Remote PR #1 remains open Draft, base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`, head `docs/v0.4-architecture-foundation` at `8c7e61463e1e98becb59f75b1a3ba5529ebc44c4`.
+- CI run #41346850335: **success** for exact remote head `8c7e61463e1e98becb59f75b1a3ba5529ebc44c4`.
+- Virtual QA run #41346850371: **success** for the same exact remote head.
+- Do not assume the local checkout matches this remote SHA until checked.
+
+### Next action
+
+- Run one controlled, non-sensitive coding comparison in the disposable test folder: local Qwen3.5 9B versus GLM-5.3-Flash Free, then DeepSeek V4.1 Flash Free only if needed. Compare tool execution, scope adherence, code correctness, tests and elapsed time. Do not modify ALAXEE Start source files during the benchmark.
+
+### Safety
+
+- No project source files, GitHub Actions secrets, API credentials, Supabase data/schema/RLS, Production, DNS, Cloudflare settings or legacy `alaxee.cc` changed during this model-selection review. PR #1 remains Draft and unmerged.
