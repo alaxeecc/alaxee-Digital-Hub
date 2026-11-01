@@ -9,13 +9,14 @@ import {
   writeWorkspaceDashboard,
 } from '../src/lib/workspace-dashboard.ts'
 
-test('Workspace dashboard defaults to four visible, quarter-width overview widgets', () => {
+test('Workspace dashboard defaults to four visible summary widgets plus a hidden Cloudflare analytics card', () => {
   const layout = createWorkspaceDashboardLayout()
   assert.deepEqual(layout.widgets, [
     { id: 'bookmarks', visible: true, span: 3 },
     { id: 'pending-todos', visible: true, span: 3 },
     { id: 'completed-todos', visible: true, span: 3 },
     { id: 'notes', visible: true, span: 3 },
+    { id: 'cloudflare-analytics', visible: false, span: 6 },
   ])
 })
 
@@ -36,6 +37,7 @@ test('Workspace dashboard normalization repairs malformed settings and keeps unk
     { id: 'bookmarks', visible: true, span: 3 },
     { id: 'pending-todos', visible: true, span: 3 },
     { id: 'completed-todos', visible: true, span: 3 },
+    { id: 'cloudflare-analytics', visible: false, span: 6 },
   ])
 })
 
@@ -43,10 +45,10 @@ test('moving overview widgets changes only order and does not mutate the source'
   const original = createWorkspaceDashboardLayout()
   const moved = moveWorkspaceDashboardWidget(original, 'notes', -1)
   assert.deepEqual(moved.widgets.map((widget) => widget.id), [
-    'bookmarks', 'pending-todos', 'notes', 'completed-todos',
+    'bookmarks', 'pending-todos', 'notes', 'completed-todos', 'cloudflare-analytics',
   ])
   assert.deepEqual(original.widgets.map((widget) => widget.id), [
-    'bookmarks', 'pending-todos', 'completed-todos', 'notes',
+    'bookmarks', 'pending-todos', 'completed-todos', 'notes', 'cloudflare-analytics',
   ])
   assert.deepEqual(cloneWorkspaceDashboardLayout(moved), moved)
 })
