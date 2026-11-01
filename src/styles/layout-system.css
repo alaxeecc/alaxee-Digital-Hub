@@ -1885,7 +1885,7 @@
   padding: 9px 10px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--surface-soft);
+  background: var(--surface);
 }
 .workspace-dashboard-option-label {
   display: flex;
