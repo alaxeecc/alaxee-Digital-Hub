@@ -24,10 +24,10 @@
 - Base branch: `main`.
 - The branch was confirmed based on the current `main` commit at the last comparison. Re-run the comparison before rebasing, merging or making base-branch assumptions.
 - Preview URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
-- CI run #247: success for the current documentation checkpoint (`0c82d7ca15cc614cf4a5ee9b00122cbeaee373a4`). Always re-check the latest workflow run and current PR head before reporting status.
-- Virtual QA run #148: **failed** on the same head. The only reported failing test is `visual preset and motion gallery captures deterministic candidates`; it detected a bounding-box overlap between a decorative label (`A SPACE FOR WORK, THOUGHT & DISCOVERY.`) and `.shortcut-section`. Retry also failed. This may be a real composition issue or an overly broad geometry assertion; inspect screenshot/trace before changing CSS or weakening the assertion.
-- Run #148 did exercise the Preview for the expected commit SHA. The failure was in the visual gallery check, not an environment-configuration failure.
-- Prior successful baseline: CI #243 and Virtual QA #144 passed on commit `faa03063dd578fec2ea5f1c381866da7c213478e`. Subsequent commits added repository-level documentation and current workflow state; do not treat the older 54/54 QA result as the latest status.
+- Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`; head `docs/v0.4-architecture-foundation` at `a64096d99aa51937870bffd925d0b1d610c4f9d1`.
+- CI run #248: **success** for the current PR head.
+- Virtual QA run #149: **failed** on the same head. 53 tests passed, 1 failed: `visual preset and motion gallery captures deterministic candidates`. The assertion `Decorative theme labels must not collide with live Home content.` detected a non-empty decorative-label overlap set at `e2e/visual-qa.spec.ts:1093`. The workflow confirmed that the Preview matched the expected head SHA. Inspect the uploaded screenshot/trace before changing CSS or weakening the assertion.
+- Run #149 artifact: https://github.com/alaxee99/Alaxee-start/actions/runs/41267707531/artifacts/13068262660
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
 ## 3. ChatGPT collaboration mode
@@ -89,17 +89,20 @@ The Preview Pages Function requires these Preview bindings/variables:
 
 | Name | Type | Status |
 |---|---|---|
-| `SUPABASE_URL` | Text | Not configured/verified |
-| `SUPABASE_PUBLISHABLE_KEY` | Text | Not configured/verified |
-| `ALAXEE_CLOUDFLARE_OWNER_ID` | Text | Not configured/verified |
-| `CLOUDFLARE_ACCOUNT_ID` | Text | Not configured/verified |
-| `CLOUDFLARE_API_TOKEN` | Secret | Not configured/verified |
+| `SUPABASE_URL` | Text | **Configured and read-after-write verified by user-reported v4 result** |
+| `SUPABASE_PUBLISHABLE_KEY` | Text | **Configured and read-after-write verified by user-reported v4 result** |
+| `ALAXEE_CLOUDFLARE_OWNER_ID` | Text | **Configured and read-after-write verified by user-reported v4 result** |
+| `CLOUDFLARE_ACCOUNT_ID` | Text | **Configured and read-after-write verified by user-reported v4 result** |
+| `CLOUDFLARE_API_TOKEN` | Secret | **Not yet configured/verified** |
 
-- The runtime `CLOUDFLARE_API_TOKEN` must be a **separate** token scoped to `Account → Account Analytics → Read` only.
-- The Pages configuration administration token with `Pages: Edit` is not interchangeable with the Analytics Read token.
+- User-reported result from `ALAXEE-Preview-Configure-v4.ps1` on 2026-11-01: Cloudflare PATCH accepted and read-after-write checks passed; the two existing Preview `VITE_*` variables were preserved; Preview `fail_open=True`; Production `fail_open` remained `True`; the full API-visible Production configuration fingerprint was unchanged.
+- The v4 PATCH body omitted Production `env_vars`, bindings and all other Production fields. The script compared every Production field returned by the API. Cloudflare masks some secret values, so those masked values cannot be independently inspected from the GET response. Treat the detailed result as **user-reported execution output**, not an independent Cloudflare-side audit.
+- The four non-secret runtime variables are configured in Preview. The separate `CLOUDFLARE_API_TOKEN` runtime Secret has intentionally **not** been added by v4.
+- The runtime `CLOUDFLARE_API_TOKEN` must be a **separate** token scoped to `Account → Account Analytics → Read` only. The Pages configuration administration token with `Pages: Edit` is not interchangeable with the Analytics Read token.
+- Add this runtime token only as a **Preview Secret** named `CLOUDFLARE_API_TOKEN`; never place it in source, chat, frontend variables or Production.
+- After the Secret is saved, retry/redeploy the current Preview deployment so the new runtime environment is applied. Cloudflare documents a Pages deployment retry endpoint; verify the deployment ID and Preview environment before using it. Do not retry/roll back a Production deployment.
+- The current existing Preview deployment has not yet been confirmed to consume the newly written variables. No real Cloudflare Analytics response has yet been verified in the card.
 - Do not configure Production while validating this integration.
-- No real Cloudflare Analytics response has yet been verified in the card.
-- When configuration is pursued, first verify the Cloudflare Pages project configuration API request schema and Preview-specific write semantics against current official docs. Do not guess JSON payloads or overwrite existing Production bindings.
 
 ## 7. Data protection / production boundaries
 
@@ -111,10 +114,11 @@ The Preview Pages Function requires these Preview bindings/variables:
 
 ## 8. Current unresolved items
 
-1. Complete a safely isolated Preview-only configuration for the Cloudflare Analytics integration, after validating the current Cloudflare API schema and token scope.
-2. Verify real data from the user's Cloudflare account; mocked QA is not live verification.
-3. Complete manual browser visual review for desktop/tablet/mobile and the active visual composition prototypes before PR acceptance.
-4. Continue keeping repository status and this ledger synchronized with actual branch, PR, CI and deployment state.
+1. Create a separate Cloudflare API token with `Account → Account Analytics → Read` only, then add it as the Preview Secret `CLOUDFLARE_API_TOKEN`.
+2. Trigger a new deployment of the active Preview only after the runtime Secret is saved; verify the exact deployment environment, SHA and URL.
+3. Verify a real owner-authenticated response from `GET /api/cloudflare/metrics` and the Workspace card. Mocked QA is not live provider verification.
+4. Inspect the Virtual QA #149 screenshot/trace and resolve the decorative-label overlap without weakening the assertion unless evidence proves it is a false positive.
+5. Complete manual browser visual review for desktop/tablet/mobile and keep this ledger synchronized with live branch, PR, CI and deployment state.
 
 ## 9. Working rules
 
