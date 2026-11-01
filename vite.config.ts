@@ -1,8 +1,9 @@
 import { defineConfig, type Plugin } from 'vite'
+import { env } from 'node:process'
 import vue from '@vitejs/plugin-vue'
 
 function buildIdentityPlugin(): Plugin {
-  const commitSha = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || 'local'
+  const commitSha = env.CF_PAGES_COMMIT_SHA || env.GITHUB_SHA || 'local'
 
   return {
     name: 'alaxee-build-identity',
