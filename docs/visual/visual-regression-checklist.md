@@ -87,6 +87,7 @@ The Chromium Virtual QA workflow now generates browser screenshots and layout me
 - [x] Guest authentication guard for private routes.
 - [x] Home layout editor and Workspace bookmark editor open/close interactions.
 - [x] Workspace overview editor previews visibility, order and width changes in a draft; cancel restores the unchanged live overview.
+- [x] Workspace overview visibility and width settings persist after refresh and are restored after the QA run.
 - [x] Settings viewport screenshot is separate from the full-page document-flow screenshot to avoid sticky-position capture artifacts.
 - [x] Signal Atlas and Editorial Canvas artwork labels avoid overlapping Home context, widget cards, search and shortcut content at 1440px.
 - [x] Signal Atlas and Editorial Canvas shortcut rows use available width without leaving unused auto-fill columns.
