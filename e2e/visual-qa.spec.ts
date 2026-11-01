@@ -57,6 +57,43 @@ async function stabilizePage(page: Page) {
   }))
 }
 
+async function mockWorkspaceDashboardLayout(page: Page) {
+  await page.route('**/rest/v1/user_settings?*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue()
+      return
+    }
+
+    const response = await route.fetch()
+    const payload: unknown = await response.json()
+    const patchRow = (candidate: unknown) => {
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return candidate
+      const row = candidate as Record<string, unknown>
+      const currentLayout = row.layout && typeof row.layout === 'object' && !Array.isArray(row.layout)
+        ? row.layout as Record<string, unknown>
+        : {}
+      return {
+        ...row,
+        layout: {
+          ...currentLayout,
+          workspaceDashboard: {
+            version: 1,
+            widgets: [
+              { id: 'bookmarks', visible: true, span: 3 },
+              { id: 'pending-todos', visible: true, span: 3 },
+              { id: 'completed-todos', visible: true, span: 3 },
+              { id: 'notes', visible: true, span: 3 },
+              { id: 'cloudflare-analytics', visible: false, span: 6 },
+            ],
+          },
+        },
+      }
+    }
+    const patched = Array.isArray(payload) ? payload.map(patchRow) : patchRow(payload)
+    await route.fulfill({ response, body: JSON.stringify(patched) })
+  })
+}
+
 for (const routeInfo of routes) {
   for (const viewport of viewports) {
     test(`${routeInfo.id}: ${viewport.id} (${viewport.width}×${viewport.height})`, async ({ page }, testInfo) => {
@@ -197,6 +234,13 @@ test('workspace bookmark editor opens and closes without writing data', async ({
 })
 
 test('Workspace overview editor previews visibility, order and width changes without saving', async ({ page }) => {
+  const settingsWrites: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/rest/v1/user_settings') && request.method() !== 'GET') {
+      settingsWrites.push(request.method())
+    }
+  })
+  await mockWorkspaceDashboardLayout(page)
   await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
   const overview = page.locator('.workspace-overview')
   await expect(overview).toBeVisible()
@@ -204,6 +248,7 @@ test('Workspace overview editor previews visibility, order and width changes wit
     elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
   )
   await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  await expect(overview.locator('.workspace-stat-cloudflare-analytics')).toHaveCount(0)
 
   await page.getByRole('button', { name: '自定义概览' }).click()
   const editor = page.getByRole('region', { name: '自定义工作台概览' })
@@ -219,10 +264,12 @@ test('Workspace overview editor previews visibility, order and width changes wit
   await page.getByRole('button', { name: '取消', exact: true }).click()
   await expect(editor).toHaveCount(0)
   await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  await expect(overview.locator('.workspace-stat-cloudflare-analytics')).toHaveCount(0)
   const restoredOrder = await overview.locator('.workspace-stat').evaluateAll((elements) =>
     elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
   )
   expect(restoredOrder).toEqual(originalOrder)
+  expect(settingsWrites).toEqual([])
 })
 test('Cloudflare analytics overview uses owner-only observed metrics and can be refreshed', async ({ page }, testInfo) => {
   let requestCount = 0
