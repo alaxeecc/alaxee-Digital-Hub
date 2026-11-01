@@ -5,6 +5,7 @@ export type WorkspaceDashboardWidgetId =
   | 'pending-todos'
   | 'completed-todos'
   | 'notes'
+  | 'cloudflare-analytics'
 
 export type WorkspaceDashboardSpan = 3 | 6 | 12
 
@@ -24,6 +25,7 @@ const defaultWidgets: readonly WorkspaceDashboardWidget[] = [
   { id: 'pending-todos', visible: true, span: 3 },
   { id: 'completed-todos', visible: true, span: 3 },
   { id: 'notes', visible: true, span: 3 },
+  { id: 'cloudflare-analytics', visible: false, span: 6 },
 ]
 
 const defaultSpanById = new Map(defaultWidgets.map((widget) => [widget.id, widget.span]))
