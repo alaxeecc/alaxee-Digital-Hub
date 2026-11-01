@@ -70,7 +70,7 @@ test('narrow mobile navigation keeps each label on one line', async ({ page }) =
       scrollWidth: nav.scrollWidth,
       overflowX: getComputedStyle(nav).overflowX,
       items: Array.from(nav.querySelectorAll<HTMLElement>('.nav-link')).map((item) => ({
-        label: item.innerText.replace(/\\s+/g, ' ').trim(),
+        label: item.innerText.trim(),
         whiteSpace: getComputedStyle(item).whiteSpace,
         flexShrink: getComputedStyle(item).flexShrink,
         height: item.getBoundingClientRect().height,
