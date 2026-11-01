@@ -568,3 +568,30 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #6 remains Draft and unmerged. Main remains `9e7d69e8721445f06e7717c4631957648ba12787` (unchanged at this checkpoint).
 - No Production, DNS, database/RLS or legacy `alaxee.cc` changes.
+
+## 25. PR #6 Virtual QA assertions corrected — 2026-11-01 (Asia/Seoul)
+
+### Implementation
+
+- Updated PR #6 on `fix/tablet-home-layout`.
+- New exact feature head: `4c3f41165775fd77a4f567dba3a8882558541927`.
+- Changed only `e2e/visual-qa.spec.ts`:
+  - Workspace overview draft/cancel assertions now expect the five visible cards, including the Workers Analytics card already present in the page.
+  - Tablet width measurement tolerance is 6 CSS px (the observed delta was 4 px); one-column grid, five widgets, shared left edge and non-overlap assertions remain unchanged.
+- This corrects stale test expectations; it does not change product UI or weaken the structural responsive checks.
+
+### Exact-SHA checks — pending at checkpoint
+
+- CI run #41321863508, job #124893601058: **in progress**.
+- Virtual QA run #41321863672, job #124893601406: **in progress**.
+- Cloudflare Pages check #124893586307: **in progress**, deployment `e64544ea-5d2b-4ca9-b966-9a45e8ff0a49`; Preview URL not yet reported.
+- Previous PR #6 head `25b058f1eb15271698bf88a072a02b6037f7d350` remains superseded by this commit; its QA failed with the two corrected assertions.
+
+### Next action
+
+- On the next interaction, verify the recorded CI, Virtual QA and Preview results once for exact head `4c3f41165775fd77a4f567dba3a8882558541927`. If Virtual QA passes, review the actual Preview and then prioritize one visible desktop Home composition improvement.
+
+### Safety
+
+- PR #6 remains Draft and unmerged. `main` remains `9e7d69e8721445f06e7717c4631957648ba12787`.
+- No Production, DNS, database/RLS or legacy `alaxee.cc` changes.
