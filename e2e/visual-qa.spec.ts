@@ -1020,6 +1020,66 @@ test('primary Home widgets fill their 12-column row across visual directions and
   }
 })
 
+test('Home search and Workspace preview share a centered content measure while Quick Access stays wider', async ({ page }, testInfo) => {
+  await stabilizePage(page)
+  await mockBookmarkCollection(page, 5)
+  await mockBalancedDashboardLayout(page)
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1440 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expectHomeWidgetGalleryReady(page)
+
+    // Keep the screenshot and measurements on the saved Aurora baseline.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
+      document.documentElement.dataset.visualPreset = 'aurora'
+    })
+
+    const metrics = await page.evaluate(() => {
+      const search = document.querySelector<HTMLElement>('.home-widget.widget-search')
+      const bookmarks = document.querySelector<HTMLElement>('.home-widget.widget-bookmarks')
+      const workspace = document.querySelector<HTMLElement>('.home-widget.widget-workspace')
+      if (!search || !bookmarks || !workspace) return null
+
+      const searchRect = search.getBoundingClientRect()
+      const bookmarksRect = bookmarks.getBoundingClientRect()
+      const workspaceRect = workspace.getBoundingClientRect()
+      return {
+        search: { left: searchRect.left, right: searchRect.right, width: searchRect.width },
+        bookmarks: { width: bookmarksRect.width },
+        workspace: { left: workspaceRect.left, right: workspaceRect.right, width: workspaceRect.width },
+        documentScrollWidth: document.documentElement.scrollWidth,
+      }
+    })
+
+    expect(metrics, 'Search, Quick Access and Workspace should all be visible on Home.').not.toBeNull()
+    expect(Math.abs(metrics!.search.width - metrics!.workspace.width),
+      'Search and Workspace should use the same content width.')
+      .toBeLessThanOrEqual(2)
+    expect(Math.abs(metrics!.search.left - metrics!.workspace.left),
+      'Search and Workspace should share the same left edge.')
+      .toBeLessThanOrEqual(2)
+    expect(Math.abs(metrics!.search.right - metrics!.workspace.right),
+      'Search and Workspace should share the same right edge.')
+      .toBeLessThanOrEqual(2)
+    expect(metrics!.bookmarks.width,
+      'Quick Access should intentionally remain wider than the centered Search and Workspace measure.')
+      .toBeGreaterThan(metrics!.search.width + 100)
+    expect(metrics!.documentScrollWidth, 'The aligned Home composition must not cause horizontal overflow.')
+      .toBeLessThanOrEqual(viewport.width + 1)
+
+    await page.screenshot({
+      path: testInfo.outputPath(`home-content-measure-${viewport.width}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    })
+  }
+})
+
 test('settings preview is not overwritten by an older app-shell appearance request', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await stabilizePage(page)
