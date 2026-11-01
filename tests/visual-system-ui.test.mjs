@@ -137,7 +137,11 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.ok(settings.includes('兼容旧主题'))
   assert.ok(layoutCss.includes('.visual-primary-grid'))
   assert.ok(layoutCss.includes('.legacy-visual-presets'))
-  assert.ok(settings.includes("['aurora', 'observatory', 'atelier']"))
+  assert.ok(settings.includes("preset.id === 'aurora'"))
+  assert.ok(settings.includes("preset.id !== 'aurora'"))
+  assert.ok(settings.includes('当前唯一主方向：默认 Aurora 半透明毛玻璃'))
+  assert.ok(settings.includes('其他已保存主题'))
+  assert.ok(layoutCss.includes('.visual-primary-grid {\n  grid-template-columns: minmax(0, 1fr);'))
   assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-hero\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
   assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-weather\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
   for (const preset of ['observatory', 'atelier']) {
