@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, develop]
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, docs/v0.4-architecture-foundation]
   workflow_dispatch:
 
 permissions:
