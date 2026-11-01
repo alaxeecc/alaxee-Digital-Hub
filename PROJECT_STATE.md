@@ -19,17 +19,22 @@
 
 - Active development PR: [PR #1 — v0.4 Architecture Foundation](https://github.com/alaxee99/Alaxee-start/pull/1).
 - Head branch: `docs/v0.4-architecture-foundation`.
-- Head SHA last verified: `faa03063dd578fec2ea5f1c381866da7c213478e`.
+- Do not treat a SHA copied into this file as the live branch head. Fetch the branch/PR head SHA at the start of each session; this ledger is not a live status feed.
 - PR state last verified: **open, Draft, not merged**.
 - Base branch: `main`.
-- At last comparison, development branch was **294 commits ahead and 0 behind** the then-current main commit `9e7d69e8721445f06e7717c4631957648ba12787`.
+- The branch was confirmed based on the current `main` commit at the last comparison. Re-run the comparison before rebasing, merging or making base-branch assumptions.
 - Preview URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
 - CI run #243: success; 180 tests passed, 0 failed; TypeScript check and Vite production build passed.
 - Virtual QA run #144: success; 54 browser checks passed, 0 failed.
-- These results belong to the exact PR head SHA above. Re-run/check status if the head changes.
+- These results belong to code-bearing commit `faa03063dd578fec2ea5f1c381866da7c213478e`. Subsequent commits in this checkpoint add only the two engineering documentation files. Always re-check the latest workflow runs for the current PR head before reporting status.
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
-## 3. Implemented v0.4 work on the development branch
+## 3. Repository-level operating documents
+
+- `AGENTS.md`: durable repository-wide AI/engineering workflow rules, safety boundaries, evidence standards and verification expectations.
+- `PROJECT_STATE.md`: this checkpoint. Dynamic GitHub/CI/deployment values must be re-verified live at session start.
+
+## 4. Implemented v0.4 work on the development branch
 
 ### Architecture / Home dashboard
 
@@ -59,7 +64,7 @@
 - GraphQL analytics are **not billing data**. Do not derive account billing or quota percentages from these metrics.
 - Automated tests use mocked responses. They do **not** prove live Cloudflare account connectivity.
 
-## 4. Cloudflare setup state and token separation
+## 5. Cloudflare setup state and token separation
 
 ### Pages configuration administration token
 
@@ -86,7 +91,7 @@ The Preview Pages Function requires these Preview bindings/variables:
 - No real Cloudflare Analytics response has yet been verified in the card.
 - When configuration is pursued, first verify the Cloudflare Pages project configuration API request schema and Preview-specific write semantics against current official docs. Do not guess JSON payloads or overwrite existing Production bindings.
 
-## 5. Data protection / production boundaries
+## 6. Data protection / production boundaries
 
 - Production branch is configured as `main` in Cloudflare Pages (last user-provided dashboard reading).
 - Legacy site `alaxee.cc` must remain unchanged unless separately authorized.
@@ -94,14 +99,14 @@ The Preview Pages Function requires these Preview bindings/variables:
 - Keep owner-only external analytics behind server-side authorization.
 - Never place privileged tokens in source code, GitHub files, chat, browser storage or `VITE_*` variables.
 
-## 6. Current unresolved items
+## 7. Current unresolved items
 
 1. Complete a safely isolated Preview-only configuration for the Cloudflare Analytics integration, after validating the current Cloudflare API schema and token scope.
 2. Verify real data from the user's Cloudflare account; mocked QA is not live verification.
 3. Complete manual browser visual review for desktop/tablet/mobile and the active visual composition prototypes before PR acceptance.
 4. Continue keeping repository status and this ledger synchronized with actual branch, PR, CI and deployment state.
 
-## 7. Working rules
+## 8. Working rules
 
 - Read `AGENTS.md` before project work.
 - Re-check the live GitHub state before relying on the SHAs, PR state, CI status or deployment URLs above.
