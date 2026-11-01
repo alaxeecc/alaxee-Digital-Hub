@@ -24,9 +24,11 @@
 - Base branch: `main`.
 - The branch was confirmed based on the current `main` commit at the last comparison. Re-run the comparison before rebasing, merging or making base-branch assumptions.
 - Preview URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
-- Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`; current branch head at this checkpoint: `b1a96187c0b03e22d2d0368bfa10873d5e518802`.
-- CI run #256: **success** for `b1a96187c0b03e22d2d0368bfa10873d5e518802` (unit tests, TypeScript check, Vite production build).
-- Virtual QA run #157: **failed** for the same SHA; 55 passed, 1 failed. Both bookmark drag-handle scrolling and nested wheel scroll-chaining tests passed. The sole failure is a genuine Atelier SVG annotation overlap with the live shortcut section; screenshot and error context were inspected. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41298163117.
+- Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`.
+- Latest code SHA validated: `4a9c3eb7036a6f5abfb9a97f6807ae0e48e754f9` on `docs/v0.4-architecture-foundation`.
+- CI run #258: **success** for `4a9c3eb7036a6f5abfb9a97f6807ae0e48e754f9` (unit tests, TypeScript check, Vite production build).
+- Virtual QA run #159: **success**, 56 passed, 0 failed, against the exact Preview deployment for the same SHA. Bookmark drag-handle scrolling, nested wheel scroll-chaining and the Atelier decorative-label collision assertion all passed. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41300061476.
+- The subsequent Project State ledger update is documentation-only; it does not change the code verified by CI #258 / Virtual QA #159.
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
 ## 3. ChatGPT collaboration mode
@@ -118,9 +120,8 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 ## 8. Current unresolved items
 
-1. Resolve the verified Atelier decorative-label overlap in `AtelierArtwork.vue` without weakening the Virtual QA geometry assertion; re-run CI and Virtual QA.
-2. Complete manual visual review for desktop/tablet/mobile across visual presets. Automated screenshots and passing geometry assertions are not owner sign-off.
-3. Keep Cloudflare Analytics under Preview observation. Live owner-authenticated data was confirmed; do not promote or configure Production without separate authorization.
+1. Complete manual visual review for desktop/tablet/mobile across visual presets. Automated screenshots and passing geometry assertions are not owner sign-off.
+2. Keep Cloudflare Analytics under Preview observation. Live owner-authenticated data was confirmed; do not promote or configure Production without separate authorization.
 
 ## 9. Working rules
 
