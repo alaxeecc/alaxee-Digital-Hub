@@ -264,3 +264,55 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #1 through PR #5 remain open Draft; nothing has been merged.
 - No changes to `main`, Production, DNS, database/RLS or legacy `alaxee.cc` are authorized.
+
+
+## 14. Home glass baseline — current implementation checkpoint — 2026-11-01 (Asia/Seoul)
+
+> This section supersedes Section 13's PR #5 head and next-action details. Live GitHub remains authoritative.
+
+### Owner decision
+
+- One visual target for the current phase: the existing default Aurora translucent / frosted-glass baseline.
+- Stop multi-theme ideation and material-recipe exploration; do not add more themes in this phase.
+- Improve the existing experience through composition, hierarchy, spacing, typography, contrast, restrained glass depth and responsive balance.
+- Preserve all six persisted preset IDs and existing saved preferences. Do not force-migrate user settings.
+
+### Paused theme workstreams
+
+- PR #2: open Draft, renamed and marked **Paused — research reference**. No candidate theme is approved.
+- PR #4: open Draft, renamed and marked **Paused — experiment reference**. BOARD / FOLIO / STATION are not approved; mergeable=false at last check.
+- Keep both as historical references; do not close, merge, extend or promote without owner direction.
+
+### Active implementation — PR #5
+
+- PR #5: [Establish the glass baseline and refine Home composition](https://github.com/alaxee99/Alaxee-start/pull/5)
+- Branch `feat/home-glass-baseline`; base `docs/v0.4-architecture-foundation`.
+- State: open Draft, not merged; `mergeable=true` after removing `PROJECT_STATE.md` from its changed files.
+- Exact head at checkpoint: `9d6354226b772049e0287f33b51917336a0fb6a2`.
+- Current changed files: `src/pages/SettingsPage.vue`, `src/styles/layout-system.css`, `docs/visual/visual-system-and-effects.md`, `tests/visual-system-ui.test.mjs`, `e2e/visual-qa.spec.ts`. `PROJECT_STATE.md` is maintained only on this development branch.
+- Settings UI: Aurora alone is the first-tier visual choice; the other five persisted presets remain in a collapsed “other saved themes” section, auto-expanded for accounts currently using a non-Aurora preset. No preset IDs, default setting, normalization or storage shape changed.
+- Home UI: when exactly five shortcut cards are present at desktop widths >=900px, they use five columns to avoid the existing 4+1 orphan row. Other counts retain the original auto-fit behavior.
+- Browser QA includes an explicit 5-item / 1440px same-row assertion and new Appearance-panel screenshots at 1440px and 390px.
+- No database, RLS, wallpaper, Production, DNS or legacy `alaxee.cc` changes.
+
+### Exact-SHA verification
+
+- PR #5 head `9d6354226b772049e0287f33b51917336a0fb6a2`:
+  - CI run #282: success.
+  - Cloudflare Pages: success; immutable Preview `https://357dc6fd.alaxee-start.pages.dev`.
+  - Virtual QA run #182: in progress at the last check. It had installed Chromium, resolved the exact immutable Preview and confirmed its embedded build SHA; the Playwright run itself was still executing.
+- Prior PR #5 head `7841aaec35b47cd2aad2df4ec383326ee847e25f` passed CI run #280 and Virtual QA run #180, with Preview `https://863b1036.alaxee-start.pages.dev`. These are earlier Settings-only changes and do not validate the subsequent five-shortcut grid or added screenshot assertions.
+- PR #1 development head `86a9c2f0f734c0b434d0cdddc19fe10e8cbc1f54`: CI run #281, Virtual QA run #181 and Cloudflare Pages all succeeded.
+- The development workflows now include PRs targeting `docs/v0.4-architecture-foundation`; Virtual QA resolves the Preview associated with the exact tested SHA.
+
+### Next action
+
+- Finish checking run #182 for exact PR #5 head `9d63542…`.
+- Inspect the resulting screenshots for the Appearance panel and 5-shortcut layout at desktop/mobile widths.
+- Continue one Home glass-baseline visual issue per batch. Keep PR #5 Draft until the owner has reviewed the actual Preview.
+
+### Safety
+
+- PR #1–#5 remain open Draft; no PR has been merged.
+- Main remains `9e7d69e8721445f06e7717c4631957648ba12787`.
+- Do not modify `main`, Production, DNS, database/RLS or `alaxee.cc` without explicit owner authorization.
