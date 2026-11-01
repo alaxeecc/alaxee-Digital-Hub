@@ -825,3 +825,30 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No source files, Actions secrets, API credentials, Supabase data/schema/RLS, Production, DNS, Cloudflare settings or legacy `alaxee.cc` changed in this step. PR #1 remains Draft and unmerged.
+
+
+## 33. Local OpenCode execution confirmed; repository clone next — 2026-11-02 (Asia/Seoul)
+
+### Local Agent result
+
+- Owner reports OpenCode successfully created the requested test file using its file tools. The first file was written to the currently selected default project because the owner had not yet switched the workspace; owner then selected the intended disposable folder and confirmed the working-directory behavior. No repeat test is required.
+- Local stack is now operational at the basic level: LM Studio ROCm runtime, Qwen3.5 9B Q4_K_M, LM Studio API on `127.0.0.1:1235`, and OpenCode Desktop 2.2.5 with Qwen visible.
+- Actual project repository is not yet cloned locally. Next work is to clone private repo `alaxee99/Alaxee-start`, then check out `docs/v0.4-architecture-foundation` before opening it in OpenCode.
+
+### Live GitHub state
+
+- `main` latest verified merge commit remains `9a9371a5db72b6abbde682deca1e04781690949c` (PR #10 merged).
+- PR #1 remains open Draft, base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`, head `docs/v0.4-architecture-foundation`.
+- Integration head at audit time: `79c7e4ef1e5e6a3c83198f51c6ae9c69b489bfbf`.
+- CI run #41346260809: **success** for exact SHA `79c7e4ef1e5e6a3c83198f51c6ae9c69b489bfbf`.
+- Virtual QA run #41346260788: **success** for the same exact SHA.
+- Branch comparison with main reports integration branch 338 commits ahead and 2 commits behind. The two main-only commits include the PR #10 workflow merge; do not rebase/merge main into the integration branch without a separately scoped decision.
+- PR #9 remains open Draft on feature branch `feat/home-content-measurement`, head `ae2f512083c5b3f895214644563375b3793954ed`; its previous QA failure is documented in Section 28. Do not assume PR #9 has been integrated.
+
+### Next action
+
+- In GitHub Desktop, sign in to the owner's GitHub account if needed and clone `https://github.com/alaxee99/Alaxee-start` to `C:\\Projects\\Alaxee-start`. Then switch the checked-out branch to `docs/v0.4-architecture-foundation` and verify the local commit equals the current remote head before opening the folder in OpenCode.
+
+### Safety
+
+- Do not work directly on `main`. Do not merge PR #1 or any other PR. Do not force-push, rewrite branches, or update the integration branch from main during this bootstrap. No Production, DNS, Supabase data/schema/RLS, Cloudflare Production or legacy `alaxee.cc` changes.
