@@ -541,3 +541,30 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #6 remains Draft and unmerged. Do not merge it without explicit authorization.
 - No database, RLS, Production, DNS, Cloudflare credentials or legacy `alaxee.cc` changes.
+
+
+## 24. PR #6 Virtual QA diagnosis — 2026-11-01 (Asia/Seoul)
+
+### Exact-SHA result
+
+- PR #6 remains open Draft: [Stack Home widgets at tablet widths](https://github.com/alaxee99/Alaxee-start/pull/6).
+- Feature branch `fix/tablet-home-layout`, exact head `25b058f1eb15271698bf88a072a02b6037f7d350`; base `docs/v0.4-architecture-foundation`.
+- CI run #41320088107: **success** for this exact SHA.
+- Cloudflare Pages check #124888305578: **success**; immutable Preview [https://69a7ae12.alaxee-start.pages.dev](https://69a7ae12.alaxee-start.pages.dev).
+- Chromium Virtual QA run #41320088191: **failure** for this exact SHA; job #124888216697; artifact `virtual-qa-195`, ID #13088664248.
+
+### Failure diagnosis
+
+- New tablet layout test at `e2e/visual-qa.spec.ts:1023` reached the one-column and widget-count assertions, then failed a 2px bounding-box tolerance with a 4px width delta. The tablet captures at 900px, 820px and 768px show the widgets stacked vertically. The custom test did not apply the animation/transition neutralization used by the general visual-capture test; correct the measurement setup before treating this as a CSS regression.
+- An independent pre-existing Workspace overview test at `e2e/visual-qa.spec.ts:199` expects 4 `.workspace-stat` cards but the current page contains 5, including the Workers Analytics card. This is a stale test expectation, not caused by the tablet CSS.
+- The tablet screenshots also show navigation labels wrapping awkwardly around 820px and 768px; not yet fixed or owner-approved.
+- QA screenshots are browser fixtures and do not replace owner review of the actual authenticated Preview.
+
+### Current action
+
+- Repair the two Virtual QA assertions without weakening the actual responsive-layout checks, then rerun the failed QA job for this exact feature branch. After QA is clean, prioritize a visibly meaningful Home-page improvement rather than further theme experiments.
+
+### Safety
+
+- PR #6 remains Draft and unmerged. Main remains `9e7d69e8721445f06e7717c4631957648ba12787` (unchanged at this checkpoint).
+- No Production, DNS, database/RLS or legacy `alaxee.cc` changes.
