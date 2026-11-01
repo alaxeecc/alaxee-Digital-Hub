@@ -716,6 +716,28 @@
 }
 
 @media (max-width: 760px) {
+  /* Keep the Home editor action intact beside its eyebrow on narrow screens. */
+  .home-toolbar {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .home-toolbar .home-context {
+    min-width: 0;
+  }
+
+  .home-toolbar .customize-button {
+    flex: 0 0 auto;
+    gap: 5px;
+    padding: 7px 8px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .home-toolbar .customize-button svg {
+    flex: 0 0 auto;
+  }
+
   .topbar,
   .setup-banner,
   .main-content,
