@@ -1507,3 +1507,131 @@ test('OS reduced-motion preference overrides the selected full-motion preset', a
   expect(metrics.widgetIterationCount).toBe('1')
   expect(metrics.backdropIterationCount).toBe('1')
 })
+
+
+const homePrototypeCss = [
+  "/* Diagnostic-only Home prototype styles; never persisted to user preferences. */",
+  ":root[data-home-prototype='board'] { color-scheme: light; --bg:#C8B9A6; --text:#2B2723; --muted:#6B6259; --faint:#71675D; --border:#71675D; --surface:#F5F0E6; --surface-strong:#D9CBB8; --accent:#B5483A; --accent-soft:rgba(181,72,58,.12); --alaxee-glass-surface:#F5F0E6; --alaxee-glass-surface-raised:#D9CBB8; --alaxee-glass-highlight:transparent; --alaxee-glass-border:#71675D; --alaxee-glass-shadow:3px 3px 0 rgba(43,39,35,.22); --alaxee-glass-shadow-hover:5px 5px 0 rgba(43,39,35,.26); --alaxee-glass-blur:none; --alaxee-glass-blur-secondary:none; --alaxee-glass-radius:3px; --alaxee-glass-radius-inner:2px; }",
+  "html[data-home-prototype='board'] body, html[data-home-prototype='board'] #app .app-shell { background:#C8B9A6!important; color:#2B2723!important; }",
+  "html[data-home-prototype='board'] .ambient-backdrop { display:none!important; }",
+  "html[data-home-prototype='board'] #app .app-shell .topbar, html[data-home-prototype='board'] #app .app-shell .customize-button { background:#F5F0E6!important; color:#2B2723!important; border:1px solid #71675D!important; border-radius:2px!important; box-shadow:3px 3px 0 rgba(43,39,35,.22)!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='board'] #app .app-shell .home-context, html[data-home-prototype='board'] #app .app-shell .eyebrow { color:#6B6259!important; }",
+  "html[data-home-prototype='board'] #app .app-shell .home-layout-grid { column-gap:14px!important; row-gap:14px!important; }",
+  "@media (min-width:761px) { html[data-home-prototype='board'] #app .app-shell .home-layout-grid > .widget-hero { grid-column:span 7!important; } html[data-home-prototype='board'] #app .app-shell .home-layout-grid > .widget-weather { grid-column:span 5!important; } html[data-home-prototype='board'] #app .app-shell .home-layout-grid > .widget-search { grid-column:span 12!important; } html[data-home-prototype='board'] #app .app-shell .home-layout-grid > .widget-bookmarks { grid-column:span 7!important; } html[data-home-prototype='board'] #app .app-shell .home-layout-grid > .widget-workspace { grid-column:span 5!important; } }",
+  "html[data-home-prototype='board'] #app .app-shell .shortcut-card, html[data-home-prototype='board'] #app .app-shell .workspace-focus-card, html[data-home-prototype='board'] #app .app-shell .todo-row { border:1px solid #71675D!important; border-radius:2px!important; box-shadow:2px 2px 0 rgba(43,39,35,.18)!important; background:#F5F0E6!important; color:#2B2723!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='board'] #app .app-shell .search-panel { border:1px solid #71675D!important; border-radius:2px!important; box-shadow:3px 3px 0 rgba(43,39,35,.22)!important; background:#F5F0E6!important; }",
+  "html[data-home-prototype='board'] #app .app-shell .primary-button { background:#B5483A!important; border:1px solid #2B2723!important; border-radius:2px!important; color:#FFFFFF!important; box-shadow:2px 2px 0 rgba(43,39,35,.25)!important; }",
+
+  ":root[data-home-prototype='folio'] { color-scheme: light; --bg:#FAF9F6; --text:#1C1B19; --muted:#6E6A63; --faint:#777168; --border:#D8D5CF; --surface:transparent; --surface-strong:#FFFFFF; --accent:#8C620C; --accent-soft:rgba(140,98,12,.10); --alaxee-glass-surface:transparent; --alaxee-glass-surface-raised:transparent; --alaxee-glass-highlight:transparent; --alaxee-glass-border:transparent; --alaxee-glass-shadow:none; --alaxee-glass-shadow-hover:none; --alaxee-glass-blur:none; --alaxee-glass-blur-secondary:none; --alaxee-glass-radius:0; --alaxee-glass-radius-inner:0; }",
+  "html[data-home-prototype='folio'] body, html[data-home-prototype='folio'] #app .app-shell { background:#FAF9F6!important; color:#1C1B19!important; }",
+  "html[data-home-prototype='folio'] .ambient-backdrop { display:none!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .topbar { background:#FAF9F6!important; border:0!important; border-bottom:1px solid #D8D5CF!important; border-radius:0!important; box-shadow:none!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .home-context, html[data-home-prototype='folio'] #app .app-shell .eyebrow { color:#8C620C!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .hero-card .clock-display, html[data-home-prototype='folio'] #app .app-shell .home-widget h2 { font-family:Georgia,'Songti SC','Noto Serif SC',serif!important; color:#1C1B19!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .home-layout-grid { column-gap:22px!important; row-gap:16px!important; }",
+  "@media (min-width:761px) { html[data-home-prototype='folio'] #app .app-shell .home-layout-grid > .widget-hero { grid-column:span 4!important; } html[data-home-prototype='folio'] #app .app-shell .home-layout-grid > .widget-weather { grid-column:span 4!important; border-left:1px solid #D8D5CF!important; padding-left:16px!important; } html[data-home-prototype='folio'] #app .app-shell .home-layout-grid > .widget-search { grid-column:span 4!important; } html[data-home-prototype='folio'] #app .app-shell .home-layout-grid > .widget-bookmarks { grid-column:span 8!important; } html[data-home-prototype='folio'] #app .app-shell .home-layout-grid > .widget-workspace { grid-column:span 4!important; border-left:1px solid #D8D5CF!important; padding-left:16px!important; } }",
+  "html[data-home-prototype='folio'] #app .app-shell :is(.hero-card,.weather-card,.shortcut-section,.workspace-teaser,.search-panel) { border:0!important; border-radius:0!important; box-shadow:none!important; background:transparent!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .widget-hero, html[data-home-prototype='folio'] #app .app-shell .widget-weather { border-bottom:1px solid #D8D5CF!important; padding-bottom:12px!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .search-panel { border-bottom:2px solid #8C620C!important; padding:10px 0!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .shortcut-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:0 18px!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .shortcut-card { border:0!important; border-bottom:1px solid #D8D5CF!important; border-radius:0!important; box-shadow:none!important; background:transparent!important; color:#1C1B19!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .workspace-focus-card { border:0!important; border-bottom:1px solid #D8D5CF!important; border-radius:0!important; box-shadow:none!important; background:transparent!important; color:#1C1B19!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='folio'] #app .app-shell .primary-button { background:#8C620C!important; border:1px solid #8C620C!important; border-radius:0!important; box-shadow:none!important; color:#FFFFFF!important; }",
+
+  ":root[data-home-prototype='station'] { color-scheme: dark; --bg:#121416; --text:#D8DCE0; --muted:#A0A7AE; --faint:#89929B; --border:#65717A; --surface:#1B1E22; --surface-strong:#24292E; --accent:#63B6C2; --accent-soft:rgba(99,182,194,.12); --alaxee-glass-surface:#1B1E22; --alaxee-glass-surface-raised:#24292E; --alaxee-glass-highlight:transparent; --alaxee-glass-border:#65717A; --alaxee-glass-shadow:none; --alaxee-glass-shadow-hover:none; --alaxee-glass-blur:none; --alaxee-glass-blur-secondary:none; --alaxee-glass-radius:3px; --alaxee-glass-radius-inner:2px; }",
+  "html[data-home-prototype='station'] body, html[data-home-prototype='station'] #app .app-shell { background:#121416!important; color:#D8DCE0!important; }",
+  "html[data-home-prototype='station'] .ambient-backdrop { display:none!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .topbar { background:#1B1E22!important; border:1px solid #65717A!important; border-radius:3px!important; box-shadow:none!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .home-context, html[data-home-prototype='station'] #app .app-shell .eyebrow { color:#63B6C2!important; font-family:ui-monospace,Consolas,monospace!important; letter-spacing:.12em!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .home-layout-grid { column-gap:8px!important; row-gap:8px!important; }",
+  "@media (min-width:761px) { html[data-home-prototype='station'] #app .app-shell .home-layout-grid > .widget-hero { grid-column:span 3!important; } html[data-home-prototype='station'] #app .app-shell .home-layout-grid > .widget-weather { grid-column:span 3!important; } html[data-home-prototype='station'] #app .app-shell .home-layout-grid > .widget-search { grid-column:span 6!important; } html[data-home-prototype='station'] #app .app-shell .home-layout-grid > .widget-bookmarks { grid-column:span 9!important; } html[data-home-prototype='station'] #app .app-shell .home-layout-grid > .widget-workspace { grid-column:span 3!important; } }",
+  "html[data-home-prototype='station'] #app .app-shell :is(.glass-panel,.hero-card,.weather-card,.shortcut-section,.workspace-teaser,.search-panel,.shortcut-card,.workspace-focus-card,.todo-row) { border-radius:3px!important; box-shadow:none!important; backdrop-filter:none!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .shortcut-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important; gap:6px!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .shortcut-card { background:#1B1E22!important; border:1px solid #65717A!important; color:#D8DCE0!important; min-height:52px!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .workspace-focus-card { background:#1B1E22!important; border:1px solid #65717A!important; color:#D8DCE0!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .search-panel { background:#1B1E22!important; border:1px solid #65717A!important; }",
+  "html[data-home-prototype='station'] #app .app-shell .primary-button { background:#63B6C2!important; border:1px solid #63B6C2!important; border-radius:2px!important; box-shadow:none!important; color:#121416!important; }",
+  "html[data-home-prototype='station'] #app .app-shell :is(.shortcut-card strong,.workspace-focus-item,.hero-card .date-line,.weather-card .weather-meta) { font-family:ui-monospace,Consolas,monospace!important; }",
+
+  "@media (max-width:760px) {",
+  "  :root[data-home-prototype] #app .app-shell .home-layout-grid { grid-template-columns:minmax(0,1fr)!important; gap:12px!important; }",
+  "  :root[data-home-prototype] #app .app-shell .home-layout-grid > .home-widget { grid-column:1 / -1!important; }",
+  "  :root[data-home-prototype] #app .app-shell .shortcut-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; }",
+  "  :root[data-home-prototype='folio'] #app .app-shell .home-layout-grid > .widget-weather, :root[data-home-prototype='folio'] #app .app-shell .home-layout-grid > .widget-workspace { border-left:0!important; padding-left:0!important; }",
+  "}",
+].join('\n')
+
+test('Home visual prototype directions capture comparable BOARD, FOLIO and STATION layouts', async ({ page }, testInfo) => {
+  const prototypes = ['board', 'folio', 'station'] as const
+  const captures: Array<Record<string, string | number>> = []
+  await mockExperienceBaselineFixture(page)
+
+  for (const prototype of prototypes) {
+    for (const viewport of [
+      { id: 'desktop-1440', width: 1440, height: 900 },
+      { id: 'tablet-1024', width: 1024, height: 768 },
+      { id: 'mobile-390', width: 390, height: 844 },
+      { id: 'narrow-320', width: 320, height: 720 },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height })
+      await page.goto('/', { waitUntil: 'domcontentloaded' })
+      await expectHomeWidgetGalleryReady(page)
+      await page.evaluate(() => document.fonts.ready)
+      await page.addStyleTag({ content: homePrototypeCss })
+      await page.evaluate((value) => {
+        document.documentElement.dataset.homePrototype = value
+        document.documentElement.dataset.motion = 'off'
+      }, prototype)
+      await page.waitForTimeout(80)
+
+      const metrics = await page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>('.home-layout-grid')
+        if (!grid) throw new Error('Home prototype grid is missing.')
+        const widgets = Array.from(grid.querySelectorAll<HTMLElement>('.home-widget')).map((widget) => {
+          const rect = widget.getBoundingClientRect()
+          return {
+            id: Array.from(widget.classList).find((name) => name.startsWith('widget-')) || '',
+            x: Math.round(rect.x),
+            y: Math.round(rect.y),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+          }
+        })
+        return {
+          viewportWidth: window.innerWidth,
+          documentScrollWidth: document.documentElement.scrollWidth,
+          background: getComputedStyle(document.body).backgroundColor,
+          widgets,
+        }
+      })
+
+      expect(metrics.documentScrollWidth, prototype + ' ' + viewport.id + ' should not overflow.')
+        .toBeLessThanOrEqual(viewport.width + 1)
+      expect(metrics.widgets).toHaveLength(5)
+
+      const screenshotName = 'home-prototype-' + prototype + '-' + viewport.id + '.png'
+      await page.screenshot({
+        path: testInfo.outputPath(screenshotName),
+        fullPage: true,
+        animations: 'disabled',
+      })
+      captures.push({
+        prototype,
+        viewport: viewport.id,
+        width: viewport.width,
+        height: viewport.height,
+        widgets: JSON.stringify(metrics.widgets),
+      })
+    }
+  }
+
+  await testInfo.attach('home-prototype-capture-manifest', {
+    body: Buffer.from(JSON.stringify({
+      prototypes,
+      fixedFixture: '12 bookmarks / 5 todo / 5 notes / fixed Seoul weather',
+      layoutPersistence: 'data-home-prototype is transient DOM state; no user layout or visual preference is written',
+      captures,
+    }, null, 2)),
+    contentType: 'application/json',
+  })
+})
