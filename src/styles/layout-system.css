@@ -734,10 +734,22 @@
   .top-nav {
     order: 3;
     width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
     justify-content: flex-start;
     overflow-x: auto;
     border-top: 1px solid var(--border);
     padding: 7px 1px 0;
+  }
+
+  /* Keep each navigation control intact; the rail may scroll, labels must not wrap. */
+  .top-nav > .nav-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .top-nav > .nav-link > span {
+    white-space: nowrap;
   }
 
   .account-area {
