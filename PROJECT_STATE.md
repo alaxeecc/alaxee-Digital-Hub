@@ -796,3 +796,32 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No repository source code, GitHub Actions secrets, personal tokens, Supabase credentials, Production, DNS, database/RLS, Cloudflare settings or legacy `alaxee.cc` were changed during this local setup.
+
+
+## 32. OpenCode local model discovery verified; cloud-free model policy — 2026-11-02 (Asia/Seoul)
+
+### Local execution path
+
+- Owner reports OpenCode Desktop **2.2.5** now displays the configured local model after correcting the global config-file path/name.
+- LM Studio local API remains at `http://127.0.0.1:1235/v1`; verified endpoint `/v1/models` returned JSON.
+- Local chat model: `qwen/qwen3.5-9b`, GGUF Q4_K_M, currently loaded. Separate embedding model `text-embedding-nomic-embed-text-v1.5` is not a chat model.
+- Actual model metadata reports tool-use training support; local OpenCode tool execution is not yet verified.
+- Do not treat cloud model names in the OpenCode model picker as downloaded local models.
+
+### Cloud free model findings and data boundary
+
+- OpenCode Console's catalog currently lists time-limited free cloud models including `glm-5.3-flash-free`, `deepseek-v4.1-flash-free`, `beam-free`, `flint-40b-free`, `mimo-v2.6-flash-free` and others.
+- Official Console model policy says GLM-5.3-Flash Free and DeepSeek V4.1 Flash Free use zero-retention providers and are not used for model training.
+- Beam Free: not used for training, but requests retained 30 days for safety; availability excludes China (including HK/Macau) and some other regions.
+- Flint 40B Free: during free period data may be used to improve the model and is retained 30 days.
+- MiMo-V2.6-Flash Free: during free period collected data may be used to improve the model.
+- Free availability is limited-time and can change. Do not submit private repo code or secrets to free cloud models with training/retention exceptions. Candidate cloud models should be benchmarked on synthetic/non-sensitive tasks first.
+- Recommended architecture: retain local Qwen for local/private/offline work; optionally compare GLM-5.3-Flash Free and DeepSeek V4.1 Flash Free as cloud candidates, subject to current access and project-data policy.
+
+### Next action
+
+- Verify OpenCode can perform a bounded tool call using local Qwen in a disposable test folder, before cloning or modifying the ALAXEE Start repository.
+
+### Safety
+
+- No source files, Actions secrets, API credentials, Supabase data/schema/RLS, Production, DNS, Cloudflare settings or legacy `alaxee.cc` changed in this step. PR #1 remains Draft and unmerged.
