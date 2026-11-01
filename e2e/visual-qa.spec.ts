@@ -57,6 +57,38 @@ async function stabilizePage(page: Page) {
   }))
 }
 
+test('narrow mobile navigation keeps each label on one line', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await mockExperienceBaselineFixture(page)
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.top-nav')).toBeVisible()
+
+  const metrics = await page.locator('.top-nav').evaluate((element) => {
+    const nav = element as HTMLElement
+    return {
+      clientWidth: nav.clientWidth,
+      scrollWidth: nav.scrollWidth,
+      overflowX: getComputedStyle(nav).overflowX,
+      items: Array.from(nav.querySelectorAll<HTMLElement>('.nav-link')).map((item) => ({
+        label: item.innerText.replace(/\\s+/g, ' ').trim(),
+        whiteSpace: getComputedStyle(item).whiteSpace,
+        flexShrink: getComputedStyle(item).flexShrink,
+        height: item.getBoundingClientRect().height,
+        labelHeight: item.querySelector('span')?.getBoundingClientRect().height ?? 0,
+      })),
+    }
+  })
+
+  expect(metrics.items.length, 'The mobile navigation should retain its available destinations.').toBeGreaterThan(0)
+  expect(metrics.overflowX, 'The navigation rail should allow horizontal scrolling when needed.').toMatch(/auto|scroll/)
+  for (const item of metrics.items) {
+    expect(item.whiteSpace, item.label).toBe('nowrap')
+    expect(item.flexShrink, item.label).toBe('0')
+    expect(item.height, item.label).toBeGreaterThanOrEqual(32)
+    expect(item.labelHeight, item.label).toBeLessThan(24)
+  }
+})
+
 for (const routeInfo of routes) {
   for (const viewport of viewports) {
     test(`${routeInfo.id}: ${viewport.id} (${viewport.width}×${viewport.height})`, async ({ page }, testInfo) => {
@@ -68,7 +100,7 @@ for (const routeInfo of routes) {
       })
 
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
-      await stabilizePage(page)
+      await mockExperienceBaselineFixture(page)
       await page.goto(routeInfo.path, { waitUntil: 'domcontentloaded' })
       await expect(page.locator(routeInfo.selector)).toBeVisible()
 
@@ -564,6 +596,64 @@ async function mockBookmarkCollection(page: Page, count: number) {
       body: JSON.stringify(records),
     })
   })
+}
+
+async function mockExperienceBaselineFixture(page: Page) {
+  // One frozen data set is shared by Home, Workspace and Settings screenshots.
+  // All intercepted responses are read-only; no QA database rows are written.
+  await page.clock.setFixedTime(new Date('2026-11-01T12:00:00+09:00'))
+  await mockBookmarkCollection(page, 12)
+
+  const todos = [
+    { id: 'qa-baseline-todo-01', title: 'Review weekly priorities', is_completed: false, priority: 'high', due_at: '2026-11-01T18:00:00+09:00' },
+    { id: 'qa-baseline-todo-02', title: 'Polish the Home search layout', is_completed: false, priority: 'normal', due_at: '2026-11-02T12:00:00+09:00' },
+    { id: 'qa-baseline-todo-03', title: 'Collect visual references', is_completed: true, priority: 'low', due_at: null },
+    { id: 'qa-baseline-todo-04', title: 'Check mobile navigation', is_completed: false, priority: 'high', due_at: null },
+    { id: 'qa-baseline-todo-05', title: 'Write design review notes', is_completed: true, priority: 'normal', due_at: '2026-10-31T17:00:00+09:00' },
+  ]
+  await page.route('**/rest/v1/todos*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue()
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'content-range': `0-${todos.length - 1}/${todos.length}`,
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Content-Range, Preference-Applied',
+      },
+      body: JSON.stringify(todos),
+    })
+  })
+
+  const notes = [
+    { id: 'qa-baseline-note-01', title: 'ALAXEE visual principles', content: 'Keep hierarchy clear. Let the content lead and use surface treatments only when they clarify structure.', is_pinned: true, updated_at: '2026-11-01T11:30:00+09:00' },
+    { id: 'qa-baseline-note-02', title: 'Theme exploration', content: 'Compare paper, editorial and instrument-panel compositions with the same data and viewport.', is_pinned: false, updated_at: '2026-11-01T10:45:00+09:00' },
+    { id: 'qa-baseline-note-03', title: 'Long-form reference notes', content: 'A deliberately longer note to test text wrapping, excerpt truncation and readable content density across cards and mobile widths.', is_pinned: false, updated_at: '2026-10-31T20:10:00+09:00' },
+    { id: 'qa-baseline-note-04', title: 'Quick capture', content: 'Remember to compare focus, hover, pressed and disabled states.', is_pinned: false, updated_at: '2026-10-31T18:20:00+09:00' },
+    { id: 'qa-baseline-note-05', title: 'Empty excerpt case', content: '', is_pinned: false, updated_at: '2026-10-30T09:00:00+09:00' },
+  ]
+  await page.route('**/rest/v1/notes*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue()
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'content-range': `0-${notes.length - 1}/${notes.length}`,
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Content-Range, Preference-Applied',
+      },
+      body: JSON.stringify(notes),
+    })
+  })
+
+  await mockBalancedDashboardLayout(page)
+  await stabilizePage(page)
 }
 
 async function mockBalancedDashboardLayout(page: Page) {
