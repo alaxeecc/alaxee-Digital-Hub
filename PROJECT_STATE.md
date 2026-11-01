@@ -403,3 +403,20 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - All PRs remain open Draft; no merge has been authorized.
 - Do not modify `main`, Production, DNS, database/RLS or legacy `alaxee.cc` without explicit owner authorization.
+
+
+## 17. Workers Analytics owner reconfirmation — 2026-11-01 (Asia/Seoul)
+
+- Owner confirmed in this session that the Cloudflare Workers card on the Preview displays data normally. Treat the Preview-only Workers Analytics integration as operational; the previous request to re-check its connection is resolved.
+- The existing implementation remains a read-only Pages Function at `GET /api/cloudflare/metrics`, with Supabase owner authorization and server-side Cloudflare credentials. No token values were requested or exposed.
+- Live repository check: PR #1 remains open Draft at `0de823e2a943f4ff92edef87c75d11c50dca3b63`; PR #5 remains open Draft at `91db10060240b728f8dc83a6c4d9797e23540e4b`. Neither is merged.
+- The verified PR #1 exact-SHA CI, Virtual QA and Cloudflare Preview results remain successful for `0de823e2a943f4ff92edef87c75d11c50dca3b63`. PR #5 exact-SHA CI, Virtual QA and Preview remain successful for `91db10060240b728f8dc83a6c4d9797e23540e4b`.
+- This owner confirmation is a Preview observation, not authorization to configure Production.
+
+### Next action
+
+- Continue the agreed Aurora glass-baseline track with one focused read-only audit of the existing Home composition and visual-system implementation. Use that audit to identify one measurable issue for a small Draft PR batch; do not invent additional themes or touch stored visual preferences. Keep owner visual review as the acceptance gate.
+
+### Safety
+
+- No PR merge, main/Production, DNS, database/RLS or legacy `alaxee.cc` change is authorized.
