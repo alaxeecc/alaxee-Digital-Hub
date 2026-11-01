@@ -316,3 +316,53 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - PR #1–#5 remain open Draft; no PR has been merged.
 - Main remains `9e7d69e8721445f06e7717c4631957648ba12787`.
 - Do not modify `main`, Production, DNS, database/RLS or `alaxee.cc` without explicit owner authorization.
+
+
+## 15. Glass baseline phase — visual QA accepted — 2026-11-01 (Asia/Seoul)
+
+> Supersedes the PR #5 status and next actions in Sections 13–14. Re-check live GitHub before relying on these SHAs.
+
+### Owner direction
+
+- One active design target: the existing Aurora translucent / frosted-glass baseline.
+- Stop multi-theme ideation. Preserve all six saved preset IDs and current user preferences; no forced migration.
+- Improve quality through hierarchy, composition, spacing, readability, consistent glass surfaces and responsive behavior.
+
+### Current implementation — PR #5
+
+- PR: [Establish the glass baseline and refine Home composition](https://github.com/alaxee99/Alaxee-start/pull/5)
+- Open Draft, not merged; feature branch `feat/home-glass-baseline`; base `docs/v0.4-architecture-foundation`.
+- Exact head: `91db10060240b728f8dc83a6c4d9797e23540e4b`; GitHub reports `mergeable=true`.
+- Changed files: `src/pages/SettingsPage.vue`, `src/styles/layout-system.css`, `src/styles/main.css`, `docs/visual/visual-system-and-effects.md`, `tests/visual-system-ui.test.mjs`, `e2e/visual-qa.spec.ts`.
+- Appearance Settings: Aurora is the only primary theme; other five saved themes remain in a collapsed section and auto-expand when an existing account uses one. Persisted IDs/default/storage remain unchanged.
+- Home: exactly five shortcut cards use five columns at desktop widths >=900px; other item counts retain auto-fit; mobile remains a single column.
+- Settings save action is now in normal document flow (not sticky) to prevent overlapping controls. The LIVE badge cannot shrink or wrap on mobile.
+- No database/RLS, wallpaper, Production, DNS or legacy-site changes.
+
+### Exact-SHA validation
+
+- PR #5 exact head `91db10060240b728f8dc83a6c4d9797e23540e4b`:
+  - CI run #286: **success**.
+  - Cloudflare Pages: **success**, immutable Preview `https://dd849ee1.alaxee-start.pages.dev`.
+  - Virtual QA run #186: **success**; artifact `virtual-qa-186`, ID `13087835418`.
+  - Preview SHA was resolved and checked against the exact build before Chromium tests.
+- Screenshot review from artifact #186: 1440px Home places five shortcuts in one balanced row; 390px Home keeps them in one column. Appearance screenshots show only Aurora in the primary area, preserve five other choices, and show the LIVE badge in one line. Desktop save action sits below the Settings content.
+- The 390px full-page Settings screenshot still contains a horizontal translucent band over part of the Appearance panel. The save-action CSS is confirmed `position: static` and the corresponding desktop/mobile QA passed; the band may be a full-page screenshot/compositing artifact and has **not** been independently confirmed as an actual browser overlay. Do not add speculative CSS to hide it; capture an element/viewport screenshot if this needs further investigation.
+- PR #1 development head `88dde198fc76a4b7e28cb80b5a74eab4157cb701`: CI run #283, Cloudflare Preview `https://11c2b6e5.alaxee-start.pages.dev`, and Virtual QA run #183 all **success**.
+
+### Paused theme workstreams
+
+- PR #2 remains open Draft, marked paused research reference.
+- PR #4 remains open Draft, marked paused experiment reference; BOARD / FOLIO / STATION are not approved.
+- Preserve both as historical work. Do not extend, close or merge without owner direction.
+
+### Next action
+
+- Obtain owner visual review of the Aurora glass baseline in the PR #5 Preview, then continue with one small Home glass-material/composition improvement at a time.
+- Do not begin new themes, palettes or effect libraries as part of the next batch.
+
+### Safety
+
+- PR #1–#5 remain open Draft; no merge has occurred.
+- Main remains `9e7d69e8721445f06e7717c4631957648ba12787`.
+- No changes to `main`, Production, DNS, database/RLS or `alaxee.cc` without explicit authorization.
