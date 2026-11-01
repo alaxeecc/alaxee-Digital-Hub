@@ -692,7 +692,7 @@ onMounted(loadSettings)
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
-          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>当前阶段先统一使用半透明毛玻璃基础样式；其他主题暂不作为本阶段设计目标。</small></div><span class="visual-live-dot">LIVE</span></div>
+          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>当前阶段先统一打磨默认半透明毛玻璃样式；其他已保存主题仍可在下方展开查看。</small></div><span class="visual-live-dot">LIVE</span></div>
           <div class="visual-directions-heading"><span>GLASS BASELINE</span><small>当前唯一主方向：默认 Aurora 半透明毛玻璃</small></div>
           <div class="visual-preset-grid visual-primary-grid">
             <button v-for="preset in activeVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
