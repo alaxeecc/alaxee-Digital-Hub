@@ -891,10 +891,10 @@
   row-gap: 14px;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero {
-  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather {
-  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
@@ -1101,10 +1101,10 @@
   row-gap: 17px;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero {
-  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather {
-  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
@@ -1310,10 +1310,10 @@
 }
 @media (max-width: 760px) {
   :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero {
-  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
 :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather {
-  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
   :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
   :root[data-visual-preset='observatory'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
