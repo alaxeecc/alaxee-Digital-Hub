@@ -168,3 +168,53 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - Checkpoint only at material implementation/validation/state changes; do not create a commit for every chat message.
 - No secrets, account credentials, private user data, or conversation transcripts belong in these files.
 - Keep all work on non-production branches and in Draft PRs. No merge, main, Production, DNS, production database, RLS or legacy \`alaxee.cc\` changes are authorized.
+
+
+## 12. Product direction reset — 2026-11-01 (Asia/Seoul)
+
+> This section supersedes the earlier theme-exploration direction and PR #2 / PR #4 next actions above. Live GitHub facts were checked during this session.
+
+### Owner decision
+
+- Stop the current theme-design and material-recipe exploration. The owner judged the concepts distinctive but not visually successful, and does not want the project to remain blocked at theme ideation.
+- The active visual target is now **one canonical translucent glass / frosted-glass baseline**.
+- Improve the existing glass visual language before considering additional themes. Do not create more theme candidates, material recipes, or parallel visual directions during this phase.
+- Treat overall visual quality as a real acceptance requirement, not as a claim that can be satisfied by passing CSS assertions. Use real Preview screenshots and owner review.
+- Preserve existing visual preset identifiers and stored preference compatibility. Do not delete legacy options or migrate user preferences as part of this direction reset.
+- The one-theme baseline is the development target for this phase; whether old theme choices should later be hidden or retired is not yet decided.
+
+### Current implementation baseline and evidence
+
+- PR #1 remains the active v0.4 development foundation: open, Draft, not merged; base `main`; current head `c3730e383661116df25a00bcd332acae2999032c`.
+- `src/styles/visual-materials.css` on that head retains the shared `--alaxee-glass-*` translucent surface system. The shared glass baseline has not been replaced by PR #4's recipes.
+- CI run [#41312151175](https://github.com/alaxee99/Alaxee-start/actions/runs/41312151175): success for exact head `c3730e3…`.
+- Chromium Virtual QA run [#41312151143](https://github.com/alaxee99/Alaxee-start/actions/runs/41312151143): success for exact head `c3730e3…`; screenshot artifact `virtual-qa-175` (artifact ID `13086290672`) includes Home at 1440 / 390 / 320 widths and existing visual-preset captures.
+- Cloudflare Pages Preview check for the same exact SHA: success; immutable Preview `https://bc5004e3.alaxee-start.pages.dev`; branch Preview `https://docs-v0-4-architecture-found.alaxee-start.pages.dev`.
+- These checks prove the current foundation builds and passes its automated browser suite. They are not owner visual approval of the overall aesthetic.
+
+### Theme experiment workstreams paused
+
+- PR #2 is open Draft, not merged, head `9c83303d67b2168042517e3a7aec65c452768d7b`; its title/body now identify it as paused and retained for research reference only.
+- PR #4 is open Draft, not merged, head `bd836a28f3e975c0b984d2de8640ae160e9e6492`; its title/body now identify it as a paused experiment reference. It remains `mergeable=false`; do not merge or extend it.
+- PR #4's latest exact head has no verified CI / Virtual QA result in the checks inspected during this session. Earlier failures recorded above remain historical and must not be relabelled as results for the current head.
+- No experiment was promoted to the default experience. No database, RLS, production, DNS or persisted visual preference was changed.
+
+### New visual-quality working rules
+
+1. **One reference direction:** the established translucent glass language, not a family of new themes.
+2. **Improve composition before decoration:** review focal hierarchy, balance, content density, whitespace, alignment and responsive rhythm before adding effects.
+3. **Treat glass as a restrained material system:** consistent translucency, blur, edge/highlight, depth and readable contrast; avoid stacked glass-on-glass panels, heavy borders, excessive glow or competing background effects.
+4. **Typography and contrast are part of aesthetics:** labels, secondary text, headings and actions must be legible and have a clear hierarchy.
+5. **No speculative redesign from code alone:** each meaningful visual batch must be reviewed in the matching Cloudflare Preview screenshots, including desktop and mobile; owner visual feedback remains a separate acceptance gate.
+6. **Keep each iteration small:** change one coherent visual issue at a time, compare against the same baseline fixtures and viewport sizes, and keep a clear rollback path.
+
+### Next action
+
+- Start a new non-production Draft PR from the current v0.4 development head for a focused **Home glass-baseline quality pass**.
+- First audit the existing Home screenshots and glass token usage, identify the highest-impact composition/material issues, and propose a small measurable implementation batch. Do not implement new themes or change stored preset compatibility.
+- Continue checking desktop and mobile Preview screenshots. Ask the owner only for the visual judgement that cannot be inferred reliably from source or automated tests.
+
+### Safety
+
+- PR #1 remains Draft. PR #2 and PR #4 remain open Draft and paused.
+- Do not close or merge any PR, change `main`, deploy Production, alter DNS, change database/RLS, or modify legacy `alaxee.cc` without explicit owner authorization.
