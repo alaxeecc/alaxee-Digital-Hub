@@ -702,16 +702,17 @@
     width: min(100% - 32px, 900px);
   }
 
-  .home-layout-grid > .home-widget.widget-hero {
-    max-width: none;
+  /* Tablet canvas: avoid squeezing the 4-column weather card into a narrow rail.
+     Keep saved widget order/spans untouched; this is presentation-only. */
+  .home-layout-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-layout-grid > .home-widget.widget-weather {
+  .home-layout-grid > .home-widget {
+    grid-column: 1 / -1 !important;
+    width: 100%;
     max-width: none;
-  }
-
-  .home-layout-grid > .home-widget.widget-bookmarks {
-    max-width: 100%;
+    justify-self: stretch;
   }
 }
 

@@ -1020,6 +1020,59 @@ test('primary Home widgets fill their 12-column row across visual directions and
   }
 })
 
+test('Home stacks dashboard widgets into one readable column at tablet widths', async ({ page }) => {
+  await stabilizePage(page)
+  await mockBookmarkCollection(page, 5)
+  await mockBalancedDashboardLayout(page)
+
+  for (const viewport of [
+    { width: 900, height: 900 },
+    { width: 820, height: 900 },
+    { width: 768, height: 900 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expectHomeWidgetGalleryReady(page)
+
+    const metrics = await page.evaluate(() => {
+      const grid = document.querySelector<HTMLElement>('.home-layout-grid')
+      if (!grid) return null
+
+      const gridRect = grid.getBoundingClientRect()
+      const widgets = Array.from(grid.querySelectorAll<HTMLElement>(':scope > .home-widget'))
+      return {
+        columnCount: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
+        gridWidth: gridRect.width,
+        widgets: widgets.map((widget) => {
+          const rect = widget.getBoundingClientRect()
+          return {
+            left: rect.left,
+            width: rect.width,
+            top: rect.top,
+            bottom: rect.bottom,
+          }
+        }),
+      }
+    })
+
+    expect(metrics, 'The Home grid and its widgets should be measurable.').not.toBeNull()
+    expect(metrics!.columnCount, 'Tablet Home should use one column.').toBe(1)
+    expect(metrics!.widgets).toHaveLength(5)
+
+    for (let index = 0; index < metrics!.widgets.length; index += 1) {
+      const widget = metrics!.widgets[index]!
+      expect(Math.abs(widget.left - metrics!.widgets[0]!.left), 'Tablet widgets should share one left edge.')
+        .toBeLessThanOrEqual(2)
+      expect(Math.abs(widget.width - metrics!.gridWidth), 'Tablet widgets should use the available content width.')
+        .toBeLessThanOrEqual(2)
+      if (index > 0) {
+        expect(widget.top, 'Tablet widgets should stack without overlap.')
+          .toBeGreaterThanOrEqual(metrics!.widgets[index - 1]!.bottom - 1)
+      }
+    }
+  }
+})
+
 test('settings preview is not overwritten by an older app-shell appearance request', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await stabilizePage(page)
