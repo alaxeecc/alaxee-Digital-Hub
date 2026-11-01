@@ -440,7 +440,7 @@ test('command palette supports keyboard search, result navigation and focus retu
   await expect(launcher).toBeFocused()
 })
 
-test('Settings category navigation preserves unsaved values across panels', async ({ page }) => {
+test('Settings category navigation preserves unsaved values across panels', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
@@ -451,8 +451,25 @@ test('Settings category navigation preserves unsaved values across panels', asyn
 
   const nav = page.getByRole('navigation', { name: '设置分类' })
   await nav.getByRole('button', { name: /外观与壁纸/ }).click()
-  await expect(page.locator('#appearance-settings')).toBeVisible()
+  const appearance = page.locator('#appearance-settings')
+  await expect(appearance).toBeVisible()
   await expect(page.locator('#profile-settings')).toBeHidden()
+  await expect(appearance.locator('.visual-primary-grid .visual-preset-card')).toHaveCount(1)
+  await expect(appearance.locator('.visual-primary-grid .visual-preset-card').first()).toContainText('极光漫游')
+  await expect(appearance.locator('.visual-legacy-grid .visual-preset-card')).toHaveCount(5)
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({
+    path: testInfo.outputPath('settings-appearance-desktop-1440.png'),
+    fullPage: true,
+    animations: 'disabled',
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({
+    path: testInfo.outputPath('settings-appearance-mobile-390.png'),
+    fullPage: true,
+    animations: 'disabled',
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
   await nav.getByRole('button', { name: /搜索与天气/ }).click()
   await expect(page.locator('#search-settings')).toBeVisible()
   await nav.getByRole('button', { name: /公开与权限/ }).click()
@@ -642,6 +659,11 @@ for (const densityCase of bookmarkDensityCases) {
 
     expect(homeMetrics.scrollWidth, 'Home shortcut grid should not overflow its own container.')
       .toBeLessThanOrEqual(homeMetrics.clientWidth + 1)
+    if (count === 5 && viewport.width >= 1440) {
+      const firstRowTop = homeMetrics.cardBounds[0]?.top
+      const firstRowCount = homeMetrics.cardBounds.filter((bounds) => Math.abs(bounds.top - firstRowTop) < 2).length
+      expect(firstRowCount, 'Five desktop shortcuts should share one balanced row.').toBe(5)
+    }
     await page.screenshot({
       path: testInfo.outputPath(`home-bookmarks-${count}-${viewport.width}.png`),
       fullPage: true,
