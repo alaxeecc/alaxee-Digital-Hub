@@ -882,3 +882,33 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No project source files, GitHub Actions secrets, API credentials, Supabase data/schema/RLS, Production, DNS, Cloudflare settings or legacy `alaxee.cc` changed during this model-selection review. PR #1 remains Draft and unmerged.
+
+
+## 35. Local OpenCode repository bootstrap — 2026-11-02 (Asia/Seoul)
+
+### Completed
+
+- Owner installed Git for Windows and confirmed the Git CLI is available in the OpenCode terminal.
+- Git uses the owner's local Clash HTTP proxy for GitHub access. Git Credential Manager is configured as `manager`; owner completed browser-based GitHub authentication successfully. No password or token was shared in chat.
+- Owner's local repository is opened in OpenCode at `C:\\AData\\Projects\\Alaxee-start`.
+- Local branch reported by Git: `docs/v0.4-architecture-foundation`.
+- Before fast-forward sync, local HEAD was `8c7e61463e1e98becb59f75b1a3ba5529ebc44c4`, one commit behind the remote.
+- Owner ran `git pull --ff-only origin docs/v0.4-architecture-foundation`; subsequent `git rev-parse HEAD` returned `afeaed3040f4ecdc6296b083059cb566f4788c7e`, exactly matching live PR #1 head.
+- Local working-tree cleanliness after the pull has not yet been rechecked. No project source edit has been made by the local Qwen agent.
+
+### Live remote verification at checkpoint
+
+- Default branch: `main`, head `9a9371a5db72b6abbde682deca1e04781690949c`.
+- PR #1: open Draft, not merged; base `main`; head branch `docs/v0.4-architecture-foundation`; exact head `afeaed3040f4ecdc6296b083059cb566f4788c7e`.
+- CI run #41347537360 (run #315): success for exact head `afeaed3040f4ecdc6296b083059cb566f4788c7e`.
+- Virtual QA run #41347537366 (run #213): success for the same exact head.
+- Preview URL recorded in the PR: `https://docs-v0-4-architecture-found.alaxee-start.pages.dev`; deployment-to-current-SHA correspondence has not been independently rechecked in this step.
+- Integration branch comparison with `main`: 340 commits ahead and 2 commits behind. Do not merge/rebase `main` into the integration branch without a separately scoped decision.
+
+### Next action
+
+- Verify the local working tree is clean and confirm OpenCode/Qwen can read the repository operating files. Then choose one bounded, non-production development task; do not begin broad autonomous edits.
+
+### Safety
+
+- PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` changes were made.
