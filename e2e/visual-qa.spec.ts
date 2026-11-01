@@ -127,6 +127,31 @@ for (const routeInfo of routes) {
 
       if (routeInfo.id === 'workspace') {
         await expect(page.locator('.workspace-overview')).toBeVisible()
+        await expect(page.locator('.bookmark-managed-item')).toHaveCount(12)
+        await expect(page.locator('.todo-panel .todo-row')).toHaveCount(5)
+        await expect(page.locator('.notes-panel .note-item')).toHaveCount(5)
+
+        if (viewport.width <= 760) {
+          const listMetrics = await page.locator(
+            '.bookmark-managed-list, .todo-panel .managed-list, .notes-panel .notes-list',
+          ).evaluateAll((elements) => elements.map((element) => {
+            const list = element as HTMLElement
+            const style = getComputedStyle(list)
+            return {
+              className: list.className,
+              scrollHeight: list.scrollHeight,
+              clientHeight: list.clientHeight,
+              maxHeight: style.maxHeight,
+              overflowY: style.overflowY,
+            }
+          }))
+          expect(listMetrics).toHaveLength(3)
+          for (const list of listMetrics) {
+            expect(list.maxHeight, list.className).toBe('none')
+            expect(list.overflowY, list.className).toBe('visible')
+            expect(list.scrollHeight, list.className).toBeLessThanOrEqual(list.clientHeight + 1)
+          }
+        }
       }
       if (routeInfo.id === 'settings') {
         await expect(page.locator('.settings-grid')).toBeVisible()
@@ -821,9 +846,13 @@ for (const densityCase of bookmarkDensityCases) {
 
     expect(workspaceMetrics.scrollWidth, 'Workspace bookmark collection should not overflow horizontally.')
       .toBeLessThanOrEqual(workspaceMetrics.clientWidth + 1)
-    if (count === 20) {
-      expect(workspaceMetrics.scrollHeight, 'Long bookmark collections should be scrollable inside their list region.')
+    if (count === 20 && viewport.width > 760) {
+      expect(workspaceMetrics.scrollHeight, 'Long desktop bookmark collections should remain scrollable inside their list region.')
         .toBeGreaterThan(workspaceMetrics.clientHeight)
+    }
+    if (viewport.width <= 760) {
+      expect(workspaceMetrics.scrollHeight, 'Mobile bookmark collections should expand into the page scroll flow.')
+        .toBeLessThanOrEqual(workspaceMetrics.clientHeight + 1)
     }
 
     await testInfo.attach('bookmark-density-layout', {
