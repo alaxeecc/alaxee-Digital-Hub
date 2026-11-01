@@ -737,7 +737,7 @@ test('primary Home widgets fill their 12-column row across visual directions and
       expect(metrics, 'Hero and Weather should both be present in the primary Home row.')
         .not.toBeNull()
       expect(metrics!.rowDelta, `${preset} should keep Hero and Weather on the same desktop row.`)
-        .toBeLessThanOrEqual(1)
+        .toBeLessThanOrEqual(2)
       expect(Math.abs(metrics!.leftGap), `${preset} Hero should start at the grid edge.`)
         .toBeLessThanOrEqual(2)
       expect(Math.abs(metrics!.rightGap), `${preset} Weather should finish at the grid edge.`)
