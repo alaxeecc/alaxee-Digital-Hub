@@ -45,10 +45,18 @@ export default defineConfig({
     },
     {
       name: 'chromium-virtual-qa',
-      testMatch: ['visual-qa.spec.ts', 'material-recipe-preview.spec.ts'],
+      testMatch: 'visual-qa.spec.ts',
       dependencies: ['qa-auth-setup'],
       use: {
         storageState: authFile,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: 'chromium-material-preview',
+      testMatch: 'material-recipe-preview.spec.ts',
+      use: {
+        storageState: { cookies: [], origins: [] },
         viewport: { width: 1440, height: 900 },
       },
     },
