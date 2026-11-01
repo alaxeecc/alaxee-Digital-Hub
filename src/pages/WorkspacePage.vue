@@ -11,6 +11,10 @@ import { invalidateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import { createWorkspacePreferences, pruneWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, toggleFavoriteBookmark, writeWorkspacePreferences, type WorkspacePreferences } from '../lib/workspace-preferences'
 import {
+  fetchCloudflareAnalytics,
+  type CloudflareAnalyticsResult,
+} from '../lib/cloudflare-analytics.mjs'
+import {
   cloneWorkspaceDashboardLayout, createWorkspaceDashboardLayout, moveWorkspaceDashboardWidget,
   normalizeWorkspaceDashboardLayout, readWorkspaceDashboard, writeWorkspaceDashboard,
   type WorkspaceDashboardLayout, type WorkspaceDashboardWidgetId,
@@ -41,17 +45,32 @@ const workspaceDashboard = ref<WorkspaceDashboardLayout>(createWorkspaceDashboar
 const dashboardDraft = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
 const dashboardEditorOpen = ref(false)
 const savingDashboard = ref(false)
+const cloudflareAnalytics = ref<CloudflareAnalyticsResult>({
+  state: 'unknown',
+  message: '尚未启用 Cloudflare 数据读取。',
+})
+const cloudflareBusy = ref(false)
+let cloudflareRequestSequence = 0
+type OverviewWidgetContent = {
+  title: string
+  value?: number
+  detail?: string
+  progress?: number
+  kind?: 'cloudflare-analytics'
+}
 const overviewWidgetLabels: Record<WorkspaceDashboardWidgetId, string> = {
   bookmarks: '快捷入口',
   'pending-todos': '待处理',
   'completed-todos': '已完成',
   notes: '最近笔记',
+  'cloudflare-analytics': 'Cloudflare Workers',
 }
-const overviewWidgetContent = computed<Record<WorkspaceDashboardWidgetId, { title: string; value: number; detail: string; progress?: number }>>(() => ({
+const overviewWidgetContent = computed<Record<WorkspaceDashboardWidgetId, OverviewWidgetContent>>(() => ({
   bookmarks: { title: '快捷入口', value: bookmarks.value.length, detail: '已保存的网站' },
   'pending-todos': { title: '待处理', value: pendingTodoCount.value, detail: '近 30 项中未完成的任务' },
   'completed-todos': { title: '已完成', value: completedTodoCount.value, detail: `近 30 项完成率 ${todoCompletionRate.value}%`, progress: todoCompletionRate.value },
   notes: { title: '最近笔记', value: notes.value.length, detail: '最近保存的 10 篇记录' },
+  'cloudflare-analytics': { title: 'Cloudflare Workers', detail: '过去 24 小时 · 流量与运行分析', kind: 'cloudflare-analytics' },
 }))
 const visibleOverviewWidgets = computed(() => workspaceDashboard.value.widgets.flatMap((widget) => {
   const content = overviewWidgetContent.value[widget.id as WorkspaceDashboardWidgetId]
@@ -142,6 +161,41 @@ async function saveWorkspacePreferences(next: WorkspacePreferences) {
 
 function getOverviewWidgetTitle(widgetId: string) {
   return overviewWidgetLabels[widgetId as WorkspaceDashboardWidgetId] || widgetId
+}
+
+async function refreshCloudflareMetrics() {
+  const currentUserId = user.value?.id
+  if (!currentUserId || cloudflareBusy.value) return
+  const requestSequence = ++cloudflareRequestSequence
+  cloudflareBusy.value = true
+
+  try {
+    const { data, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError || !data.session?.access_token) {
+      cloudflareAnalytics.value = { state: 'error', message: '登录状态已失效，请重新登录。' }
+      return
+    }
+    if (user.value?.id !== currentUserId || requestSequence !== cloudflareRequestSequence) return
+    cloudflareAnalytics.value = await fetchCloudflareAnalytics(data.session.access_token)
+  } catch {
+    cloudflareAnalytics.value = { state: 'error', message: '无法读取 Cloudflare 指标。' }
+  } finally {
+    if (requestSequence === cloudflareRequestSequence) cloudflareBusy.value = false
+  }
+}
+
+function formatCloudflareNumber(value: number) {
+  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(value)
+}
+
+function formatCloudflareCpu(value: number | null) {
+  return value === null ? '—' : `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value)} ms`
+}
+
+function formatCloudflareUpdatedAt(value: string) {
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).format(new Date(value))
 }
 
 function openDashboardEditor() {
@@ -441,6 +495,16 @@ onUnmounted(() => {
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
 })
+watch(
+  () => visibleOverviewWidgets.value.some((widget) => widget.id === 'cloudflare-analytics'),
+  (visible) => {
+    if (visible) void refreshCloudflareMetrics()
+    else {
+      cloudflareRequestSequence += 1
+      cloudflareBusy.value = false
+    }
+  },
+)
 watch(() => route.query.action, () => { void handleRouteAction() })
 </script>
 
@@ -465,12 +529,44 @@ watch(() => route.query.action, () => { void handleRouteAction() })
           :class="`workspace-stat-${widget.id}`"
           :style="{ gridColumn: `span ${widget.span}` }"
         >
-          <span>{{ widget.title }}</span>
-          <strong>{{ widget.value }}</strong>
-          <small>{{ widget.detail }}</small>
-          <div v-if="widget.id === 'completed-todos'" class="workspace-progress">
-            <i :style="{ width: `${widget.progress || 0}%` }"></i>
-          </div>
+          <template v-if="widget.kind === 'cloudflare-analytics'">
+            <div class="workspace-cloudflare-header">
+              <span>{{ widget.title }}</span>
+              <span class="workspace-cloudflare-state" :class="`is-${cloudflareAnalytics.state}`">
+                {{ cloudflareAnalytics.state === 'fresh' ? '已更新' : cloudflareAnalytics.state === 'unknown' ? '未配置' : '暂不可用' }}
+              </span>
+            </div>
+            <template v-if="cloudflareAnalytics.state === 'fresh'">
+              <div class="workspace-cloudflare-metrics">
+                <div><small>请求数</small><strong>{{ formatCloudflareNumber(cloudflareAnalytics.metrics.requests) }}</strong></div>
+                <div><small>错误数</small><strong>{{ formatCloudflareNumber(cloudflareAnalytics.metrics.errors) }}</strong></div>
+                <div><small>子请求</small><strong>{{ formatCloudflareNumber(cloudflareAnalytics.metrics.subrequests) }}</strong></div>
+                <div><small>CPU P50 / P99</small><strong>{{ formatCloudflareCpu(cloudflareAnalytics.metrics.cpuP50Ms) }} / {{ formatCloudflareCpu(cloudflareAnalytics.metrics.cpuP99Ms) }}</strong></div>
+              </div>
+              <div class="workspace-cloudflare-meta">
+                <small>过去 24 小时 · Cloudflare GraphQL Analytics</small>
+                <time>更新于 {{ formatCloudflareUpdatedAt(cloudflareAnalytics.updatedAt) }}</time>
+              </div>
+              <small class="workspace-cloudflare-disclaimer">流量分析数据，不等同账单计量。</small>
+            </template>
+            <div v-else class="workspace-cloudflare-message" role="status">
+              <p>{{ cloudflareAnalytics.message }}</p>
+              <small>配置完成后，这里会显示真实的 Workers 运行指标。</small>
+            </div>
+            <div class="workspace-cloudflare-actions">
+              <button class="secondary-button compact" type="button" :disabled="cloudflareBusy" @click="refreshCloudflareMetrics">
+                {{ cloudflareBusy ? '读取中…' : '刷新数据' }}
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <span>{{ widget.title }}</span>
+            <strong>{{ widget.value }}</strong>
+            <small>{{ widget.detail }}</small>
+            <div v-if="widget.id === 'completed-todos'" class="workspace-progress">
+              <i :style="{ width: `${widget.progress || 0}%` }"></i>
+            </div>
+          </template>
         </article>
       </div>
       <p v-else class="empty-state workspace-overview-empty">概览卡片已全部隐藏。打开“自定义概览”重新启用。</p>
