@@ -147,3 +147,19 @@ Prefer links and exact identifiers over long prose. Remove or supersede stale ch
 - Do not put secrets, personal account data, private user content, tokens, passwords or session credentials into either file.
 - Do not place routine checkpoints on \`main\`. Write to the active non-production branch and keep changes in the existing or a new Draft PR as appropriate.
 - Never merge a PR, change \`main\`, deploy or configure Production, alter DNS, modify production data or RLS without explicit owner authorization.
+
+
+## Short-turn execution and step-level checkpoint discipline
+
+The owner has experienced repeated long-response connection interruptions. Optimize for recoverable progress, not for completing the largest possible amount in one reply.
+
+1. **One bounded work unit per response.** For multi-step work, state the immediate objective briefly, then complete at most one independently verifiable unit: one focused inspection, one coherent edit, or one verification pass. Do not chain an entire audit → implementation → CI → Virtual QA → screenshot review pipeline into one long response.
+2. **Checkpoint after every unit.** Immediately after a unit succeeds, fails, becomes blocked, or is left pending, write a compact `PROJECT_STATE.md` checkpoint before starting a different unit. Record the result and the single next action. “One unit” means a meaningful, independently verifiable piece of work, not every read-only API call.
+3. **Do not wait on long CI/QA inside one response.** Start or observe the required workflow, confirm the workflow belongs to the expected full commit SHA, and make at most one useful status check during that response. If it is still running, record the run ID, workflow, exact SHA, current stage and matching Preview state, then return. On the next user message, resume by checking that exact run; do not repeatedly poll or restart it.
+4. **Keep progress messages compact and useful.** Before a long tool sequence, state the one immediate goal. Report a durable result as soon as supported. At the end of the response state exactly one next action. Do not provide broad repeated audits, large raw data dumps, speculative redesigns or filler status messages.
+5. **Resume from the checkpoint, not from memory.** On “ALAXEE Start，继续” or an equivalent request, re-read the current root `AGENTS.md` and `PROJECT_STATE.md`, then verify live branch/PR/head/check/Preview facts. Continue from the first unfinished action without asking the owner to repeat context.
+6. **One authoritative shared checkpoint.** While `docs/v0.4-architecture-foundation` is the active integration branch, maintain `PROJECT_STATE.md` only on that branch. Feature PR branches must not edit or copy this shared file; record each feature branch, PR and full head SHA in the integration branch checkpoint. This avoids sibling-branch conflicts. Do not write checkpoints to `main`.
+7. **Checkpoint commit and SHA discipline.** Batch the state update for one completed unit into one checkpoint commit. After that commit, re-fetch the integration branch / PR head because the checkpoint commit advances its SHA and triggers its own checks. Never carry a CI, Preview or QA success forward from a different SHA.
+8. **Pending is a valid checkpoint.** When CI, Preview or Virtual QA remains pending, mark it pending with its run ID and full SHA. Do not keep the user waiting for a long poll sequence; end the response after saving the checkpoint so the next interaction can resume.
+9. **Be honest about control limits.** These rules reduce the amount of work in one response and make recovery more reliable; they do not control model-internal reasoning time, prevent every platform disconnect, or create background execution. Never claim otherwise.
+

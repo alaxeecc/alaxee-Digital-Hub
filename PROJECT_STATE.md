@@ -366,3 +366,40 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - PR #1–#5 remain open Draft; no merge has occurred.
 - Main remains `9e7d69e8721445f06e7717c4631957648ba12787`.
 - No changes to `main`, Production, DNS, database/RLS or `alaxee.cc` without explicit authorization.
+
+
+## 16. Short-turn execution and automatic checkpoints — 2026-11-01 23:34:57 Asia/Seoul
+
+### Owner feedback and operating decision
+
+- The owner reports that long responses and long tool sequences repeatedly lead to ChatGPT connection interruptions.
+- From now on, optimize for short, recoverable work units rather than maximum one-turn throughput.
+- Each assistant response should complete at most one independently verifiable unit: one scoped inspection, one coherent change, or one verification pass.
+- Immediately after that unit succeeds, fails, blocks, or remains pending, update this file on the shared non-production development branch before beginning a different unit.
+- Do not commit after every read-only tool call. Commit one concise checkpoint per meaningful work unit.
+- If a GitHub workflow remains running after the first useful status check, record its run ID, workflow name, exact SHA, current stage and matching Preview state; stop polling and resume on the next user message.
+
+### Single source of checkpoint truth
+
+- Shared state branch: `docs/v0.4-architecture-foundation`.
+- `PROJECT_STATE.md` is maintained only on this shared development branch while it remains active.
+- Feature PR branches must not modify `PROJECT_STATE.md`; record their branch, PR and full head SHA in this central checkpoint instead.
+- After a checkpoint commit advances the development branch, re-read its new head and its checks. Do not reuse the previous SHA's validation status.
+
+### Current project state at this checkpoint
+
+- `main`: `9e7d69e8721445f06e7717c4631957648ba12787` (unchanged).
+- Development PR #1, base `main`, previous exact head before this checkpoint: `ede2bae8e7b06c9f1a54a5a8528a022dfb74aac7`. CI run #41316515253, Cloudflare Preview `https://793f2052.alaxee-start.pages.dev`, and Virtual QA run #41316515244 all succeeded for that exact SHA.
+- Glass baseline PR #5: open Draft, branch `feat/home-glass-baseline`, exact head `91db10060240b728f8dc83a6c4d9797e23540e4b`, `mergeable=true`. CI run #286, Cloudflare Preview `https://dd849ee1.alaxee-start.pages.dev`, and Virtual QA run #186 all succeeded for that exact SHA.
+- PR #5's reviewed scope: Aurora is the single primary theme, other five saved presets remain compatible in a collapsed section, five Home shortcuts align in one desktop row while mobile stays one column, the Settings save action is no longer sticky, and the LIVE badge remains on one line.
+- PR #2 remains paused research reference; PR #4 remains paused material experiment. Neither is approved for extension or merge.
+
+### Next action
+
+- First re-read this checkpoint after its commit and verify the new development branch head plus the checks triggered by this checkpoint.
+- Then wait for the owner to review the PR #5 Preview; do not start a new visual change until that review or a concrete next visual issue is supplied.
+
+### Safety
+
+- All PRs remain open Draft; no merge has been authorized.
+- Do not modify `main`, Production, DNS, database/RLS or legacy `alaxee.cc` without explicit owner authorization.
