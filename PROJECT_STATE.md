@@ -766,3 +766,33 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #10 is merged as previously authorized by owner; no other PR was merged by this session.
 - PR #1 remains Draft. No Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
+
+
+## 31. Local model runtime verified; OpenCode 2.2.5 provider setup — 2026-11-02 (Asia/Seoul)
+
+### Completed locally (owner-reported and endpoint-verified)
+
+- LM Studio installed on Windows; model storage remains at `C:\\Users\\Alaxee\\.lmstudio\\models`.
+- Installed `ROCm llama.cpp (Windows) 2.67.0`; owner reports successful installation.
+- Downloaded and loaded `Qwen3.5 9B GGUF Q4_K_M`; actual model ID: `qwen/qwen3.5-9b`.
+- LM Studio `/api/v1/models` response confirms one loaded LLM instance and one separate embedding model (`text-embedding-nomic-embed-text-v1.5`). Chat model reports tool-use training support and vision capability.
+- Loaded instance reports context length 70,144, Flash Attention disabled, GPU KV cache enabled, lazy mode auto, reasoning default on. Do not infer the earlier 15.3GB VRAM reading was caused solely by a 256K context; observed context is 70,144.
+- Owner observed GPU utilization 88% and dedicated GPU memory 15.3GB while generating. This is evidence of GPU activity, not yet a throughput/performance benchmark.
+- LM Studio local API is running at `http://localhost:1235/v1`; opening `http://127.0.0.1:1235/v1/models` returned JSON successfully. CORS is off; on-demand model loading is on; no API authentication key is configured.
+- OpenCode Desktop installed and opened; owner reports version **2.2.5**. No model connection has been verified yet.
+
+### Correct OpenCode 2.2.x configuration route
+
+- OpenCode 2.2.5 uses the current v2 provider configuration shape: top-level `providers`, provider `settings.baseURL`. LM Studio built-in discovery reads `/api/v1/models` and excludes embedding-only models.
+- Target base URL: `http://127.0.0.1:1235/v1`.
+- Target default model ID after provider prefix: `lmstudio/qwen/qwen3.5-9b`.
+- LM Studio authentication is disabled, so omit API key entirely; do not store the URL in an API-key field.
+- Global config location on Windows: `%USERPROFILE%\\.config\\opencode\\opencode.json` (or `opencode.jsonc`). Configuration not yet written; no OpenCode model selection or agent tool test has succeeded yet.
+
+### Next action
+
+- Create/update the user's global OpenCode v2 config with the LM Studio base URL and Qwen3.5 9B default model, restart OpenCode Desktop, then verify the model appears and responds to a short tool-use test.
+
+### Safety
+
+- No repository source code, GitHub Actions secrets, personal tokens, Supabase credentials, Production, DNS, database/RLS, Cloudflare settings or legacy `alaxee.cc` were changed during this local setup.
