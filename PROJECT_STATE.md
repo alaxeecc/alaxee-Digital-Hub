@@ -130,3 +130,17 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - Use the connected GitHub integration for remote work; do not tell the owner to clone the repo unless local execution is genuinely necessary.
 - Keep changes on a non-production branch and in a Draft PR until explicitly approved.
 - Do not merge PR #1 or change Production without explicit authorization.
+
+## 10. Home material recipe Preview experiment (2026-11-01)
+
+- Working branch: `feat/home-material-recipe-preview`.
+- Base branch: `docs/v0.4-architecture-foundation`; keep the resulting PR Draft and do not merge without owner approval.
+- Purpose: implement the first, reversible Home-only material comparison step from the Theme / Material / Composition contract. This is an experiment, not a final brand/theme decision.
+- The shared material stylesheet now exposes semantic Primary, Secondary, Interactive, Inset and Overlay roles. The default semantic values alias the existing glass tokens so the six existing persisted visual preset IDs remain unchanged.
+- Three Preview-only Home recipes are available: `paper-board` (BOARD), `print-flat` (FOLIO) and `instrument` (STATION). They are selected only by `?alaxee-material=<id>` on a project-owned `*.alaxee-start.pages.dev/` Preview URL. Production domains, other routes, unknown IDs and duplicate parameters are rejected.
+- Recipe IDs are not added to `VISUAL_PRESET_IDS` or `user_settings.layout.visual`. The entrypoint only adds/removes a transient HTML data attribute; no local storage, Supabase, database, RLS or account preference writes are made.
+- Scope is deliberately limited to Home surfaces/background/typography/controls. Existing widget order, saved layout, modules, data behavior and permissions are unchanged. Reduced-motion handling remains respected.
+- Added unit coverage for Preview host/path/query allowlisting, transient-only behavior, persisted preset compatibility and semantic material tokens.
+- Added unauthenticated Virtual QA screenshots for BOARD / FOLIO / STATION at 1440px, 390px and 320px, plus a normal Preview baseline check. Screenshots use a dedicated unauthenticated browser project; no private user bookmarks, Todo or Notes are included.
+- **Validation status at checkpoint:** source edits are committed on the working branch; CI, Pages Preview, browser QA and screenshot review are pending until the exact branch head is checked. Passing build/QA and owner visual approval must be recorded separately.
+- No PR merge, main-branch change, Production configuration/deployment, DNS, Supabase schema, RLS or legacy `alaxee.cc` change is included or authorized by this experiment.
