@@ -224,6 +224,75 @@ test('Workspace overview editor previews visibility, order and width changes wit
   )
   expect(restoredOrder).toEqual(originalOrder)
 })
+test('Cloudflare analytics overview uses owner-only observed metrics and can be refreshed', async ({ page }) => {
+  let requestCount = 0
+  await page.route('**/api/cloudflare/metrics', async (route) => {
+    requestCount += 1
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        state: 'fresh',
+        source: 'cloudflare-graphql',
+        period: 'last-24-hours',
+        periodStart: '2026-10-31T00:00:00.000Z',
+        periodEnd: '2026-11-01T00:00:00.000Z',
+        updatedAt: '2026-11-01T00:00:00.000Z',
+        metrics: { requests: 12500, errors: 7, subrequests: 3400, cpuP50Ms: 3.2, cpuP99Ms: 12.5 },
+      }),
+    })
+  })
+
+  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.workspace-overview')).toBeVisible()
+  await page.getByRole('button', { name: '自定义概览' }).click()
+
+  const editor = page.getByRole('region', { name: '自定义工作台概览' })
+  const option = editor.locator('.workspace-dashboard-option').filter({ hasText: 'Cloudflare Workers' })
+  const toggle = option.getByRole('checkbox')
+  const width = option.getByRole('combobox')
+  const originalVisible = await toggle.isChecked()
+  const originalSpan = await width.inputValue()
+  let saveAttempted = false
+
+  async function saveCloudflareWidget(visible: boolean, span: string) {
+    const row = page.getByRole('region', { name: '自定义工作台概览' })
+      .locator('.workspace-dashboard-option').filter({ hasText: 'Cloudflare Workers' })
+    await row.getByRole('checkbox').setChecked(visible)
+    await row.getByRole('combobox').selectOption(span)
+    await page.getByRole('button', { name: /保存布局/ }).click()
+    await expect(page.locator('.workspace-feedback')).toContainText('工作台概览布局已保存。')
+    await expect(page.locator('.workspace-dashboard-editor')).toHaveCount(0)
+  }
+
+  try {
+    saveAttempted = true
+    await saveCloudflareWidget(true, '6')
+
+    const card = page.locator('.workspace-stat-cloudflare-analytics')
+    await expect(card).toBeVisible()
+    await expect(card).toContainText('12,500')
+    await expect(card).toContainText('3,400')
+    await expect(card).toContainText('3.2 ms / 12.5 ms')
+    await expect(card).toContainText('流量分析数据，不等同账单计量。')
+    await expect.poll(() => requestCount).toBeGreaterThan(0)
+
+    await card.getByRole('button', { name: '刷新数据' }).click()
+    await expect.poll(() => requestCount).toBeGreaterThan(1)
+    await expect(card).toContainText('已更新')
+  } finally {
+    if (saveAttempted) {
+      await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.workspace-overview')).toBeVisible()
+      await page.getByRole('button', { name: '自定义概览' }).click()
+      await saveCloudflareWidget(originalVisible, originalSpan)
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.workspace-overview')).toBeVisible()
+      await expect(page.locator('.workspace-stat-cloudflare-analytics')).toHaveCount(originalVisible ? 1 : 0)
+    }
+  }
+})
+
 test('Workspace overview layout persists after refresh and is restored', async ({ page }, testInfo) => {
   await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.workspace-overview')).toBeVisible()
