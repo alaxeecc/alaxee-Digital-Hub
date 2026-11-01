@@ -39,6 +39,7 @@ Capture screenshots from the same preview commit and viewport for each compariso
 - [ ] Logged-in homepage with populated bookmarks / todos / notes
 - [ ] Empty or loading weather state
 - [ ] Layout editor open, template switching, reorder, hide/show and save feedback
+- [ ] Workspace overview cards support visibility, order and 3/6/12-column width choices; mobile collapses to two columns
 - [ ] Settings category navigation at desktop/tablet/mobile widths; selected panel, keyboard focus, and unsaved form state remain clear
 - [ ] Loading/error fallback does not cover or shift unrelated widgets
 
@@ -85,6 +86,7 @@ The Chromium Virtual QA workflow now generates browser screenshots and layout me
 - [x] Standard page frame remains 1240px at 1440px; ultra-wide frame expands to 1680px at 2560px.
 - [x] Guest authentication guard for private routes.
 - [x] Home layout editor and Workspace bookmark editor open/close interactions.
+- [x] Workspace overview editor previews visibility, order and width changes in a draft; cancel restores the unchanged live overview.
 - [x] Settings viewport screenshot is separate from the full-page document-flow screenshot to avoid sticky-position capture artifacts.
 - [x] Signal Atlas and Editorial Canvas artwork labels avoid overlapping Home context, widget cards, search and shortcut content at 1440px.
 - [x] Signal Atlas and Editorial Canvas shortcut rows use available width without leaving unused auto-fill columns.
