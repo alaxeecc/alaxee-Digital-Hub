@@ -40,12 +40,9 @@
         <circle cx="744" cy="204" r="3" /><circle cx="820" cy="582" r="3" />
       </g>
       <g class="observatory-map-labels">
-        <text x="1150" y="286">PRIMARY NODE</text>
-        <text x="1150" y="305">SIGNAL / 01</text>
-        <text x="852" y="602">ROUTE MAPPING / LIVE</text>
+        <!-- Keep typography in the open lower margin; labels over live widgets reduce readability. -->
         <text x="106" y="806">ALAXEE // SIGNAL ATLAS</text>
         <text x="106" y="826">PERSONAL SYSTEMS / FIELD 01</text>
-        <text x="105" y="120">NORTH GRID — 37° 33' N</text>
       </g>
       <g class="observatory-reticle">
         <path d="M1100 300h-22m84 0h-22M1120 280v-22m0 84v-22" />

@@ -82,6 +82,8 @@ The Chromium Virtual QA workflow now generates browser screenshots and layout me
 - [x] Guest authentication guard for private routes.
 - [x] Home layout editor and Workspace bookmark editor open/close interactions.
 - [x] Settings viewport screenshot is separate from the full-page document-flow screenshot to avoid sticky-position capture artifacts.
+- [x] Signal Atlas and Editorial Canvas artwork labels avoid overlapping Home context, widget cards, search and shortcut content at 1440px.
+- [x] Signal Atlas and Editorial Canvas shortcut rows use available width without leaving unused auto-fill columns.
 - [x] Motion preset runtime assertions cover full / subtle / off animation behavior and the expected CSS animation timing.
 - [x] OS `prefers-reduced-motion: reduce` overrides the selected motion preset and disables continuous animation.
 

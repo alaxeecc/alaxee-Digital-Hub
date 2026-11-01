@@ -375,7 +375,8 @@
 }
 
 .shortcut-widget .shortcut-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 260px));
+  justify-content: space-between;
   gap: 7px;
 }
 
@@ -1021,7 +1022,8 @@
   letter-spacing: -.025em;
 }
 :root[data-visual-preset='observatory'] .shortcut-widget .shortcut-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 260px));
+  justify-content: space-between;
   gap: 8px;
 }
 :root[data-visual-preset='observatory'] .shortcut-card {
@@ -1219,7 +1221,8 @@
   font: 600 23px Georgia, 'Songti SC', 'Noto Serif SC', serif;
 }
 :root[data-visual-preset='atelier'] .shortcut-widget .shortcut-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 260px));
+  justify-content: space-between;
   gap: 0 14px;
 }
 :root[data-visual-preset='atelier'] .shortcut-card {

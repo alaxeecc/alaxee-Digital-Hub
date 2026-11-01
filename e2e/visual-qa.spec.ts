@@ -701,6 +701,58 @@ test('visual preset and motion gallery captures deterministic candidates', async
       ]) {
         await page.setViewportSize({ width: viewport.width, height: viewport.height })
         await page.waitForTimeout(150)
+
+        if (viewport.id === 'desktop-1440' && (preset.id === 'observatory' || preset.id === 'atelier')) {
+          const gridMetrics = await page.locator('.shortcut-widget .shortcut-grid').evaluate((element) => {
+            const grid = element.getBoundingClientRect()
+            const cards = Array.from(element.querySelectorAll<HTMLElement>('.shortcut-card'))
+            const firstTop = cards[0]?.getBoundingClientRect().top ?? 0
+            const firstRow = cards.map((card) => card.getBoundingClientRect())
+              .filter((rect) => Math.abs(rect.top - firstTop) < 1)
+            return {
+              firstRowCount: firstRow.length,
+              leftGap: firstRow.length ? Math.min(...firstRow.map((rect) => rect.left)) - grid.left : Number.POSITIVE_INFINITY,
+              rightGap: firstRow.length ? grid.right - Math.max(...firstRow.map((rect) => rect.right)) : Number.POSITIVE_INFINITY,
+            }
+          })
+          expect(gridMetrics.firstRowCount, 'The preview fixture should render shortcut cards.')
+            .toBeGreaterThan(1)
+          expect(gridMetrics.leftGap, 'The first shortcut row should align with the grid start.')
+            .toBeLessThanOrEqual(3)
+          expect(gridMetrics.rightGap, 'The final shortcut in the first row should use the available row width.')
+            .toBeLessThanOrEqual(3)
+
+          const annotationOverlaps = await page.evaluate((presetId) => {
+            const annotationSelector = presetId === 'observatory'
+              ? '.observatory-map-labels text'
+              : '.atelier-type text'
+            const protectedSelectors = [
+              '.home-context',
+              '.hero-card',
+              '.weather-card',
+              '.search-panel',
+              '.shortcut-section',
+              '.workspace-teaser',
+            ]
+            const protectedRects = protectedSelectors.flatMap((selector) =>
+              Array.from(document.querySelectorAll<HTMLElement>(selector)).map((element) => ({
+                selector,
+                rect: element.getBoundingClientRect(),
+              })),
+            )
+            return Array.from(document.querySelectorAll<SVGTextElement>(annotationSelector)).flatMap((label) => {
+              const rect = label.getBoundingClientRect()
+              return protectedRects
+                .filter(({ rect: zone }) => rect.width > 0 && rect.height > 0
+                  && rect.left < zone.right && rect.right > zone.left
+                  && rect.top < zone.bottom && rect.bottom > zone.top)
+                .map(({ selector }) => ({ text: label.textContent?.trim() || '', selector }))
+            })
+          }, preset.id)
+          expect(annotationOverlaps, 'Decorative theme labels must not collide with live Home content.')
+            .toEqual([])
+        }
+
         await page.screenshot({
           path: testInfo.outputPath(`preset-${preset.id}-${viewport.id}.png`),
           fullPage: true,

@@ -17,8 +17,7 @@
         <path d="M104 710h196v1H104zM104 726h124v1H104z" />
       </g>
       <g class="atelier-type">
-        <text x="110" y="136">EDITORIAL CANVAS / 01</text>
-        <text x="110" y="158">A PERSONAL INDEX OF EVERYDAY TOOLS</text>
+        <!-- The app already owns the top identity line; keep editorial notes in the open margins. -->
         <text x="110" y="770">VOL. 01 — OPEN EDITION</text>
         <text x="110" y="790">A SPACE FOR WORK, THOUGHT & DISCOVERY.</text>
         <text x="110" y="250">NOTES ON A DIGITAL LIFE</text>
