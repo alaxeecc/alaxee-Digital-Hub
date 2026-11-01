@@ -1,11 +1,11 @@
 # ALAXEE Visual System & Effects Research
 
 > Purpose: Preserve the existing visual identity while allowing evidence-based visual improvements.
-> Status: Signal Atlas and Editorial Canvas are the active composition prototypes. External effect references remain a research queue, not approved dependencies.
+> Status: Aurora with the shared translucent glass material is the only active visual target. Signal Atlas, Editorial Canvas and other theme directions are paused references; external effects remain a research queue, not approved dependencies.
 
 ## 1. Current visual baseline
 
-The current application has a functional shared visual system. The four original presets remain available for saved-preference compatibility, but they are not the design target for the next visual review. The two active composition prototypes are Signal Atlas and Editorial Canvas.
+The current application has a functional shared visual system. The default Aurora preset and shared glass surface contract form the single design target for this phase. The other five preset IDs remain supported for saved-preference compatibility, but they are not active design targets.
 
 ### Existing implementation
 
@@ -18,13 +18,13 @@ The current application has a functional shared visual system. The four original
 - Motion levels are `full`, `subtle` and `off`; the CSS also honors `prefers-reduced-motion`.
 - Existing modules use shared surfaces and controls such as `.glass-panel`, `--surface`, `--border`, `--text`, `--muted`, `--accent` and `--shadow`.
 
-### Legacy visual presets
+### Saved visual preset compatibility
 
-Aurora, Solstice, Prism and Nocturne remain selectable so existing stored preferences keep resolving. They are not the active redesign target and should not be treated as approved design directions merely because their controls still exist.
+All six persisted preset IDs remain supported. Aurora is the default and the only first-tier visual direction in the current phase. The other five presets remain accessible in a collapsed “other saved themes” section so existing account preferences continue to work; they are not active redesign targets.
 
-### Active composition prototypes
+### Paused composition experiments
 
-The Settings gallery promotes these two directions first. Aurora, Solstice, Prism and Nocturne are retained in a collapsed compatibility section so older saved preferences remain selectable without presenting the retired palette presets as equal redesign candidates.
+Signal Atlas (`observatory`) and Editorial Canvas (`atelier`) remain in the codebase as reversible historical experiments. They are not approved directions and must not be extended while the project is focused on the Aurora glass baseline.
 
 | Direction | Identity | Composition rule |
 |---|---|---|
@@ -87,8 +87,7 @@ Do not copy an effect based only on a screenshot or promotional demo. Inspect th
 
 - Maintain one global background controller in the App shell.
 - Keep preset selection, wallpaper, overlay, blur and motion settings compatible.
-- Signal Atlas uses static SVG cartography and lightweight CSS motion; it must never initialize WebGL.
-- Editorial Canvas uses static SVG print marks and CSS surface treatments; no texture image or rendering loop is required.
+- Keep artwork and motion from paused theme experiments out of the active Aurora baseline; retain their implementations only for existing saved preferences and reference.
 - Keep fluid/particle/WebGL work outside the default runtime unless a separate, measured experiment proves its value and safety.
 - Avoid continuous pointer-following GPU effects on mobile by default.
 
@@ -111,7 +110,7 @@ Every significant visual change should be checked in:
 | Dimension | Required cases |
 |---|---|
 | Theme | Dark and light |
-| Preset | Signal Atlas and Editorial Canvas; the four original IDs remain available in the compatibility section |
+| Preset | Aurora glass baseline as the active target; the other five IDs remain compatibility-only |
 | Background | No wallpaper and custom wallpaper |
 | Wallpaper treatment | Overlay and blur variations |
 | Motion | Full, subtle, off |
