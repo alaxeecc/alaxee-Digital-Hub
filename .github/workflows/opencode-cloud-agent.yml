@@ -1,0 +1,60 @@
+name: OpenCode Cloud Agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "One bounded ALAXEE Start development task"
+        required: true
+        type: string
+
+run-name: OpenCode task by @${{ github.actor }}
+
+permissions: {}
+
+concurrency:
+  group: opencode-cloud-agent-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  opencode:
+    name: Run OpenCode on the development branch
+    if: github.ref == 'refs/heads/docs/v0.4-architecture-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout the active development branch
+        uses: actions/checkout@v6
+        with:
+          ref: docs/v0.4-architecture-foundation
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Run OpenCode with OpenRouter free routing
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        with:
+          model: openrouter/openrouter/free
+          agent: build
+          prompt: |
+            You are the bounded coding agent for the private ALAXEE Start repository.
+
+            Mandatory operating rules:
+            1. Read the repository-root AGENTS.md and PROJECT_STATE.md before acting.
+            2. Treat those files and the current GitHub state as the source of truth.
+            3. Perform only the single task supplied below. Do not broaden scope or perform unrelated cleanup.
+            4. Work on a new task branch and open a Draft pull request. Never push directly to main or docs/v0.4-architecture-foundation.
+            5. Never merge a pull request, mark a Draft PR ready, deploy Production, change DNS, modify production Supabase data/schema/RLS, or change Cloudflare Production settings.
+            6. Never request, reveal, print, commit, or copy API keys, passwords, tokens, service-role keys, or other secrets.
+            7. Do not add or change GitHub Actions secrets, repository permissions, branch protection, or environment protection.
+            8. Preserve existing user data, stored layout/theme preferences, and unrelated JSON keys.
+            9. Run the narrowest relevant tests, then the required project checks for the changed files. Report exact changed paths, commit SHA, command results, and remaining verification honestly.
+            10. If the task requires an unsafe permission, production access, an unavailable secret, a product decision, or a wider scope, stop and explain the blocker without attempting it.
+            11. Do not claim Preview, CI, Virtual QA, or visual approval unless independently verified for the exact resulting SHA.
+
+            Owner task:
+            ${{ inputs.task }}
