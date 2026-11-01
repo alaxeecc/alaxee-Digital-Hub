@@ -380,6 +380,15 @@
   gap: 7px;
 }
 
+/* Five cards otherwise leave one orphan under the default four-column width cap.
+   At desktop width they form one balanced row; other collection sizes keep the
+   existing responsive auto-fit behavior. */
+@media (min-width: 900px) {
+  .shortcut-widget .shortcut-grid:has(> .shortcut-card:nth-child(5):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 .shortcut-widget .shortcut-card {
   min-height: 50px;
   height: auto;
