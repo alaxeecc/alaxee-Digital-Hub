@@ -922,6 +922,18 @@
   }
 }
 
+/* On phones, use the document as the single vertical scroll surface.
+   Nested, clipped lists hide content and make touch scrolling hard to discover. */
+@media (max-width: 760px) {
+  .bookmark-managed-list,
+  .todo-panel .managed-list,
+  .notes-panel .notes-list {
+    max-height: none;
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
+}
+
 @media (max-width: 480px) {
   .settings-nav {
     grid-template-columns: minmax(0, 1fr);
