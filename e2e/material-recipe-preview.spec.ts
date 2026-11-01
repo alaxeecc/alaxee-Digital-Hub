@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 
 const recipes = [
-  { id: 'paper-board', radius: '8px', text: 'rgb(43, 39, 35)', background: 'rgb(200, 185, 166)' },
-  { id: 'print-flat', radius: '0px', text: 'rgb(28, 27, 25)', background: 'rgb(250, 249, 246)' },
-  { id: 'instrument', radius: '4px', text: 'rgb(216, 220, 224)', background: 'rgb(18, 20, 22)' },
+  { id: 'paper-board', radius: '8px', text: '#2b2723', background: 'rgb(200, 185, 166)' },
+  { id: 'print-flat', radius: '0px', text: '#1c1b19', background: 'rgb(250, 249, 246)' },
+  { id: 'instrument', radius: '4px', text: '#d8dce0', background: 'rgb(18, 20, 22)' },
 ] as const
 
 const viewports = [
