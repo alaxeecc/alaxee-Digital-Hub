@@ -1,6 +1,6 @@
-/* ALAXEE — shared glass material contract
-   This file is deliberately imported after every theme/layout stylesheet.
-   Themes may change ambient color and artwork, but never card material. */
+/* ALAXEE — semantic surface and material contract
+   Imported after page/theme styles. Existing presets resolve to the original
+   glass values unless a non-persisted Preview material recipe is requested. */
 
 :root {
   color-scheme: dark;
@@ -14,6 +14,36 @@
   --alaxee-glass-blur-secondary: blur(14px) saturate(1.06);
   --alaxee-glass-radius: 16px;
   --alaxee-glass-radius-inner: 12px;
+
+  /* Semantic roles: legacy presets point to the exact former glass values. */
+  --alaxee-material-primary-surface: var(--alaxee-glass-surface);
+  --alaxee-material-primary-highlight: var(--alaxee-glass-highlight);
+  --alaxee-material-primary-border: var(--alaxee-glass-border);
+  --alaxee-material-primary-shadow: var(--alaxee-glass-shadow);
+  --alaxee-material-primary-shadow-hover: var(--alaxee-glass-shadow-hover);
+  --alaxee-material-primary-blur: var(--alaxee-glass-blur);
+  --alaxee-material-primary-radius: var(--alaxee-glass-radius);
+
+  --alaxee-material-secondary-surface: var(--alaxee-glass-surface-raised);
+  --alaxee-material-secondary-highlight: var(--alaxee-glass-highlight);
+  --alaxee-material-secondary-border: var(--alaxee-glass-border);
+  --alaxee-material-secondary-shadow: 0 8px 22px rgba(3, 8, 24, .12), 0 1px 0 rgba(255, 255, 255, .06) inset;
+  --alaxee-material-secondary-blur: var(--alaxee-glass-blur-secondary);
+  --alaxee-material-secondary-radius: var(--alaxee-glass-radius-inner);
+
+  --alaxee-material-interactive-surface: var(--alaxee-glass-surface-raised);
+  --alaxee-material-interactive-border: var(--alaxee-glass-border);
+  --alaxee-material-interactive-hover-border: color-mix(in srgb, var(--accent, #8e9bea) 34%, var(--alaxee-glass-border));
+  --alaxee-material-interactive-shadow-hover: var(--alaxee-glass-shadow-hover);
+
+  --alaxee-material-inset-surface: rgba(0, 0, 0, .08);
+  --alaxee-material-inset-border: var(--alaxee-glass-border);
+  --alaxee-material-inset-focus: var(--accent, #8e9bea);
+  --alaxee-material-inset-shadow: none;
+
+  --alaxee-material-overlay-surface: var(--alaxee-glass-surface-raised);
+  --alaxee-material-overlay-border: var(--alaxee-glass-border);
+  --alaxee-material-overlay-shadow: var(--alaxee-glass-shadow);
 }
 
 :root[data-theme='light'] {
@@ -26,8 +56,7 @@
   --alaxee-glass-shadow-hover: 0 16px 36px rgba(54, 70, 112, .15), 0 1px 0 rgba(255, 255, 255, .94) inset;
 }
 
-/* Primary surfaces: all use identical opacity, blur, edge treatment and depth.
-   Their content layout and sizing remain owned by the existing components. */
+/* Primary surfaces. Layout, dimensions and component behavior stay unchanged. */
 #app .app-shell :is(
   .glass-panel,
   .hero-card,
@@ -43,20 +72,19 @@
   .avatar-editor
 ) {
   box-sizing: border-box;
-  border: 1px solid var(--alaxee-glass-border);
-  border-radius: var(--alaxee-glass-radius);
+  border: 1px solid var(--alaxee-material-primary-border);
+  border-radius: var(--alaxee-material-primary-radius);
   background:
-    linear-gradient(145deg, var(--alaxee-glass-highlight), rgba(255, 255, 255, .018) 58%),
-    var(--alaxee-glass-surface);
-  box-shadow: var(--alaxee-glass-shadow);
-  -webkit-backdrop-filter: var(--alaxee-glass-blur);
-  backdrop-filter: var(--alaxee-glass-blur);
+    linear-gradient(145deg, var(--alaxee-material-primary-highlight), rgba(255, 255, 255, .018) 58%),
+    var(--alaxee-material-primary-surface);
+  box-shadow: var(--alaxee-material-primary-shadow);
+  -webkit-backdrop-filter: var(--alaxee-material-primary-blur);
+  backdrop-filter: var(--alaxee-material-primary-blur);
   background-clip: padding-box;
   transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
 }
 
-/* Secondary surfaces: nested cards and list items use the same glass recipe,
-   with slightly lighter depth so the hierarchy comes from spacing, not material. */
+/* Secondary surfaces preserve their former, slightly shallower glass treatment. */
 #app .app-shell :is(
   .shortcut-card,
   .bookmark-managed-item,
@@ -70,33 +98,33 @@
   .visual-preset-card
 ) {
   box-sizing: border-box;
-  border: 1px solid var(--alaxee-glass-border);
-  border-radius: var(--alaxee-glass-radius-inner);
+  border: 1px solid var(--alaxee-material-secondary-border);
+  border-radius: var(--alaxee-material-secondary-radius);
   background:
-    linear-gradient(145deg, var(--alaxee-glass-highlight), rgba(255, 255, 255, .012) 62%),
-    var(--alaxee-glass-surface-raised);
-  box-shadow: 0 8px 22px rgba(3, 8, 24, .12), 0 1px 0 rgba(255, 255, 255, .06) inset;
-  -webkit-backdrop-filter: var(--alaxee-glass-blur-secondary);
-  backdrop-filter: var(--alaxee-glass-blur-secondary);
+    linear-gradient(145deg, var(--alaxee-material-secondary-highlight), rgba(255, 255, 255, .012) 62%),
+    var(--alaxee-material-secondary-surface);
+  box-shadow: var(--alaxee-material-secondary-shadow);
+  -webkit-backdrop-filter: var(--alaxee-material-secondary-blur);
+  backdrop-filter: var(--alaxee-material-secondary-blur);
   background-clip: padding-box;
 }
 
-/* Search is a first-class surface even though it is not a .glass-panel node. */
+/* Search is a primary surface with its existing subtle color wash. */
 #app .app-shell .search-panel {
   box-sizing: border-box;
-  border: 1px solid var(--alaxee-glass-border);
-  border-radius: var(--alaxee-glass-radius);
+  border: 1px solid var(--alaxee-material-primary-border);
+  border-radius: var(--alaxee-material-primary-radius);
   background:
     linear-gradient(105deg, rgba(129, 147, 223, .10), rgba(104, 190, 199, .055)),
-    linear-gradient(145deg, var(--alaxee-glass-highlight), rgba(255, 255, 255, .018) 58%),
-    var(--alaxee-glass-surface);
-  box-shadow: var(--alaxee-glass-shadow);
-  -webkit-backdrop-filter: var(--alaxee-glass-blur);
-  backdrop-filter: var(--alaxee-glass-blur);
+    linear-gradient(145deg, var(--alaxee-material-primary-highlight), rgba(255, 255, 255, .018) 58%),
+    var(--alaxee-material-primary-surface);
+  box-shadow: var(--alaxee-material-primary-shadow);
+  -webkit-backdrop-filter: var(--alaxee-material-primary-blur);
+  backdrop-filter: var(--alaxee-material-primary-blur);
   background-clip: padding-box;
 }
 
-/* Keep hover feedback inside the same material family; themes only tint the edge. */
+/* Interactive role keeps the old hover tint while remaining independently tunable. */
 #app .app-shell :is(
   .glass-panel,
   .hero-card,
@@ -122,11 +150,11 @@
   .visual-preset-card,
   .search-panel
 ):hover {
-  border-color: color-mix(in srgb, var(--accent, #8e9bea) 34%, var(--alaxee-glass-border));
-  box-shadow: var(--alaxee-glass-shadow-hover);
+  border-color: var(--alaxee-material-interactive-hover-border);
+  box-shadow: var(--alaxee-material-interactive-shadow-hover);
 }
 
-/* Avoid an artificial blur/opacity penalty when the user asks for reduced motion. */
+/* Respect the original reduced-motion transition scope for existing presets. */
 @media (prefers-reduced-motion: reduce) {
   #app .app-shell :is(
     .glass-panel,
@@ -152,5 +180,314 @@
     .search-panel
   ) {
     transition: none;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Preview-only Home experiments. These IDs are not user presets and are never
+   written to user_settings.layout.visual. Only Home surfaces are affected.
+   ------------------------------------------------------------------------- */
+
+/* BOARD — paper board, paper cards, controlled hard-offset depth. */
+:root[data-material-recipe='paper-board'] .home-view {
+  color-scheme: light;
+  --text: #2B2723;
+  --muted: #574E46;
+  --faint: #6B6259;
+  --accent: #B5483A;
+  --accent-strong: #913B30;
+  --border: #71675D;
+  --surface: #F5F0E6;
+  --surface-strong: #D9CBB8;
+  --alaxee-material-primary-surface: #F5F0E6;
+  --alaxee-material-primary-highlight: transparent;
+  --alaxee-material-primary-border: #71675D;
+  --alaxee-material-primary-shadow: 5px 5px 0 rgba(63, 51, 40, .20);
+  --alaxee-material-primary-shadow-hover: 7px 7px 0 rgba(63, 51, 40, .24);
+  --alaxee-material-primary-blur: none;
+  --alaxee-material-primary-radius: 8px;
+  --alaxee-material-secondary-surface: #D9CBB8;
+  --alaxee-material-secondary-highlight: transparent;
+  --alaxee-material-secondary-border: #71675D;
+  --alaxee-material-secondary-shadow: 3px 3px 0 rgba(63, 51, 40, .16);
+  --alaxee-material-secondary-blur: none;
+  --alaxee-material-secondary-radius: 6px;
+  --alaxee-material-interactive-surface: #F5F0E6;
+  --alaxee-material-interactive-border: #71675D;
+  --alaxee-material-interactive-hover-border: #B5483A;
+  --alaxee-material-interactive-shadow-hover: 7px 7px 0 rgba(63, 51, 40, .24);
+  --alaxee-material-inset-surface: #E8DECE;
+  --alaxee-material-inset-border: #71675D;
+  --alaxee-material-inset-focus: #B5483A;
+  --alaxee-material-inset-shadow: inset 1px 1px 2px rgba(63, 51, 40, .12);
+  --alaxee-material-overlay-surface: #F5F0E6;
+  --alaxee-material-overlay-border: #71675D;
+  --alaxee-material-overlay-shadow: 5px 5px 0 rgba(63, 51, 40, .20);
+}
+
+:root[data-material-recipe='paper-board'] body:has(.home-view) {
+  color-scheme: light;
+  background: #C8B9A6;
+  color: #2B2723;
+}
+
+:root[data-material-recipe='paper-board'] body:has(.home-view) .ambient-backdrop::before {
+  inset: 0;
+  opacity: 1;
+  filter: none;
+  background: #C8B9A6;
+  animation: none;
+  transform: none;
+}
+
+:root[data-material-recipe='paper-board'] body:has(.home-view) .ambient-backdrop::after,
+:root[data-material-recipe] body:has(.home-view) .ambient-backdrop > * {
+  display: none !important;
+}
+
+:root[data-material-recipe='paper-board'] #app .app-shell .home-view :is(
+  .hero-card, .weather-card, .shortcut-section, .workspace-teaser
+) {
+  background: #F5F0E6;
+}
+
+:root[data-material-recipe='paper-board'] #app .app-shell .home-view .search-panel {
+  background: #F5F0E6;
+}
+
+:root[data-material-recipe='paper-board'] #app .app-shell .home-view .shortcut-card {
+  transform: none;
+}
+
+:root[data-material-recipe='paper-board'] #app .app-shell .home-view :is(
+  .search-panel input, .weather-search input
+) {
+  background: #E8DECE;
+  border: 1px solid #71675D;
+  border-radius: 5px;
+  color: #2B2723;
+}
+
+:root[data-material-recipe='paper-board'] #app .app-shell .home-view :is(.weather-search button, .search-submit) {
+  border-radius: 5px;
+  background: #B5483A;
+  color: #FFF9F0;
+}
+
+:root[data-material-recipe='paper-board'] #app .app-shell .home-view .shortcut-icon {
+  border-radius: 7px;
+  background: #E8DECE;
+  color: #913B30;
+}
+
+/* FOLIO — print-flat surfaces, rules and editorial typography. */
+:root[data-material-recipe='print-flat'] .home-view {
+  color-scheme: light;
+  --text: #1C1B19;
+  --muted: #4F4B45;
+  --faint: #6E6A63;
+  --accent: #8C620C;
+  --accent-strong: #75520A;
+  --border: #D8D5CF;
+  --surface: #FFFFFF;
+  --surface-strong: #FAF9F6;
+  --alaxee-material-primary-surface: transparent;
+  --alaxee-material-primary-highlight: transparent;
+  --alaxee-material-primary-border: transparent;
+  --alaxee-material-primary-shadow: none;
+  --alaxee-material-primary-shadow-hover: none;
+  --alaxee-material-primary-blur: none;
+  --alaxee-material-primary-radius: 0;
+  --alaxee-material-secondary-surface: transparent;
+  --alaxee-material-secondary-highlight: transparent;
+  --alaxee-material-secondary-border: transparent;
+  --alaxee-material-secondary-shadow: none;
+  --alaxee-material-secondary-blur: none;
+  --alaxee-material-secondary-radius: 0;
+  --alaxee-material-interactive-surface: #FAF9F6;
+  --alaxee-material-interactive-border: #D8D5CF;
+  --alaxee-material-interactive-hover-border: #8C620C;
+  --alaxee-material-interactive-shadow-hover: none;
+  --alaxee-material-inset-surface: #FFFFFF;
+  --alaxee-material-inset-border: #A8A39A;
+  --alaxee-material-inset-focus: #8C620C;
+  --alaxee-material-inset-shadow: none;
+  --alaxee-material-overlay-surface: #FFFFFF;
+  --alaxee-material-overlay-border: #D8D5CF;
+  --alaxee-material-overlay-shadow: 0 12px 32px rgba(28, 27, 25, .12);
+}
+
+:root[data-material-recipe='print-flat'] body:has(.home-view) {
+  color-scheme: light;
+  background: #FAF9F6;
+  color: #1C1B19;
+}
+
+:root[data-material-recipe='print-flat'] body:has(.home-view) .ambient-backdrop::before {
+  inset: 0;
+  opacity: 1;
+  filter: none;
+  background: #FAF9F6;
+  animation: none;
+  transform: none;
+}
+
+:root[data-material-recipe='print-flat'] #app .app-shell .home-view :is(
+  .hero-card, .weather-card, .shortcut-section, .workspace-teaser, .search-panel
+) {
+  border: 0;
+  border-top: 1px solid #D8D5CF;
+  border-bottom: 1px solid #D8D5CF;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-material-recipe='print-flat'] #app .app-shell .home-view .shortcut-card {
+  border: 0;
+  border-bottom: 1px solid #D8D5CF;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+:root[data-material-recipe='print-flat'] #app .app-shell .home-view .shortcut-icon {
+  border-radius: 3px;
+  background: #EEEAE2;
+  color: #75520A;
+}
+
+:root[data-material-recipe='print-flat'] #app .app-shell .home-view :is(.greeting, .clock-display, .section-heading h3, .weather-main strong) {
+  font-family: Georgia, 'Noto Serif SC', 'Songti SC', serif;
+  letter-spacing: -.025em;
+}
+
+:root[data-material-recipe='print-flat'] #app .app-shell .home-view .clock-display {
+  background: none;
+  color: #1C1B19;
+  -webkit-text-fill-color: currentColor;
+}
+
+:root[data-material-recipe='print-flat'] #app .app-shell .home-view :is(
+  .search-panel input, .weather-search input
+) {
+  border: 0;
+  border-bottom: 1px solid #A8A39A;
+  border-radius: 0;
+  background: transparent;
+  color: #1C1B19;
+}
+
+:root[data-material-recipe='print-flat'] #app .app-shell .home-view :is(.weather-search button, .search-submit) {
+  border: 1px solid #8C620C;
+  border-radius: 0;
+  background: #8C620C;
+  color: #FFFFFF;
+}
+
+/* STATION — graphite instrument panels, readable edges, no alert-color overload. */
+:root[data-material-recipe='instrument'] .home-view {
+  color-scheme: dark;
+  --text: #D8DCE0;
+  --muted: #A0A7AE;
+  --faint: #A0A7AE;
+  --accent: #63B6C2;
+  --accent-strong: #63B6C2;
+  --border: #65717A;
+  --surface: #1B1E22;
+  --surface-strong: #24292E;
+  --alaxee-material-primary-surface: #1B1E22;
+  --alaxee-material-primary-highlight: transparent;
+  --alaxee-material-primary-border: #65717A;
+  --alaxee-material-primary-shadow: none;
+  --alaxee-material-primary-shadow-hover: none;
+  --alaxee-material-primary-blur: none;
+  --alaxee-material-primary-radius: 4px;
+  --alaxee-material-secondary-surface: #24292E;
+  --alaxee-material-secondary-highlight: transparent;
+  --alaxee-material-secondary-border: #57636C;
+  --alaxee-material-secondary-shadow: none;
+  --alaxee-material-secondary-blur: none;
+  --alaxee-material-secondary-radius: 3px;
+  --alaxee-material-interactive-surface: #24292E;
+  --alaxee-material-interactive-border: #65717A;
+  --alaxee-material-interactive-hover-border: #63B6C2;
+  --alaxee-material-interactive-shadow-hover: none;
+  --alaxee-material-inset-surface: #121416;
+  --alaxee-material-inset-border: #65717A;
+  --alaxee-material-inset-focus: #63B6C2;
+  --alaxee-material-inset-shadow: none;
+  --alaxee-material-overlay-surface: #1B1E22;
+  --alaxee-material-overlay-border: #65717A;
+  --alaxee-material-overlay-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+}
+
+:root[data-material-recipe='instrument'] body:has(.home-view) {
+  color-scheme: dark;
+  background: #121416;
+  color: #D8DCE0;
+}
+
+:root[data-material-recipe='instrument'] body:has(.home-view) .ambient-backdrop::before {
+  inset: 0;
+  opacity: 1;
+  filter: none;
+  background-color: #121416;
+  background-image:
+    linear-gradient(rgba(99, 182, 194, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 182, 194, .045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: none;
+  transform: none;
+}
+
+:root[data-material-recipe='instrument'] #app .app-shell .home-view :is(
+  .hero-card, .weather-card, .shortcut-section, .workspace-teaser, .search-panel
+) {
+  background: #1B1E22;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-material-recipe='instrument'] #app .app-shell .home-view :is(
+  .search-panel input, .weather-search input
+) {
+  background: #121416;
+  border: 1px solid #65717A;
+  border-radius: 3px;
+  color: #D8DCE0;
+}
+
+:root[data-material-recipe='instrument'] #app .app-shell .home-view :is(.weather-search button, .search-submit) {
+  border: 1px solid #63B6C2;
+  border-radius: 3px;
+  background: #63B6C2;
+  color: #121416;
+}
+
+:root[data-material-recipe='instrument'] #app .app-shell .home-view .shortcut-icon {
+  border-radius: 3px;
+  background: #29343A;
+  color: #8AD4DE;
+}
+
+:root[data-material-recipe] #app .app-shell .home-view :is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-material-recipe] body:has(.home-view) .ambient-backdrop::before {
+    animation: none;
+  }
+
+  :root[data-material-recipe] #app .app-shell .home-view * {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
