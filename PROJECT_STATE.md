@@ -736,3 +736,33 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - PR #10 is Draft and unmerged. No changes to `main`, Production, DNS, Supabase schema/data, RLS, Cloudflare secrets or legacy `alaxee.cc`.
+
+
+## 30. Local AI development environment — setup kickoff — 2026-11-02 (Asia/Seoul)
+
+### Live repository audit
+
+- Repository default branch: `main`; latest verified main commit is merge commit `9a9371a5db72b6abbde682deca1e04781690949c` (PR #10).
+- PR #10 `chore/opencode-cloud-agent` is **merged**; workflow `.github/workflows/opencode-cloud-agent.yml` is present on `main`. This supersedes the prior Section 29 statement that PR #10 awaited owner merge.
+- The merged workflow is a separate **GitHub-hosted OpenCode + OpenRouter free** path, manually triggered only; it does not use the owner's local GPU or LM Studio.
+- Active integration PR #1 remains open Draft, unmerged; branch `docs/v0.4-architecture-foundation`, exact head `3677a0b194162a0c1d9354af8b047b2f01ed287a`; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`.
+- Exact integration-head CI run #41337790203: **success**.
+- Exact integration-head Virtual QA run #41337790131: **failure**, Chromium job #124941192485. Exact Preview resolution and commit-marker checks passed before browser tests. One existing assertion failed: `Workspace overview editor previews visibility, order and width changes without saving` expected 4 `.workspace-stat` elements but received 5. This is the known stale Workspace assertion; it is unrelated to the local-AI setup.
+- Current checkpoint SHA for `PROJECT_STATE.md` is the commit created by this update; re-verify branch/PR SHA and checks after this checkpoint.
+
+### Local AI setup decision
+
+- Owner selected **LM Studio + OpenCode** for the local development route.
+- Intended roles: LM Studio manages/downloads/serves local models; OpenCode is the coding Agent that reads/writes the local working tree, runs commands/tests and performs GitHub operations through explicitly granted credentials.
+- Local setup has **not started**: LM Studio/OpenCode installation, AMD GPU acceleration, model download, model/API connection, repository workspace and GitHub authentication remain unverified.
+- The owner's PC was previously verified by user-provided output as Windows 11, AMD Radeon RX 9060 XT 16GB, 32GB RAM and Intel Core i5-12400F. Do not assume every LM Studio backend supports this GPU; test actual acceleration before downloading a large model.
+- No API keys, GitHub tokens or Supabase credentials were requested or stored as part of this setup.
+
+### Next action
+
+- Install LM Studio on the owner's Windows PC and verify that it launches, detects an available GPU inference backend, and can serve a small local model before configuring OpenCode.
+
+### Safety
+
+- PR #10 is merged as previously authorized by owner; no other PR was merged by this session.
+- PR #1 remains Draft. No Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
