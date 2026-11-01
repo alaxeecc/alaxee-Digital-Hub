@@ -1631,7 +1631,8 @@
   text-align: right;
 }
 .visual-primary-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 560px;
   gap: 10px;
 }
 .visual-primary-grid .visual-preset-card {
