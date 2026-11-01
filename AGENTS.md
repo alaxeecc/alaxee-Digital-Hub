@@ -81,3 +81,69 @@ Before considering a change complete:
 ## Project state
 
 Read [PROJECT_STATE.md](./PROJECT_STATE.md) for the latest known project checkpoint. Re-verify time-sensitive facts before acting; the state file is a checkpoint, not a substitute for live checks.
+
+## Session continuity and automatic checkpointing
+
+The owner should not need to remember a special phrase, repeat project background, or manually ask for a handoff summary.
+
+### Automatic session recovery
+
+Whenever ALAXEE Start is mentioned and GitHub access is available:
+
+1. Read the repository-root \`AGENTS.md\` and \`PROJECT_STATE.md\` from the active development context before proposing or changing project work.
+2. Re-check live GitHub facts that can change: default branch/main SHA, active development branch SHA, related PR states and exact head SHAs, CI/Virtual QA results for those exact SHAs, and the matching Cloudflare Preview deployment when relevant.
+3. Treat \`PROJECT_STATE.md\` as a compact recovery checkpoint, not as a transcript or a substitute for live GitHub state.
+4. Resolve conflicts in this order: live GitHub/platform evidence > current \`PROJECT_STATE.md\` checkpoint > conversation history/model memory.
+5. Do not ask the owner to repeat information already present in the repository or verifiable through connected tools. If GitHub access is unavailable, say which checks could not be performed and do not pretend the session was restored.
+
+### Incremental execution without unnecessary user handoffs
+
+- Break complex work into small, independently verifiable phases. Keep each phase focused on one coherent result and its relevant checks.
+- Prefer one or two related repository/API inspection or edit steps before reporting a checkpoint. Avoid broad, repeated dumps of the same repository data.
+- Send a concise user-visible progress update before long tool sequences and whenever useful evidence becomes available; do not leave the owner without an update for an extended period.
+- Do not force the owner to type “continue” between routine phases. Continue automatically when the next action is safe, within the request, and does not require a decision or elevated authorization.
+- Pause and ask only when a decision materially changes product direction, data/security scope, spending, permissions, or an irreversible operation.
+- A source edit, passing build, Preview deployment, Virtual QA pass, and owner visual approval are separate milestones. Report each independently.
+
+### When to update PROJECT_STATE.md
+
+Update the state ledger on the active non-production development branch when a material project event occurs, including:
+
+- a feature or coherent implementation phase is completed;
+- a branch, PR, PR head SHA, base SHA, deployment or Preview URL changes;
+- CI/Virtual QA succeeds or fails, including a useful failure diagnosis;
+- a blocker, product decision, security boundary or next action changes;
+- the owner is likely to continue the work in a different conversation.
+
+Do not create a commit for every conversational message or trivial inspection. Batch related checkpoint changes into a compact update. When code is being developed on a feature branch, record the working branch and update the relevant state there; keep shared repository operating rules in this \`AGENTS.md\`.
+
+### Required checkpoint format
+
+Keep \`PROJECT_STATE.md\` concise and structured. At minimum, a current checkpoint should identify:
+
+- **Last checked:** date/time and timezone.
+- **Goal:** the active product outcome, in one or two sentences.
+- **Canonical state:** default branch/main SHA and active branch/PR/head SHA.
+- **Completed:** only work supported by repository evidence.
+- **Validation:** CI, Preview deployment and Virtual QA result, each tied to an exact SHA and linked run/Preview.
+- **Failures/blockers:** failing test names or causes, unresolved questions, and what has not been verified.
+- **Next action:** one concrete, executable step.
+- **Safety boundary:** any operation explicitly not authorized, such as merge, Production, DNS, database or RLS changes.
+
+Prefer links and exact identifiers over long prose. Remove or supersede stale checkpoint values when a newer verified state replaces them. Never preserve a stale “success” label after a later run fails.
+
+### Context limits and interruption recovery
+
+- Do not claim to know the exact remaining context window or predict a disconnect unless that information is explicitly available.
+- Do not claim that a running tool/task will continue in the background. Work stops when the current execution stops.
+- For long-running work, create durable checkpoints at meaningful phase boundaries rather than attempting a huge one-turn handoff at the end.
+- If a conversation disconnects or a new conversation starts, automatically re-run the startup recovery checks above. Use the latest checkpoint plus live GitHub/CI/Preview state to resume from the first unfinished action.
+- The owner should be able to start a new chat with a brief request such as “ALAXEE Start，继续”; this is a convenience, not a required magic phrase.
+- A checkpoint restores the verified project state and next action, not every sentence or transient thought from the prior conversation. Never promise 100% transcript reconstruction.
+
+### Cross-conversation consistency
+
+- Repository rules belong in \`AGENTS.md\`; live progress belongs in \`PROJECT_STATE.md\`; one-off task requirements belong in the relevant PR/issue description.
+- Do not put secrets, personal account data, private user content, tokens, passwords or session credentials into either file.
+- Do not place routine checkpoints on \`main\`. Write to the active non-production branch and keep changes in the existing or a new Draft PR as appropriate.
+- Never merge a PR, change \`main\`, deploy or configure Production, alter DNS, modify production data or RLS without explicit owner authorization.
