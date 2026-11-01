@@ -63,19 +63,37 @@ test('narrow mobile navigation keeps each label on one line', async ({ page }) =
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.top-nav')).toBeVisible()
 
+  await expect(page.locator('.customize-button')).toBeVisible()
   const metrics = await page.locator('.top-nav').evaluate((element) => {
     const nav = element as HTMLElement
+    const countTextLines = (node: Node) => {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      return range.getClientRects().length
+    }
+    const customizeButton = document.querySelector<HTMLElement>('.customize-button')
+    if (!customizeButton) throw new Error('Home customize action is missing.')
+    const customizeLabel = Array.from(customizeButton.childNodes).find(
+      (node) => node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()),
+    )
+    if (!customizeLabel) throw new Error('Home customize action label is missing.')
     return {
       clientWidth: nav.clientWidth,
       scrollWidth: nav.scrollWidth,
       overflowX: getComputedStyle(nav).overflowX,
-      items: Array.from(nav.querySelectorAll<HTMLElement>('.nav-link')).map((item) => ({
-        label: item.innerText.trim(),
-        whiteSpace: getComputedStyle(item).whiteSpace,
-        flexShrink: getComputedStyle(item).flexShrink,
-        height: item.getBoundingClientRect().height,
-        labelHeight: item.querySelector('span')?.getBoundingClientRect().height ?? 0,
-      })),
+      items: Array.from(nav.querySelectorAll<HTMLElement>('.nav-link')).map((item) => {
+        const label = item.querySelector('span')
+        return {
+          label: item.innerText.trim(),
+          whiteSpace: getComputedStyle(item).whiteSpace,
+          flexShrink: getComputedStyle(item).flexShrink,
+          height: item.getBoundingClientRect().height,
+          labelLines: label ? countTextLines(label) : 0,
+        }
+      }),
+      customizeLabelLines: countTextLines(customizeLabel),
+      customizeWhiteSpace: getComputedStyle(customizeButton).whiteSpace,
+      customizeFlexShrink: getComputedStyle(customizeButton).flexShrink,
     }
   })
 
@@ -85,8 +103,11 @@ test('narrow mobile navigation keeps each label on one line', async ({ page }) =
     expect(item.whiteSpace, item.label).toBe('nowrap')
     expect(item.flexShrink, item.label).toBe('0')
     expect(item.height, item.label).toBeGreaterThanOrEqual(32)
-    expect(item.labelHeight, item.label).toBeLessThan(24)
+    expect(item.labelLines, item.label).toBe(1)
   }
+  expect(metrics.customizeWhiteSpace, 'The Home editor action must not wrap.').toBe('nowrap')
+  expect(metrics.customizeFlexShrink, 'The Home editor action must retain its natural width.').toBe('0')
+  expect(metrics.customizeLabelLines, 'The Home editor action label must stay on one line.').toBe(1)
 })
 
 for (const routeInfo of routes) {
