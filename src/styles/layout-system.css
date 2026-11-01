@@ -1952,3 +1952,104 @@
     grid-row: 2;
   }
 }
+
+/* Cloudflare analytics is a read-only, owner-only operational card. */
+.workspace-stat-cloudflare-analytics {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.workspace-cloudflare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.workspace-cloudflare-header > span:first-child {
+  color: var(--muted);
+  font-size: 10px;
+}
+.workspace-cloudflare-state {
+  padding: 3px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.workspace-cloudflare-state.is-fresh {
+  border-color: color-mix(in srgb, #3aa77a 42%, var(--border));
+  color: #3aa77a;
+}
+.workspace-cloudflare-state.is-error {
+  border-color: color-mix(in srgb, #c66d6d 42%, var(--border));
+  color: #c66d6d;
+}
+.workspace-cloudflare-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+.workspace-cloudflare-metrics > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.workspace-cloudflare-metrics > div > small {
+  color: var(--muted);
+  font-size: 9px;
+}
+.workspace-cloudflare-metrics > div > strong {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font: 650 17px/1.2 Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+.workspace-cloudflare-metrics > div:last-child {
+  grid-column: 1 / -1;
+}
+.workspace-cloudflare-metrics > div:last-child > strong {
+  font-size: 13px;
+  letter-spacing: -.01em;
+}
+.workspace-cloudflare-meta {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.workspace-cloudflare-disclaimer {
+  color: var(--muted);
+  font-size: 9px;
+}
+.workspace-cloudflare-message {
+  display: grid;
+  gap: 4px;
+  min-height: 54px;
+  align-content: center;
+}
+.workspace-cloudflare-message p {
+  margin: 0;
+  color: var(--text);
+  font-size: 11px;
+}
+.workspace-cloudflare-message small {
+  color: var(--muted);
+  font-size: 9px;
+}
+.workspace-cloudflare-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .workspace-cloudflare-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace-cloudflare-metrics > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
