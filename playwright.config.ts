@@ -45,7 +45,7 @@ export default defineConfig({
     },
     {
       name: 'chromium-virtual-qa',
-      testMatch: 'visual-qa.spec.ts',
+      testMatch: ['visual-qa.spec.ts', 'material-recipe-preview.spec.ts'],
       dependencies: ['qa-auth-setup'],
       use: {
         storageState: authFile,
