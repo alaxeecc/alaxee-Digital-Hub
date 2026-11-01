@@ -645,6 +645,7 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
     await saveTheme(changedTheme)
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+    await page.getByRole('button', { name: /外观与壁纸/ }).click()
     await expect(page.getByLabel('主题')).toHaveValue(changedTheme)
     await expect(page.locator('html')).toHaveAttribute('data-theme', changedTheme === 'system' ? 'dark' : changedTheme)
     await testInfo.attach('settings-theme-persistence', {
@@ -663,6 +664,7 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
       await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
       await page.reload({ waitUntil: 'domcontentloaded' })
       await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await page.getByRole('button', { name: /外观与壁纸/ }).click()
       await expect(page.getByLabel('主题')).toHaveValue(originalTheme)
       if (originalTheme === 'system') {
         await expect(page.locator('html')).toHaveAttribute('data-theme', /^(dark|light)$/)
