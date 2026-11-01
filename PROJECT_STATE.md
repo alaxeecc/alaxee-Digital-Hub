@@ -704,3 +704,35 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Next action
 
 - Resolve the known shared-base Workspace overview test mismatch through a bounded test-fixture/assertion correction or a safe integration of the already validated PR #6 test correction (only with the branch/PR relationships rechecked); then rerun Virtual QA for the resulting exact SHA. Do not touch Production, main or merge PRs without authorization.
+
+## 29. OpenCode cloud-agent workflow scaffold — PR #10 — 2026-11-02 (Asia/Seoul)
+
+### Implementation
+
+- Draft PR #10: [Add manually triggered OpenCode cloud agent](https://github.com/alaxee99/Alaxee-start/pull/10).
+- Feature branch: `chore/opencode-cloud-agent`.
+- Exact feature head: `c3466f044dd0ec16e9defbf7e6757c7bfa5379e1`.
+- Base: `main`, exact base SHA `9e7d69e8721445f06e7717c4631957648ba12787`.
+- Net change: one file only, `.github/workflows/opencode-cloud-agent.yml` (60 lines).
+- Trigger is `workflow_dispatch` only; no issue-comment, PR, push or scheduled triggers.
+- Job is constrained to the `docs/v0.4-architecture-foundation` ref and has a 35-minute timeout.
+- Initial provider route: `openrouter/openrouter/free`; Actions secret expected: `OPENROUTER_API_KEY`.
+- Uses OpenCode GitHub App OIDC mode; job permissions are limited to `contents: read` and `id-token: write`.
+- Workflow prompt requires reading AGENTS.md / PROJECT_STATE.md, creating a new task branch and Draft PR, and prohibits merge, direct main/integration writes, Production, DNS, Supabase schema/data/RLS, credential, and repository-permission changes.
+- No API key was added to the repository. The OpenCode GitHub App has not yet been installed; no Agent execution has started.
+- GitHub requires a `workflow_dispatch` workflow file to exist on the default branch before it can be manually run. PR #10 must be reviewed and manually merged by the owner before the Actions UI can dispatch it. No merge is authorized or performed.
+
+### Validation
+
+- PR #10 remains open Draft and unmerged.
+- CI run #41337751261: **in progress** for exact feature SHA `c3466f044dd0ec16e9defbf7e6757c7bfa5379e1` at checkpoint time.
+- No OpenCode Agent run, Preview, or Virtual QA applies to this workflow-only PR yet.
+- OpenRouter free routing currently exposes a $0 model router but free-variant rate limits are 20 requests/minute and 50 requests/day; underlying model availability/tool support may vary. See [OpenRouter free models](https://openrouter.ai/collections/free-models).
+
+### Next action
+
+- Owner reviews PR #10 and decides whether to merge this workflow-only configuration into `main`; until then, do not attempt to dispatch the workflow or add API secrets.
+
+### Safety
+
+- PR #10 is Draft and unmerged. No changes to `main`, Production, DNS, Supabase schema/data, RLS, Cloudflare secrets or legacy `alaxee.cc`.
