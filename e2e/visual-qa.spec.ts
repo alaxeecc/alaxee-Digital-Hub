@@ -456,6 +456,7 @@ test('Settings category navigation preserves unsaved values across panels', asyn
   await expect(page.locator('#profile-settings')).toBeHidden()
   await expect(appearance.locator('.visual-primary-grid .visual-preset-card')).toHaveCount(1)
   await expect(appearance.locator('.visual-primary-grid .visual-preset-card').first()).toContainText('极光漫游')
+  await expect(appearance.locator('.visual-live-dot')).toHaveCSS('white-space', 'nowrap')
   await expect(appearance.locator('.visual-legacy-grid .visual-preset-card')).toHaveCount(5)
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({
