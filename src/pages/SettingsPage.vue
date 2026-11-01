@@ -50,6 +50,17 @@ const backupFileInput = ref<HTMLInputElement | null>(null)
 const backupDraft = ref<ValidBackup | null>(null)
 const backupFileName = ref('')
 const MAX_BACKUP_FILE_SIZE = 5 * 1024 * 1024
+
+type SettingsSectionId = 'profile' | 'appearance' | 'search' | 'privacy' | 'backup'
+
+const settingsNavigation: Array<{ id: SettingsSectionId; title: string; description: string }> = [
+  { id: 'profile', title: '个人资料', description: '头像、名称与简介' },
+  { id: 'appearance', title: '外观与壁纸', description: '主题、材质与动态效果' },
+  { id: 'search', title: '搜索与天气', description: '搜索引擎与默认城市' },
+  { id: 'privacy', title: '公开与权限', description: '主页可见性与入口权限' },
+  { id: 'backup', title: '数据备份', description: '导出与恢复个人数据' },
+]
+const activeSettingsSection = ref<SettingsSectionId>('profile')
 const activeVisualPresets = VISUAL_PRESETS.filter((preset) => ['aurora', 'observatory', 'atelier'].includes(preset.id))
 const legacyVisualPresets = VISUAL_PRESETS.filter((preset) => !['aurora', 'observatory', 'atelier'].includes(preset.id))
 
@@ -638,8 +649,26 @@ onMounted(loadSettings)
   <section class="settings-view" :data-settings-ready="settingsLoaded">
     <div class="page-heading"><div><span class="eyebrow">偏好设置</span><h1>设置</h1><p>管理你的个人体验，以及你主动选择公开的信息。</p></div><ShieldCheck :size="28" class="muted-icon" /></div>
     <p v-if="message" class="form-success">{{ message }}</p><p v-if="error" class="form-error">{{ error }}</p>
-    <div class="settings-grid">
-      <section id="profile-settings" class="content-card glass-panel profile-settings-card"><span class="eyebrow">个人资料</span><h2>个人资料</h2>
+    <div class="settings-shell">
+      <nav class="settings-nav" aria-label="设置分类">
+        <span class="settings-nav-heading">PREFERENCES</span>
+        <button
+          v-for="(section, index) in settingsNavigation"
+          :key="section.id"
+          class="settings-nav-item"
+          :class="{ active: activeSettingsSection === section.id }"
+          type="button"
+          :aria-pressed="activeSettingsSection === section.id"
+          @click="activeSettingsSection = section.id"
+        >
+          <span class="settings-nav-index">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span class="settings-nav-copy"><strong>{{ section.title }}</strong><small>{{ section.description }}</small></span>
+          <span class="settings-nav-arrow" aria-hidden="true">↗</span>
+        </button>
+      </nav>
+      <div class="settings-main">
+        <div class="settings-grid">
+      <section id="profile-settings" v-show="activeSettingsSection === 'profile'" class="content-card glass-panel profile-settings-card"><span class="eyebrow">个人资料</span><h2>个人资料</h2>
         <div class="avatar-editor">
           <div class="avatar-editor-preview">
             <img v-if="avatarUrl" :src="avatarUrl" alt="头像预览" />
@@ -659,7 +688,7 @@ onMounted(loadSettings)
         <label class="field-label">显示名称<input v-model="displayName" class="text-input" maxlength="60" placeholder="输入你希望显示的名称" /></label>
         <label class="field-label">个人简介<textarea v-model="bio" class="text-input" rows="3" maxlength="240" placeholder="写一句简单的自我介绍…"></textarea></label>
       </section>
-      <section class="content-card glass-panel"><span class="eyebrow">外观与体验</span><h2>外观与体验</h2>
+      <section id="appearance-settings" v-show="activeSettingsSection === 'appearance'" class="content-card glass-panel"><span class="eyebrow">外观与体验</span><h2>外观与体验</h2>
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
@@ -694,22 +723,26 @@ onMounted(loadSettings)
             <p class="small-muted">支持 JPG、PNG、WebP，最大 12 MB；图片会压缩为 WebP（最大 2 MB），存放在仅你本人可访问的私有空间。</p>
           </div>
         </div>
+        </section>
+      <section id="search-settings" v-show="activeSettingsSection === 'search'" class="content-card glass-panel search-settings-card">
+        <span class="eyebrow">搜索与天气</span><h2>搜索与天气</h2>
+        <p class="small-muted">设置首页搜索的默认服务，以及天气微件启动时使用的城市。</p>
         <label class="field-label">搜索引擎<select v-model="searchProvider" class="text-input"><option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option></select></label>
         <label class="field-label">天气城市<input v-model="weatherCity" class="text-input" placeholder="例如 Shanghai" /></label>
       </section>
-      <section class="content-card glass-panel public-settings"><span class="eyebrow">公开主页</span><h2>公开主页</h2>
+      <section v-show="activeSettingsSection === 'privacy'" class="content-card glass-panel public-settings"><span class="eyebrow">公开主页</span><h2>公开主页</h2>
         <label class="switch-row"><span><strong>启用公开主页</strong><small>关闭时，访客无法查看你的个人主页。</small></span><input v-model="publicEnabled" type="checkbox" /></label>
         <div class="public-url">{{ publicOrigin }}/u/{{ slug }}</div>
         <label class="field-label">公开邮箱（可选）<input v-model="publicEmail" class="text-input" type="email" placeholder="留空则不公开" /></label>
         <label class="field-label">GitHub 地址（可选）<input v-model="githubUrl" class="text-input" type="url" placeholder="https://github.com/username" /></label>
         <p class="small-muted">只有启用公开主页后，这里的头像、邮箱和 GitHub 地址才可被访客读取。登录邮箱和密码不会公开。</p>
       </section>
-      <section class="content-card glass-panel"><span class="eyebrow">快捷入口权限</span><h2>快捷入口公开权限</h2>
+      <section v-show="activeSettingsSection === 'privacy'" class="content-card glass-panel"><span class="eyebrow">快捷入口权限</span><h2>快捷入口公开权限</h2>
         <p class="small-muted">只有启用公开主页且单独标记为公开的入口，才会出现在你的公开主页。</p>
         <div v-if="bookmarks.length" class="managed-list"><label v-for="bookmark in bookmarks" :key="bookmark.id" class="managed-item"><span class="managed-main"><strong>{{ bookmark.title }}</strong></span><span class="visibility-tag" :class="bookmark.is_public ? 'public' : 'private'">{{ bookmark.is_public ? '公开' : '私人' }}</span><input type="checkbox" :checked="bookmark.is_public" @change="toggleBookmarkPublic(bookmark)" /></label></div>
         <p v-else class="empty-state">添加快捷入口后，可以在这里逐个设置公开权限。</p>
       </section>
-      <section class="content-card glass-panel backup-card"><span class="eyebrow">数据安全</span><h2>数据备份与恢复</h2>
+      <section v-show="activeSettingsSection === 'backup'" class="content-card glass-panel backup-card"><span class="eyebrow">数据安全</span><h2>数据备份与恢复</h2>
         <p class="small-muted">把个人资料、外观设置、主页配置、全部快捷入口、待办和笔记导出为一个 JSON 文件（最大 5 MB）。备份只在本地生成，不会上传到第三方。</p>
         <div class="backup-actions"><button class="primary-button compact" type="button" :disabled="backupBusy" @click="exportBackup"><Download :size="15" /> {{ backupBusy ? '处理中…' : '导出完整备份' }}</button><button class="secondary-button" type="button" :disabled="backupBusy" @click="openBackupPicker"><Upload :size="15" /> 选择备份文件</button><input ref="backupFileInput" class="visually-hidden" type="file" accept=".json,application/json" @change="handleBackupFile" /></div>
         <p v-if="backupMessage" class="form-success backup-feedback">{{ backupMessage }}</p><p v-if="backupError" class="form-error backup-feedback">{{ backupError }}</p>
@@ -720,7 +753,9 @@ onMounted(loadSettings)
           <button class="primary-button compact" type="button" :disabled="backupBusy" @click="restoreBackup"><Upload :size="15" /> {{ backupBusy ? '恢复中…' : '确认合并恢复' }}</button>
         </div>
       </section>
+        </div>
+        <div class="settings-actions"><button class="primary-button" :disabled="busy" @click="saveSettings"><Save :size="17" /> {{ busy ? '保存中…' : '保存设置' }}</button></div>
+      </div>
     </div>
-    <div class="settings-actions"><button class="primary-button" :disabled="busy" @click="saveSettings"><Save :size="17" /> {{ busy ? '保存中…' : '保存设置' }}</button></div>
   </section>
 </template>
