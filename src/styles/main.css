@@ -837,7 +837,7 @@ select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible
   gap: 10px;
   max-height: min(58vh, 560px);
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
   padding: 3px 7px 5px 2px;
   scrollbar-gutter: stable;
 }
@@ -887,13 +887,13 @@ select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible
 .todo-panel .managed-list {
   max-height: min(52vh, 480px);
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
   padding-right: 5px;
 }
 .notes-panel .notes-list {
   max-height: min(52vh, 480px);
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
   padding: 2px 5px 2px 0;
 }
 .workspace-overview { gap: 12px; }

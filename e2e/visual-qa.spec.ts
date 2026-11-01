@@ -725,6 +725,75 @@ test('Workspace bookmark cards scroll by wheel while dragging is limited to the 
     .toBeGreaterThan(0)
 })
 
+
+test('Workspace wheel scrolling chains from bookmark cards and todo priority selects to the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockBookmarkCollection(page, 20)
+
+  const todos = Array.from({ length: 14 }, (_, index) => ({
+    id: `qa-wheel-todo-${index + 1}`,
+    title: `Wheel scroll test task ${index + 1}`,
+    is_completed: false,
+    priority: 'normal',
+    due_at: null,
+  }))
+  await page.route('**/rest/v1/todos*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue()
+      return
+    }
+    await route.fulfill({
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'content-range': `0-${todos.length - 1}/${todos.length}`,
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Content-Range, Preference-Applied',
+      },
+      body: JSON.stringify(todos),
+    })
+  })
+
+  await stabilizePage(page)
+  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+
+  const bookmarkList = page.locator('.bookmark-managed-list')
+  await expect(bookmarkList.locator('.bookmark-managed-item')).toHaveCount(20, { timeout: 20_000 })
+  await bookmarkList.evaluate((element) => {
+    const list = element as HTMLElement
+    list.scrollTop = list.scrollHeight
+  })
+  const lastBookmarkContent = bookmarkList.locator('.bookmark-managed-item .managed-main').last()
+  const bookmarkBounds = await lastBookmarkContent.boundingBox()
+  expect(bookmarkBounds, 'The final bookmark card should be visible at the list boundary.').not.toBeNull()
+  if (!bookmarkBounds) throw new Error('Final bookmark card content has no visible bounds.')
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const pageBeforeBookmarkWheel = await page.evaluate(() => window.scrollY)
+  await page.mouse.move(bookmarkBounds.x + Math.min(bookmarkBounds.width / 2, 100), bookmarkBounds.y + bookmarkBounds.height / 2)
+  await page.mouse.wheel(0, 420)
+  await expect.poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(pageBeforeBookmarkWheel)
+
+  const todoList = page.locator('.todo-panel .managed-list')
+  await expect(todoList.locator('.todo-priority-select')).toHaveCount(todos.length)
+  await todoList.evaluate((element) => {
+    const list = element as HTMLElement
+    list.scrollTop = list.scrollHeight
+  })
+  const lastTodoSelect = todoList.locator('.todo-priority-select').last()
+  const selectBounds = await lastTodoSelect.boundingBox()
+  expect(selectBounds, 'The final todo priority dropdown should be visible at the list boundary.').not.toBeNull()
+  if (!selectBounds) throw new Error('Final todo priority select has no visible bounds.')
+
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const pageBeforeSelectWheel = await page.evaluate(() => window.scrollY)
+  await page.mouse.move(selectBounds.x + selectBounds.width / 2, selectBounds.y + selectBounds.height / 2)
+  await page.mouse.wheel(0, 420)
+  await expect.poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(pageBeforeSelectWheel)
+})
+
 for (const layoutCase of [
   { id: 'desktop-1440', width: 1440, height: 900, expectedFrameWidth: 1240 },
   { id: 'wide-2560', width: 2560, height: 1440, expectedFrameWidth: 1680 },

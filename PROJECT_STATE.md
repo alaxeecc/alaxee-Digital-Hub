@@ -26,7 +26,7 @@
 - Preview URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
 - Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`; latest branch head before this feature fix: `0d179cbcc3518750eca82c44b7045e6390fd6c26`.
 - CI run #251: **success** for `0d179cbcc3518750eca82c44b7045e6390fd6c26`.
-- Virtual QA run #152: **failed** for the same SHA. 53 tests passed, 1 failed: the known `visual preset and motion gallery captures deterministic candidates` test found two `.workspace-teaser` editorial text labels overlapping live Home content. The exact Preview SHA gate passed before browser tests. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41272896506; artifact contains screenshot/trace. This is not related to Cloudflare Analytics credentials.
+- Virtual QA run #153: **failed** for `dbdaf6b6abbbc975c050b687169c41676404f15f`. 54 tests passed, 1 failed: the known `visual preset and motion gallery captures deterministic candidates` assertion found `.workspace-teaser` editorial labels overlapping live Home content. The newly added bookmark drag-handle/wheel test **passed**. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41273441331; artifact contains screenshot/trace. This visual failure is unrelated to the Cloudflare Analytics binding diagnostic.
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
 ## 3. ChatGPT collaboration mode
@@ -102,7 +102,7 @@ The Preview Pages Function requires these Preview bindings/variables:
 - Keep this runtime token only as a **Preview Secret** named `CLOUDFLARE_API_TOKEN`; never place it in source, chat, frontend variables or Production.
 - The Preview deployment checked by Virtual QA #151 matched code SHA `c2f296e9062c5916d0cb70ddb98661092f241d5d`, but it ran before the latest user-reported completion of the remaining Preview bindings. This ledger-only commit is intended to trigger a fresh branch Preview so the runtime can load the complete configuration.
 - The owner reports that all five Preview variables are present and that the Cloudflare card still displays `Cloudflare 尚未完成服务端连接配置。` after the refreshed Preview. The current API collapses missing server bindings into one generic `not_configured` response, so the specific missing binding is not yet identifiable from the UI.
-- A diagnostic refinement is included in this fix: the server returns only missing binding names (`missingBindings`), never values or secrets; the card displays those names to support safe troubleshooting. A real owner-authenticated response from `GET /api/cloudflare/metrics` remains unverified. Browser QA uses a mocked metrics fixture and does not prove live Cloudflare connectivity.
+- The latest diagnostic response identified only `CLOUDFLARE_API_TOKEN` as missing in the live Pages Function runtime, despite the owner's report that it was saved. This means the secret is not reaching this Preview Function; it does not indicate that the token itself has invalid permissions. Confirm that it is attached as an encrypted Secret to the exact Pages project `alaxee-start` under the Preview environment, then redeploy. A real owner-authenticated response from `GET /api/cloudflare/metrics` remains unverified.
 - Do not configure Production while validating this integration.
 
 ## 7. Data protection / production boundaries
@@ -117,7 +117,7 @@ The Preview Pages Function requires these Preview bindings/variables:
 
 1. Verify the new `missingBindings` diagnostic against the live Preview and complete a real owner-authenticated Cloudflare response.
 2. Inspect the Virtual QA #152 screenshot/trace and resolve the `.workspace-teaser` decorative-label overlap without weakening the assertion unless evidence proves it to be a false positive.
-3. Verify the Workspace bookmark-list wheel-scroll regression test and preserve drag sorting from the explicit handle only.
+3. Verify scroll chaining from bookmark cards and todo priority selects after replacing nested `overscroll-behavior: contain` with normal scroll chaining; preserve drag sorting from the explicit handle only.
 4. Complete manual browser visual review for desktop/tablet/mobile and keep this ledger synchronized with live branch, PR, CI and deployment state.
 
 ## 9. Working rules
