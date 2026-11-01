@@ -583,6 +583,16 @@ async function expectHomeWidgetGalleryReady(page: Page) {
   await expect(page.locator('.workspace-teaser')).toBeVisible()
 }
 
+test('Virtual QA is running against the exact Cloudflare Pages commit', async ({ page }) => {
+  const expectedSha = process.env.EXPECTED_PREVIEW_SHA
+  test.skip(!expectedSha, 'A commit-pinned preview SHA is supplied by the GitHub Actions workflow.')
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('meta[name="alaxee-build-sha"]'))
+    .toHaveAttribute('content', expectedSha!)
+})
+
+
 
 test('primary Home widgets fill their 12-column row across visual directions and wide screens', async ({ page }) => {
   await stabilizePage(page)

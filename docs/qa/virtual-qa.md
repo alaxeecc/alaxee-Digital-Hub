@@ -2,6 +2,8 @@
 
 Virtual QA uses Playwright against the Cloudflare Pages branch preview. It is intentionally separate from the Node.js unit-test suite.
 
+The Vite build injects a public `meta[name="alaxee-build-sha"]` marker from Cloudflare Pages' `CF_PAGES_COMMIT_SHA`. Before launching Chromium, the workflow waits for the branch alias to serve the exact pull-request head commit. A responding but stale preview is not considered ready. This prevents browser screenshots and assertions from accidentally testing a previous deployment.
+
 ## Scope in v1
 
 - Sign in with the dedicated QA account using GitHub Actions secrets.

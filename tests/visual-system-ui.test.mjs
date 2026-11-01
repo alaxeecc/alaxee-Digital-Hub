@@ -14,6 +14,15 @@ const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url
 const userSettings = await readFile(new URL('../src/lib/user-settings.ts', import.meta.url), 'utf8')
 const storageMedia = await readFile(new URL('../src/lib/storage-media.ts', import.meta.url), 'utf8')
 const sql = await readFile(new URL('../supabase/migrations/0003_wallpapers_storage.sql', import.meta.url), 'utf8')
+const viteConfig = await readFile(new URL('../vite.config.ts', import.meta.url), 'utf8')
+
+test('Cloudflare preview builds expose the exact source commit for trustworthy browser QA', () => {
+  assert.ok(viteConfig.includes('CF_PAGES_COMMIT_SHA'))
+  assert.ok(viteConfig.includes("name: 'alaxee-build-sha'"))
+  assert.ok(viteConfig.includes('content: commitSha'))
+  assert.ok(atelierArtwork.includes('VOL. 01 — OPEN EDITION'))
+  assert.doesNotMatch(atelierArtwork, /NOTES ON A DIGITAL LIFE/)
+})
 
 test('app includes a decorative ambient layer that never intercepts pointer input', () => {
   assert.match(app, /class="ambient-backdrop" aria-hidden="true"/)
