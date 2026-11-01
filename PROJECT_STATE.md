@@ -1,6 +1,6 @@
 # ALAXEE Start — Project State Ledger
 
-> Last checked: 2026-11-01 (Asia/Seoul) — live Cloudflare Preview analytics verified by owner  
+> Last checked: 2026-11-01 (Asia/Seoul) — session continuity protocol added; see Section 11 for the latest PR/CI/Preview checkpoint  
 > This is a checkpoint, not a live status feed. Re-check GitHub, Cloudflare and Supabase before acting on time-sensitive fields.
 
 ## 1. Canonical project identity
@@ -130,3 +130,41 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - Use the connected GitHub integration for remote work; do not tell the owner to clone the repo unless local execution is genuinely necessary.
 - Keep changes on a non-production branch and in a Draft PR until explicitly approved.
 - Do not merge PR #1 or change Production without explicit authorization.
+
+## 11. Latest session checkpoint — 2026-11-01 (Asia/Seoul)
+
+> This section supersedes older branch/PR/check status values above wherever they differ. Re-check live GitHub before acting.
+
+### Product work in progress
+
+- Active visual experiment PR: [PR #4 — Preview-only Home material recipes](https://github.com/alaxee99/Alaxee-start/pull/4).
+- Feature branch: \`feat/home-material-recipe-preview\`.
+- Exact head SHA: \`bff4fa0c04bfd132d26d06891da127d7be15f67d0\` (verify live before use).
+- PR #4 is **open, Draft, not merged**, based on \`docs/v0.4-architecture-foundation\`.
+- Exact Cloudflare Preview: https://5cf98300.alaxee-start.pages.dev
+- Cloudflare Pages deployment for \`bff4fa0\`: **success**. The Preview check identifies the same short SHA.
+- CI run [#41311412704](https://github.com/alaxee99/Alaxee-start/actions/runs/41311412704): **success** — 188/188 unit tests passed; TypeScript check and Vite production build passed.
+- Virtual QA run [#41311412740](https://github.com/alaxee99/Alaxee-start/actions/runs/41311412740): **failure** — 56 passed, 10 failed. Artifact: \`virtual-qa-172\` (artifact ID \`13085324120\`).
+  - Nine material experiment cases fail at the text-token assertion because the test expects normalized \`rgb(...)\` values but the CSS custom property returns the authored hex string (e.g. expected \`rgb(43, 39, 35)\`, received \`#2b2723\`). This is a test expectation mismatch to correct; do not change the intended palette merely to satisfy normalization assumptions.
+  - One additional existing Home command-palette keyboard-navigation test fails: after ArrowUp, the first option remains \`aria-selected="false"\`. Root cause is not yet established; investigate independently rather than assuming it is caused by the material CSS.
+  - The QA run did successfully resolve the exact Preview URL and verify that its build SHA matched the PR head before running browser tests.
+- Next implementation action: correct the material QA color-token assertion, then isolate and investigate the command-palette keyboard-selection failure; rerun CI and Virtual QA against the new exact head SHA and inspect screenshot artifacts before asking for visual sign-off.
+- Do not call PR #4 accepted until the exact-head CI and Virtual QA both pass and the owner has reviewed the visual direction.
+
+### Live repository topology at this checkpoint
+
+- \`main\`: \`9e7d69e8721445f06e7717c4631957648ba12787\` (unchanged).
+- PR #1: open Draft to \`main\`; its development branch is \`docs/v0.4-architecture-foundation\`. This branch now contains the session continuity protocol addition in \`AGENTS.md\`; fetch its live head SHA and checks before further work.
+- PR #2: open Draft, branch \`design/experience-theme-roadmap\`, base \`docs/v0.4-architecture-foundation\`.
+- PR #3: open Draft, branch \`fix/mobile-navigation-and-visual-fixtures\`, base \`docs/v0.4-architecture-foundation\`; its last verified exact-head CI and Virtual QA at \`94b89361f6b9d70a67d0121cddfa7fe1db189813\` were successful.
+- PR #4: open Draft, branch \`feat/home-material-recipe-preview\`, base \`docs/v0.4-architecture-foundation\`; latest QA state and next action are recorded above.
+- All PR states and head SHAs are volatile; query GitHub live rather than assuming these values remain current.
+
+### Automatic continuity policy
+
+- Durable automatic recovery and checkpointing rules are now defined in repository \`AGENTS.md\` under **Session continuity and automatic checkpointing**.
+- \`AGENTS.md\` is the stable operating contract; this \`PROJECT_STATE.md\` is the compact, replaceable project checkpoint; PR descriptions hold task-specific acceptance criteria.
+- New conversations should automatically read both root files and verify live GitHub/CI/Preview state before continuing. The owner should not have to repeat setup instructions or paste a handoff prompt.
+- Checkpoint only at material implementation/validation/state changes; do not create a commit for every chat message.
+- No secrets, account credentials, private user data, or conversation transcripts belong in these files.
+- Keep all work on non-production branches and in Draft PRs. No merge, main, Production, DNS, production database, RLS or legacy \`alaxee.cc\` changes are authorized.
