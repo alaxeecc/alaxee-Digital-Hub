@@ -659,7 +659,7 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - PR #9 remains open Draft: [Align Home search and Workspace content widths](https://github.com/alaxee99/Alaxee-start/pull/9).
 - Feature branch: `feat/home-content-measurement`.
 - New exact feature head: `ae2f512083c5b3f895214644563375b3793954ed`.
-- Base: `docs/v0.4-architecture-foundation`; base head at PR creation was `e86b5542c1f5db832a82a7f0f629c5096b3eb9e8). Shared integration branch later advanced for this ledger checkpoint; check live PR metadata before assuming the current base SHA.
+- Base: `docs/v0.4-architecture-foundation`; base head at PR creation was `e86b5542c1f5db832a82a7f0f629c5096b3eb9e8`. Shared integration branch later advanced for this ledger checkpoint; check live PR metadata before assuming the current base SHA.
 - Net PR scope is now exactly three files:
   - `src/styles/layout-system.css`: Search and Workspace share 920px standard / 1240px ultrawide widths; Quick Access remains 1120px / 1480px.
   - `e2e/visual-qa.spec.ts`: real-browser assertions and screenshots at 1440px and 2560px.
@@ -670,8 +670,8 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Exact-SHA validation
 
 - CI run #41335998392: **success** for exact feature head `ae2f512083c5b3f895214644563375b3793954ed`.
-- Chromium Virtual QA run #41335998380: **in progress** for that exact SHA at the single useful check; job #124935929830 had completed dependency installation and was installing Chromium/system dependencies.
-- Cloudflare Preview URL and screenshot artifact were not yet confirmed at this checkpoint.
+- Chromium Virtual QA run #41335998380: **in progress** for exact feature head `ae2f512083c5b3f895214644563375b3793954ed`; job #124935929830 completed steps 1–8, including successful exact Cloudflare Preview URL resolution and exact build-SHA matching. Step 9, `Run Virtual QA`, is in progress; artifact upload is pending.
+- The exact Preview URL has not yet been surfaced in the job summary available to this checkpoint, so it is not recorded here. Do not infer browser QA success until run #41335998380 completes.
 - The previous feature SHA `07a7e537a3f1976101e26aca8d8e64c013860997` is superseded; its CI failure was due to the stale 860px assertion.
 - Owner visual approval remains pending.
 
@@ -683,3 +683,11 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #9 remains open Draft and unmerged. PR #8 is closed, not merged.
 - No changes to `main`, Production, DNS, Supabase schema/data, RLS, credentials or legacy `alaxee.cc`.
+
+
+### Latest QA status observation — 2026-11-02 (Asia/Seoul)
+
+- Feature head remains `ae2f512083c5b3f895214644563375b3793954ed`.
+- CI #41335998392 is **success** for that exact SHA.
+- Virtual QA #41335998380 is **in progress**, job #124935929830 at `Run Virtual QA`; the exact Cloudflare Preview was resolved and its embedded build SHA matched the feature SHA.
+- No further status poll or rerun has been performed. The next action remains to check this existing QA run once on the next interaction.
