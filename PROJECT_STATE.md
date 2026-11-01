@@ -29,12 +29,21 @@
 - These results belong to code-bearing commit `faa03063dd578fec2ea5f1c381866da7c213478e`. Subsequent commits in this checkpoint add only the two engineering documentation files. Always re-check the latest workflow runs for the current PR head before reporting status.
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
-## 3. Repository-level operating documents
+## 3. ChatGPT collaboration mode
+
+- The owner prefers using **ordinary ChatGPT chats**, not the ALAXEE Start ChatGPT Project, while the Thinking button is unavailable in project chats.
+- User-verified behavior on 2026-11-01: Thinking works in ordinary chats; after moving a chat into the project it becomes disabled; a newly created chat inside the project also has Thinking disabled. Root cause is **not confirmed**. Do not ask the owner to repeat mobile-app testing; mobile testing is not part of their normal desktop workflow and would require extra proxy setup.
+- Do not require old conversations to be moved into a ChatGPT Project. Do not treat project memory as the canonical project database.
+- Use account-wide Custom Instructions as the lightweight entry point for all ordinary chats. When ALAXEE Start is mentioned, the assistant should read `AGENTS.md` and `PROJECT_STATE.md` from GitHub before acting, provided the GitHub connection is available.
+- GitHub remains the durable source of truth. If the connector is unavailable in a new chat, say so and request the minimum necessary reconnection/action; never pretend the files were read.
+- Revisit ChatGPT Projects only if the owner later reports that Thinking works reliably inside project chats.
+
+## 4. Repository-level operating documents
 
 - `AGENTS.md`: durable repository-wide AI/engineering workflow rules, safety boundaries, evidence standards and verification expectations.
 - `PROJECT_STATE.md`: this checkpoint. Dynamic GitHub/CI/deployment values must be re-verified live at session start.
 
-## 4. Implemented v0.4 work on the development branch
+## 5. Implemented v0.4 work on the development branch
 
 ### Architecture / Home dashboard
 
@@ -64,7 +73,7 @@
 - GraphQL analytics are **not billing data**. Do not derive account billing or quota percentages from these metrics.
 - Automated tests use mocked responses. They do **not** prove live Cloudflare account connectivity.
 
-## 5. Cloudflare setup state and token separation
+## 6. Cloudflare setup state and token separation
 
 ### Pages configuration administration token
 
@@ -91,7 +100,7 @@ The Preview Pages Function requires these Preview bindings/variables:
 - No real Cloudflare Analytics response has yet been verified in the card.
 - When configuration is pursued, first verify the Cloudflare Pages project configuration API request schema and Preview-specific write semantics against current official docs. Do not guess JSON payloads or overwrite existing Production bindings.
 
-## 6. Data protection / production boundaries
+## 7. Data protection / production boundaries
 
 - Production branch is configured as `main` in Cloudflare Pages (last user-provided dashboard reading).
 - Legacy site `alaxee.cc` must remain unchanged unless separately authorized.
@@ -99,14 +108,14 @@ The Preview Pages Function requires these Preview bindings/variables:
 - Keep owner-only external analytics behind server-side authorization.
 - Never place privileged tokens in source code, GitHub files, chat, browser storage or `VITE_*` variables.
 
-## 7. Current unresolved items
+## 8. Current unresolved items
 
 1. Complete a safely isolated Preview-only configuration for the Cloudflare Analytics integration, after validating the current Cloudflare API schema and token scope.
 2. Verify real data from the user's Cloudflare account; mocked QA is not live verification.
 3. Complete manual browser visual review for desktop/tablet/mobile and the active visual composition prototypes before PR acceptance.
 4. Continue keeping repository status and this ledger synchronized with actual branch, PR, CI and deployment state.
 
-## 8. Working rules
+## 9. Working rules
 
 - Read `AGENTS.md` before project work.
 - Re-check the live GitHub state before relying on the SHAs, PR state, CI status or deployment URLs above.
