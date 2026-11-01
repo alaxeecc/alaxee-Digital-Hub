@@ -695,6 +695,36 @@ for (const densityCase of bookmarkDensityCases) {
 
 
 
+
+test('Workspace bookmark cards scroll by wheel while dragging is limited to the handle', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await mockBookmarkCollection(page, 20)
+  await stabilizePage(page)
+  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+
+  const list = page.locator('.bookmark-managed-list')
+  const firstCard = list.locator('.bookmark-managed-item').first()
+  await expect(list.locator('.bookmark-managed-item')).toHaveCount(20, { timeout: 20_000 })
+  await expect(firstCard).not.toHaveAttribute('draggable', 'true')
+  await expect(firstCard.locator('.drag-handle')).toHaveAttribute('draggable', 'true')
+
+  const canScroll = await list.evaluate((element) => {
+    const container = element as HTMLElement
+    return container.scrollHeight > container.clientHeight
+  })
+  expect(canScroll, 'The bookmark list fixture should create a scrollable collection.').toBe(true)
+
+  const content = firstCard.locator('.managed-main')
+  const bounds = await content.boundingBox()
+  expect(bounds, 'The bookmark card content should be visible for a wheel-scroll interaction.').not.toBeNull()
+  if (!bounds) throw new Error('Bookmark card content has no visible bounds.')
+
+  await page.mouse.move(bounds.x + Math.min(bounds.width / 2, 100), bounds.y + bounds.height / 2)
+  await page.mouse.wheel(0, 480)
+  await expect.poll(() => list.evaluate((element) => (element as HTMLElement).scrollTop))
+    .toBeGreaterThan(0)
+})
+
 for (const layoutCase of [
   { id: 'desktop-1440', width: 1440, height: 900, expectedFrameWidth: 1240 },
   { id: 'wide-2560', width: 2560, height: 1440, expectedFrameWidth: 1680 },

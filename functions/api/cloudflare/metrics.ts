@@ -37,6 +37,10 @@ function isConfigured(value: string | undefined) {
   return typeof value === 'string' && value.trim().length > 0
 }
 
+function missingBindings(env: Environment, keys: readonly (keyof Environment)[]) {
+  return keys.filter((key) => !isConfigured(env[key]))
+}
+
 /**
  * Read-only Cloudflare Workers analytics proxy.
  *
@@ -49,12 +53,17 @@ export async function onRequestGet({ request, env }: PagesFunctionContext): Prom
     return jsonResponse(401, { state: 'error', reason: 'unauthorized' })
   }
 
-  if (
-    !isConfigured(env.SUPABASE_URL)
-    || !isConfigured(env.SUPABASE_PUBLISHABLE_KEY)
-    || !isConfigured(env.ALAXEE_CLOUDFLARE_OWNER_ID)
-  ) {
-    return jsonResponse(503, { state: 'unknown', reason: 'not_configured' })
+  const missingSupabaseBindings = missingBindings(env, [
+    'SUPABASE_URL',
+    'SUPABASE_PUBLISHABLE_KEY',
+    'ALAXEE_CLOUDFLARE_OWNER_ID',
+  ])
+  if (missingSupabaseBindings.length > 0) {
+    return jsonResponse(503, {
+      state: 'unknown',
+      reason: 'supabase_not_configured',
+      missingBindings: missingSupabaseBindings,
+    })
   }
 
   let supabaseUser: { id?: string } | null = null
@@ -80,11 +89,16 @@ export async function onRequestGet({ request, env }: PagesFunctionContext): Prom
     return jsonResponse(403, { state: 'error', reason: 'forbidden' })
   }
 
-  if (
-    !isConfigured(env.CLOUDFLARE_ACCOUNT_ID)
-    || !isConfigured(env.CLOUDFLARE_API_TOKEN)
-  ) {
-    return jsonResponse(503, { state: 'unknown', reason: 'not_configured' })
+  const missingAnalyticsBindings = missingBindings(env, [
+    'CLOUDFLARE_ACCOUNT_ID',
+    'CLOUDFLARE_API_TOKEN',
+  ])
+  if (missingAnalyticsBindings.length > 0) {
+    return jsonResponse(503, {
+      state: 'unknown',
+      reason: 'cloudflare_not_configured',
+      missingBindings: missingAnalyticsBindings,
+    })
   }
 
   try {

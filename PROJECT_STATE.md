@@ -24,10 +24,9 @@
 - Base branch: `main`.
 - The branch was confirmed based on the current `main` commit at the last comparison. Re-run the comparison before rebasing, merging or making base-branch assumptions.
 - Preview URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
-- Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`; current application/code checkpoint before this ledger-only refresh: `c2f296e9062c5916d0cb70ddb98661092f241d5d`.
-- CI run #250: **success** for `c2f296e9062c5916d0cb70ddb98661092f241d5d`.
-- Virtual QA run #151: **failed** for the same SHA. 53 tests passed, 1 failed: `visual preset and motion gallery captures deterministic candidates`. The assertion at `e2e/visual-qa.spec.ts:1093` found two `.workspace-teaser` editorial text labels overlapping the live Home content. This is an existing visual-layout QA failure, not evidence of a Cloudflare Analytics API failure. The workflow confirmed that the Preview matched the exact expected SHA. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41271464768; artifact contains screenshot/trace.
-- Run #151's Preview SHA gate passed, but that deployment preceded the user's latest completion of the remaining Preview bindings; a new Preview build is being triggered by this ledger-only commit.
+- Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`; latest branch head before this feature fix: `0d179cbcc3518750eca82c44b7045e6390fd6c26`.
+- CI run #251: **success** for `0d179cbcc3518750eca82c44b7045e6390fd6c26`.
+- Virtual QA run #152: **failed** for the same SHA. 53 tests passed, 1 failed: the known `visual preset and motion gallery captures deterministic candidates` test found two `.workspace-teaser` editorial text labels overlapping live Home content. The exact Preview SHA gate passed before browser tests. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41272896506; artifact contains screenshot/trace. This is not related to Cloudflare Analytics credentials.
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
 ## 3. ChatGPT collaboration mode
@@ -102,7 +101,8 @@ The Preview Pages Function requires these Preview bindings/variables:
 - The runtime `CLOUDFLARE_API_TOKEN` must be a **separate** token scoped to `Account → Account Analytics → Read` only. The Pages configuration administration token with `Pages: Edit` is not interchangeable with the Analytics Read token.
 - Keep this runtime token only as a **Preview Secret** named `CLOUDFLARE_API_TOKEN`; never place it in source, chat, frontend variables or Production.
 - The Preview deployment checked by Virtual QA #151 matched code SHA `c2f296e9062c5916d0cb70ddb98661092f241d5d`, but it ran before the latest user-reported completion of the remaining Preview bindings. This ledger-only commit is intended to trigger a fresh branch Preview so the runtime can load the complete configuration.
-- A real owner-authenticated response from `GET /api/cloudflare/metrics` and the Workspace card has not yet been verified. Browser QA uses a mocked metrics fixture and does not prove live Cloudflare connectivity.
+- The owner reports that all five Preview variables are present and that the Cloudflare card still displays `Cloudflare 尚未完成服务端连接配置。` after the refreshed Preview. The current API collapses missing server bindings into one generic `not_configured` response, so the specific missing binding is not yet identifiable from the UI.
+- A diagnostic refinement is included in this fix: the server returns only missing binding names (`missingBindings`), never values or secrets; the card displays those names to support safe troubleshooting. A real owner-authenticated response from `GET /api/cloudflare/metrics` remains unverified. Browser QA uses a mocked metrics fixture and does not prove live Cloudflare connectivity.
 - Do not configure Production while validating this integration.
 
 ## 7. Data protection / production boundaries
@@ -115,9 +115,9 @@ The Preview Pages Function requires these Preview bindings/variables:
 
 ## 8. Current unresolved items
 
-1. Confirm that the new Preview deployment from this ledger-only commit completed and matches the latest branch SHA; Production must remain untouched.
-2. Verify a real owner-authenticated response from `GET /api/cloudflare/metrics` and the Workspace card. Mocked QA is not live provider verification.
-3. Inspect the Virtual QA #151 screenshot/trace and resolve the `.workspace-teaser` decorative-label overlap without weakening the assertion unless evidence proves it is a false positive.
+1. Verify the new `missingBindings` diagnostic against the live Preview and complete a real owner-authenticated Cloudflare response.
+2. Inspect the Virtual QA #152 screenshot/trace and resolve the `.workspace-teaser` decorative-label overlap without weakening the assertion unless evidence proves it to be a false positive.
+3. Verify the Workspace bookmark-list wheel-scroll regression test and preserve drag sorting from the explicit handle only.
 4. Complete manual browser visual review for desktop/tablet/mobile and keep this ledger synchronized with live branch, PR, CI and deployment state.
 
 ## 9. Working rules

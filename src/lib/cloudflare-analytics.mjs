@@ -89,7 +89,13 @@ export function normalizeCloudflareAnalyticsPayload(payload) {
   if (!isRecord(payload)) return { state: 'error', message: 'Cloudflare 数据格式无效。' }
 
   if (payload.state === 'unknown') {
-    return { state: 'unknown', message: 'Cloudflare 尚未完成服务端连接配置。' }
+    const missingBindings = Array.isArray(payload.missingBindings)
+      ? [...new Set(payload.missingBindings.filter((name) => typeof name === 'string' && /^[A-Z0-9_]+$/.test(name)))]
+      : []
+    const message = missingBindings.length > 0
+      ? `服务端缺少配置项：${missingBindings.join('、')}`
+      : 'Cloudflare 尚未完成服务端连接配置。'
+    return { state: 'unknown', message }
   }
   if (payload.state !== 'fresh' || !isRecord(payload.metrics)) {
     return { state: 'error', message: 'Cloudflare 数据暂时不可用。' }

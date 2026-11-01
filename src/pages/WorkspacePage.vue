@@ -611,8 +611,8 @@ watch(() => route.query.action, () => { void handleRouteAction() })
           <button v-for="category in categories" :key="category" type="button" :class="{ active: activeCategory === category }" @click="activeCategory = category">{{ category }}</button>
         </div>
         <div v-if="filteredBookmarks.length" class="managed-list bookmark-managed-list">
-          <div v-for="item in filteredBookmarks" :key="item.id" class="managed-item bookmark-managed-item" :class="{ dragging: draggedBookmarkId === item.id }" draggable="true" @dragstart="onBookmarkDragStart(item, $event)" @dragover.prevent @drop="onBookmarkDrop(item, $event)" @dragend="draggedBookmarkId = null">
-            <span class="drag-handle" title="拖动排序"><GripVertical :size="15" /></span>
+          <div v-for="item in filteredBookmarks" :key="item.id" class="managed-item bookmark-managed-item" :class="{ dragging: draggedBookmarkId === item.id }" @dragover.prevent @drop="onBookmarkDrop(item, $event)">
+            <span class="drag-handle" title="拖动排序" draggable="true" @dragstart="onBookmarkDragStart(item, $event)" @dragend="draggedBookmarkId = null"><GripVertical :size="15" /></span>
             <span class="list-icon bookmark-list-icon">{{ item.icon || '↗' }}</span>
             <div class="managed-main"><strong>{{ item.title }}</strong><a :href="item.url" target="_blank" rel="noopener noreferrer" @click="trackBookmarkVisit(item.id)">{{ item.url }} <ExternalLink :size="11" /></a><small class="bookmark-category-label">{{ item.category || '未分类' }}</small></div>
             <span class="visibility-tag" :class="item.is_public ? 'public' : 'private'">{{ item.is_public ? '公开' : '私人' }}</span>

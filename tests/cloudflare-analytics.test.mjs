@@ -82,14 +82,18 @@ test('browser fetch sends the Supabase bearer token and handles an unconfigured 
   let request
   const result = await fetchCloudflareAnalytics('supabase-access-token', async (url, options) => {
     request = { url, options }
-    return new Response(JSON.stringify({ state: 'unknown', reason: 'not_configured' }), {
+    return new Response(JSON.stringify({
+      state: 'unknown',
+      reason: 'cloudflare_not_configured',
+      missingBindings: ['CLOUDFLARE_API_TOKEN'],
+    }), {
       status: 503, headers: { 'content-type': 'application/json' },
     })
   })
   assert.equal(request.url, '/api/cloudflare/metrics')
   assert.equal(request.options.headers.Authorization, 'Bearer supabase-access-token')
   assert.equal(request.options.cache, 'no-store')
-  assert.deepEqual(result, { state: 'unknown', message: 'Cloudflare 尚未完成服务端连接配置。' })
+  assert.deepEqual(result, { state: 'unknown', message: '服务端缺少配置项：CLOUDFLARE_API_TOKEN' })
 })
 
 test('browser fetch returns an error without leaking upstream messages', async () => {

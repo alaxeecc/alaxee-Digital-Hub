@@ -52,15 +52,36 @@ test('Cloudflare metrics endpoint blocks authenticated users other than the conf
   assert.equal(cloudflareCalled, false)
 })
 
-test('Cloudflare metrics endpoint reports unknown when server secrets are not configured', async () => {
+test('Cloudflare metrics endpoint identifies missing Supabase binding names without exposing values', async () => {
+  let fetchCalled = false
+  const env = { ...baseEnvironment, SUPABASE_URL: undefined }
+  const response = await withMockFetch(async () => {
+    fetchCalled = true
+    throw new Error('Supabase auth must not run without its configuration')
+  }, () => onRequestGet({ request: makeRequest(), env }))
+
+  assert.equal(response.status, 503)
+  assert.deepEqual(await response.json(), {
+    state: 'unknown',
+    reason: 'supabase_not_configured',
+    missingBindings: ['SUPABASE_URL'],
+  })
+  assert.equal(fetchCalled, false)
+})
+
+test('Cloudflare metrics endpoint identifies missing Analytics binding names without exposing values', async () => {
   const env = { ...baseEnvironment, CLOUDFLARE_API_TOKEN: undefined }
   const response = await withMockFetch(async (input) => {
-    assert.match(String(input), /auth\/v1\/user/)
+    assert.ok(String(input).endsWith('/auth/v1/user'))
     return new Response(JSON.stringify({ id: ownerId }), { status: 200 })
   }, () => onRequestGet({ request: makeRequest(), env }))
 
   assert.equal(response.status, 503)
-  assert.deepEqual(await response.json(), { state: 'unknown', reason: 'not_configured' })
+  assert.deepEqual(await response.json(), {
+    state: 'unknown',
+    reason: 'cloudflare_not_configured',
+    missingBindings: ['CLOUDFLARE_API_TOKEN'],
+  })
 })
 
 test('Cloudflare metrics endpoint returns an owner-only, narrow 24-hour analytics snapshot', async () => {
