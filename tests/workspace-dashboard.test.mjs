@@ -70,7 +70,7 @@ test('Workspace dashboard namespace round-trips without overwriting Home or favo
   const changed = createWorkspaceDashboardLayout()
   changed.widgets[0] = { id: 'bookmarks', visible: false, span: 6 }
 
-  const saved = writeWorkspaceDashboard(settings, changed) as Record<string, unknown>
+  const saved = writeWorkspaceDashboard(settings, changed)
   assert.deepEqual(saved.layouts, homeLayouts.layouts)
   assert.deepEqual(saved.workspace, workspace)
   assert.deepEqual(readWorkspaceDashboard(saved), changed)
