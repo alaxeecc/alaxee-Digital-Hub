@@ -583,6 +583,61 @@ async function expectHomeWidgetGalleryReady(page: Page) {
   await expect(page.locator('.workspace-teaser')).toBeVisible()
 }
 
+
+test('primary Home widgets fill their 12-column row across visual directions and wide screens', async ({ page }) => {
+  await stabilizePage(page)
+  await mockBookmarkCollection(page, 5)
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 2560, height: 1440 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expectHomeWidgetGalleryReady(page)
+
+    // Stop a late initial preference restore from replacing these visual probes.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
+    })
+
+    for (const preset of ['aurora', 'observatory', 'atelier'] as const) {
+      await page.evaluate((id) => { document.documentElement.dataset.visualPreset = id }, preset)
+      const metrics = await page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>('.home-layout-grid')
+        const hero = document.querySelector<HTMLElement>('.home-widget.widget-hero')
+        const weather = document.querySelector<HTMLElement>('.home-widget.widget-weather')
+        if (!grid || !hero || !weather) return null
+        const gridRect = grid.getBoundingClientRect()
+        const heroRect = hero.getBoundingClientRect()
+        const weatherRect = weather.getBoundingClientRect()
+        return {
+          gridWidth: gridRect.width,
+          heroWidth: heroRect.width,
+          weatherWidth: weatherRect.width,
+          leftGap: heroRect.left - gridRect.left,
+          rightGap: gridRect.right - weatherRect.right,
+          rowDelta: Math.abs(heroRect.top - weatherRect.top),
+          documentScrollWidth: document.documentElement.scrollWidth,
+        }
+      })
+
+      expect(metrics, 'Hero and Weather should both be present in the primary Home row.')
+        .not.toBeNull()
+      expect(metrics!.rowDelta, `${preset} should keep Hero and Weather on the same desktop row.`)
+        .toBeLessThanOrEqual(1)
+      expect(Math.abs(metrics!.leftGap), `${preset} Hero should start at the grid edge.`)
+        .toBeLessThanOrEqual(2)
+      expect(Math.abs(metrics!.rightGap), `${preset} Weather should finish at the grid edge.`)
+        .toBeLessThanOrEqual(2)
+      expect(metrics!.heroWidth, `${preset} Hero should retain the larger 8-column share.`)
+        .toBeGreaterThan(metrics!.weatherWidth * 1.5)
+      expect(metrics!.documentScrollWidth, 'The primary row must not cause horizontal overflow.')
+        .toBeLessThanOrEqual(viewport.width + 1)
+    }
+  }
+})
+
 test('settings preview is not overwritten by an older app-shell appearance request', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await stabilizePage(page)

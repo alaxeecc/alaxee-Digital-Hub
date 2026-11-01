@@ -55,6 +55,7 @@ Run npm test. The visual-contract test checks that preset selectors, theme token
 
 
 ### Layout density and card proportions
+- [x] Hero and Weather fill their saved 8:4 (or configured) desktop grid spans from the left to right edge of the page canvas.
 - [ ] Hero and Weather have the same outer height in the paired desktop row before weather loads.
 - [ ] Hero and Weather retain the same outer height after weather loads.
 - [ ] Weather's default state remains compact; five-day forecast is collapsed until requested.

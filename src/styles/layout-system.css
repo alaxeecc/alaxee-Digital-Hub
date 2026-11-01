@@ -99,14 +99,14 @@
 
 .home-layout-grid > .home-widget.widget-hero {
   width: 100%;
-  max-width: 500px;
-  justify-self: end;
+  max-width: none;
+  justify-self: stretch;
 }
 
 .home-layout-grid > .home-widget.widget-weather {
   width: 100%;
-  max-width: 320px;
-  justify-self: start;
+  max-width: none;
+  justify-self: stretch;
 }
 
 .home-layout-grid > .home-widget.widget-hero > .widget-host,
@@ -580,11 +580,11 @@
   }
 
   .home-layout-grid > .home-widget.widget-hero {
-    max-width: 520px;
+    max-width: none;
   }
 
   .home-layout-grid > .home-widget.widget-weather {
-    max-width: 320px;
+    max-width: none;
   }
 
   .home-layout-grid > .home-widget.widget-bookmarks {
@@ -771,10 +771,10 @@
 /* ATELIER layout direction — deliberately override the shared compact dashboard
    measures while preserving each saved widget's order, visibility and grid span. */
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero {
-  width: 100%; max-width: 500px; min-height: 132px; justify-self: end;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather {
-  width: 100%; max-width: 320px; min-height: 132px; justify-self: start;
+  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;
 }
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather > .widget-host,
