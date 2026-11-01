@@ -503,18 +503,13 @@ for (const viewport of [
       const actions = document.querySelector<HTMLElement>('.settings-actions')
       if (!grid || !actions || !actions.parentElement) return null
 
-      // A sticky element's current viewport box is intentionally offset while
-      // scrolling. Temporarily measure its normal-flow position instead.
-      const originalInlinePosition = actions.style.position
-      actions.style.position = 'static'
       const gridBottom = grid.getBoundingClientRect().bottom
       const actionsTop = actions.getBoundingClientRect().top
       const actionsWidth = actions.getBoundingClientRect().width
       const parentRect = actions.parentElement.getBoundingClientRect()
       const actionsRight = actions.getBoundingClientRect().right
-      actions.style.position = originalInlinePosition
-
       return {
+        position: getComputedStyle(actions).position,
         gridBottom,
         actionsTop,
         actionsWidth,
@@ -524,6 +519,8 @@ for (const viewport of [
     })
 
     expect(metrics, 'Settings layout elements should be measurable.').not.toBeNull()
+    expect(metrics!.position, 'The save action must remain in normal document flow instead of floating over controls.')
+      .toBe('static')
     expect(metrics!.actionsTop, 'The save action must follow the settings grid in normal document flow.')
       .toBeGreaterThanOrEqual(metrics!.gridBottom - 1)
     expect(metrics!.actionsWidth, 'The save action should not stretch across the empty page width.')
