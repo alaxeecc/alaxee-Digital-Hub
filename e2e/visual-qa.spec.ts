@@ -694,71 +694,72 @@ async function mockExperienceBaselineFixture(page: Page) {
 }
 
 async function mockBalancedDashboardLayout(page: Page) {
+  // Keep visual screenshot runs independent from live user_settings latency and account preferences.
+  const userSettingsFixture = {
+    theme: 'dark',
+    accent: '#7c9cff',
+    search_provider: 'google',
+    weather_city: 'Seoul',
+    layout: {
+      visual: {
+        version: 1,
+        preset: 'aurora',
+        motion: 'off',
+        wallpaperRef: null,
+        wallpaperOverlay: 0.42,
+        wallpaperBlur: 0,
+      },
+      workspaceDashboard: {
+        version: 1,
+        widgets: [
+          { id: 'bookmarks', visible: true, span: 6 },
+          { id: 'pending-todos', visible: true, span: 3 },
+          { id: 'completed-todos', visible: true, span: 3 },
+          { id: 'notes', visible: true, span: 6 },
+          { id: 'cloudflare-analytics', visible: false, span: 6 },
+        ],
+      },
+      version: 2,
+      activeTemplate: 'balanced',
+      layouts: {
+        balanced: {
+          version: 1,
+          template: 'balanced',
+          density: 'comfortable',
+          widgets: [
+            { id: 'hero', visible: true, span: 8 },
+            { id: 'weather', visible: true, span: 4 },
+            { id: 'search', visible: true, span: 12 },
+            { id: 'bookmarks', visible: true, span: 12 },
+            { id: 'workspace', visible: true, span: 12 },
+          ],
+        },
+      },
+    },
+  }
+
   await page.route('**/rest/v1/user_settings?*', async (route) => {
     if (route.request().method() !== 'GET') {
       await route.continue()
       return
     }
 
-    const response = await route.fetch()
-    const payload: unknown = await response.json()
-    const patchRow = (candidate: unknown) => {
-      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return candidate
-      const row = candidate as Record<string, unknown>
-      const currentLayout = row.layout && typeof row.layout === 'object' && !Array.isArray(row.layout)
-        ? row.layout as Record<string, unknown>
-        : {}
-      const currentProfiles = currentLayout.layouts && typeof currentLayout.layouts === 'object' && !Array.isArray(currentLayout.layouts)
-        ? currentLayout.layouts as Record<string, unknown>
-        : {}
-      return {
-        ...row,
-        theme: 'dark',
-        accent: '#7c9cff',
-        search_provider: 'google',
-        weather_city: 'Seoul',
-        layout: {
-          ...currentLayout,
-          visual: {
-            version: 1,
-            preset: 'aurora',
-            motion: 'off',
-            wallpaperRef: null,
-            wallpaperOverlay: 0.42,
-            wallpaperBlur: 0,
-          },
-          workspaceDashboard: {
-            version: 1,
-            widgets: [
-              { id: 'bookmarks', visible: true, span: 6 },
-              { id: 'pending-todos', visible: true, span: 3 },
-              { id: 'completed-todos', visible: true, span: 3 },
-              { id: 'notes', visible: true, span: 6 },
-              { id: 'cloudflare-analytics', visible: false, span: 6 },
-            ],
-          },
-          version: 2,
-          activeTemplate: 'balanced',
-          layouts: {
-            ...currentProfiles,
-            balanced: {
-              version: 1,
-              template: 'balanced',
-              density: 'comfortable',
-              widgets: [
-                { id: 'hero', visible: true, span: 8 },
-                { id: 'weather', visible: true, span: 4 },
-                { id: 'search', visible: true, span: 12 },
-                { id: 'bookmarks', visible: true, span: 12 },
-                { id: 'workspace', visible: true, span: 12 },
-              ],
-            },
-          },
-        },
-      }
-    }
-    const patched = Array.isArray(payload) ? payload.map(patchRow) : patchRow(payload)
-    await route.fulfill({ response, body: JSON.stringify(patched) })
+    // PostgREST returns an object for .single() and an array for .maybeSingle().
+    const accept = route.request().headers().accept || ''
+    const body = accept.includes('application/vnd.pgrst.object+json')
+      ? userSettingsFixture
+      : [userSettingsFixture]
+
+    await route.fulfill({
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'content-range': '0-0/1',
+        'access-control-allow-origin': '*',
+        'access-control-expose-headers': 'Content-Range, Preference-Applied',
+      },
+      body: JSON.stringify(body),
+    })
   })
 }
 
