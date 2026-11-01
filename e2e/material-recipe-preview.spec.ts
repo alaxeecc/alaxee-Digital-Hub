@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const recipes = [
   { id: 'paper-board', radius: '8px', text: 'rgb(43, 39, 35)', background: 'rgb(200, 185, 166)' },
@@ -12,7 +12,7 @@ const viewports = [
   { id: 'narrow-320', width: 320, height: 720 },
 ] as const
 
-async function stabilizeWeather(page) {
+async function stabilizeWeather(page: Page) {
   await page.clock.setFixedTime(new Date('2026-11-01T12:00:00+09:00'))
   await page.route('**/geocoding-api.open-meteo.com/**', (route) => route.fulfill({
     status: 200,
@@ -42,7 +42,7 @@ async function stabilizeWeather(page) {
 for (const recipe of recipes) {
   for (const viewport of viewports) {
     test('Home Preview material: ' + recipe.id + ' at ' + viewport.id, async ({ page }, testInfo) => {
-      const pageErrors = []
+      const pageErrors: string[] = []
       page.on('pageerror', (error) => pageErrors.push(error.message))
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       await stabilizeWeather(page)
