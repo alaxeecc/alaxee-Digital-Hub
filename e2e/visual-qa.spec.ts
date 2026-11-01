@@ -269,6 +269,34 @@ test('command palette supports keyboard search, result navigation and focus retu
   await expect(launcher).toBeFocused()
 })
 
+test('Settings category navigation preserves unsaved values across panels', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+
+  const displayName = page.getByLabel('显示名称')
+  const draftName = 'QA navigation draft'
+  await displayName.fill(draftName)
+
+  const nav = page.getByRole('navigation', { name: '设置分类' })
+  await nav.getByRole('button', { name: /外观与壁纸/ }).click()
+  await expect(page.locator('#appearance-settings')).toBeVisible()
+  await expect(page.locator('#profile-settings')).toBeHidden()
+  await nav.getByRole('button', { name: /搜索与天气/ }).click()
+  await expect(page.locator('#search-settings')).toBeVisible()
+  await nav.getByRole('button', { name: /公开与权限/ }).click()
+  await expect(page.locator('.public-settings')).toBeVisible()
+  await nav.getByRole('button', { name: /数据备份/ }).click()
+  await expect(page.locator('.backup-card')).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await nav.getByRole('button', { name: /个人资料/ }).click()
+  await expect(page.locator('#profile-settings')).toBeVisible()
+  await expect(displayName).toHaveValue(draftName)
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
+  expect(overflow, 'Mobile Settings navigation should not cause horizontal overflow.').toBe(false)
+})
+
 for (const viewport of [
   { id: 'desktop', width: 1440, height: 900 },
   { id: 'mobile', width: 390, height: 844 },
@@ -364,6 +392,53 @@ async function mockBookmarkCollection(page: Page, count: number) {
       },
       body: JSON.stringify(records),
     })
+  })
+}
+
+async function mockBalancedDashboardLayout(page: Page) {
+  await page.route('**/rest/v1/user_settings?*', async (route) => {
+    if (route.request().method() !== 'GET') {
+      await route.continue()
+      return
+    }
+
+    const response = await route.fetch()
+    const payload: unknown = await response.json()
+    const patchRow = (candidate: unknown) => {
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return candidate
+      const row = candidate as Record<string, unknown>
+      const currentLayout = row.layout && typeof row.layout === 'object' && !Array.isArray(row.layout)
+        ? row.layout as Record<string, unknown>
+        : {}
+      const currentProfiles = currentLayout.layouts && typeof currentLayout.layouts === 'object' && !Array.isArray(currentLayout.layouts)
+        ? currentLayout.layouts as Record<string, unknown>
+        : {}
+      return {
+        ...row,
+        layout: {
+          ...currentLayout,
+          version: 2,
+          activeTemplate: 'balanced',
+          layouts: {
+            ...currentProfiles,
+            balanced: {
+              version: 1,
+              template: 'balanced',
+              density: 'comfortable',
+              widgets: [
+                { id: 'hero', visible: true, span: 8 },
+                { id: 'weather', visible: true, span: 4 },
+                { id: 'search', visible: true, span: 12 },
+                { id: 'bookmarks', visible: true, span: 12 },
+                { id: 'workspace', visible: true, span: 12 },
+              ],
+            },
+          },
+        },
+      }
+    }
+    const patched = Array.isArray(payload) ? payload.map(patchRow) : patchRow(payload)
+    await route.fulfill({ response, body: JSON.stringify(patched) })
   })
 }
 
@@ -550,6 +625,7 @@ test('home layout density persists after refresh and is restored', async ({ page
 test('settings theme persists after refresh and is restored', async ({ page }, testInfo) => {
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+  await page.getByRole('button', { name: /外观与壁纸/ }).click()
   const themeSelect = page.getByLabel('主题')
   await expect(themeSelect).toBeVisible()
 
@@ -579,6 +655,7 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
     if (saveAttempted) {
       await page.goto('/settings', { waitUntil: 'domcontentloaded' })
       await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+      await page.getByRole('button', { name: /外观与壁纸/ }).click()
       const restoreSelect = page.getByLabel('主题')
       await expect(restoreSelect).toBeVisible()
       await restoreSelect.selectOption(originalTheme)
@@ -619,6 +696,7 @@ test('Virtual QA is running against the exact Cloudflare Pages commit', async ({
 test('primary Home widgets fill their 12-column row across visual directions and wide screens', async ({ page }) => {
   await stabilizePage(page)
   await mockBookmarkCollection(page, 5)
+  await mockBalancedDashboardLayout(page)
 
   for (const viewport of [
     { width: 1440, height: 900 },
@@ -688,6 +766,7 @@ test('settings preview is not overwritten by an older app-shell appearance reque
   await expect(page.locator('.home-view')).toBeVisible()
   await page.getByRole('link', { name: '设置' }).click()
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+  await page.getByRole('button', { name: /外观与壁纸/ }).click()
 
   const legacyThemes = page.locator('.legacy-visual-presets')
   if (!await legacyThemes.evaluate((element) => (element as HTMLDetailsElement).open)) {
@@ -708,6 +787,7 @@ test('visual preset and motion gallery captures deterministic candidates', async
   await stabilizePage(page)
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true', { timeout: 20_000 })
+  await page.getByRole('button', { name: /外观与壁纸/ }).click()
 
   const themeSelect = page.getByLabel('主题')
   const originalTheme = await themeSelect.inputValue()
@@ -933,6 +1013,7 @@ test('visual preset and motion gallery captures deterministic candidates', async
     if (darkThemeSaved) {
       await page.goto('/settings', { waitUntil: 'domcontentloaded' })
       await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true', { timeout: 20_000 })
+      await page.getByRole('button', { name: /外观与壁纸/ }).click()
       await page.getByLabel('主题').selectOption(originalTheme)
       await page.locator('.settings-actions').getByRole('button', { name: /保存设置/ }).click()
       await expect(page.locator('.form-success').filter({ hasText: '设置已保存' })).toBeVisible()
@@ -946,6 +1027,7 @@ test('OS reduced-motion preference overrides the selected full-motion preset', a
   await stabilizePage(page)
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
+  await page.getByRole('button', { name: /外观与壁纸/ }).click()
   await page.locator('.visual-preset-card').filter({ hasText: '极光漫游' }).click()
   await page.getByLabel('动态效果').selectOption('full')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'full')
