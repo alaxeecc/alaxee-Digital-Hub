@@ -15,10 +15,11 @@ test('shared page widths are capped rather than expanding to ultrawide screens',
   assert.match(layout, /\.topbar,[\s\S]*?max-width: 1240px/)
 })
 
-test('Hero and Weather remain equal-height while their visible widths are capped', () => {
+test('Hero and Weather remain equal-height and fill their saved desktop grid spans', () => {
   assert.match(layout, /widget-hero,[\s\S]*?widget-weather\s*\{[\s\S]*?align-self: stretch/)
-  assert.match(layout, /widget-hero\s*\{[\s\S]*?max-width: 500px/)
-  assert.match(layout, /widget-weather\s*\{[\s\S]*?max-width: 320px/)
+  assert.match(layout, /widget-hero\s*\{[\s\S]*?max-width: none;[\s\S]*?justify-self: stretch/)
+  assert.match(layout, /widget-weather\s*\{[\s\S]*?max-width: none;[\s\S]*?justify-self: stretch/)
+  assert.doesNotMatch(layout, /widget-(?:hero|weather)[^}]*max-width:\s*(?:500|520|320)px/)
   assert.ok(layout.includes('.widget-host > *'))
   assert.match(layout, /min-height: 112px/)
   assert.match(weather, /<details class="weather-details">/)
