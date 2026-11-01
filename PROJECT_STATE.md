@@ -1,6 +1,6 @@
 # ALAXEE Start — Project State Ledger
 
-> Last checked: 2026-11-01 (Asia/Seoul) — live Cloudflare Preview analytics verified by owner  
+> Last checked: 2026-11-01 (Asia/Seoul) — session continuity protocol added; see Section 11 for the latest PR/CI/Preview checkpoint  
 > This is a checkpoint, not a live status feed. Re-check GitHub, Cloudflare and Supabase before acting on time-sensitive fields.
 
 ## 1. Canonical project identity
@@ -131,16 +131,56 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - Keep changes on a non-production branch and in a Draft PR until explicitly approved.
 - Do not merge PR #1 or change Production without explicit authorization.
 
-## 10. Home material recipe Preview experiment (2026-11-01)
+## 11. Latest session checkpoint — 2026-11-01 (Asia/Seoul)
 
-- Working branch: `feat/home-material-recipe-preview`.
-- Base branch: `docs/v0.4-architecture-foundation`; keep the resulting PR Draft and do not merge without owner approval.
-- Purpose: implement the first, reversible Home-only material comparison step from the Theme / Material / Composition contract. This is an experiment, not a final brand/theme decision.
-- The shared material stylesheet now exposes semantic Primary, Secondary, Interactive, Inset and Overlay roles. The default semantic values alias the existing glass tokens so the six existing persisted visual preset IDs remain unchanged.
-- Three Preview-only Home recipes are available: `paper-board` (BOARD), `print-flat` (FOLIO) and `instrument` (STATION). They are selected only by `?alaxee-material=<id>` on a project-owned `*.alaxee-start.pages.dev/` Preview URL. Production domains, other routes, unknown IDs and duplicate parameters are rejected.
-- Recipe IDs are not added to `VISUAL_PRESET_IDS` or `user_settings.layout.visual`. The entrypoint only adds/removes a transient HTML data attribute; no local storage, Supabase, database, RLS or account preference writes are made.
-- Scope is deliberately limited to Home surfaces/background/typography/controls. Existing widget order, saved layout, modules, data behavior and permissions are unchanged. Reduced-motion handling remains respected.
-- Added unit coverage for Preview host/path/query allowlisting, transient-only behavior, persisted preset compatibility and semantic material tokens.
-- Added unauthenticated Virtual QA screenshots for BOARD / FOLIO / STATION at 1440px, 390px and 320px, plus a normal Preview baseline check. Screenshots use a dedicated unauthenticated browser project; no private user bookmarks, Todo or Notes are included.
-- **Validation status at checkpoint:** source edits are committed on the working branch; CI, Pages Preview, browser QA and screenshot review are pending until the exact branch head is checked. Passing build/QA and owner visual approval must be recorded separately.
-- No PR merge, main-branch change, Production configuration/deployment, DNS, Supabase schema, RLS or legacy `alaxee.cc` change is included or authorized by this experiment.
+> This section supersedes older branch/PR/check status values above wherever they differ. Re-check live GitHub before acting.
+
+### Product work in progress
+
+- Active visual experiment PR: [PR #4 — Preview-only Home material recipes](https://github.com/alaxee99/Alaxee-start/pull/4).
+- Feature branch: \`feat/home-material-recipe-preview\`.
+- Exact head SHA: \`bff4fa0c04bfd132f9116c5888bb05e2279bc9eb\` (verify live before use).
+- PR #4 is **open, Draft, not merged**, based on \`docs/v0.4-architecture-foundation\`.
+- Exact Cloudflare Preview: https://5cf98300.alaxee-start.pages.dev
+- Cloudflare Pages deployment for \`bff4fa0\`: **success**. The Preview check identifies the same short SHA.
+- CI run [#41311412704](https://github.com/alaxee99/Alaxee-start/actions/runs/41311412704): **success** — 188/188 unit tests passed; TypeScript check and Vite production build passed.
+- Virtual QA run [#41311412740](https://github.com/alaxee99/Alaxee-start/actions/runs/41311412740): **failure** — 56 passed, 10 failed. Artifact: \`virtual-qa-172\` (artifact ID \`13085324120\`).
+  - Nine material experiment cases fail at the text-token assertion because the test expects normalized \`rgb(...)\` values but the CSS custom property returns the authored hex string (e.g. expected \`rgb(43, 39, 35)\`, received \`#2b2723\`). This is a test expectation mismatch to correct; do not change the intended palette merely to satisfy normalization assumptions.
+  - One additional existing Home command-palette keyboard-navigation test fails: after ArrowUp, the first option remains \`aria-selected="false"\`. Root cause is not yet established; investigate independently rather than assuming it is caused by the material CSS.
+  - The QA run did successfully resolve the exact Preview URL and verify that its build SHA matched the PR head before running browser tests.
+- Next implementation action: correct the material QA color-token assertion, then isolate and investigate the command-palette keyboard-selection failure; rerun CI and Virtual QA against the new exact head SHA and inspect screenshot artifacts before asking for visual sign-off.
+- Do not call PR #4 accepted until the exact-head CI and Virtual QA both pass and the owner has reviewed the visual direction.
+
+### Live repository topology at this checkpoint
+
+- \`main\`: \`9e7d69e8721445f06e7717c4631957648ba12787\` (unchanged).
+- PR #1: open Draft to \`main\`; its development branch is \`docs/v0.4-architecture-foundation\`. This branch now contains the session continuity protocol addition in \`AGENTS.md\`; fetch its live head SHA and checks before further work.
+- PR #2: open Draft, branch \`design/experience-theme-roadmap\`, base \`docs/v0.4-architecture-foundation\`.
+- PR #3: open Draft, branch \`fix/mobile-navigation-and-visual-fixtures\`, base \`docs/v0.4-architecture-foundation\`; its last verified exact-head CI and Virtual QA at \`94b89361f6b9d70a67d0121cddfa7fe1db189813\` were successful.
+- PR #4: open Draft, branch \`feat/home-material-recipe-preview\`, base \`docs/v0.4-architecture-foundation\`; latest QA state and next action are recorded above.
+- All PR states and head SHAs are volatile; query GitHub live rather than assuming these values remain current.
+
+### Automatic continuity policy
+
+- Durable automatic recovery and checkpointing rules are now defined in repository \`AGENTS.md\` under **Session continuity and automatic checkpointing**.
+- \`AGENTS.md\` is the stable operating contract; this \`PROJECT_STATE.md\` is the compact, replaceable project checkpoint; PR descriptions hold task-specific acceptance criteria.
+- New conversations should automatically read both root files and verify live GitHub/CI/Preview state before continuing. The owner should not have to repeat setup instructions or paste a handoff prompt.
+- Checkpoint only at material implementation/validation/state changes; do not create a commit for every chat message.
+- No secrets, account credentials, private user data, or conversation transcripts belong in these files.
+- Keep all work on non-production branches and in Draft PRs. No merge, main, Production, DNS, production database, RLS or legacy \`alaxee.cc\` changes are authorized.
+
+## 12. PR #4 — latest Home material Preview checkpoint (2026-11-01, Asia/Seoul)
+
+> This section supersedes the earlier PR #4 values in Section 11. Verify live status before acting.
+
+- PR: [#4 — Preview-only Home material recipes](https://github.com/alaxee99/Alaxee-start/pull/4), open and Draft; do not merge.
+- Branch: \`feat/home-material-recipe-preview\`.
+- Latest feature commit at this checkpoint: \`15b7ecfd556e29ab1de2508ee4eb8048f0166610\`.
+- This commit corrects the three recipe text-token assertions to compare the CSS custom-property hex values that the browser actually returns. It does not alter palette colors or application behavior.
+- The previous exact-head CI run on \`bff4fa0c04bfd132f9116c5888bb05e2279bc9eb\` passed 188/188 unit tests plus TypeScript and Vite build.
+- The previous exact-head Virtual QA on \`bff4fa0c04bfd132f9116c5888bb05e2279bc9eb\` failed: 56 passed, 10 failed. Nine failures were the material color-token format mismatch now corrected in commit \`15b7ecf\`. One remaining failure was command-palette keyboard navigation: after ArrowUp the first option did not return to \`aria-selected="true"\`; root cause remains unverified.
+- Cloudflare Preview for the previous head \`bff4fa0\` succeeded at https://5cf98300.alaxee-start.pages.dev. The new head \`15b7ecf\` must receive its own successful Preview and exact-SHA check before browser review.
+- **Validation for \`15b7ecf\`:** pending at checkpoint; do not carry forward the previous commit's CI/QA results.
+- Next action: verify the exact-head Cloudflare/CI/Virtual QA runs. If the command-palette failure repeats, investigate the keyboard-selection behavior or correct the flaky test based on trace evidence; do not silently omit the failing check.
+- The new root \`AGENTS.md\` automatic recovery/checkpoint protocol and root \`PROJECT_STATE.md\` state ledger are synchronized from the base development branch to avoid an unresolved merge conflict. Keep them synchronized when material checkpoint updates are made.
+- PR #4 remains Draft pending exact-head checks, screenshot review and owner visual feedback. No main, merge, Production, DNS, database, RLS or legacy-site change is authorized.
