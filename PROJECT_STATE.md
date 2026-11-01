@@ -595,3 +595,30 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #6 remains Draft and unmerged. `main` remains `9e7d69e8721445f06e7717c4631957648ba12787`.
 - No Production, DNS, database/RLS or legacy `alaxee.cc` changes.
+## 26. PR #6 responsive verification complete — 2026-11-01 (Asia/Seoul)
+
+### Exact feature validation
+
+- PR #6 remains open Draft: [Stack Home widgets at tablet widths](https://github.com/alaxee99/Alaxee-start/pull/6).
+- Exact feature head `4c3f41165775fd77a4f567dba3a8882558541927`.
+- CI run #41321863508: **success**.
+- Cloudflare Pages check #124894273111: **success**; immutable Preview [https://e64544ea.alaxee-start.pages.dev](https://e64544ea.alaxee-start.pages.dev).
+- Chromium Virtual QA run #41321863672: **success**; job #124893601406; artifact `virtual-qa-198`, ID #13089673722. Exact Preview commit was resolved before Chromium.
+- QA screenshots at 900px, 820px and 768px confirm the Home widgets are stacked into one column without overlap. Tablet navigation labels still wrap awkwardly at 820px/768px and remain a separate visual issue.
+- The shared development checkpoint SHA `16e05aa6fc23a4df9dd36c9ed862ac438830ba58` has CI success, Preview success (`https://5b1fa309.alaxee-start.pages.dev`) and Virtual QA failure (run #41321941616) because that base SHA does not contain PR #6's correction to the stale Workspace 4-card assertion. Do not apply PR #6's pass to the base SHA.
+
+### Desktop Home visual baseline clarification
+
+- PR #5 remains open Draft on `feat/home-glass-baseline`, exact head `91db10060240b728f8dc83a6c4d9797e23540e4b`, based on `docs/v0.4-architecture-foundation`; it is not merged into PR #1 or PR #6.
+- PR #5 exact-head CI run #41315445505, Virtual QA run #41315445405, and Cloudflare Pages check #124874781403 all succeeded. Immutable Preview: [https://dd849ee1.alaxee-start.pages.dev](https://dd849ee1.alaxee-start.pages.dev).
+- PR #5's verified 1440px QA screenshot shows five shortcut cards in one horizontal row. PR #6 is based on the shared branch and therefore does not include that PR #5 visual change; its own 1440px screenshot still shows four plus one. These are distinct Draft branches/previews.
+- PR #5 owner visual sign-off has not been recorded. No PR is merged.
+
+### Next action
+
+- Continue visible desktop Home composition work on a feature branch that explicitly builds on the PR #5 visual baseline; first align the centered Search and Workspace content measure while keeping the wider Quick Access row intentional. Preserve existing saved layout preferences and validate 1440px/2560px plus tablet widths.
+
+### Safety
+
+- PR #1, #5 and #6 remain open Draft. Main remains `9e7d69e8721445f06e7717c4631957648ba12787`.
+- No merge, Production, DNS, database/RLS or legacy `alaxee.cc` changes.
