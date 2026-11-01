@@ -139,7 +139,7 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - Active visual experiment PR: [PR #4 — Preview-only Home material recipes](https://github.com/alaxee99/Alaxee-start/pull/4).
 - Feature branch: \`feat/home-material-recipe-preview\`.
-- Exact head SHA: \`bff4fa0c04bfd132d26d06891da127d7be15f67d0\` (verify live before use).
+- Exact head SHA: \`bff4fa0c04bfd132f9116c5888bb05e2279bc9eb\` (verify live before use).
 - PR #4 is **open, Draft, not merged**, based on \`docs/v0.4-architecture-foundation\`.
 - Exact Cloudflare Preview: https://5cf98300.alaxee-start.pages.dev
 - Cloudflare Pages deployment for \`bff4fa0\`: **success**. The Preview check identifies the same short SHA.
