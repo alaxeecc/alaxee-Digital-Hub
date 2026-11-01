@@ -24,9 +24,10 @@
 - Base branch: `main`.
 - The branch was confirmed based on the current `main` commit at the last comparison. Re-run the comparison before rebasing, merging or making base-branch assumptions.
 - Preview URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
-- CI run #243: success; 180 tests passed, 0 failed; TypeScript check and Vite production build passed.
-- Virtual QA run #144: success; 54 browser checks passed, 0 failed.
-- These results belong to code-bearing commit `faa03063dd578fec2ea5f1c381866da7c213478e`. Subsequent commits in this checkpoint add only the two engineering documentation files. Always re-check the latest workflow runs for the current PR head before reporting status.
+- CI run #247: success for the current documentation checkpoint (`0c82d7ca15cc614cf4a5ee9b00122cbeaee373a4`). Always re-check the latest workflow run and current PR head before reporting status.
+- Virtual QA run #148: **failed** on the same head. The only reported failing test is `visual preset and motion gallery captures deterministic candidates`; it detected a bounding-box overlap between a decorative label (`A SPACE FOR WORK, THOUGHT & DISCOVERY.`) and `.shortcut-section`. Retry also failed. This may be a real composition issue or an overly broad geometry assertion; inspect screenshot/trace before changing CSS or weakening the assertion.
+- Run #148 did exercise the Preview for the expected commit SHA. The failure was in the visual gallery check, not an environment-configuration failure.
+- Prior successful baseline: CI #243 and Virtual QA #144 passed on commit `faa03063dd578fec2ea5f1c381866da7c213478e`. Subsequent commits added repository-level documentation and current workflow state; do not treat the older 54/54 QA result as the latest status.
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
 ## 3. ChatGPT collaboration mode
