@@ -17,9 +17,9 @@
         <path d="M104 710h196v1H104zM104 726h124v1H104z" />
       </g>
       <g class="atelier-type">
-        <!-- The app already owns the top identity line; keep editorial notes in the open margins. -->
+        <!-- Keep the editorial signature compact inside the left-side margin. -->
         <text x="110" y="770">VOL. 01 — OPEN EDITION</text>
-        <text x="110" y="790">A SPACE FOR WORK, THOUGHT & DISCOVERY.</text>
+        <text x="110" y="790">WORK · THOUGHT · DISCOVERY</text>
       </g>
       <g class="atelier-hatch">
         <path d="M990 546l220-220M1010 566l220-220M1030 586l220-220M1050 606l220-220M1070 626l220-220M1090 646l220-220M1110 666l220-220" />

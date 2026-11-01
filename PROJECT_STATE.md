@@ -1,6 +1,6 @@
 # ALAXEE Start — Project State Ledger
 
-> Last checked: 2026-11-01 (Asia/Seoul)  
+> Last checked: 2026-11-01 (Asia/Seoul) — live Cloudflare Preview analytics verified by owner  
 > This is a checkpoint, not a live status feed. Re-check GitHub, Cloudflare and Supabase before acting on time-sensitive fields.
 
 ## 1. Canonical project identity
@@ -24,9 +24,9 @@
 - Base branch: `main`.
 - The branch was confirmed based on the current `main` commit at the last comparison. Re-run the comparison before rebasing, merging or making base-branch assumptions.
 - Preview URL: https://docs-v0-4-architecture-found.alaxee-start.pages.dev
-- Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`; latest branch head before this feature fix: `0d179cbcc3518750eca82c44b7045e6390fd6c26`.
-- CI run #251: **success** for `0d179cbcc3518750eca82c44b7045e6390fd6c26`.
-- Virtual QA run #153: **failed** for `dbdaf6b6abbbc975c050b687169c41676404f15f`. 54 tests passed, 1 failed: the known `visual preset and motion gallery captures deterministic candidates` assertion found `.workspace-teaser` editorial labels overlapping live Home content. The newly added bookmark drag-handle/wheel test **passed**. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41273441331; artifact contains screenshot/trace. This visual failure is unrelated to the Cloudflare Analytics binding diagnostic.
+- Live checked 2026-11-01: PR #1 remains **open, Draft, not merged**; base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`; current branch head at this checkpoint: `b1a96187c0b03e22d2d0368bfa10873d5e518802`.
+- CI run #256: **success** for `b1a96187c0b03e22d2d0368bfa10873d5e518802` (unit tests, TypeScript check, Vite production build).
+- Virtual QA run #157: **failed** for the same SHA; 55 passed, 1 failed. Both bookmark drag-handle scrolling and nested wheel scroll-chaining tests passed. The sole failure is a genuine Atelier SVG annotation overlap with the live shortcut section; screenshot and error context were inspected. Run: https://github.com/alaxee99/Alaxee-start/actions/runs/41298163117.
 - Visual review/sign-off is still separate from automated QA; do not call the design fully approved just because CI is green.
 
 ## 3. ChatGPT collaboration mode
@@ -71,41 +71,42 @@
 - Returns bounded 24-hour requests, errors, subrequests, CPU P50/P99, source and update time.
 - Cloudflare API credentials remain server-side; function does not return the token.
 - GraphQL analytics are **not billing data**. Do not derive account billing or quota percentages from these metrics.
-- Automated tests use mocked responses. They do **not** prove live Cloudflare account connectivity.
+- Unit/Virtual QA tests use mocked responses and are regression coverage. Separately, the owner confirmed that live Cloudflare Workers analytics data displayed in the Preview Workspace on 2026-11-01.
 
 ## 6. Cloudflare setup state and token separation
 
-### Pages configuration administration token
+### Runtime Analytics — Preview verified end-to-end
 
-- User reported creating and copying a custom Cloudflare API token after being instructed to use the narrowly scoped `Cloudflare Pages: Edit` permission for Pages project configuration.
-- Token value has not been shared in chat. Do not request it.
-- Actual token permissions and a successful API call have **not** been independently verified.
-- This administrative token is only for changing the Pages project configuration. It is not the runtime analytics token.
-
-### Runtime analytics Preview configuration (Pages API read-after-write verified by user-run script; runtime verification pending)
-
-The Preview Pages Function requires these Preview bindings/variables:
+The Preview Pages Function requires these bindings:
 
 | Name | Type | Status |
 |---|---|---|
-| `SUPABASE_URL` | Text | **User confirms configured in Preview; value mirrored from `VITE_SUPABASE_URL`** |
-| `SUPABASE_PUBLISHABLE_KEY` | Text | **User confirms configured in Preview; value mirrored from `VITE_SUPABASE_PUBLISHABLE_KEY`** |
-| `ALAXEE_CLOUDFLARE_OWNER_ID` | Text | **User confirms configured in Preview** |
-| `CLOUDFLARE_ACCOUNT_ID` | Text | **User confirms configured in Preview** |
-| `CLOUDFLARE_API_TOKEN` | Secret | **User-run Pages API PATCH + read-after-write script confirms Preview `secret_text`; Production `secret_text` preserved** |
+| `SUPABASE_URL` | Text | **Configured in Preview; mirrors `VITE_SUPABASE_URL`** |
+| `SUPABASE_PUBLISHABLE_KEY` | Text | **Configured in Preview; mirrors `VITE_SUPABASE_PUBLISHABLE_KEY`** |
+| `ALAXEE_CLOUDFLARE_OWNER_ID` | Text | **Configured in Preview** |
+| `CLOUDFLARE_ACCOUNT_ID` | Text | **Configured in Preview** |
+| `CLOUDFLARE_API_TOKEN` | Secret | **Pages API read-after-write verified as `secret_text` in Preview** |
 
-- User-reported result from `ALAXEE-Preview-Configure-v4.ps1` on 2026-11-01: Cloudflare PATCH accepted and read-after-write checks passed; the two existing Preview `VITE_*` variables were preserved; Preview `fail_open=True`; Production `fail_open` remained `True`; the full API-visible Production configuration fingerprint was unchanged.
-- The v4 PATCH body omitted Production `env_vars`, bindings and all other Production fields. The script compared every Production field returned by the API. Cloudflare masks some secret values, so those masked values cannot be independently inspected from the GET response. Treat the detailed result as **user-reported execution output**, not an independent Cloudflare-side audit.
-- The four non-secret runtime variables are now confirmed by the user as present in Preview. `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` mirror the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; the original `VITE_*` frontend variables were retained and must not be removed.
-- The user confirmed that the separate token scoped to `Account → Account Analytics → Read` is saved as the encrypted Preview Secret `CLOUDFLARE_API_TOKEN`. Token value and exact Dashboard binding cannot be independently inspected through the GitHub connector.
-- The runtime `CLOUDFLARE_API_TOKEN` must be a **separate** token scoped to `Account → Account Analytics → Read` only. The Pages configuration administration token with `Pages: Edit` is not interchangeable with the Analytics Read token.
-- Keep this runtime token only as a **Preview Secret** named `CLOUDFLARE_API_TOKEN`; never place it in source, chat, frontend variables or Production.
-- The Preview deployment checked by Virtual QA #151 matched code SHA `c2f296e9062c5916d0cb70ddb98661092f241d5d`, but it ran before the latest user-reported completion of the remaining Preview bindings. This ledger-only commit is intended to trigger a fresh branch Preview so the runtime can load the complete configuration.
-- The owner reports that all five Preview variables are present and that the Cloudflare card still displays `Cloudflare 尚未完成服务端连接配置。` after the refreshed Preview. The current API collapses missing server bindings into one generic `not_configured` response, so the specific missing binding is not yet identifiable from the UI.
-- The previous Preview Function diagnostic identified `CLOUDFLARE_API_TOKEN` as missing at runtime. The subsequent Pages API update has now confirmed the setting at the project Preview configuration layer, but the running Preview Function has not yet been verified with the newly saved secret. Rebuild/redeploy the non-production Preview branch and make a real owner-authenticated `GET /api/cloudflare/metrics` request before marking the integration connected.
-- Follow-up read-only diagnostic on 2026-11-01: a temporary `Pages Read` token was verified active and successfully read the `alaxee-start` Pages project and recent Preview deployments. The API response reported `CLOUDFLARE_API_TOKEN: NOT FOUND` in the project's Preview configuration. The owner has now reported re-saving the Analytics Read token as the `CLOUDFLARE_API_TOKEN` Preview Secret in the Pages project. This is user-reported; it has not yet been independently re-read from the API. Trigger a new non-production Preview deployment, then verify the exact deployment SHA and make a real owner-authenticated `GET /api/cloudflare/metrics` request. Do not expose or log secret values.
-- Follow-up Pages API configuration (2026-11-01): after diagnostic v3 showed the Analytics token only under Production and missing from Preview, the owner ran `ALAXEE-Preview-Secret-Add.ps1`. Its output confirms the script read the current Pages project config, preserved the six existing Preview plain-text variables, sent an update adding only `deployment_configs.preview.env_vars.CLOUDFLARE_API_TOKEN` as `secret_text`, omitted Production `env_vars` from the PATCH, then read the project back and confirmed Preview `CLOUDFLARE_API_TOKEN [secret_text]` is present and Production `CLOUDFLARE_API_TOKEN [secret_text]` remains present. The script did not trigger a deployment. This is supported by the owner's pasted successful script output; the API credential and secret values were never shared. A new Preview deployment and a real owner-authenticated `GET /api/cloudflare/metrics` response are still required.
-- Do not configure Production while validating this integration.
+- The owner ran the Preview-only configuration helper on 2026-11-01. Its output confirms it preserved the six existing Preview plain-text variables, added only `deployment_configs.preview.env_vars.CLOUDFLARE_API_TOKEN` as `secret_text`, omitted Production `env_vars` from the PATCH, then read back and confirmed the Preview Secret and the pre-existing Production Secret remained present.
+- The Cloudflare Dashboard currently presents one Pages Settings → Variables and Secrets surface to this owner. The deployment list labels deployments as Production or Preview, but that does not imply separate environment tabs inside the Settings screen. Do not instruct the owner to look for a Preview tab that is not visible in their UI.
+- For this project, Preview scoping was configured through the Cloudflare Pages project API. The operation targeted `deployment_configs.preview.env_vars`, preserved existing Preview values and both `fail_open` settings, and did not send Production `env_vars`.
+- The runtime token is a dedicated token with **Account → Account Analytics → Read** only. It is not the Pages configuration administration token.
+- The temporary diagnostic token used **Account → Cloudflare Pages → Read** to inspect names/types and deployment snapshots. It is not stored in the project.
+- Keep the Analytics token only as a Pages Preview Secret named `CLOUDFLARE_API_TOKEN`; never place it in source, GitHub source files, chat, browser storage or any `VITE_*` variable.
+- The existing Production Secret remains in the Production project configuration, but this integration is only validated on the Preview deployment. Production code, deployment settings, database, RLS and DNS were not changed.
+- **Owner verification on 2026-11-01:** after the Preview-only Secret was added and the Preview branch redeployed at commit `b1a96187c0b03e22d2d0368bfa10873d5e518802`, the owner signed in to the Preview site, enabled the Cloudflare Workers overview card and confirmed that real Workers analytics data displayed. This is an owner-observed end-to-end success; no token value was exposed.
+- Unit/Virtual QA fixtures remain mocked. They do not replace the separate live owner verification.
+- Cloudflare GraphQL analytics describe observed traffic/runtime metrics, **not billable usage**. Never derive plan quotas or billing percentages from these counts.
+
+### Token purposes
+
+| Token | Scope | Purpose |
+|---|---|---|
+| Pages administration | Account → Cloudflare Pages → Edit | Preview project configuration update |
+| Pages diagnostic | Account → Cloudflare Pages → Read | Read-only project/deployment diagnostics; temporary |
+| Workers Analytics runtime | Account → Account Analytics → Read | Runtime GraphQL query from the Pages Function |
+
+Never request token values in chat. Local helper scripts must use hidden PowerShell prompts and must not print values.
 
 ## 7. Data protection / production boundaries
 
@@ -117,10 +118,9 @@ The Preview Pages Function requires these Preview bindings/variables:
 
 ## 8. Current unresolved items
 
-1. Verify the new `missingBindings` diagnostic against the live Preview and complete a real owner-authenticated Cloudflare response.
-2. Inspect the Virtual QA #152 screenshot/trace and resolve the `.workspace-teaser` decorative-label overlap without weakening the assertion unless evidence proves it to be a false positive.
-3. Verify scroll chaining from bookmark cards and todo priority selects after replacing nested `overscroll-behavior: contain` with normal scroll chaining; preserve drag sorting from the explicit handle only.
-4. Complete manual browser visual review for desktop/tablet/mobile and keep this ledger synchronized with live branch, PR, CI and deployment state.
+1. Resolve the verified Atelier decorative-label overlap in `AtelierArtwork.vue` without weakening the Virtual QA geometry assertion; re-run CI and Virtual QA.
+2. Complete manual visual review for desktop/tablet/mobile across visual presets. Automated screenshots and passing geometry assertions are not owner sign-off.
+3. Keep Cloudflare Analytics under Preview observation. Live owner-authenticated data was confirmed; do not promote or configure Production without separate authorization.
 
 ## 9. Working rules
 
