@@ -58,6 +58,10 @@ The first runtime proof has been implemented on the v0.4 development branch:
 - `HomePage.vue` renders the dashboard through one generic `WidgetHost` path; it no longer contains a per-widget rendering branch.
 - Search-provider persistence and weather data-fetching/city preference logic remain in the HomePage business layer.
 - A `layoutKey` compatibility mapping preserves existing layout IDs, profiles, ordering, visibility, density and spans without a data migration.
+- Workspace's first configurable overview is limited to its four existing real-data summary cards (bookmarks, pending tasks, completed tasks, notes). Visibility, ordering and 3/6/12-column spans are saved independently under `user_settings.layout.workspaceDashboard`.
+- The Workspace overview namespace is merged with the current JSONB document; Home layout profiles and the existing `workspace` favorites/recent-bookmark metadata are preserved. No table, RLS or SQL migration is introduced.
+- Workspace's bookmark manager, task list and notes editor remain purpose-built business surfaces; they are not forcibly converted into generic widgets.
+- External service indicators (Cloudflare usage, service health, cloud clipboard and short links) are not shown until a real, server-mediated integration exists.
 - Existing glass-panel styling and global visual/motion preferences remain the source of truth.
 
 CI has passed for the first Search migration and the Search + Weather migration. Desktop/mobile visual regression still requires manual browser review before this branch is considered ready to merge.
