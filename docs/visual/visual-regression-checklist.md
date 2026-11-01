@@ -39,6 +39,7 @@ Capture screenshots from the same preview commit and viewport for each compariso
 - [ ] Logged-in homepage with populated bookmarks / todos / notes
 - [ ] Empty or loading weather state
 - [ ] Layout editor open, template switching, reorder, hide/show and save feedback
+- [ ] Settings category navigation at desktop/tablet/mobile widths; selected panel, keyboard focus, and unsaved form state remain clear
 - [ ] Loading/error fallback does not cover or shift unrelated widgets
 
 ## Acceptance rules
@@ -72,13 +73,15 @@ Run npm test. The visual-contract test checks that preset selectors, theme token
 The Chromium Virtual QA workflow now generates browser screenshots and layout measurements. These checks are diagnostic and do not replace visual sign-off or pixel-baseline review.
 
 ### Automated coverage currently in place
-- [x] Home, Workspace and Settings at 2560px, 1440px, 1024px, 390px and 320px widths.
+- [x] Home, Workspace and Settings at 2560px, 1440px, 1024px, 900px, 820px, 768px, 390px and 320px widths.
 - [x] No horizontal overflow in the primary page/document containers.
+- [x] No internal horizontal overflow in Home, Workspace and Settings cards at 900px, 820px and 768px.
 - [x] Home shortcut density with synthetic 4 / 5 / 8 / 12 / 20-item fixtures.
 - [x] Workspace bookmark density with synthetic 4 / 5 / 8 / 12 / 20-item desktop fixtures.
 - [x] Workspace bookmark density with 5 and 20 items on mobile.
 - [x] Long bookmark collections scroll within the list region.
 - [x] Settings save action remains content-sized and aligned to the right.
+- [x] Settings category navigation switches the focused panel while retaining unsaved form values; desktop rail collapses to a touch-friendly mobile category grid.
 - [x] Standard page frame remains 1240px at 1440px; ultra-wide frame expands to 1680px at 2560px.
 - [x] Guest authentication guard for private routes.
 - [x] Home layout editor and Workspace bookmark editor open/close interactions.
