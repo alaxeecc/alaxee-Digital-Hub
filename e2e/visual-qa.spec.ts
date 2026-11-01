@@ -10,6 +10,9 @@ const viewports = [
   { id: 'wide-2560', width: 2560, height: 1440 },
   { id: 'desktop-1440', width: 1440, height: 900 },
   { id: 'tablet-1024', width: 1024, height: 768 },
+  { id: 'tablet-900', width: 900, height: 900 },
+  { id: 'tablet-820', width: 820, height: 900 },
+  { id: 'tablet-768', width: 768, height: 900 },
   { id: 'mobile-390', width: 390, height: 844 },
   { id: 'narrow-320', width: 320, height: 720 },
 ] as const
@@ -95,6 +98,21 @@ for (const routeInfo of routes) {
         documentHeight: document.documentElement.scrollHeight,
         devicePixelRatio: window.devicePixelRatio,
       }))
+      const cardSelector = routeInfo.id === 'home'
+        ? '.home-widget'
+        : routeInfo.id === 'workspace'
+          ? '.workspace-grid > .content-card'
+          : '.settings-grid > .content-card'
+      const cardMetrics = await page.locator(cardSelector).evaluateAll((elements) => elements.map((element) => {
+        const card = element as HTMLElement
+        const rect = card.getBoundingClientRect()
+        return {
+          className: card.className,
+          width: Math.round(rect.width * 100) / 100,
+          clientWidth: card.clientWidth,
+          scrollWidth: card.scrollWidth,
+        }
+      }))
 
       // Sticky elements are pinned to one viewport position in a full-page capture.
       // Save a real viewport image first, then make the document-flow capture neutral.
@@ -112,7 +130,7 @@ for (const routeInfo of routes) {
       const screenshotPath = testInfo.outputPath(`${routeInfo.id}-${viewport.id}.png`)
       await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' })
       await testInfo.attach('viewport-metrics', {
-        body: Buffer.from(JSON.stringify({ route: routeInfo, viewport, metrics }, null, 2)),
+        body: Buffer.from(JSON.stringify({ route: routeInfo, viewport, metrics, cardMetrics }, null, 2)),
         contentType: 'application/json',
       })
       await testInfo.attach('console-errors', {
@@ -122,6 +140,10 @@ for (const routeInfo of routes) {
 
       expect(metrics.documentScrollWidth, 'Document should not overflow horizontally.').toBeLessThanOrEqual(viewport.width + 1)
       expect(metrics.bodyScrollWidth, 'Body should not overflow horizontally.').toBeLessThanOrEqual(viewport.width + 1)
+      if (viewport.width >= 768 && viewport.width <= 900) {
+        const overflowingCards = cardMetrics.filter((card) => card.scrollWidth > card.clientWidth + 2)
+        expect(overflowingCards, 'Tablet cards should not clip or horizontally overflow their own content area.').toEqual([])
+      }
       expect(pageErrors, 'No uncaught browser runtime errors.').toEqual([])
     })
   }
