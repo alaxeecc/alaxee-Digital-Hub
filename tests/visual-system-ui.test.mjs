@@ -131,7 +131,7 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.ok(css.includes("data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero"))
   assert.ok(visualPreferences.includes("id: 'atelier', name: '编辑画布'"))
   assert.ok(visualPreferences.includes("id: 'observatory', name: '信号图谱'"))
-  assert.ok(settings.includes('当前阶段先统一使用半透明毛玻璃基础样式'))
+  assert.ok(settings.includes('当前阶段先统一打磨默认半透明毛玻璃样式'))
   assert.ok(settings.includes('activeVisualPresets'))
   assert.ok(settings.includes('legacyVisualPresets'))
   assert.ok(settings.includes('其他已保存主题'))
