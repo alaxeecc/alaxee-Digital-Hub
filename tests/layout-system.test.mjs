@@ -31,7 +31,10 @@ test('other homepage widgets use content-driven height and deliberate content wi
   assert.match(layout, /home-layout-grid > \.home-widget\s*\{[\s\S]*?align-self: start/)
   assert.match(layout, /widget-search\s*\{[\s\S]*?max-width: 920px/)
   assert.match(layout, /widget-bookmarks\s*\{[\s\S]*?max-width: 1120px/)
-  assert.match(layout, /widget-workspace\s*\{[\s\S]*?max-width: 860px/)
+  assert.match(layout, /widget-workspace\s*\{[\s\S]*?max-width: 920px/)
+  assert.match(layout, /@media \(min-width: 1800px\)[\s\S]*?widget-search\s*\{[\s\S]*?max-width: 1240px/)
+  assert.match(layout, /@media \(min-width: 1800px\)[\s\S]*?widget-bookmarks\s*\{[\s\S]*?max-width: 1480px/)
+  assert.match(layout, /@media \(min-width: 1800px\)[\s\S]*?widget-workspace\s*\{[\s\S]*?max-width: 1240px/)
 })
 
 test('workspace cards form a balanced two-column layout with a compact account card', () => {
