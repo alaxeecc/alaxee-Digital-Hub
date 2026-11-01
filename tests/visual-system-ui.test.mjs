@@ -171,5 +171,6 @@ test('one shared glass material layer loads after theme and layout styles', asyn
   }
   assert.ok(material.includes(":root[data-theme='light']"))
   assert.doesNotMatch(material, /data-visual-preset/)
-  assert.match(material, /backdrop-filter: var\(--alaxee-glass-blur\)/)
+  assert.match(material, /backdrop-filter: var\(--alaxee-material-primary-blur\)/)
+  assert.match(material, /backdrop-filter: var\(--alaxee-material-secondary-blur\)/)
 })
