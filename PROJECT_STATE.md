@@ -691,3 +691,16 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 - CI #41335998392 is **success** for that exact SHA.
 - Virtual QA #41335998380 is **in progress**, job #124935929830 at `Run Virtual QA`; the exact Cloudflare Preview was resolved and its embedded build SHA matched the feature SHA.
 - No further status poll or rerun has been performed. The next action remains to check this existing QA run once on the next interaction.
+
+### Virtual QA result for Home content measure PR #9 — 2026-11-02 (Asia/Seoul)
+
+- Exact feature head: `ae2f512083c5b3f895214644563375b3793954ed`.
+- CI run #41335998392: **success**.
+- Virtual QA run #41335998380: **failure**, artifact `virtual-qa-204` (artifact ID `13095745829`), exact Preview `https://e8b61c00.alaxee-start.pages.dev`; Preview build marker matched the feature SHA.
+- New test `Home search and Workspace preview share a centered content measure while Quick Access stays wider` **passed** at 1440px and 2560px.
+- Overall QA: 56 passed, 1 failed. The remaining failure is the existing `Workspace overview editor previews visibility, order and width changes without saving` test, which expects 4 `.workspace-stat` elements but the page renders 5 (includes the Workers Analytics card). This is the previously diagnosed stale assertion on the shared integration base; PR #6 contains a correction but has not been merged. This is not a failure of the new Home width change.
+- Do not report the overall Virtual QA as passed. Owner visual approval remains pending.
+
+### Next action
+
+- Resolve the known shared-base Workspace overview test mismatch through a bounded test-fixture/assertion correction or a safe integration of the already validated PR #6 test correction (only with the branch/PR relationships rechecked); then rerun Virtual QA for the resulting exact SHA. Do not touch Production, main or merge PRs without authorization.
