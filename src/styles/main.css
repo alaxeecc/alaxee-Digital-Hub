@@ -753,7 +753,7 @@ select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible
 .workspace-overview .workspace-stat:nth-child(4n) { background: linear-gradient(145deg, var(--amber-soft), transparent 85%), var(--surface); }
 .note-item, .workspace-focus-item, .workspace-favorites-strip { background-color: rgba(128, 139, 193, .06); }
 .todo-add-form select, .todo-add-form input[type='datetime-local'], .todo-priority-select { min-height: 38px; }
-.settings-actions { position: sticky; bottom: 14px; z-index: 8; display: flex; width: fit-content; max-width: 100%; box-sizing: border-box; justify-content: flex-end; padding: 12px; margin: 24px 0 4px auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-strong); box-shadow: var(--shadow); backdrop-filter: blur(18px); }
+.settings-actions { position: static; display: flex; width: fit-content; max-width: 100%; box-sizing: border-box; justify-content: flex-end; padding: 12px; margin: 24px 0 4px auto; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-strong); box-shadow: var(--shadow); }
 .settings-actions .primary-button { min-width: 150px; }
 .public-url { border: 1px solid var(--border); background: var(--accent-soft); color: var(--text); }
 .avatar-editor { display: flex; align-items: center; gap: 16px; padding: 15px; margin: 0 0 20px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(110deg, var(--accent-soft), transparent 75%); }
