@@ -622,3 +622,32 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #1, #5 and #6 remain open Draft. Main remains `9e7d69e8721445f06e7717c4631957648ba12787`.
 - No merge, Production, DNS, database/RLS or legacy `alaxee.cc` changes.
+
+## 27. Home content measure alignment — PR #9 — 2026-11-02 (Asia/Seoul)
+
+### Implementation
+
+- Draft PR #9: [Align Home search and Workspace content widths](https://github.com/alaxee99/Alaxee-start/pull/9).
+- Feature branch: `feat/home-content-measurement`; target/base: `docs/v0.4-architecture-foundation`.
+- Feature head at checkpoint: `07a7e537a3f1976101e26aca8d8e64c013860997`.
+- Starting integration-branch head before this state checkpoint: `e86b5542c1f5db832a82a7f0f629c5096b3eb9e8`; `main` remains `9e7d69e8721445f06e7717c4631957648ba12787`.
+- Net PR change is limited to two files:
+  - `src/styles/layout-system.css`: align Home Search and Workspace preview at 920px on standard desktop and 1240px on ultrawide; preserve the wider Quick Access measures (1120px / 1480px).
+  - `e2e/visual-qa.spec.ts`: assert shared left/right edges and widths at 1440px and 2560px, Quick Access remains wider, and no horizontal overflow; capture screenshots as Virtual QA artifacts.
+- PR #8 was closed as superseded because its feature-branch base did not match the repository's pull-request workflow branch filters. It was not merged and made no contribution to the shared branch.
+
+### Exact-SHA validation — pending
+
+- CI run #41335813299: **in progress** for feature head `07a7e537a3f1976101e26aca8d8e64c013860997`; job #124935278061 was installing dependencies at the single status check.
+- Chromium Virtual QA run #41335813262: **in progress** for the same exact feature head; job #124935277978 was installing dependencies at the single status check.
+- Cloudflare Preview for the PR #9 head had not yet been resolved/reported at this checkpoint. Do not infer deployment success from the PR being created.
+- Owner visual approval is still pending.
+
+### Next action
+
+- On the next interaction, verify the existing CI run #41335813299 and Virtual QA run #41335813262 once for exact feature SHA `07a7e537a3f1976101e26aca8d8e64c013860997`. If still running, record the stage and stop; if complete, inspect the exact Preview and QA screenshots before any next visual change.
+
+### Safety
+
+- PR #9 remains open Draft and unmerged. PR #8 is closed, not merged.
+- No changes to `main`, Production, DNS, Supabase schema/data, RLS, credentials or legacy `alaxee.cc`.
