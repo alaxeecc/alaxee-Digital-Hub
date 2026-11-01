@@ -218,3 +218,55 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 
 - PR #1 remains Draft. PR #2 and PR #4 remain open Draft and paused.
 - Do not close or merge any PR, change `main`, deploy Production, alter DNS, change database/RLS, or modify legacy `alaxee.cc` without explicit owner authorization.
+
+
+## 13. Glass baseline implementation — 2026-11-01 (Asia/Seoul)
+
+> This section supersedes Section 12's “next action” after the glass-baseline PR was opened. Dynamic SHAs and checks must be re-read live after each commit.
+
+### Product decision
+
+- The active visual target is the existing default Aurora translucent-glass baseline. No additional theme or material direction is being designed in this phase.
+- Improve the existing page's hierarchy, spacing, glass depth, typography, contrast and responsive balance in small reviewable batches.
+- Keep the six existing persisted preset identifiers and saved user preferences compatible. No migration or forced account-level preset rewrite is part of this PR.
+
+### Paused workstreams
+
+- PR #2: open Draft, renamed and marked paused research reference; no theme proposal approved.
+- PR #4: open Draft, renamed and marked paused material experiment; not mergeable at last check; no BOARD / FOLIO / STATION recipe approved.
+- Do not close, merge, extend or promote either paused workstream without owner direction.
+
+### New implementation PR
+
+- PR #5: [Focus appearance settings on the glass baseline](https://github.com/alaxee99/Alaxee-start/pull/5).
+- Branch: `feat/home-glass-baseline`; base: `docs/v0.4-architecture-foundation`.
+- Before this checkpoint update, the feature head was `b3c5bbdbf24a406246e385bfb34058a7f11ff0e1`; this checkpoint commit itself advances the branch, so re-fetch the exact PR head before relying on any SHA or check result.
+- Implemented:
+  - Aurora is the only first-tier preset shown in Appearance settings.
+  - The other five preset IDs remain in a collapsed “other saved themes” section; it auto-opens when an account's currently saved preference is not Aurora.
+  - No change to preset IDs, default preference, preference normalization or storage format.
+  - Single primary preset card uses a deliberate single-column feature layout.
+  - Visual-system documentation and regression assertions now describe the one-glass-baseline phase.
+- No Home widget layout, glass material values, wallpaper, database, RLS, Production, DNS or legacy-site changes are included in this first batch.
+
+### Validation workflow repair
+
+- The previous v0.4 development branch workflows listened only for PRs targeting `main` / `develop`, so PR #5 received no CI or Virtual QA run initially.
+- Synced the already-tested workflow changes from PR #3 onto the v0.4 development branch:
+  - CI now also listens for PRs targeting `docs/v0.4-architecture-foundation`.
+  - Virtual QA now resolves the immutable Cloudflare Preview URL from the exact commit's successful Cloudflare check and verifies the embedded build SHA before running Chromium.
+  - Virtual QA uses `checks: read` only.
+- Development branch workflow commits: CI `4d02720bff02b1d31248ccce916a30a47fde33f8`; Virtual QA `c31e907333c1c4d2452ded707276d02705fc7c08`.
+- On exact development head `c31e907…`, CI run #277 completed successfully. Virtual QA run #177 and Cloudflare Pages deployment were still in progress at last inspection.
+- PR #5's exact pre-checkpoint head `b3c5bbd…`: CI run #279 completed successfully; Virtual QA run #179 and Cloudflare Pages deployment were still in progress at last inspection. This is not visual acceptance.
+
+### Current next action
+
+- Re-fetch PR #5's exact head and verify the latest CI, Cloudflare Preview and Virtual QA all correspond to that same SHA.
+- Inspect the Preview screenshot for Appearance settings at desktop/mobile sizes. Then proceed to the first small Home glass-composition polish batch based on the actual Home Preview screenshots.
+- Keep PR #5 Draft until automated verification and the owner's visual review are complete.
+
+### Safety
+
+- PR #1, #2, #3, #4 and #5 remain Draft/open; nothing has been merged.
+- Do not alter `main`, Production, DNS, database/RLS, or `alaxee.cc` without explicit authorization.
