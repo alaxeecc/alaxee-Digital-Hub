@@ -61,8 +61,8 @@ const settingsNavigation: Array<{ id: SettingsSectionId; title: string; descript
   { id: 'backup', title: '数据备份', description: '导出与恢复个人数据' },
 ]
 const activeSettingsSection = ref<SettingsSectionId>('profile')
-const activeVisualPresets = VISUAL_PRESETS.filter((preset) => ['aurora', 'observatory', 'atelier'].includes(preset.id))
-const legacyVisualPresets = VISUAL_PRESETS.filter((preset) => !['aurora', 'observatory', 'atelier'].includes(preset.id))
+const activeVisualPresets = VISUAL_PRESETS.filter((preset) => preset.id === 'aurora')
+const legacyVisualPresets = VISUAL_PRESETS.filter((preset) => preset.id !== 'aurora')
 
 function openAvatarPicker() {
   avatarFileInput.value?.click()
@@ -692,8 +692,8 @@ onMounted(loadSettings)
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
-          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>选择一个完整设计方向，不只是更换配色：这里会同时改变构图、字体、卡片材质和交互节奏。</small></div><span class="visual-live-dot">LIVE</span></div>
-          <div class="visual-directions-heading"><span>ACTIVE DIRECTIONS</span><small>原有玻璃风格 + 两套可选的视觉实验</small></div>
+          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>当前阶段先统一使用半透明毛玻璃基础样式；其他主题暂不作为本阶段设计目标。</small></div><span class="visual-live-dot">LIVE</span></div>
+          <div class="visual-directions-heading"><span>GLASS BASELINE</span><small>当前唯一主方向：默认 Aurora 半透明毛玻璃</small></div>
           <div class="visual-preset-grid visual-primary-grid">
             <button v-for="preset in activeVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
               <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
@@ -702,8 +702,8 @@ onMounted(loadSettings)
             </button>
           </div>
           <details class="legacy-visual-presets" :open="legacyVisualPresets.some(preset => preset.id === visualPreferences.preset)">
-            <summary>兼容旧主题 <span>保留 4 套旧版外观与已保存的个人偏好</span></summary>
-            <p v-if="legacyVisualPresets.some(preset => preset.id === visualPreferences.preset)" class="legacy-visual-current">当前账户仍在使用旧主题。切换到上方任一新方向后，旧主题会继续保留在此处。</p>
+            <summary>其他已保存主题 <span>保留原有选择；本阶段仅打磨毛玻璃基础样式</span></summary>
+            <p v-if="legacyVisualPresets.some(preset => preset.id === visualPreferences.preset)" class="legacy-visual-current">当前账户仍在使用其他已保存主题。切换到上方毛玻璃基础样式后，原主题偏好仍会保留。</p>
             <div class="visual-preset-grid visual-legacy-grid">
               <button v-for="preset in legacyVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
                 <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
