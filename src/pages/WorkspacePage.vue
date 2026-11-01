@@ -3,13 +3,18 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowUpRight, Check, ChevronDown, ChevronUp, Circle, ExternalLink,
-  FileText, GripVertical, Pencil, Plus, Search, Trash2, X,
+  FileText, GripVertical, Pencil, Plus, Search, SlidersHorizontal, Trash2, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useDialogFocus } from '../lib/dialog-focus'
 import { invalidateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import { createWorkspacePreferences, pruneWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, toggleFavoriteBookmark, writeWorkspacePreferences, type WorkspacePreferences } from '../lib/workspace-preferences'
+import {
+  cloneWorkspaceDashboardLayout, createWorkspaceDashboardLayout, moveWorkspaceDashboardWidget,
+  normalizeWorkspaceDashboardLayout, readWorkspaceDashboard, writeWorkspaceDashboard,
+  type WorkspaceDashboardLayout, type WorkspaceDashboardWidgetId,
+} from '../lib/workspace-dashboard'
 import BookmarkJsonImport from '../components/BookmarkJsonImport.vue'
 
 type Bookmark = {
@@ -32,6 +37,29 @@ const bookmarks = ref<Bookmark[]>([])
 const todos = ref<Todo[]>([])
 const notes = ref<Note[]>([])
 const workspacePreferences = ref<WorkspacePreferences>(createWorkspacePreferences())
+const workspaceDashboard = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
+const dashboardDraft = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
+const dashboardEditorOpen = ref(false)
+const savingDashboard = ref(false)
+const overviewWidgetLabels: Record<WorkspaceDashboardWidgetId, string> = {
+  bookmarks: '快捷入口',
+  'pending-todos': '待处理',
+  'completed-todos': '已完成',
+  notes: '最近笔记',
+}
+const overviewWidgetContent = computed<Record<WorkspaceDashboardWidgetId, { title: string; value: number; detail: string; progress?: number }>>(() => ({
+  bookmarks: { title: '快捷入口', value: bookmarks.value.length, detail: '已保存的网站' },
+  'pending-todos': { title: '待处理', value: pendingTodoCount.value, detail: '近 30 项中未完成的任务' },
+  'completed-todos': { title: '已完成', value: completedTodoCount.value, detail: `近 30 项完成率 ${todoCompletionRate.value}%`, progress: todoCompletionRate.value },
+  notes: { title: '最近笔记', value: notes.value.length, detail: '最近保存的 10 篇记录' },
+}))
+const visibleOverviewWidgets = computed(() => workspaceDashboard.value.widgets.flatMap((widget) => {
+  const content = overviewWidgetContent.value[widget.id as WorkspaceDashboardWidgetId]
+  return widget.visible && content ? [{ ...widget, ...content }] : []
+}))
+const dashboardEditorWidgets = computed(() => dashboardDraft.value.widgets.filter(
+  (widget) => Object.prototype.hasOwnProperty.call(overviewWidgetLabels, widget.id),
+))
 const todoPriority = ref<'low' | 'normal' | 'high'>('normal')
 const todoDueAt = ref('')
 const busy = ref(true)
@@ -89,6 +117,7 @@ async function loadWorkspace() {
   todos.value = (todoResult.data || []) as Todo[]
   notes.value = (noteResult.data || []) as Note[]
   workspacePreferences.value = pruneWorkspacePreferences(readWorkspacePreferences(settingsResult.data?.layout), bookmarks.value.map((item) => item.id))
+  workspaceDashboard.value = readWorkspaceDashboard(settingsResult.data?.layout)
   if (!categories.value.includes(activeCategory.value)) activeCategory.value = '全部'
   busy.value = false
 }
@@ -109,6 +138,56 @@ async function saveWorkspacePreferences(next: WorkspacePreferences) {
   if (!updated?.user_id || user.value?.id !== currentUserId) throw new Error('云端没有确认保存收藏设置。')
   invalidateUserSettings(currentUserId)
   return true
+}
+
+function getOverviewWidgetTitle(widgetId: string) {
+  return overviewWidgetLabels[widgetId as WorkspaceDashboardWidgetId] || widgetId
+}
+
+function openDashboardEditor() {
+  dashboardDraft.value = cloneWorkspaceDashboardLayout(workspaceDashboard.value)
+  dashboardEditorOpen.value = true
+}
+
+function cancelDashboardEditor() {
+  if (savingDashboard.value) return
+  dashboardEditorOpen.value = false
+}
+
+function moveDashboardDraftWidget(widgetId: string, offset: -1 | 1) {
+  dashboardDraft.value = moveWorkspaceDashboardWidget(dashboardDraft.value, widgetId, offset)
+}
+
+async function saveDashboardLayout() {
+  if (!user.value || savingDashboard.value) return
+  savingDashboard.value = true
+  error.value = ''
+  try {
+    const currentUserId = user.value.id
+    const { data, error: loadError } = await supabase.from('user_settings')
+      .select('layout').eq('user_id', currentUserId).maybeSingle()
+    if (loadError) throw loadError
+    if (!data || user.value?.id !== currentUserId) {
+      throw new Error('无法读取当前账户设置，请重新登录后再试。')
+    }
+
+    const nextLayout = writeWorkspaceDashboard(data.layout, dashboardDraft.value)
+    const { data: updated, error: updateError } = await supabase.from('user_settings')
+      .update({ layout: nextLayout }).eq('user_id', currentUserId).select('user_id').maybeSingle()
+    if (updateError) throw updateError
+    if (!updated?.user_id || user.value?.id !== currentUserId) {
+      throw new Error('云端没有确认保存工作台概览布局。')
+    }
+
+    invalidateUserSettings(currentUserId)
+    workspaceDashboard.value = normalizeWorkspaceDashboardLayout(dashboardDraft.value)
+    dashboardEditorOpen.value = false
+    success.value = '工作台概览布局已保存。'
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '保存工作台概览布局失败。'
+  } finally {
+    savingDashboard.value = false
+  }
 }
 
 async function toggleFavorite(item: Bookmark) {
@@ -371,12 +450,59 @@ watch(() => route.query.action, () => { void handleRouteAction() })
     <p v-if="error" class="form-error workspace-feedback">{{ error }}</p>
     <p v-if="success" class="form-success workspace-feedback">{{ success }}</p>
     <p v-if="busy" class="muted-line">正在读取你的数据…</p>
-    <div v-if="!busy" class="workspace-overview" aria-label="工作台概览">
-      <article class="workspace-stat"><span>快捷入口</span><strong>{{ bookmarks.length }}</strong><small>已保存的网站</small></article>
-      <article class="workspace-stat"><span>待处理</span><strong>{{ pendingTodoCount }}</strong><small>近 30 项中未完成的任务</small></article>
-      <article class="workspace-stat"><span>已完成</span><strong>{{ completedTodoCount }}</strong><small>近 30 项完成率 {{ todoCompletionRate }}%</small><div class="workspace-progress"><i :style="{ width: `${todoCompletionRate}%` }"></i></div></article>
-      <article class="workspace-stat"><span>最近笔记</span><strong>{{ notes.length }}</strong><small>最近保存的 10 篇记录</small></article>
-    </div>
+    <section v-if="!busy" class="workspace-overview-section" aria-label="工作台概览区域">
+      <div class="workspace-overview-heading">
+        <div><span class="eyebrow">AT A GLANCE</span><h2>空间概览</h2></div>
+        <button class="secondary-button compact" type="button" @click="openDashboardEditor">
+          <SlidersHorizontal :size="14" /> 自定义概览
+        </button>
+      </div>
+      <div v-if="visibleOverviewWidgets.length" class="workspace-overview" aria-label="工作台概览">
+        <article
+          v-for="widget in visibleOverviewWidgets"
+          :key="widget.id"
+          class="workspace-stat"
+          :class="`workspace-stat-${widget.id}`"
+          :style="{ gridColumn: `span ${widget.span}` }"
+        >
+          <span>{{ widget.title }}</span>
+          <strong>{{ widget.value }}</strong>
+          <small>{{ widget.detail }}</small>
+          <div v-if="widget.id === 'completed-todos'" class="workspace-progress">
+            <i :style="{ width: `${widget.progress || 0}%` }"></i>
+          </div>
+        </article>
+      </div>
+      <p v-else class="empty-state workspace-overview-empty">概览卡片已全部隐藏。打开“自定义概览”重新启用。</p>
+    </section>
+
+    <section v-if="dashboardEditorOpen" class="workspace-dashboard-editor content-card glass-panel" aria-label="自定义工作台概览">
+      <header class="workspace-dashboard-editor-heading">
+        <div><span class="eyebrow">PERSONALIZE</span><h2>自定义概览</h2><p>选择要显示的统计卡片，调整顺序与桌面宽度。</p></div>
+        <button class="quiet-icon" type="button" aria-label="关闭概览编辑" :disabled="savingDashboard" @click="cancelDashboardEditor"><X :size="16" /></button>
+      </header>
+      <div class="workspace-dashboard-options">
+        <div v-for="(widget, index) in dashboardEditorWidgets" :key="widget.id" class="workspace-dashboard-option">
+          <label class="workspace-dashboard-option-label">
+            <input v-model="widget.visible" type="checkbox" />
+            <span><strong>{{ getOverviewWidgetTitle(widget.id) }}</strong><small>{{ widget.visible ? '显示在概览中' : '当前已隐藏' }}</small></span>
+          </label>
+          <select v-model.number="widget.span" :aria-label="`${getOverviewWidgetTitle(widget.id)}卡片宽度`">
+            <option :value="3">标准宽度</option>
+            <option :value="6">半行宽度</option>
+            <option :value="12">整行宽度</option>
+          </select>
+          <button class="quiet-icon" type="button" :aria-label="`上移概览卡片：${getOverviewWidgetTitle(widget.id)}`" :disabled="index === 0 || savingDashboard" @click="moveDashboardDraftWidget(widget.id, -1)"><ChevronUp :size="15" /></button>
+          <button class="quiet-icon" type="button" :aria-label="`下移概览卡片：${getOverviewWidgetTitle(widget.id)}`" :disabled="index === dashboardEditorWidgets.length - 1 || savingDashboard" @click="moveDashboardDraftWidget(widget.id, 1)"><ChevronDown :size="15" /></button>
+        </div>
+      </div>
+      <footer class="workspace-dashboard-editor-actions">
+        <button class="secondary-button compact" type="button" :disabled="savingDashboard" @click="cancelDashboardEditor">取消</button>
+        <button class="primary-button compact" type="button" :disabled="savingDashboard" @click="saveDashboardLayout">
+          <Check :size="15" /> {{ savingDashboard ? '保存中…' : '保存布局' }}
+        </button>
+      </footer>
+    </section>
     <div v-if="favoriteBookmarks.length || recentBookmarks.length" class="workspace-favorites-strip"><template v-if="favoriteBookmarks.length"><span>★ 已收藏</span><span v-for="item in favoriteBookmarks.slice(0, 6)" :key="`fav-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template><template v-if="recentBookmarks.length"><span class="recent-strip-label">最近访问</span><span v-for="item in recentBookmarks" :key="`recent-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template></div>
     <div class="workspace-grid">
       <section class="content-card glass-panel bookmarks-panel">
