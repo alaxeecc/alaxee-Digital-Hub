@@ -661,12 +661,10 @@
     max-width: 1680px;
   }
 
-  .home-layout-grid > .home-widget.widget-hero {
-    max-width: 640px;
-  }
-
+  /* Keep the primary 8:4 widgets filling their assigned grid tracks on ultrawide screens. */
+  .home-layout-grid > .home-widget.widget-hero,
   .home-layout-grid > .home-widget.widget-weather {
-    max-width: 380px;
+    max-width: none;
   }
 
   .home-layout-grid > .home-widget.widget-search {
