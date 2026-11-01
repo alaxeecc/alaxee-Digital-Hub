@@ -512,3 +512,32 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No PR merge, main/Production, DNS, database/RLS or legacy `alaxee.cc` changes are authorized.
+
+
+## 23. Tablet Home layout implementation — PR #6 — 2026-11-01 (Asia/Seoul)
+
+### Implementation
+
+- Draft PR #6: [Stack Home widgets at tablet widths](https://github.com/alaxee99/Alaxee-start/pull/6).
+- Feature branch: `fix/tablet-home-layout`.
+- Exact feature head: `25b058f1eb15271698bf88a072a02b6037f7d350`.
+- Base: `docs/v0.4-architecture-foundation`, at base SHA `7858345d68c842a7c5be9efcfeffb59a57d14f32` when the branch was created.
+- Changed files: `src/styles/layout-system.css`, `e2e/visual-qa.spec.ts`.
+- At widths <=900px, Home uses one explicit grid column and each visible widget spans the full content width. This prevents the Hero 8-column / Weather 4-column pair from compressing the Weather card on tablet.
+- The responsive override does not modify the stored widget order, visibility or span preferences.
+- Added browser assertions at 900px, 820px and 768px for one-column tracks, shared widget edges, full content width and no vertical overlap.
+
+### Validation
+
+- Source commit created and Draft PR opened successfully.
+- CI, Cloudflare Preview and Virtual QA have **not yet been verified** for exact feature SHA `25b058f1eb15271698bf88a072a02b6037f7d350`.
+- No browser screenshot/visual sign-off yet.
+
+### Next action
+
+- Check PR #6 CI, Cloudflare Preview and Virtual QA once for the exact head SHA. If green, inspect the matching Preview at 900px, 820px and 768px before deciding on any further changes.
+
+### Safety
+
+- PR #6 remains Draft and unmerged. Do not merge it without explicit authorization.
+- No database, RLS, Production, DNS, Cloudflare credentials or legacy `alaxee.cc` changes.
