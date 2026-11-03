@@ -912,3 +912,30 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` changes were made.
+
+
+## 36. Development session recovery — 2026-11-04 (Asia/Seoul)
+
+### Live repository audit
+
+- Repository: `alaxee99/Alaxee-start`; default branch `main` at `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Active v0.4 integration PR #1 remains **open / Draft / unmerged**. Base: `main` at `9e7d69e8721445f06e7717c4631957648ba12787`. Integration branch: `docs/v0.4-architecture-foundation`, exact head at audit: `747188c4e3e0bde2efd0fa0ccece5f02357ca2e6`.
+- Branch head advanced one checkpoint-only commit beyond the prior local checkout SHA `afeaed3040f4ecdc6296b083059cb566f4788c7e`; comparison shows one commit ahead, zero behind, and only `PROJECT_STATE.md` changed.
+- Cloudflare Pages check: **success** for exact SHA `747188c4e3e0bde2efd0fa0ccece5f02357ca2e6`; check details: [Cloudflare Pages](https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start/ef29bd69-25af-465b-b65e-b0e1805b03a7). PR branch Preview URL: [docs-v0-4-architecture-found.alaxee-start.pages.dev](https://docs-v0-4-architecture-found.alaxee-start.pages.dev).
+- CI run #41359564939 (run #316): **success** for exact SHA `747188c4e3e0bde2efd0fa0ccece5f02357ca2e6`; verify job #125006847351 completed successfully (unit tests, TypeScript and Vite production build).
+- Virtual QA run #41359564902 (run #214): **success** for the same exact SHA; Chromium job #125006847182 completed successfully. Preview resolution and exact commit-marker wait steps passed. Artifact `virtual-qa-214`, ID `13104349350`, retained until 2026-11-15.
+- Related Home-width PR #9 remains open Draft on `feat/home-content-measurement`, head `ae2f512083c5b3f895214644563375b3793954ed`, based on integration branch at `e86b5542c1f5db832a82a7f0f629c5096b3eb9e8`. Its last recorded Virtual QA was 56 passed / 1 failed due to the existing Workspace overview editor expectation (4 vs 5 `.workspace-stat` elements); do not treat it as accepted or merge it. PR #5 remains an open Draft visual-baseline branch and theme exploration remains paused.
+
+### Local workspace
+
+- Owner previously reported OpenCode workspace: `C:\\AData\\Projects\\Alaxee-start`, branch `docs/v0.4-architecture-foundation`, local HEAD `afeaed3040f4ecdc6296b083059cb566f4788c7e`.
+- Local working-tree cleanliness and local agent access to the root `AGENTS.md` / `PROJECT_STATE.md` remain **unverified**.
+- Root `AGENTS.md` and `PROJECT_STATE.md` were read from the active integration branch. The required workflow is one bounded task at a time, with exact-SHA validation; no routine PR merge or Production change is authorized.
+
+### Next action
+
+- In the existing OpenCode terminal at `C:\\AData\\Projects\\Alaxee-start`, verify the working tree is clean, fetch `origin/docs/v0.4-architecture-foundation`, and fast-forward only if the local branch is the expected integration branch and the tree is clean. Confirm local HEAD equals the latest remote head and that OpenCode can read both operating files. Do not edit application source until this local state is verified.
+
+### Safety
+
+- PR #1 remains Draft and unmerged. Do not merge any PR, push to `main`, rebase the integration branch onto `main`, change Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc`.
