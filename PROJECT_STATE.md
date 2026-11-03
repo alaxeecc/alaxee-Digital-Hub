@@ -1122,3 +1122,40 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - Keep PR #1 Draft and unmerged. No application source, main, Production, DNS, database/schema, RLS or legacy `alaxee.cc` changes.
+
+## 44. Workspace layout architecture proposal review — 2026-11-04 (Asia/Tokyo)
+
+### Live repository state
+
+- `main`: `9a9371a5db72b6abbde682deca1e04781690949c`.
+- PR #1 remains open / Draft / unmerged; active branch `docs/v0.4-architecture-foundation`, current exact head before this checkpoint: `b34fc9f5440c99fa642888bee1d37460dd95f954`; PR base `main` at `9e7d69e8721445f06e7717c4631957648ba12787`.
+- CI #325, run ID `41715362864`: success for `b34fc9f5440c99fa642888bee1d37460dd95f954`.
+- Virtual QA #223, run ID `41715362984`: success for the same SHA; resolved immutable Preview `https://8168a1e7.alaxee-start.pages.dev`, and QA log verified its build marker matches the exact SHA.
+- PR #1 remains 350 commits ahead by PR metadata and 72 changed files. No merge or Production changes.
+
+### Verified existing contracts at exact application head
+
+- `src/lib/workspace-dashboard.ts`: `WorkspaceDashboardSpan = 3 | 6 | 12`; defaults are four visible summary cards at span 3 and Cloudflare analytics hidden at span 6. Unknown widget IDs are retained in the normalized array as inert settings.
+- `src/pages/WorkspacePage.vue`: existing overview editor already supports visibility, ordering, width, draft, cancel and save. It persists through `writeWorkspaceDashboard(data.layout, dashboardDraft)`.
+- `src/styles/layout-system.css`: desktop Workspace overview uses a 12-column CSS grid, so span 3 is 25% of the grid; at <=760px it switches to a two-column grid and overrides card grid-column to auto.
+- `src/lib/layout.ts`: Home currently uses spans `4 | 6 | 8 | 12` and density `comfortable | compact`; its template/profile system is separate from Workspace.
+- JSONB namespace: favorites are stored under `workspace`; overview layout is under `workspaceDashboard`; `writeWorkspaceDashboard` merges the root layout object and preserves unrelated Home/favorites keys.
+- The Workspace overview cards are rendered directly in `WorkspacePage.vue`; they do **not** currently use the Home `WidgetHost` / module registry. Do not make WidgetHost a prerequisite just to introduce Workspace templates.
+
+### Proposal review — corrections required before P0
+
+1. **Do not map legacy span 3 to 4.** In the existing 12-column desktop Workspace grid, 3 = 25%, while 4 = 33.33%. Mapping 3 → 4 changes existing user layouts and contradicts the proposal's no-loss compatibility claim. Recommended shared primitive domain: `3 | 4 | 6 | 8 | 12`, with Home and Workspace each allowed to expose their current supported subsets. Preserve 3 in existing Workspace profiles.
+2. **Fix downgrade/rollback safety.** The current v1 `normalizeWorkspaceDashboardLayout` expects `workspaceDashboard.widgets`. A v2 profile stored directly in `workspaceDashboard` would be treated as malformed by old code; if that older client then saves, `writeWorkspaceDashboard` replaces the entire `workspaceDashboard` property with v1 data, destroying v2 templates. Do not claim old-code rollback is data-safe with the single-key proposal. Prefer storing v2 profiles in a new sibling namespaced key such as `workspaceDashboardProfiles`, while maintaining the active v1-compatible `workspaceDashboard` projection; merge both without overwriting other root keys. Add an explicit downgrade/write-after-downgrade test.
+3. **Clarify template defaults.** "Balanced = all cards" conflicts with the currently hidden-by-default Cloudflare analytics card. Keep analytics hidden unless the Analytics template is selected or the owner explicitly enables it. Define deterministic v1 migration: copy the complete existing customized layout into Balanced unchanged (including span 3 and unknown IDs); seed other templates from documented code-owned defaults.
+4. **Keep the shared primitive layer narrow.** Extract shared span/density types and validation helpers only. Preserve page-specific templates, labels, widget semantics and rendering in their respective page/domain modules.
+5. **Correct the WidgetHost assumption.** Existing Workspace overview cards are direct page rendering, not async registry widgets. The proposal's WidgetHost performance section should not imply the current Workspace overview already uses that host or require migrating these summary cards into it.
+
+### Decision / next action
+
+- The proposal is directionally sound (reusable layout primitives + Workspace-first templates + retained draft workflow) but is **not ready for P0 unchanged**.
+- Next action: revise the written proposal to preserve span 3, guarantee downgrade-safe storage, define v1 migration/defaults, and keep WidgetHost out of scope. Then perform one review of the corrected proposal before authorizing implementation.
+- This review is read-only with respect to application source; no feature implementation has been authorized.
+
+### Safety
+
+- PR #1 stays Draft and unmerged. No source edits, main, Production, DNS, database/schema or RLS changes. Keep `alaxee.cc` unchanged.
