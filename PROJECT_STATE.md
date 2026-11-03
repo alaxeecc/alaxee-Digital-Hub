@@ -1099,3 +1099,26 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - PR #1 remains Draft and unmerged. Keep this performance work read-only until the A/B result identifies which visual subsystem to isolate. Do not merge, push to `main`, or alter Production, DNS, database/schema, RLS or legacy `alaxee.cc`.
+
+## 43. Motion-off A/B result — 2026-11-04 (Asia/Tokyo)
+
+### Owner-reported test result
+
+- On v0.4 Preview, temporarily changing Settings → 外观与壁纸 → 动态效果 to `静态 · 关闭动态` produced **no major perceived smoothness improvement**. This weakens the hypothesis that the continuous CSS animation layer is the primary cause of the reported lag, although it does not prove animations have zero cost.
+- Do not ask the owner to repeat the extension / InPrivate tests. Tampermonkey's `content.js` entry disappeared when disabled, but the perceived lag persisted; extension ownership of the remaining `content_main.js` entries is unverified.
+
+### Validation checkpoint before this note
+
+- PR #1 remains open / Draft / unmerged; integration branch `docs/v0.4-architecture-foundation`.
+- Exact prior checkpoint SHA: `1b5fafd106ea3fde833169b5a6155b18b2cd3e48`.
+- CI #324, run ID `41713992109`: success for that exact SHA.
+- Virtual QA #222, run ID `41713992121`: success for that exact SHA.
+- Application source remains unchanged; the next browser test is diagnostic only.
+
+### Next action
+
+- Perform one reversible DevTools A/B test on v0.4 Preview: temporarily apply a global CSS override disabling only `backdrop-filter` and `-webkit-backdrop-filter`, then compare scrolling and pointer interaction. Do not save or edit repository files. Reloading the page removes the temporary override. If there is no meaningful change, stop testing CSS visuals and move to a focused JavaScript / event / frame-timing diagnosis.
+
+### Safety
+
+- Keep PR #1 Draft and unmerged. No application source, main, Production, DNS, database/schema, RLS or legacy `alaxee.cc` changes.
