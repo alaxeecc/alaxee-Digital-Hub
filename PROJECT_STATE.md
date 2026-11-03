@@ -1049,3 +1049,20 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, database/schema, RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
+
+## 41. Navigation control source-level finding — 2026-11-04 (Asia/Tokyo)
+
+### Completed read-only inspection
+
+- In `src/App.vue`, the “资源库” top navigation item is a native `<button class="nav-link nav-action">`; the neighboring “开始 / 工作台 / 设置” items are Vue `<RouterLink class="nav-link">` elements.
+- `src/styles/main.css` defines shared `.nav-link, .login-link` styling (including font size and, in a later rule, font weight), but no dedicated `.nav-action` reset was found in the inspected stylesheet. The shared rules do not explicitly normalize native button font, border, background and appearance.
+- This is a concrete source-level explanation candidate for the owner-reported “资源库” size/typography mismatch, but it is **not yet browser-confirmed**. Computed styles and actual dimensions still need comparison on the exact Preview.
+- Homepage perceived lag remains unmeasured. `docs/architecture/performance-baseline.md` explicitly requires DevTools measurements; do not infer a root cause from source alone.
+
+### Next action
+
+- Perform one read-only browser/source diagnostic against the current v0.4 Preview: compare computed styles and bounding boxes for all top-nav controls, then inspect Home startup using Network/Performance evidence (request waterfall, long tasks, LCP/CLS, image decode/paint). Do not edit code in this diagnostic round.
+
+### Safety
+
+- No application source was changed. PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, database/schema, RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
