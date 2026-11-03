@@ -163,3 +163,31 @@ The owner has experienced repeated long-response connection interruptions. Optim
 8. **Pending is a valid checkpoint.** When CI, Preview or Virtual QA remains pending, mark it pending with its run ID and full SHA. Do not keep the user waiting for a long poll sequence; end the response after saving the checkpoint so the next interaction can resume.
 9. **Be honest about control limits.** These rules reduce the amount of work in one response and make recovery more reliable; they do not control model-internal reasoning time, prevent every platform disconnect, or create background execution. Never claim otherwise.
 
+## Local Claude Code + Git publication workflow
+
+This section applies to owner-authorized coding tasks performed in the local VS Code Claude Code extension with an Ollama-served model. The owner verified that this repository's root `AGENTS.md` is loaded by Claude Code through `/context`. The current model reported by the owner on 2026-11-04 is `claude-Ornith-1.5-35B-A3B.Q4_K_M_Fixed:latest`; model selection may change and must not be inferred from this file.
+
+### Default development target
+
+- While PR #1 remains the active integration Draft PR, the default local coding branch is `docs/v0.4-architecture-foundation`. It is a non-production branch and its pushes update the existing Draft PR #1.
+- For normal implementation tasks explicitly assigned by the owner / ChatGPT, work on that branch unless the task prompt names a separate feature branch.
+- Never commit or push to `main`.
+- Do not create a new branch or PR automatically. Use a separate feature branch only when the task prompt gives the exact branch and base, or the owner explicitly requests isolation.
+
+### Required task lifecycle
+
+For an implementation task (not a read-only inspection):
+
+1. Before editing, confirm the repository root, current branch, upstream, and `git status --short`. Confirm the branch is the task-authorized non-production branch and the working tree is clean. If there are uncommitted changes, a branch mismatch, missing/incorrect upstream, or divergence, stop and report; do not stash, reset, rebase, checkout over work, or force-push.
+2. Implement only the bounded task in the prompt. Do not expand scope or modify `AGENTS.md` / `PROJECT_STATE.md` unless the prompt specifically asks for an operating-document change.
+3. Before publication, inspect the complete `git diff` and `git status`; run `git diff --check`; check that no credentials, secrets, local environment files, generated artifacts, or unrelated changes are staged.
+4. Run the task's required tests and relevant project checks. **Only when the required checks pass and the diff is within scope**, stage only the intended paths, create one clearly named commit for the completed work unit, then perform a normal push to the authorized branch (for the default integration branch: `git push origin docs/v0.4-architecture-foundation`).
+5. After push, report the exact branch, full commit SHA, changed paths, commands/tests and results, and whether the push succeeded. The owner / ChatGPT will independently inspect the exact remote SHA and then decide the next task.
+
+### Stop conditions and prohibited actions
+
+- If tests fail, the diff contains unrelated changes/secrets, Git reports conflicts/divergence, push is rejected, the current branch/upstream is unexpected, or Claude Code's permission/classifier blocks a command, stop and report. Do not bypass the control, broaden permissions, retry with a destructive alternative, or claim the upload succeeded.
+- Do not use `--force`, `--force-with-lease`, reset, rebase, or amend to resolve publication problems unless a separate task explicitly authorizes a reviewed recovery procedure.
+- Do not merge PRs, mark a Draft PR ready, create/close PRs, push to `main`, or change Production, DNS, database/schema, RLS, Cloudflare Production settings, or legacy `alaxee.cc`.
+- Read-only analysis tasks must remain read-only: no file edits, commits, or pushes.
+- A successful local test or commit is not remote review. Stop after the push report and wait for owner / ChatGPT review before starting another implementation task.
