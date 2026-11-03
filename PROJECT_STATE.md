@@ -991,3 +991,28 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No PR merge, new PR, push to `main`, Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
+
+## 39. Claude Code publication-rule verification and exact-head checks — 2026-11-04 (Asia/Tokyo)
+
+### Live remote result
+
+- PR #1 remains open / Draft / unmerged; integration branch `docs/v0.4-architecture-foundation`, exact head `9986d0b1cd146aaa503ec79eb2b58768deaeb381`.
+- Remote `AGENTS.md` blob `e4aecc3e51f6b16a9112ad6b8bd3c5b9438d15e1` contains the complete section **Local Claude Code + Git publication workflow**. It sets the bounded implementation lifecycle, test-and-diff gates, normal commit/push to the authorized non-production branch, and explicit stop conditions for blocked permissions or push failures.
+- Remote `PROJECT_STATE.md` contains the persistent workflow checkpoint (Section 38).
+- CI run #320, ID `41698038679`: **success** for exact SHA `9986d0b1cd146aaa503ec79eb2b58768deaeb381`.
+- Virtual QA run #218, ID `41698038346`: **success** for the same exact SHA.
+- Cloudflare Pages check: **success** for the same SHA; immutable Preview `https://4cfb6145.alaxee-start.pages.dev`; branch Preview `https://docs-v0-4-architecture-found.alaxee-start.pages.dev`. Exact Preview commit marker was validated by the successful Virtual QA workflow.
+
+### Local agent verification and correction
+
+- Owner-provided Claude Code read-only report: local branch `docs/v0.4-architecture-foundation`, local HEAD `e58116044d7f16f1b67924ed84177b8d40726561`, working tree clean, remote-tracking head `9986d0b1cd146aaa503ec79eb2b58768deaeb381`.
+- The agent correctly reported the local branch as behind by two commits, but incorrectly described it as diverged. Live GitHub commit-parent inspection confirms the exact linear chain: `e581160` parent `cfd77a3`; `52e352a` parent `e581160`; `9986d0b` parent `52e352a`. Therefore a normal `git merge --ff-only` is safe when the local tree remains clean.
+- The local `AGENTS.md` does not contain the new publication-workflow section because the local checkout is still at `e581160`. Its `/context` output proves that the old local file is loaded, not that the latest remote rule is loaded. Do not claim the new rule is active locally until the checkout is fast-forwarded and Claude Code starts a fresh context.
+
+### Next action
+
+- Fast-forward the clean local checkout to the verified remote branch head `9986d0b1cd146aaa503ec79eb2b58768deaeb381`. Then start a fresh Claude Code context and confirm the exact section exists in the local `AGENTS.md`.
+
+### Safety
+
+- No application source was changed. PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, database/schema, RLS, Cloudflare Production or legacy `alaxee.cc` changes.
