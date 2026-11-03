@@ -1066,3 +1066,36 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No application source was changed. PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, database/schema, RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
+
+## 42. Home perceived-performance source diagnosis — 2026-11-04 (Asia/Singapore)
+
+### Owner-reported browser result
+
+- On the exact v0.4 Preview `https://5c65ddd4.alaxee-start.pages.dev`, owner reports no meaningful perceived-smoothness difference after disabling Tampermonkey or using an Edge InPrivate window. Bilibili playback and ordinary browsing remain subjectively normal.
+- After Tampermonkey was disabled, its previously observed `content.js` entry disappeared, but other `content.js` / `content_main.js` entries remained in the trace. Their extension/source ownership is **unverified**; do not attribute the remaining lag to them.
+- In the post-disable trace, `pointerover` total time was reported as 279.0 ms; `content.js:39:354` was 156.7 ms self / 253.4 ms total; `重新计算样式` was 139.0 ms self / 139.0 ms total. These are selected-window accumulated timings, not per-frame latency or proof of root cause.
+
+### Read-only source findings at exact PR #1 head
+
+- `src/modules/workspace/bookmarks/BookmarksWidget.vue:25-33,60-61`: each mouse `pointermove` reads `getBoundingClientRect()` and writes `--pointer-x` / `--pointer-y` CSS variables. `src/styles/main.css:1260-1289` uses those values for the shortcut-card radial spotlight. This is a concrete interaction-path candidate; its contribution to the page-wide lag is not yet measured.
+- `src/styles/main.css:61` applies `backdrop-filter: blur(22px)` to the shared `.glass-panel`; `src/styles/visual-materials.css:11-14,51-55,78-80,93-97` uses 22px / 14px blur material recipes.
+- `src/styles/main.css:973-1005,1072-1080` creates a full-viewport ambient backdrop with a 48px blurred layer and continuously animated backdrop/particle layers (34s and 46s base durations; visual presets add further animated textures). Top navigation also uses a 24px backdrop blur.
+- `src/styles/main.css:1175-1177` confirms `data-motion='off'` disables all CSS animations and nearly all transition duration globally. `src/pages/SettingsPage.vue:197-200,715` applies the selection immediately to the live page; database persistence occurs only through the explicit settings-save routine. This supports a reversible, unsaved A/B test of motion without changing the saved preference.
+- `src/pages/HomePage.vue:421` updates the clock once per second. Its widget props are isolated into per-widget computed values, so the source comment and implementation indicate the clock should primarily invalidate the Hero widget; not currently the first optimization target.
+
+### Exact-SHA validation / repository state
+
+- `main`: `9a9371a5db72b6abbde682deca1e04781690949c`.
+- PR #1 remains open / Draft / unmerged; branch `docs/v0.4-architecture-foundation`, application head inspected: `05c0f6615462158ed484ff367ff2ea7ebf0cd17f`.
+- CI #323, run ID `41706447384`: success for the exact application SHA.
+- Virtual QA #221, run ID `41706447328`: success for the same SHA, including exact Preview commit-marker validation.
+- Exact immutable Preview: `https://5c65ddd4.alaxee-start.pages.dev`.
+- No application source changed during this diagnostic. No PR merge, main, Production, DNS, database or RLS change.
+
+### Next action
+
+- Owner performs one reversible browser A/B test on the v0.4 Preview: in Settings → 外观与壁纸 → 动态效果, note the current value, temporarily select `静态 · 关闭动态`, return to Home and compare scrolling / hover smoothness, then restore the original value. Do **not** click the settings Save button. Report only whether the page is clearly smoother, slightly smoother, or unchanged. If unchanged, the next isolated test is a temporary DevTools override of glass `backdrop-filter`, not an application-code edit.
+
+### Safety
+
+- PR #1 remains Draft and unmerged. Keep this performance work read-only until the A/B result identifies which visual subsystem to isolate. Do not merge, push to `main`, or alter Production, DNS, database/schema, RLS or legacy `alaxee.cc`.
