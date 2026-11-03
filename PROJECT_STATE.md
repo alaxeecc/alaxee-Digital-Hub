@@ -1016,3 +1016,36 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No application source was changed. PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, database/schema, RLS, Cloudflare Production or legacy `alaxee.cc` changes.
+
+## 40. v0.4 release-readiness review and owner-reported UX blockers — 2026-11-04 (Asia/Tokyo)
+
+### Live release assessment
+
+- Default branch `main`: `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Active integration PR #1 remains **open / Draft / unmerged**, branch `docs/v0.4-architecture-foundation`, exact head `35f5eecb05fff75f8cbd64fe87f8487571a806ec`, PR base SHA `9e7d69e8721445f06e7717c4631957648ba12787`.
+- PR #1 includes 72 changed files and 346 commits. Compared with current `main`, the integration branch is 346 commits ahead and 2 commits behind. The two main-only commits add `.github/workflows/opencode-cloud-agent.yml`; do not rebase/merge main automatically. Resolve base alignment as a separate reviewed step before any future merge.
+- Exact-head CI #321, run ID `41700419310`: **success**.
+- Exact-head Virtual QA #219, run ID `41700419326`: **success**.
+- Exact-head Cloudflare Pages Preview: **success**, immutable URL `https://1cdd34ac.alaxee-start.pages.dev`; branch Preview `https://docs-v0-4-architecture-found.alaxee-start.pages.dev`.
+- PR #1 description still states that real desktop/tablet/mobile browser review and owner visual approval are pending. Passing CI/Virtual QA is not a release sign-off.
+
+### Owner-reported blockers (not yet independently reproduced)
+
+- Navigation/control consistency: the “资源库” control appears to have a different size and font size from neighboring navigation buttons.
+- Perceived Home performance: the Home page feels laggy when opened; scope (main/live vs branch Preview vs local) and cause are not yet measured.
+- The existing `docs/architecture/performance-baseline.md` explicitly says no Lighthouse score or measured network timing has yet been established, and calls for DevTools Network/Performance measurements (TTFB, request durations, image decode/paint, LCP/CLS and long tasks).
+- These observations should be reproduced on the exact Preview before acceptance. Do not assume the cause is CSS, animation, Supabase, wallpaper or weather without measurements.
+
+### Release decision
+
+- **Do not merge PR #1 into `main` yet.** The current PR is Draft, visual sign-off is pending, and the owner has identified two additional user-visible issues.
+- Keep using the exact-SHA branch Preview for validation. The project state records `main` as the Cloudflare Pages Production branch; this turn did not independently inspect Cloudflare project settings.
+- After the two issues are diagnosed and corrected, perform owner visual review and a separate main-base alignment review before considering PR #1 for release.
+
+### Next action
+
+- Run one read-only diagnostic on the current local checkout / exact Preview: locate the “资源库” navigation element and compare its computed dimensions/typography with adjacent controls; inspect Home initialization and profile the perceived lag using browser Performance/Network evidence. Do not edit code in the diagnostic round.
+
+### Safety
+
+- PR #1 remains Draft and unmerged. No push to `main`, PR merge, Production, DNS, database/schema, RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
