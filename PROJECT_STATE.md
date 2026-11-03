@@ -967,3 +967,27 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - PR #1 remains Draft and unmerged. Do not merge any PR, push to `main`, or change Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` without explicit owner authorization.
+
+## 38. Persistent Claude Code Git publication workflow — 2026-11-04 (Asia/Tokyo)
+
+### Completed
+
+- Owner verified with Claude Code `/context` that the repository root `AGENTS.md` is loaded as a Project memory file (5.4k tokens).
+- Current owner-reported environment: VS Code + Claude Code extension + Ollama. Current selected model shown by `/context`: `claude-Ornith-1.5-35B-A3B.Q4_K_M_Fixed:latest`.
+- Updated `AGENTS.md` with a persistent bounded-task publication workflow. For implementation tasks, Claude Code must verify the authorized branch and clean tree, implement only the assigned scope, inspect the full diff, run `git diff --check` and required tests, then create one commit and normal-push only when checks pass.
+- While PR #1 remains the active integration Draft, default authorized coding branch is `docs/v0.4-architecture-foundation`; pushing there updates the existing Draft PR #1. Read-only tasks remain read-only.
+- Stop conditions include failed tests, dirty/unexpected branch, divergence, unexpected upstream, push rejection and Claude Code permission/classifier blocks. No bypass, force-push, PR merge, main, Production, DNS, database or RLS changes.
+
+### Current repository state
+
+- Operating-rules commit: `52e352aee30957080721d8a285901f8b5e37e963` on `docs/v0.4-architecture-foundation`; PR #1 remains open / Draft / unmerged at this commit.
+- This commit changes only `AGENTS.md`; application source is unchanged.
+- The following checkpoint update records the new rule and is documentation-only. CI, Preview and Virtual QA must be rechecked against the final checkpoint SHA after the update.
+
+### Next action
+
+- Fast-forward the local clean workspace to the final checkpoint SHA, then issue one read-only Claude Code task to confirm it understands the publication lifecycle and current branch. ChatGPT reviews the report before any source-code implementation prompt.
+
+### Safety
+
+- No PR merge, new PR, push to `main`, Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` changes.
