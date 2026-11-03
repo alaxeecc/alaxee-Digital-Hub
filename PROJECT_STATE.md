@@ -939,3 +939,31 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - PR #1 remains Draft and unmerged. Do not merge any PR, push to `main`, rebase the integration branch onto `main`, change Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc`.
+
+
+## 37. Local development workspace synchronized — 2026-11-04 (Asia/Tokyo)
+
+### Completed
+
+- Owner ran `git merge --ff-only origin/docs/v0.4-architecture-foundation` in `C:\\AData\\Projects\\Alaxee-start`.
+- Local HEAD is exactly `cfd77a3c9a795d3cb884d0a04a201be97a40c994`, matching the integration branch at the time of synchronization.
+- `git status --short` returned no output; local working tree is clean.
+- Fast-forward contained only the prior checkpoint update to `PROJECT_STATE.md`; no application source was changed.
+- Current owner-reported local coding environment supersedes the earlier LM Studio / OpenCode / Qwen setup notes: **Ollama + VS Code + Claude Code extension + Ornith 1.5**, using the Ollama model `claude-Ornith-1.5-35B-A3B.Q4_K_M:latest`.
+- Both Ollama scheduled sync tasks have been removed or were already absent, per owner-reported PowerShell output. Manual synchronization only; the PS1 script remains available.
+
+### Exact-SHA validation at synchronized head
+
+- Integration PR #1 remains open / Draft / unmerged; branch `docs/v0.4-architecture-foundation`, head `cfd77a3c9a795d3cb884d0a04a201be97a40c994`.
+- CI run #317, ID `41688479503`: success for the exact SHA; unit tests, TypeScript check and Vite production build passed.
+- Virtual QA run #215, ID `41688479375`: success for the exact SHA; Chromium browser QA and artifact upload completed. Artifact `virtual-qa-215`, ID `13257341243`, expires 2026-11-17.
+- Cloudflare Pages check: success for the exact SHA; immutable Preview `https://84c2823c.alaxee-start.pages.dev`; branch Preview `https://docs-v0-4-architecture-found.alaxee-start.pages.dev`. Exact commit marker was verified by Virtual QA.
+- Main remains `9a9371a5db72b6abbde682deca1e04781690949c`. No merge, push to main, Production, DNS, database or RLS change was made.
+
+### Next action
+
+- Use the local Claude Code + Ollama Ornith 1.5 agent for a **read-only architecture/work backlog inspection**. Ask it to identify one small, coherent next implementation task from the current repository and its documented product direction, with file references, rationale, risks and acceptance tests. Do not edit source during that inspection. ChatGPT reviews the recommendation before issuing a coding prompt.
+
+### Safety
+
+- PR #1 remains Draft and unmerged. Do not merge any PR, push to `main`, or change Production, DNS, Supabase schema/data/RLS, Cloudflare Production settings or legacy `alaxee.cc` without explicit owner authorization.
