@@ -1247,3 +1247,43 @@ Perform a focused, read-only review of the Workspace user_settings.layout read/m
 - Keep work on docs/v0.4-architecture-foundation and PR #1 Draft unless a separately authorized feature branch is named.
 - No merge, push to main, Production deployment/configuration, DNS, production database, RLS, or legacy alaxee.cc changes.
 - No application implementation is authorized by this checkpoint update.
+
+## 47. Workspace layout persistence review — 2026-11-05 (Asia/Singapore)
+
+### Verified source findings
+
+- `src/pages/HomePage.vue`: Home loads `user_settings.layout` once, then `saveLayout()` writes a complete serialized layout assembled from that earlier snapshot. A later Workspace or Settings write can therefore be overwritten by a stale Home save. The serializer also carries the previously loaded `visual` and `workspaceDashboard` keys.
+- `src/pages/SettingsPage.vue`: Settings loads the whole layout when the page opens; `saveSettings()` applies the visual patch to that snapshot and writes the complete JSONB value. It can overwrite intervening Home / Workspace namespace changes.
+- `src/pages/WorkspacePage.vue`: favorites and dashboard saves each read the latest layout, merge one namespace, then unconditionally update the full JSONB column. They preserve siblings for sequential writes, but a write between the SELECT and UPDATE can still be lost.
+- `src/lib/workspace-preferences.ts`, `src/lib/workspace-dashboard.ts` and `src/lib/visual-preferences.mjs` provide in-memory namespace merges only; they do not make the database read/modify/write atomic.
+- `tests/workspace-preferences.test.mjs` and `tests/workspace-dashboard.test.mjs` cover normalization and sibling preservation on a single snapshot. They do not cover concurrent persisted writes.
+- `src/lib/database.types.ts` declares `user_settings.layout: Json` and `updated_at: string`; there is no revision column in the typed row. Tracked Supabase migrations cover avatar/wallpaper storage only, so automatic `updated_at` trigger behavior is not verified from repository source.
+
+### Conclusion
+
+A lost-update race is confirmed by the current write paths when separate tabs/sessions or overlapping saves modify different `layout` namespaces. This is a code-level risk; no evidence establishes that user data has already been lost.
+
+### Recommended minimum-risk fix
+
+Use the existing `updated_at` column as an optimistic concurrency token through one shared persistence helper:
+
+1. Read the latest `layout` and `updated_at`.
+2. Apply only the caller's intended root-namespace patch (Home layout keys, `workspace`, `workspaceDashboard`, or `visual`) to that latest layout.
+3. Update with both `user_id` and the previously read `updated_at` as predicates; explicitly advance `updated_at` in the same update so correctness does not depend on an unverified database trigger.
+4. If no row is returned because the timestamp changed, re-read, re-apply the patch and retry a small bounded number of times; then surface a clear conflict instead of silently overwriting.
+5. Route all normal layout writers through this helper. Keep backup restore's full-snapshot semantics explicit, but protect it with the same revision check.
+
+This uses the existing table shape and requires no new column, RLS policy or Production database change. Verify the actual Supabase/PostgREST timestamp comparison in a safe Preview/test account before relying on it. No application code was changed in this review.
+
+### Exact-head platform state at review
+
+- `main`: `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Integration branch / PR #1: `docs/v0.4-architecture-foundation`, open Draft, head `3b6dd0f40e88a6308d806f940faab1584b1cf86d`.
+- CI #328 / run `41898452294`: success for that exact SHA.
+- Virtual QA #226 / run `41898452310`: success for that exact SHA.
+- Cloudflare Pages check: success for that exact SHA; immutable Preview `https://e58803ea.alaxee-start.pages.dev`; branch Preview `https://docs-v0-4-architecture-found.alaxee-start.pages.dev`.
+- Integration branch is diverged from current `main`: 354 commits ahead, 2 behind. Do not automatically rebase or merge.
+
+### Next action — exactly one
+
+Implement the shared optimistic-concurrency persistence helper and focused tests on this non-production integration branch, then wire the normal Home / Workspace / Settings layout writes through it. Do not merge, rebase, change `main), or touch Production, DNS, database schema or RLS.
