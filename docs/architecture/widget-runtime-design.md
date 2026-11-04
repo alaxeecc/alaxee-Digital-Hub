@@ -35,7 +35,13 @@ All of these are compatibility requirements. The first runtime must not force us
 
 Start with a small set of new folders and leave current files in place until an individual migration is ready.
 
-```text
+The shared `core` layer has a **narrow, single responsibility**: it defines only the **generic span/density types and their validation helpers**, plus the registry/runtime contracts. It must **not** become a place to move page logic. Home and Workspace each keep their own:
+
+- `template` definitions and `activeTemplate` selection;
+- widget `label`s;
+- page-specific `widget` semantics, data logic and rendering.
+
+The directory names below are a **proposal, not a requirement to move all current source files immediately**, and they must not be used as justification for a large directory migration:
 src/
   core/
     modules/
@@ -95,7 +101,12 @@ This keeps the first runtime auditable and compatible with a static Vite + Cloud
 
 ## 5. Widget host responsibilities
 
-The host owns shared behavior, not widget business logic:
+**Scope of §5 — keep the two render paths separate.**
+
+- **Home**: widgets in `HomePage.vue` that are rendered through the **static registry** and the **`WidgetHost`**. These are the asynchronous, registry-loaded widgets this runtime targets.
+- **Workspace**: the `WorkspacePage.vue` overview **summary cards are rendered directly in the page**; they are **not** asynchronous registry widgets and do **not** currently go through `WidgetHost`.
+
+`WidgetHost` is **not** a prerequisite to introduce Workspace layout templates. Migrating the Workspace summary cards into `WidgetHost` is **not** a requirement of this v1 and must not be listed as such.
 
 - resolve module/widget IDs;
 - check API and config versions;
@@ -131,6 +142,13 @@ Recommended approach:
 6. Prototype CSS Grid with the existing spans. Evaluate a Vue 3-compatible grid library only if an actual requirement (freeform x/y placement, collision handling, true resize handles) cannot be implemented cleanly.
 7. Do not assume Vue 2's `vue-grid-layout` package is suitable for this Vue 3 application. Any candidate library must be checked for Vue 3 support, maintenance activity, license, keyboard accessibility, mobile behavior and bundle impact before adoption.
 
+**Shared span primitive domain.** Define one shared primitive span set of `3 | 4 | 6 | 8 | 12`. Each page keeps only its current supported subset and must not widen the other:
+
+- **Workspace**: `3 | 6 | 12` (current).
+- **Home**: `4 | 6 | 8 | 12` (current).
+
+**Do not map legacy Workspace span `3` to span `4`.** In the existing 12-column desktop Workspace grid, span `3` is 25% while span `4` is 33.33%; converting it changes existing user layouts and contradicts the no-loss compatibility claim. Preserve old profile IDs, order, visibility, density, and unknown widget IDs. Unknown IDs stay inert during reads and migration but must never be dropped.
+
 ## 7. Visual integration
 
 The existing home page already has a deliberate visual system: glass surfaces, translucent panels, ambient background layers, four visual presets, user wallpapers, adjustable overlay/blur, and three motion modes.
@@ -158,17 +176,44 @@ The existing `user_settings.layout` JSONB document is already used for multiple 
 - add round-trip and migration tests;
 - add a dedicated `widgetRuntime` namespace only when the instance model is implemented.
 
-Illustrative shape (not an immediate database change):
+**Two independent namespaces for Workspace.** The Workspace layout must not be written into the legacy structure. Maintain two sibling keys under `user_settings.layout`:
+
+1. **`workspaceDashboardProfiles`** — v2 templates, the `activeTemplate` and version metadata.
+2. **`workspaceDashboard`** — always the **v1-compatible** projection of the current layout, so legacy clients can keep reading and editing the current layout.
+
+The `widgetRuntime` key is a future concept for widget-runtime instances; it must **not** be used to stand in for `workspaceDashboardProfiles`.
+
+**Illustrative shape (proposal, not an immediate database change; keys are placeholders for the eventual merge-based preference writer):**
 
 ```ts
 {
-  // existing layout profiles, visual preferences and workspace preferences remain intact
-  widgetRuntime: {
+  // Home layout profiles, visual preferences and other root namespaces remain intact
+  workspaceDashboard: {
+    // v1-compatible projection of the ACTIVE template
     version: 1,
-    instances: []
+    widgets: [ /* current layout as legacy clients expect it */ ]
+  },
+  workspaceDashboardProfiles: {
+    version: 2,
+    activeTemplate: 'balanced',
+    templates: {
+      balanced: { /* v2 definition for the active template */ },
+      analytics: { /* v2 definition; Cloudflare Analytics hidden by default */ },
+      minimal:   { /* code-owned default */ },
+      dashboard: { /* code-owned default */ }
+    }
   }
 }
 ```
+
+**Read / write rules (must be stated for every implementation of this section):**
+
+- **A. v1 -> v2 initial migration.** Copy the **current, complete** Workspace custom layout into the `balanced` profile **unchanged**, including span `3`, order, visibility, and unknown IDs. Do not rebuild or normalize it.
+- **B. Other built-in templates.** Seed from the **documented, code-owned defaults** listed in this document. Do not rebuild them from the user's current custom layout.
+- **C. Analytics.** In ordinary default templates, the Cloudflare Analytics card is **hidden by default**. Any explicit Analytics setting the user previously enabled must be **preserved during migration**; Analytics is shown only under the `analytics` template or when the user explicitly enables it. Never open Analytics as a side effect of migration.
+- **D. New-version writes.** The v2 profile and the v1 projection must be updated together through the **same merge-based preference writer**, preserving every other root namespace in `layout` (Home profiles, `favorites`, etc.). Never write the Workspace v2 template directly into the legacy structure.
+- **E. Downgrade, then re-upgrade.** A legacy client understands and modifies only `workspaceDashboard` and is unaware of `workspaceDashboardProfiles`. The new client must recognize whether the legacy client modified the v1 projection, and may record a `last-projected` snapshot or an equivalent reliable check. If the legacy client modified the projection, **deterministically reconcile** that modification into the current active template while preserving the other, non-selected templates. If the reconciliation cannot be done safely, **report a conflict and never silently overwrite**. A legacy write must never delete `workspaceDashboardProfiles`.
+- **F. Rollback.** A legacy client can still read `workspaceDashboard`. The whole flow requires **no new database table and no schema/RLS change**.
 
 ### When a separate table becomes justified
 
@@ -244,19 +289,43 @@ All five existing Home dashboard sections are represented by registered componen
 
 The registry maps each definition to its existing persisted layout ID through `layoutKey`. `HomePage.vue` now uses one generic `WidgetHost` renderer. Existing saved layout records are not rewritten. Manual desktop/mobile visual regression is still required before merge.
 
-### Step 5 — Layout compatibility
+### Step 6 — Layout compatibility (Workspace templates)
 
-Adapt the existing layout profiles to registry IDs. Verify all three templates, saved order, visibility, density and span values before adding new widget types.
+This step is the **Workspace layout-template work** and is **separate from** the Home Widget Runtime migration above. It does not require migrating the WorkspacePage.vue overview summary cards into `WidgetHost` — that is not a prerequisite here.
 
-### Step 6 — First real integration
+Adapt the existing layout profiles to the shared span domain `3 | 4 | 6 | 8 | 12`. Verify all templates, saved order, visibility, density and span values before adding new widget types. Verify span `3` is not mapped to span `4`, and that unknown widget IDs are preserved. Apply the read/write rules in §8 (migration to `balanced`, code-owned defaults for other templates, Analytics hidden by default, merge-based writes).
+
+### Step 7 — First real integration
 
 Only after the runtime is proven should we select a first new integration such as GitHub Actions status or Cloudflare usage. Choose based on API stability, credential needs, practical value and how clearly it validates the contract.
 
+### Tests and acceptance (required before merge)
+
+Add, run, and record results (PASSED / FAILED / UNVERIFIED) for:
+
+**Home Widget Runtime**
+1. Contract, registry types and normalization; status semantics (Step 1).
+2. `WidgetHost` sibling isolation (Step 2).
+
+**Workspace layout templates + persistence (§8 rules)**
+3. v1 -> v2 migration preserves the entire original layout.
+4. Workspace span `3` is not converted to span `4`.
+5. Unknown widget IDs are preserved through read/migrate.
+6. v2 profile round-trip (write then read back).
+7. The active v2 template generates the correct v1 projection.
+8. Legacy write to only `workspaceDashboard` never loses `workspaceDashboardProfiles`.
+9. New client on restart recognizes a legacy modification to the v1 projection.
+10. Switching templates does not corrupt non-selected templates.
+11. Home, `favorites` and other root `layout` namespaces are not overwritten.
+12. Analytics stays hidden by default; a previously enabled user Analytics setting is not lost.
+13. Downgrade + re-upgrade: reconcile a legacy projection change deterministically into the active template; report conflict and never silently overwrite; a legacy write must never delete `workspaceDashboardProfiles`.
+
 ## 13. Rollback and release safety
 
+- Keep Home Widget Runtime migration and Workspace layout-template work as **separate, sequenced work streams**. Workspace layout-template work (Steps 1–6) is **not** gated on migrating WorkspacePage.vue overview summary cards into `WidgetHost` (Step 2).
 - Work on a feature branch; do not commit the foundation directly to `main`.
 - Keep the old dashboard render path available until the new host passes acceptance.
 - Do not rename/remove existing widget IDs in the first migration.
 - Do not change the current Supabase schema during the first runtime proof.
 - If the registry or host fails, revert the dashboard adapter and restore the old conditional renderer.
-- Merge only after CI, manual desktop/mobile checks and account-isolation regression tests pass.
+- Merge only after the required tests (§12) pass, CI and manual desktop/mobile checks pass, account-isolation regression tests pass, and legacy-client compatibility is accepted.
