@@ -1,5 +1,7 @@
 # ALAXEE Start — Project State Ledger
 
+> Last checked: 2026-11-05 (Asia/Singapore) — see Section 46 for the current live checkpoint.
+
 > Last checked: 2026-11-01 (Asia/Seoul) — session continuity protocol added; see Section 11 for the latest PR/CI/Preview checkpoint  
 > This is a checkpoint, not a live status feed. Re-check GitHub, Cloudflare and Supabase before acting on time-sensitive fields.
 
@@ -1193,3 +1195,55 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - No commit, push, reset, stash or rebase was performed this turn. Do not bypass the command classifier or broaden permissions to force the commit. Keep all work on the non-production branch and in Draft PR #1.
+
+
+## 46. Current project recovery checkpoint — 2026-11-05 (Asia/Singapore)
+
+> This checkpoint supersedes older live-state and next-action values above. Historical incident observations and design decisions remain intact.
+
+### Goal
+
+Continue ALAXEE Start development with reliable, evidence-based task execution. Reuse valid historical model-comparison data rather than rerunning every model; only use a small Champion/Challenger check when a decision cannot be made from existing evidence. Keep product implementation separate from model evaluation.
+
+### Live GitHub state
+
+- Repository: alaxee99/Alaxee-start (private); default branch: main.
+- Current main SHA: 9a9371a5db72b6abbde682deca1e04781690949c.
+- Active integration branch: docs/v0.4-architecture-foundation.
+- PR #1: open, Draft, unmerged; base main; head before this documentation checkpoint: 2df2f32748e731e63d1058dc851cd767fe751bf4.
+- Live comparison of the pre-checkpoint integration head with current main: diverged; integration branch is 353 commits ahead and 2 commits behind. Do not automatically rebase or merge. Base-alignment is a separately reviewed task.
+- Other open Draft PRs #2–#9 remain separate workstreams. PR #2 and #4 are explicitly paused design/material research references; do not resume their theme experiments without a new owner decision. PR #10 is merged and is not an active feature PR.
+
+### Exact-SHA validation before this checkpoint commit
+
+- CI #327, run ID 41832945067: success for 2df2f32748e731e63d1058dc851cd767fe751bf4; verification job completed successfully.
+- Virtual QA #225, run ID 41832945009: success for the same full SHA; Chromium browser QA completed successfully and uploaded artifact virtual-qa-225 (ID 13324321110).
+- Cloudflare Pages check: success for the same SHA; immutable Preview https://d9c4d44a.alaxee-start.pages.dev; branch Preview https://docs-v0-4-architecture-found.alaxee-start.pages.dev.
+- The Virtual QA run's steps to resolve the Preview URL, wait for the Preview to match the commit, run Chromium QA, and upload evidence all completed successfully.
+- These checks belong to the pre-checkpoint application SHA. This document-only checkpoint advances the branch SHA; **re-check CI / Virtual QA / Preview for the new checkpoint SHA** and do not carry the above success forward to it.
+
+### Completed in this recovery unit
+
+- Re-read the development branch AGENTS.md and PROJECT_STATE.md.
+- Re-verified live main, integration branch, PR #1 and exact-SHA CI / Virtual QA / Cloudflare Preview.
+- Read incident-register.md, incident-response.md, local-ai-reliability.md, agent-operating-standard.md and performance-baseline.md; these existing standards are the current policy baseline. Do not duplicate them with a new parallel framework.
+- Appended evidence-based follow-ups for INC-005 and INC-006 without rewriting their historical entries.
+- No application source, tests, configuration, database, RLS, Production, DNS, or legacy alaxee.cc was changed.
+
+### Current blockers / unverified items
+
+1. **Home perceived performance**: source-level mitigations are documented, but the owner's perceived lag remains unresolved. Motion-off did not materially improve it; actual DevTools request/frame measurements remain unavailable. Root cause is UNVERIFIED.
+2. **Workspace layout persistence**: the design proposal now preserves span 3, unknown IDs, Analytics defaults, and a v1-compatible projection beside v2 profiles. The concurrent read-modify-write / lost-update behavior of user_settings.layout still needs focused review before implementation. A read followed by an unconditional row update is a plausible lost-update risk; whether it can occur in the actual write paths and what minimal safe mechanism fits the current schema must be proven.
+3. **Local AI incidents**: classifier timeout (INC-003) and Ollama benchmark variance (INC-004) remain unresolved / UNVERIFIED. Do not repeat full model benchmarks without first recovering and classifying the existing local Model Compare data.
+4. **Visual owner sign-off**: passing CI and Virtual QA is not visual approval. PR #1 remains Draft; manual desktop/tablet/mobile visual review and the owner-reported navigation/performance issues still matter.
+5. **Base alignment**: current main has advanced since the recorded PR base; do not rebase, merge, or alter main without a separate reviewed plan.
+
+### Next action — exactly one
+
+Perform a focused, read-only review of the Workspace user_settings.layout read/merge/write paths and the relevant tests, specifically to determine whether concurrent Home / Workspace / Settings saves can overwrite sibling JSONB namespaces. Identify the smallest safe conflict-control option compatible with the existing Supabase schema; do not implement it in that review unit.
+
+### Safety
+
+- Keep work on docs/v0.4-architecture-foundation and PR #1 Draft unless a separately authorized feature branch is named.
+- No merge, push to main, Production deployment/configuration, DNS, production database, RLS, or legacy alaxee.cc changes.
+- No application implementation is authorized by this checkpoint update.

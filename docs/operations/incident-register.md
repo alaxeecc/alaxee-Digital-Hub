@@ -111,3 +111,22 @@ Add a new entry block below. Keep the field order identical. Date in UTC. If any
 
 ---
 <!-- END OF REGISTER — append new entries in the same format below this line. -->
+
+
+## Status follow-up — 2026-11-05 (Asia/Singapore)
+
+This follow-up preserves the original incident entries above. It updates only the current interpretation using later evidence.
+
+### INC-005 — Home page performance
+
+- **New evidence**: docs/architecture/performance-baseline.md records source-level mitigations in the development branch: shared settings reads, non-blocking weather refresh, and progressive application of visual preferences before the private wallpaper URL resolves.
+- **Owner-reported retest**: the 2026-11-04 motion-off A/B test produced no major perceived smoothness improvement (recorded in PROJECT_STATE.md §43).
+- **Current assessment**: **PARTIALLY ADDRESSED; user-visible performance symptom remains OPEN; root cause UNVERIFIED**. No reproducible DevTools Network/Performance baseline (TTFB, request waterfall, LCP/CLS, long tasks, image decode/paint) has been recorded yet. The source-level mitigations must not be presented as proof that the perceived lag is fixed.
+- **Next action**: continue from the existing diagnostic sequence: isolate the remaining visual/compositing path with the pending reversible backdrop-filter A/B; if no material change, move to JavaScript/event/frame-timing evidence. Do not make speculative CSS or caching changes.
+
+### INC-006 — CI / Preview SHA identity
+
+- **New evidence**: PR #1 head 2df2f32748e731e63d1058dc851cd767fe751bf4 was checked live on 2026-11-05. CI #327 (run ID 41832945067) and Virtual QA #225 (run ID 41832945009) both completed successfully for that exact SHA. The Cloudflare Pages check completed successfully and reported immutable Preview https://d9c4d44a.alaxee-start.pages.dev. Virtual QA's Preview-resolution and exact-build-match steps completed successfully; artifact virtual-qa-225 (ID 13324321110) was uploaded.
+- **Current assessment**: **MITIGATED for this checkpoint SHA**. This confirms the identity chain for one exact head; it does not remove the requirement to re-check each future SHA. The earlier INC-006 event remains historically accurate and is not rewritten.
+- **Next action**: after any new commit, verify the new PR head, CI, Virtual QA and Preview marker against that new full SHA. Do not reuse run #327 / #225 for a different SHA.
+
