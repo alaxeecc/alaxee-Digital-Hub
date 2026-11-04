@@ -1159,3 +1159,37 @@ Never request token values in chat. Local helper scripts must use hidden PowerSh
 ### Safety
 
 - PR #1 stays Draft and unmerged. No source edits, main, Production, DNS, database/schema or RLS changes. Keep `alaxee.cc` unchanged.
+
+## 45. Design-proposal / adversarial-review rule written to AGENTS.md — 2026-11-04 (Asia/Tokyo)
+
+### Rule added
+
+- A new durable section **"Design Proposal, Adversarial Review and Evidence Validation"** was written into the repository-root `AGENTS.md`.
+- The rule governs every task with a real architecture, interaction, visual, performance, data-model or product-direction trade-off, and scales its depth to task risk rather than forcing a ceremony.
+- Key constraints added: understand the problem before designing; investigate project evidence first (cite files, functions, types; never fabricate); consider at least one real alternative; actively refute the own plan (premises, existing capabilities, breakage, compatibility, failed upgrade / rollback / downgrade, partial write / duplicate submit / network drop / concurrency, unknown or old data, login-expiry / permission / timeout / empty / error paths, performance, mobile / narrow screen / keyboard / accessibility, simpler lower-risk path, unnecessary abstraction); prove key choices with evidence by task type and distinguish work actually done, source analysis, and tests only proposed; respect actual rendering capability and never claim a visual was verified when it was not; include an executable validation plan (normal, boundary, empty, malformed, old-version, save-interruption, rollback/downgrade, permission-failure, narrow/mobile); end with a self-review table (design choice / counterexample / mitigation / verification status); use the standard ten-point output format; and keep plan and implementation under separate control.
+- The rule explicitly states the Agent must not blindly agree with the owner or another model to please them and must not treat a logical deduction as a passing test.
+
+### Edit scope at this checkpoint
+
+- `AGENTS.md`: **+106 / −0** lines, one new section added at the end of the file. No existing rule was removed or altered; the security boundary is unchanged.
+- Only `AGENTS.md` is affected. No application source, test, config or database change.
+
+### Local repository state
+
+- Branch: `docs/v0.4-architecture-foundation`, exact head `1ef36d01969713039570f50f6e219e55e87819fd`.
+- Local working tree: `git status --short` reports ` M AGENTS.md` (modified, **not staged**) and `M PROJECT_STATE.md` (staged). Only `PROJECT_STATE.md` is staged; `AGENTS.md` is changed but not staged. **No commit and no push has been made this turn.**
+- The `git commit` was blocked: the local Claude Code command classifier (Ollama model `claude-Ornith-1.5-35B-A3B.Q4_K_M`) reported "temporarily unavailable (timed out)" and refused the commit. This is a local command-classifier availability issue; the root cause is not yet verified. The rule itself is safely written into the file.
+- The local checkout head matches the remote integration branch head `1ef36d0`; the rule is not yet on `main` and not yet deployed through any new SHA.
+
+### CI / Virtual QA correspondence
+
+- CI #326 (run ID `41719041330`) and Virtual QA #224 (run ID `41719041356`) are results for the **old** SHA `1ef36d01969713039570f50f6e219e55e87819fd`, which does **not** contain the new `AGENTS.md` rule. They do not validate this turn's change.
+- There is **no** new commit, push, Preview deployment, CI run or Virtual QA run against a new SHA at this checkpoint.
+
+### Next action
+
+- After the local Claude Code command classifier recovers, complete one document commit (`git commit`) and a normal `git push origin docs/v0.4-architecture-foundation`, then verify the new remote SHA, PR #1 head alignment, and CI / Virtual QA for that new SHA.
+
+### Safety
+
+- No commit, push, reset, stash or rebase was performed this turn. Do not bypass the command classifier or broaden permissions to force the commit. Keep all work on the non-production branch and in Draft PR #1.

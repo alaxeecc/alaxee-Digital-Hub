@@ -191,3 +191,88 @@ For an implementation task (not a read-only inspection):
 - Do not merge PRs, mark a Draft PR ready, create/close PRs, push to `main`, or change Production, DNS, database/schema, RLS, Cloudflare Production settings, or legacy `alaxee.cc`.
 - Read-only analysis tasks must remain read-only: no file edits, commits, or pushes.
 - A successful local test or commit is not remote review. Stop after the push report and wait for owner / ChatGPT review before starting another implementation task.
+
+## Design Proposal, Adversarial Review and Evidence Validation
+
+This rule governs every task with a real architecture, interaction, visual, performance, data-model or product-direction trade-off. Do not turn it into a ceremony every simple task must run through. Choose checks appropriate to the task's risk: higher risk and wider impact demand deeper validation; a small read-only task does not need the full review. But critical decisions must always pass adversarial review and evidence.
+
+The intent is to prevent an Agent from proving only why its plan is good. The Agent must also actively find where the plan is wrong, where it can fail, and how to verify and lower the risk. The Agent must not blindly agree with the owner or another model to please them; judge from project evidence, report problems, and offer actionable fixes.
+
+### A. Understand the problem before proposing a plan
+
+Before designing, make explicit:
+- What problem the owner actually wants solved;
+- What result is wanted at the end;
+- Which product requirements and constraints already exist;
+- What must not change;
+- How success is judged;
+- What is explicitly out of scope for this task.
+
+Never start designing from a single requirement sentence alone.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### B. Investigate project evidence first
+
+Read real code, type definitions, data structures, component relationships, persistence and API logic, tests and project documents before proposing. Distinguish:
+- Facts proven from source or live run results;
+- Inferences drawn from that evidence;
+- Unverified assumptions;
+- Items the owner must provide or confirm.
+
+Cite specific files, functions, types and line ranges. Never fabricate existing features, interfaces, data fields, test results or system behavior.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### C. Consider at least one real alternative
+
+For tasks with real architectural or product trade-offs, consider at least one genuinely viable alternative. If an alternative is clearly unworkable, say why; do not invent fake options to fill a quota.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### D. Actively refute your own plan (the most important step)
+
+Before submitting any important plan, run one independent reverse review. Ask not "what is good about this plan" but where it is wrong, where it can fail, and how to lower the risk.
+
+1. Which premises may be wrong?
+2. What capability already exists that was ignored?
+3. Will this break existing functionality or a user's data?
+4. Are old and new compatible? Failed upgrade, rollback, downgrade?
+5. Partial write, duplicate submit, network drop, concurrency?
+6. Unknown, old, or malformed data? Expired login, missing permission, timeout, empty or error?
+7. New performance cost? Mobile, narrow screen, keyboard, accessibility affected?
+8. Simpler, lower-risk implementation? Unnecessary abstraction or dependency?
+
+Find concrete counterexamples and failure modes. If problems are found, fix the plan first, then present the recommendation.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### E. Prove the key design choices
+
+Choose evidence by task type. Use existing tests, static checks, live run results and browser checks. Distinguish clearly between: work actually performed; analysis done through source; and tests only proposed but not yet run. A logical deduction is not a passing test.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### F. Visual work must respect actual rendering capability
+
+Never claim a visual effect was verified without actually viewing it at the matching viewport. A screenshot is required before sign-off; a CSS edit is not the same as completing visual design.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### G. Include an executable validation plan
+
+Build concrete test scenarios (normal, boundary, empty, malformed, old-version, save-interruption, rollback/downgrade, permission-failure, narrow/mobile) and state which tests exist, which must be added, and which require manual review. Never claim a verification that has not been done.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### H. End with a self-review table
+
+Before submitting, form at least a concise review table with columns: original design choice, potential counterexample/failure, fix or mitigation, current evidence/verification status. If any critical risk is unresolved, list it as a blocker; do not describe the plan as mature; give the minimal feasible next step.
+- Detail / templates: docs/engineering/agent-operating-standard.md
+
+### I. Output format for important plans
+
+A plan should use the standard ten-point output format documented in agent-operating-standard.md: understanding, evidence, alternatives/trade-offs, recommendation, scope, compatibility/rollback/self-refutation/validation/unresolved-risks, and the single next action.
+
+### J. Keep plans and implementation under separate control
+
+When the owner asks for a plan, architecture advice or a design review:
+- Submit only the plan;
+- Do not modify application source;
+- Do not commit or push;
+- Do not begin implementation on your own.
+
+Only begin implementation after the owner explicitly authorizes it, then follow the development rules. If the owner has already asked to implement directly, a brief design review may run first, then the plan is followed without pointless repeated confirmation.
