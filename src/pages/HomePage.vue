@@ -84,9 +84,9 @@ const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter(
   (widget) => widget.visible && isDashboardWidgetRegistered(widget.id),
 ))
 const guestBookmarks: Bookmark[] = [
-  { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI' },
-  { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media' },
-  { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading' },
+  { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI', is_public: false },
+  { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media', is_public: false },
+  { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading', is_public: false },
 ]
 function isPrivatePersonalServiceBookmark(bookmark: Bookmark) {
   return bookmark.category.trim() === '个人服务' && bookmark.is_public === false
