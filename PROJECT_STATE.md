@@ -1373,3 +1373,35 @@ Check CI, Virtual QA and Cloudflare Preview for the exact checkpoint SHA; if QA 
 ### Safety
 
 No merge, rebase, push to main, Production, DNS, database/schema, RLS or legacy `alaxee.cc` change. No Supabase user records were modified.
+
+
+## 50. Personal-service typecheck correction and validation status — 2026-11-06 (America/Los_Angeles)
+
+### Code correction
+
+- CI #334 / run `42099130142` was tied to source SHA `ec349ef351964dd072cdeff5b6163e43891ee903`.
+- All 181 unit tests passed. Typecheck then reported three TS2741 errors because the three guest default bookmark fixtures did not include the newly required `is_public` field.
+- Added `is_public: false` to ChatGPT, YouTube and Wikipedia guest defaults. Fix commit: `85df19a0751d38118a9ff21f6c440a8e20e89484`.
+- This resolves the specific reported shape mismatch in source; the corrected SHA has not yet been built or tested.
+
+### Exact-SHA validation
+
+- CI #334: failed at “Type check and production build” for `ec349ef351964dd072cdeff5b6163e43891ee903`; three TS2741 errors described above.
+- Virtual QA #232 / run `42099130009`: cancelled before browser execution for the same `ec349...` SHA because the “Resolve exact Cloudflare Pages Preview URL” step reported that the Cloudflare deployment had not succeeded.
+- Current fix SHA `85df19a0751d38118a9ff21f6c440a8e20e89484`: no CI / Virtual QA workflow run or commit status was returned at the time of this check. Cloudflare Preview is not verified for this SHA.
+- The earlier Preview `https://390d27a2.alaxee-start.pages.dev` and QA #228 belong to the older `d11d9083...` build and cannot visually validate this privacy correction.
+
+### Canonical GitHub state
+
+- `main`: `9a9371a5db72b6abbde682deca1e04781690949c`.
+- PR #1 remains open / Draft / unmerged; base `main`; head `85df19a0751d38118a9ff21f6c440a8e20e89484`.
+- Integration branch is diverged from main: 364 commits ahead / 2 behind. This PR contains a much broader v0.4 architecture foundation than the private-bookmark change. Do **not** merge it wholesale to sync this feature.
+- No owner bookmark rows were created or changed; the six actual service links remain to be added by the owner through Workspace.
+
+### Next action — exactly one
+
+Verify a fresh CI and matching Cloudflare Preview / Virtual QA run for the latest checkpoint SHA; inspect actual screenshots only if the matching QA artifact is available.
+
+### Safety
+
+No merge, main push, rebase, Production, DNS, database/schema, RLS, or legacy `alaxee.cc` change.
