@@ -1287,3 +1287,42 @@ This uses the existing table shape and requires no new column, RLS policy or Pro
 ### Next action — exactly one
 
 Implement the shared optimistic-concurrency persistence helper and focused tests on this non-production integration branch, then wire the normal Home / Workspace / Settings layout writes through it. Do not merge, rebase, change `main), or touch Production, DNS, database schema or RLS.
+
+
+## 48. Home personal-service launchpad and visual alignment polish — 2026-11-06 (Asia/Tokyo)
+
+### Goal
+
+Prepare the temporary daily-use Home with the owner's six persistent service destinations, clearer service readiness labels, balanced shortcut cards and consistent top-navigation typography. Keep the existing account bookmarks, layouts and private data intact.
+
+### Pre-change live evidence
+
+- Repository: `alaxee99/Alaxee-start`; `main` SHA `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Active integration branch: `docs/v0.4-architecture-foundation`; PR #1 open / Draft / unmerged.
+- Pre-change PR #1 head: `3c538e043ed99e2eb766264391734f86e6e739c5`; branch diverged from main by 355 commits ahead / 2 behind.
+- CI #329 (run `41908090276`), Virtual QA #227 (run `41908090343`) and Cloudflare Pages checks all succeeded for that exact pre-change SHA.
+- Reviewed Virtual QA artifact `virtual-qa-227` (artifact `13362121637`). Its desktop 5-bookmark screenshot showed four cards on the first row and one orphan card on the second row. The mobile screenshot showed a long one-column bookmark list. The current shell styles use one shared `.nav-link` class, but the resource-library entry is a native button; typography was explicitly normalized for all nav links.
+
+### Change included in this checkpoint
+
+- Add a separate code-owned personal-service collection to Home: `pan.alaxee.cc`, `status.alaxee.cc`, `img.alaxee.cc`, `node.alaxee.cc`, `usage.alaxee.cc`, and the owner's GitHub profile.
+- Mark the cloud drive as `准备中`; mark service domains whose readiness was not verified as `入口预留`. These are navigation links only, not claims that those services are operational.
+- Keep the collection outside Supabase user bookmarks; no account data, database, schema or RLS is changed.
+- Normalize the personal-service card grid for desktop / tablet / mobile widths.
+- Balance a five-item desktop bookmark row and a six-item three-column layout.
+- Explicitly unify navigation font family, size, weight and line-height.
+- Add Virtual QA checks and screenshot captures for personal service URLs, card-grid columns, no overflow, five-shortcut balance and nav typography.
+
+### Validation
+
+- Code and Virtual QA changes are committed on the non-production integration branch from parent `3c538e043ed99e2eb766264391734f86e6e739c5`.
+- Local build was not run in this remote edit session.
+- CI / Preview / Virtual QA for the new branch head are **pending** and must be checked against the exact new commit SHA; the pre-change green runs do not validate this change.
+
+### Next action
+
+- Check CI, Cloudflare Pages Preview and Virtual QA for the exact new branch head SHA, then inspect the new 1440px / 390px / 320px personal-service screenshots.
+
+### Safety
+
+- Keep PR #1 Draft and unmerged. No push to `main`, merge, Production, DNS, database/schema, RLS, or legacy `alaxee.cc` changes.

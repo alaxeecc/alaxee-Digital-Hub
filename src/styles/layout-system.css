@@ -374,6 +374,128 @@
   font-size: 14px;
 }
 
+.personal-services-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.personal-services-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.personal-services-heading h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.personal-services-heading p {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.personal-service-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.personal-service-card {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.012)), var(--surface);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.personal-service-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(154, 180, 255, .34);
+  background-color: var(--surface-strong);
+}
+
+.personal-service-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font: 750 10px/1 Inter, system-ui, sans-serif;
+  letter-spacing: -.03em;
+}
+
+.personal-service-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.personal-service-copy strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-service-copy small {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.personal-service-status {
+  align-self: center;
+  justify-self: end;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.personal-service-status.status-pending {
+  border-color: rgba(229, 178, 104, .28);
+  color: #e6bf83;
+  background: rgba(229, 178, 104, .07);
+}
+
+.personal-service-status.status-reserved {
+  background: rgba(142, 160, 191, .08);
+}
+
+.personal-service-status.status-external {
+  border-color: rgba(104, 195, 170, .24);
+  color: #8ccfb8;
+  background: rgba(104, 195, 170, .07);
+}
+
 .shortcut-widget .shortcut-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 260px));
   justify-content: space-between;
@@ -397,6 +519,15 @@
   font-size: 11px;
 }
 
+@media (min-width: 900px) {
+  /* Five desktop shortcuts share one row instead of leaving an orphan card. */
+  .shortcut-widget .shortcut-grid:has(> .shortcut-card:nth-child(5):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .shortcut-widget .shortcut-grid:has(> .shortcut-card:nth-child(6):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .home-layout-grid > .home-widget.widget-workspace {
   width: 100%;
   max-width: 860px;
@@ -2051,5 +2182,67 @@
   }
   .workspace-cloudflare-metrics > div:last-child {
     grid-column: 1 / -1;
+  }
+}
+
+
+/* Personal-service cards keep their grid balanced as the viewport narrows. */
+@media (max-width: 900px) {
+  .personal-service-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .personal-services-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .personal-services-heading p {
+    text-align: left;
+  }
+  .personal-service-card {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 7px;
+    min-height: 76px;
+    padding: 8px;
+  }
+  .personal-service-mark {
+    width: 28px;
+    height: 28px;
+  }
+  .personal-service-status {
+    grid-column: 2;
+    justify-self: start;
+    align-self: start;
+    margin-top: -2px;
+  }
+}
+@media (max-width: 340px) {
+  .personal-service-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .personal-service-card {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    min-height: 62px;
+    padding: 8px 10px;
+  }
+  .personal-service-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .personal-service-status {
+    grid-column: auto;
+    justify-self: end;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .personal-service-card {
+    transition: none;
+  }
+  .personal-service-card:hover {
+    transform: none;
   }
 }

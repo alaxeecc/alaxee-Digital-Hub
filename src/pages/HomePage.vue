@@ -24,6 +24,15 @@ import {
 } from '../lib/workspace-preferences'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
+type PersonalServiceLink = {
+  id: string
+  title: string
+  domain: string
+  url: string
+  mark: string
+  status: string
+  statusTone: 'pending' | 'reserved' | 'external'
+}
 type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
 const { user, isLoggedIn } = useAuth()
@@ -75,10 +84,17 @@ const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter(
   (widget) => widget.visible && isDashboardWidgetRegistered(widget.id),
 ))
 const guestBookmarks: Bookmark[] = [
-  { id: 'guest-github', title: 'GitHub', url: 'https://github.com', icon: '⌘', category: 'Development' },
   { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI' },
   { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media' },
   { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading' },
+]
+const personalServices: PersonalServiceLink[] = [
+  { id: 'pan', title: 'ALAXEE 云盘', domain: 'pan.alaxee.cc', url: 'https://pan.alaxee.cc/', mark: 'P', status: '准备中', statusTone: 'pending' },
+  { id: 'status', title: '服务状态', domain: 'status.alaxee.cc', url: 'https://status.alaxee.cc/', mark: 'S', status: '入口预留', statusTone: 'reserved' },
+  { id: 'img', title: '图片服务', domain: 'img.alaxee.cc', url: 'https://img.alaxee.cc/', mark: 'IMG', status: '入口预留', statusTone: 'reserved' },
+  { id: 'node', title: 'Node', domain: 'node.alaxee.cc', url: 'https://node.alaxee.cc/', mark: 'N', status: '入口预留', statusTone: 'reserved' },
+  { id: 'usage', title: '用量中心', domain: 'usage.alaxee.cc', url: 'https://usage.alaxee.cc/', mark: 'U', status: '入口预留', statusTone: 'reserved' },
+  { id: 'github', title: 'GitHub', domain: 'github.com/alaxee99', url: 'https://github.com/alaxee99', mark: 'GH', status: '外部主页', statusTone: 'external' },
 ]
 const displayedBookmarks = computed(() => isLoggedIn.value
   ? rankBookmarks(bookmarks.value, workspacePreferences.value).slice(0, 8)
@@ -250,6 +266,7 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
+  services: personalServices,
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
   recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),

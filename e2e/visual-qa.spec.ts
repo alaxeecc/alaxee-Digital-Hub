@@ -517,6 +517,71 @@ for (const viewport of [
 }
 
 
+test('Home personal service links and navigation typography stay consistent across viewports', async ({ page }, testInfo) => {
+  const cases = [
+    { id: 'desktop-1440', width: 1440, height: 900, columns: 3 },
+    { id: 'mobile-390', width: 390, height: 844, columns: 2 },
+    { id: 'narrow-320', width: 320, height: 720, columns: 1 },
+  ] as const
+  const expectedServices = [
+    { id: 'pan', href: 'https://pan.alaxee.cc/', status: '准备中' },
+    { id: 'status', href: 'https://status.alaxee.cc/', status: '入口预留' },
+    { id: 'img', href: 'https://img.alaxee.cc/', status: '入口预留' },
+    { id: 'node', href: 'https://node.alaxee.cc/', status: '入口预留' },
+    { id: 'usage', href: 'https://usage.alaxee.cc/', status: '入口预留' },
+    { id: 'github', href: 'https://github.com/alaxee99', status: '外部主页' },
+  ]
+
+  for (const viewport of cases) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    await stabilizePage(page)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const cards = page.locator('.personal-service-card')
+    await expect(cards).toHaveCount(expectedServices.length, { timeout: 20_000 })
+
+    for (const service of expectedServices) {
+      const card = page.locator(`.personal-service-card[data-service-id="${service.id}"]`)
+      await expect(card).toHaveAttribute('href', service.href)
+      await expect(card).toContainText(service.status)
+    }
+
+    const gridMetrics = await page.locator('.personal-service-grid').evaluate((element) => {
+      const grid = element as HTMLElement
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.personal-service-card'))
+      const bounds = cards.map((card) => card.getBoundingClientRect())
+      return {
+        columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
+        clientWidth: grid.clientWidth,
+        scrollWidth: grid.scrollWidth,
+        cardWidths: bounds.map((rect) => Math.round(rect.width * 100) / 100),
+        rowTops: bounds.map((rect) => Math.round(rect.top)),
+      }
+    })
+    expect(gridMetrics.columns, `Personal service cards should use the intended ${viewport.id} grid.`).toBe(viewport.columns)
+    expect(gridMetrics.scrollWidth, 'Personal services must not overflow their own grid.').toBeLessThanOrEqual(gridMetrics.clientWidth + 1)
+
+    const navTypography = await page.locator('.top-nav .nav-link').evaluateAll((elements) =>
+      elements.map((element) => {
+        const style = getComputedStyle(element)
+        return [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight].join('|')
+      }),
+    )
+    expect(navTypography.length, 'Navigation links should be present.').toBeGreaterThan(0)
+    expect(new Set(navTypography).size, 'Resource Library and route links must share one typography contract.').toBe(1)
+
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({
+      path: testInfo.outputPath(`home-personal-services-${viewport.id}.png`),
+      fullPage: true,
+      animations: 'disabled',
+    })
+    await testInfo.attach('personal-service-grid', {
+      body: Buffer.from(JSON.stringify({ viewport, gridMetrics, navTypography }, null, 2)),
+      contentType: 'application/json',
+    })
+  }
+})
+
 const bookmarkDensityCases = [
   { count: 4, viewport: { width: 1440, height: 900 } },
   { count: 5, viewport: { width: 1440, height: 900 } },
@@ -642,6 +707,11 @@ for (const densityCase of bookmarkDensityCases) {
 
     expect(homeMetrics.scrollWidth, 'Home shortcut grid should not overflow its own container.')
       .toBeLessThanOrEqual(homeMetrics.clientWidth + 1)
+    if (count === 5 && viewport.width >= 1440) {
+      const firstRowTop = homeMetrics.cardBounds[0]?.top
+      const firstRowCount = homeMetrics.cardBounds.filter((bounds) => Math.abs(bounds.top - firstRowTop) < 2).length
+      expect(firstRowCount, 'Five desktop shortcuts should share one balanced row.').toBe(5)
+    }
     await page.screenshot({
       path: testInfo.outputPath(`home-bookmarks-${count}-${viewport.width}.png`),
       fullPage: true,
