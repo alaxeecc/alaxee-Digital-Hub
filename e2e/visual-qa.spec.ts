@@ -517,43 +517,46 @@ for (const viewport of [
 }
 
 
-test('Home personal service links and navigation typography stay consistent across viewports', async ({ page }, testInfo) => {
+test('Home personal services only render private account bookmarks, with consistent navigation typography', async ({ page }, testInfo) => {
   const cases = [
     { id: 'desktop-1440', width: 1440, height: 900, columns: 3 },
     { id: 'mobile-390', width: 390, height: 844, columns: 2 },
     { id: 'narrow-320', width: 320, height: 720, columns: 1 },
   ] as const
-  const expectedServices = [
-    { id: 'pan', href: 'https://pan.alaxee.cc/', status: '准备中' },
-    { id: 'status', href: 'https://status.alaxee.cc/', status: '入口预留' },
-    { id: 'img', href: 'https://img.alaxee.cc/', status: '入口预留' },
-    { id: 'node', href: 'https://node.alaxee.cc/', status: '入口预留' },
-    { id: 'usage', href: 'https://usage.alaxee.cc/', status: '入口预留' },
-    { id: 'github', href: 'https://github.com/alaxee99', status: '外部主页' },
+  const personalBookmarks = [
+    { id: 'qa-private-pan', title: 'Private Storage', url: 'https://private-storage.example.test', icon: 'P', category: '个人服务', is_public: false, sort_order: 0 },
+    { id: 'qa-private-node', title: 'Private Node', url: 'https://private-node.example.test', icon: 'N', category: '个人服务', is_public: false, sort_order: 1 },
+    { id: 'qa-public-service', title: 'Public Service', url: 'https://public-service.example.test', icon: 'S', category: '个人服务', is_public: true, sort_order: 2 },
+    { id: 'qa-general-link', title: 'General Bookmark', url: 'https://general-link.example.test', icon: 'G', category: 'Tools', is_public: false, sort_order: 3 },
   ]
 
   for (const viewport of cases) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    await mockBookmarkCollection(page, 0, personalBookmarks)
     await stabilizePage(page)
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    const cards = page.locator('.personal-service-card')
-    await expect(cards).toHaveCount(expectedServices.length, { timeout: 20_000 })
 
-    for (const service of expectedServices) {
-      const card = page.locator(`.personal-service-card[data-service-id="${service.id}"]`)
-      await expect(card).toHaveAttribute('href', service.href)
-      await expect(card).toContainText(service.status)
-    }
+    const cards = page.locator('.personal-service-card')
+    await expect(cards).toHaveCount(2, { timeout: 20_000 })
+    await expect(page.locator('.personal-service-card[data-service-id="qa-private-pan"]')).toHaveAttribute('href', 'https://private-storage.example.test/')
+    await expect(page.locator('.personal-service-card[data-service-id="qa-private-node"]')).toHaveAttribute('href', 'https://private-node.example.test/')
+    await expect(cards).toContainText('仅当前账户可见')
+    await expect(page.locator('.personal-service-card[data-service-id="qa-public-service"]')).toHaveCount(0)
+    await expect(page.locator('.personal-service-card')).not.toContainText('Public Service')
+
+    const shortcuts = page.locator('.shortcut-card')
+    await expect(shortcuts).toHaveCount(2)
+    await expect(shortcuts).toContainText('Public Service')
+    await expect(shortcuts).toContainText('General Bookmark')
 
     const gridMetrics = await page.locator('.personal-service-grid').evaluate((element) => {
       const grid = element as HTMLElement
-      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.personal-service-card'))
-      const bounds = cards.map((card) => card.getBoundingClientRect())
+      const serviceCards = Array.from(grid.querySelectorAll<HTMLElement>('.personal-service-card'))
+      const bounds = serviceCards.map((card) => card.getBoundingClientRect())
       return {
-        columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
+        columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length,
         clientWidth: grid.clientWidth,
         scrollWidth: grid.scrollWidth,
-        cardWidths: bounds.map((rect) => Math.round(rect.width * 100) / 100),
         rowTops: bounds.map((rect) => Math.round(rect.top)),
       }
     })
@@ -575,8 +578,8 @@ test('Home personal service links and navigation typography stay consistent acro
       fullPage: true,
       animations: 'disabled',
     })
-    await testInfo.attach('personal-service-grid', {
-      body: Buffer.from(JSON.stringify({ viewport, gridMetrics, navTypography }, null, 2)),
+    await testInfo.attach('personal-service-privacy-grid', {
+      body: Buffer.from(JSON.stringify({ viewport, gridMetrics, visiblePrivateCardCount: await cards.count() }, null, 2)),
       contentType: 'application/json',
     })
   }
@@ -607,8 +610,9 @@ function makeBookmarkFixture(count: number) {
   })
 }
 
-async function mockBookmarkCollection(page: Page, count: number) {
-  const records = makeBookmarkFixture(count)
+async function mockBookmarkCollection(page: Page, count: number, additionalRecords: Array<Record<string, unknown>> = []) {
+  const records = [...makeBookmarkFixture(count), ...additionalRecords]
+  const totalCount = records.length
 
   // Replace only read-only bookmark requests. No database rows are created,
   // updated or deleted by this density test.
@@ -622,7 +626,7 @@ async function mockBookmarkCollection(page: Page, count: number) {
       status: 200,
       headers: {
         'content-type': 'application/json; charset=utf-8',
-        'content-range': `0-${Math.max(0, count - 1)}/${count}`,
+        'content-range': `0-${Math.max(0, totalCount - 1)}/${totalCount}`,
         'access-control-allow-origin': '*',
         'access-control-expose-headers': 'Content-Range, Preference-Applied',
       },
