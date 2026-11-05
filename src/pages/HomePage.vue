@@ -20,10 +20,11 @@ import {
 } from '../lib/layout'
 import {
   createWorkspacePreferences, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
+  isPrivatePersonalServiceBookmark,
   WORKSPACE_PREFERENCES_GUEST_KEY, type FocusTodo, type WorkspacePreferences,
 } from '../lib/workspace-preferences'
 
-type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
+type Bookmark = { id: string; title: string; url: string; icon: string; category: string; is_public: boolean }
 type PersonalServiceLink = {
   id: string
   title: string
@@ -88,16 +89,30 @@ const guestBookmarks: Bookmark[] = [
   { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media' },
   { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading' },
 ]
-const personalServices: PersonalServiceLink[] = [
-  { id: 'pan', title: 'ALAXEE 云盘', domain: 'pan.alaxee.cc', url: 'https://pan.alaxee.cc/', mark: 'P', status: '准备中', statusTone: 'pending' },
-  { id: 'status', title: '服务状态', domain: 'status.alaxee.cc', url: 'https://status.alaxee.cc/', mark: 'S', status: '入口预留', statusTone: 'reserved' },
-  { id: 'img', title: '图片服务', domain: 'img.alaxee.cc', url: 'https://img.alaxee.cc/', mark: 'IMG', status: '入口预留', statusTone: 'reserved' },
-  { id: 'node', title: 'Node', domain: 'node.alaxee.cc', url: 'https://node.alaxee.cc/', mark: 'N', status: '入口预留', statusTone: 'reserved' },
-  { id: 'usage', title: '用量中心', domain: 'usage.alaxee.cc', url: 'https://usage.alaxee.cc/', mark: 'U', status: '入口预留', statusTone: 'reserved' },
-  { id: 'github', title: 'GitHub', domain: 'github.com/alaxee99', url: 'https://github.com/alaxee99', mark: 'GH', status: '外部主页', statusTone: 'external' },
-]
+function isPrivatePersonalServiceBookmark(bookmark: Bookmark) {
+  return bookmark.category.trim() === '个人服务' && bookmark.is_public === false
+}
+const personalServices = computed<PersonalServiceLink[]>(() => bookmarks.value
+  .filter(isPrivatePersonalServiceBookmark)
+  .map((bookmark) => {
+    let domain = bookmark.url
+    try {
+      domain = new URL(bookmark.url).hostname.replace(/^www\./i, '')
+    } catch {
+      // Keep the saved URL visible if a legacy bookmark cannot be parsed.
+    }
+    return {
+      id: bookmark.id,
+      title: bookmark.title,
+      domain,
+      url: bookmark.url,
+      mark: bookmark.icon.trim() || bookmark.title.trim().slice(0, 2) || '↗',
+      status: '仅当前账户可见',
+      statusTone: 'reserved',
+    }
+  }))
 const displayedBookmarks = computed(() => isLoggedIn.value
-  ? rankBookmarks(bookmarks.value, workspacePreferences.value).slice(0, 8)
+  ? rankBookmarks(bookmarks.value.filter((bookmark) => !isPrivatePersonalServiceBookmark(bookmark)), workspacePreferences.value).slice(0, 8)
   : guestBookmarks)
 const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 3))
 const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 2))
@@ -129,7 +144,7 @@ async function loadPersonalSettings() {
   homeNotes.value = []
   workspacePreferences.value = createWorkspacePreferences()
   const [bookmarkResult, settingsResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', currentUserId).order('sort_order'),
+    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
     loadUserSettings(currentUserId),
     supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
     supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
@@ -161,7 +176,7 @@ async function refreshWorkspaceContent() {
   const currentUserId = user.value?.id
   if (!currentUserId || !isLoggedIn.value) return
   const [bookmarkResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', currentUserId).order('sort_order'),
+    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
     supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
     supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
   ])
@@ -266,7 +281,7 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
-  services: personalServices,
+  services: personalServices.value,
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
   recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
