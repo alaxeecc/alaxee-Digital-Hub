@@ -524,8 +524,8 @@ test('Home personal services only render private account bookmarks, with consist
     { id: 'narrow-320', width: 320, height: 720, columns: 1 },
   ] as const
   const personalBookmarks = [
-    { id: 'qa-private-pan', title: 'Private Storage', url: 'https://private-storage.example.test', icon: 'P', category: '个人服务', is_public: false, sort_order: 0 },
-    { id: 'qa-private-node', title: 'Private Node', url: 'https://private-node.example.test', icon: 'N', category: '个人服务', is_public: false, sort_order: 1 },
+    { id: 'qa-private-pan', title: 'Private Storage', url: 'https://private-storage.example.test/', icon: 'P', category: '个人服务', is_public: false, sort_order: 0 },
+    { id: 'qa-private-node', title: 'Private Node', url: 'https://private-node.example.test/', icon: 'N', category: '个人服务', is_public: false, sort_order: 1 },
     { id: 'qa-public-service', title: 'Public Service', url: 'https://public-service.example.test', icon: 'S', category: '个人服务', is_public: true, sort_order: 2 },
     { id: 'qa-general-link', title: 'General Bookmark', url: 'https://general-link.example.test', icon: 'G', category: 'Tools', is_public: false, sort_order: 3 },
   ]
@@ -554,7 +554,7 @@ test('Home personal services only render private account bookmarks, with consist
       const serviceCards = Array.from(grid.querySelectorAll<HTMLElement>('.personal-service-card'))
       const bounds = serviceCards.map((card) => card.getBoundingClientRect())
       return {
-        columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\\s+/).length,
+        columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
         clientWidth: grid.clientWidth,
         scrollWidth: grid.scrollWidth,
         rowTops: bounds.map((rect) => Math.round(rect.top)),
