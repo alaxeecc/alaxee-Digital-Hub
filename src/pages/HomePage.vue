@@ -20,7 +20,6 @@ import {
 } from '../lib/layout'
 import {
   createWorkspacePreferences, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
-  isPrivatePersonalServiceBookmark,
   WORKSPACE_PREFERENCES_GUEST_KEY, type FocusTodo, type WorkspacePreferences,
 } from '../lib/workspace-preferences'
 
