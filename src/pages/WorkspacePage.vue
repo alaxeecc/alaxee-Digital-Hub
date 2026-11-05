@@ -648,7 +648,7 @@ watch(() => route.query.action, () => { void handleRouteAction() })
 
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="closeBookmarkEditor">
       <section ref="bookmarkEditorDialog" class="bookmark-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="bookmark-editor-title" tabindex="-1">
-        <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>设置这个入口在你的工作台和主页中的显示方式。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
+        <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>要在主页“个人服务”区单独显示，请将分类设为「个人服务」，并保持“允许显示在公开主页”关闭。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
         <form class="bookmark-form" @submit.prevent="saveBookmark">
           <label class="field-label">入口名称<input v-model="bookmarkForm.title" class="text-input" maxlength="80" placeholder="例如：GitHub" required /></label>
           <label class="field-label">网站网址<input v-model="bookmarkForm.url" class="text-input" type="text" inputmode="url" placeholder="https://github.com" required /></label>
