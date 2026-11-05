@@ -59,7 +59,7 @@ function resetCardSpotlight(event: PointerEvent): void {
           <span class="eyebrow">ALAXEE NETWORK</span>
           <h3>个人服务</h3>
         </div>
-        <p>未上线的服务也先为你保留入口。</p>
+        <p>只显示当前账户中标记为私人的入口。</p>
       </div>
       <div class="personal-service-grid">
         <a
