@@ -1326,3 +1326,50 @@ Prepare the temporary daily-use Home with the owner's six persistent service des
 ### Safety
 
 - Keep PR #1 Draft and unmerged. No push to `main`, merge, Production, DNS, database/schema, RLS, or legacy `alaxee.cc` changes.
+
+
+
+## 49. Home personal-service privacy correction — 2026-11-06 (America/Los_Angeles)
+
+> This checkpoint supersedes the static, code-owned personal-service collection described in section 48. The six owner-specific URLs must never be shipped in the public frontend bundle.
+
+### Goal and completed change
+
+- Replace hardcoded service URLs with the existing account-owned bookmark records; no new table, migration, schema change or RLS change.
+- Home already queries bookmarks scoped by the authenticated `user_id`. Both Home bookmark fetch paths now select `is_public`.
+- A bookmark appears in the Home “个人服务” group only when `category === '个人服务'` and `is_public === false`. It is removed from the ordinary shortcut list. Public-category bookmarks stay in ordinary shortcuts.
+- Guest Home remains on guest defaults; it does not receive account bookmarks or personal-service cards.
+- Workspace bookmark editor now explains how to create one: set category to `个人服务` and leave “允许显示在公开主页” unchecked.
+- Removed the owner's six service URLs and GitHub profile from Home source. The component displays only records returned for the signed-in account.
+- Added Virtual QA coverage for private vs public bookmarks, ordinary bookmarks, and 1440 / 390 / 320 viewport layouts.
+- No personal records were inserted into Supabase. The six destinations are **not yet seeded into the owner's account**; add them through Workspace once using the category and privacy setting above.
+
+### Files / implementation commits
+
+- `src/pages/HomePage.vue`
+- `src/modules/workspace/bookmarks/BookmarksWidget.vue`
+- `src/pages/WorkspacePage.vue`
+- `e2e/visual-qa.spec.ts`
+- The source/test changes were written sequentially on `docs/v0.4-architecture-foundation`; latest pre-checkpoint source head: `ec349ef351964dd072cdeff5b6163e43891ee903`.
+
+### Validation and deployment evidence
+
+- CI #330 / run `42095239918`: success for previous SHA `d11d9083efc2fc335e178eaaaf9c88ca220a22ad`; **not** validation of this privacy correction.
+- Virtual QA #228 / run `42095239955`: the Playwright “Run Virtual QA” step succeeded for that previous SHA; only the report/screenshot artifact upload failed because GitHub Actions artifact storage quota was exhausted. No artifact was available, so this run provides no screenshots for visual inspection.
+- Cloudflare immutable Preview `https://390d27a2.alaxee-start.pages.dev` was confirmed to match the previous SHA `d11d9083efc2fc335e178eaaaf9c88ca220a22ad`. It does not include the later privacy correction.
+- New privacy-correction head `ec349ef351964dd072cdeff5b6163e43891ee903`: CI, Virtual QA, Preview and visual inspection are **not yet verified**. No local build was run in this remote-only edit session.
+
+### Canonical refs and merge decision
+
+- `main`: `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Integration branch: `docs/v0.4-architecture-foundation`; before this checkpoint it was diverged from main by 362 commits ahead / 2 behind (merge base `9e7d69e8721445f06e7717c4631957648ba12787`).
+- The broad integration branch is not safe to sync wholesale to main. Do not merge PR #1 as a vehicle for this small Home change. Any later main sync must be isolated against current main and reviewed as a focused change set.
+- PR #1 was last known open / Draft / unmerged; latest PR status not independently available in this check.
+
+### Next action — exactly one
+
+Check CI, Virtual QA and Cloudflare Preview for the exact checkpoint SHA; if QA succeeds and the artifact is available, inspect the desktop / mobile / narrow screenshots before deciding whether this narrowly scoped change can be ported to a focused PR based on current main.
+
+### Safety
+
+No merge, rebase, push to main, Production, DNS, database/schema, RLS or legacy `alaxee.cc` change. No Supabase user records were modified.
