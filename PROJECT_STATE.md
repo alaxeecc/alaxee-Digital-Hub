@@ -1405,3 +1405,35 @@ Verify a fresh CI and matching Cloudflare Preview / Virtual QA run for the lates
 ### Safety
 
 No merge, main push, rebase, Production, DNS, database/schema, RLS, or legacy `alaxee.cc` change.
+
+## 51. Home and Workspace card alignment pass — 2026-11-06 (Asia/Seoul)
+
+### Goal and completed implementation
+
+Improve the consistency of Home and Workspace cards without changing product data, stored layouts, or the production branch.
+
+- Home widget wrappers now stretch within each grid row; the WidgetHost and its module root fill the shared row height.
+- Home shortcut tiles use a consistent 64px height. Personal-service tiles use consistent heights by breakpoint: 72px desktop, 82px at 420px and below, and 68px at 340px and below.
+- Workspace Todo and Notes panels now stretch to the same row height. Overview cards have a shared 112px minimum row rhythm.
+- Workspace bookmark manager tiles use a fixed 136px card height with one-line ellipsis for long names, URLs and categories.
+- Added Virtual QA assertions for Home shortcuts, personal-service tiles, Workspace overview tiles, Todo/Notes panel alignment, and Workspace bookmark tile heights.
+- Corrected the existing personal-service privacy QA assertion to target each card status element instead of a multi-element locator. This addresses the strict-mode failure observed in QA #235.
+- No Supabase rows, schema, RLS, account data, Production, DNS or legacy `alaxee.cc` settings were changed.
+
+### Source commit and exact-SHA validation
+
+- Main at this checkpoint: `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Implementation commit on `docs/v0.4-architecture-foundation`: `6e608ff9ead8a6c2225c9a0de5b6ec3f75c8df1a`.
+- PR #1 remains open / Draft / unmerged, targeting `main`.
+- CI #338 / run `42186957036`: in progress for implementation SHA `6e608ff9ead8a6c2225c9a0de5b6ec3f75c8df1a`; unit tests were running, TypeScript/build had not started at the last check.
+- Virtual QA #236 / run `42186956994`: in progress for the same implementation SHA; dependency installation was in progress, and Preview resolution / browser QA had not started.
+- The previously shared Preview `https://62c0fae6.alaxee-start.pages.dev` belongs to the older `d755add3b42ee65be6f32f47601a22517e94bb71` commit and does not include this card-alignment change.
+- No screenshot or owner visual approval is available yet for the new change.
+
+### Next action — exactly one
+
+Re-check CI, Cloudflare Pages Preview and Virtual QA for the latest checkpoint SHA, then inspect the matching Preview at desktop and mobile widths.
+
+### Safety
+
+Keep PR #1 Draft and unmerged. No merge, main push, Production, DNS, database/schema, RLS or legacy `alaxee.cc` changes.
