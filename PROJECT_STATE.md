@@ -1437,3 +1437,34 @@ Re-check CI, Cloudflare Pages Preview and Virtual QA for the latest checkpoint S
 ### Safety
 
 Keep PR #1 Draft and unmerged. No merge, main push, Production, DNS, database/schema, RLS or legacy `alaxee.cc` changes.
+
+## 52. Home and Workspace card alignment — exact-SHA validation outcome — 2026-11-06 (Asia/Seoul)
+
+### Live remote state
+
+- Repository: `alaxee99/Alaxee-start`.
+- `main`: `9a9371a5db72b6abbde682deca1e04781690949c` (unchanged).
+- Active integration branch / PR #1: `docs/v0.4-architecture-foundation`, PR open / Draft / unmerged.
+- Integration head at this check: `602dd124117776f961c2451e8d4f3fd998324495`; implementation commit: `6e608ff9ead8a6c2225c9a0de5b6ec3f75c8df1a`.
+- Branch comparison: 367 commits ahead, 2 behind `main`. Do not merge/rebase this broad integration branch as part of the visual task.
+
+### Exact-SHA validation
+
+- CI #339 / run `42187072942`: success for checkpoint SHA `602dd124117776f961c2451e8d4f3fd998324495`; unit tests, TypeScript and production build completed successfully.
+- Virtual QA #237 / run `42187072903`: failure for the same SHA at step “Resolve exact Cloudflare Pages Preview URL for this commit”.
+- The QA job polled GitHub check-runs 30 times over approximately five minutes. The Cloudflare Pages check remained absent/pending; no Cloudflare Pages check-run or commit status was present when rechecked.
+- “Wait for Cloudflare Pages preview to match this commit” and “Run Virtual QA” were skipped. Artifact upload reported no files; there are no screenshots or browser metrics for this SHA.
+- The previously known branch Preview alias is not verified against this SHA and must not be cited as the latest build. Browser access through the current inspection tool was unavailable.
+
+### Conclusion / blocker
+
+- The card-alignment implementation is source-committed and CI-clean, but its real browser appearance is **not yet verified**. The blocker is the missing Cloudflare Pages deployment check/Preview association for the exact head SHA; the underlying reason is not established from GitHub evidence.
+- Owner's local VS Code / Claude Code process, local working-tree state and any unpushed changes are not visible through the connected GitHub repository.
+
+### Next action — exactly one
+
+Investigate why Cloudflare Pages did not publish a check/Preview for head `602dd124117776f961c2451e8d4f3fd998324495`; obtain an immutable Preview tied to that SHA before rerunning browser QA or requesting visual sign-off.
+
+### Safety
+
+Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
