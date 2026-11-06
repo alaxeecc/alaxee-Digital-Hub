@@ -10,6 +10,7 @@ import type { Database, Json, SearchProvider } from '../lib/database.types'
 import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
 import { avatarDataUrlToBlob, createAvatarStorageReference, getAvatarFileError, getAvatarStoragePath, isAllowedAvatarValue, isAvatarStorageReference, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
 import { createDefaultVisualPreferences, readVisualPreferences, writeVisualPreferences, VISUAL_PRESETS, type VisualPreferences } from '../lib/visual-preferences.mjs'
+import AccountSecurityPanel from '../components/AccountSecurityPanel.vue'
 import { createWallpaperStorageReference, getWallpaperDimensions, getWallpaperFileError, getWallpaperStoragePath, isWallpaperStorageReference, MAX_WALLPAPER_OUTPUT_SIZE } from '../lib/wallpaper-utils.mjs'
 
 const { user } = useAuth()
@@ -51,9 +52,10 @@ const backupDraft = ref<ValidBackup | null>(null)
 const backupFileName = ref('')
 const MAX_BACKUP_FILE_SIZE = 5 * 1024 * 1024
 
-type SettingsSectionId = 'profile' | 'appearance' | 'search' | 'privacy' | 'backup'
+type SettingsSectionId = 'security' | 'profile' | 'appearance' | 'search' | 'privacy' | 'backup'
 
 const settingsNavigation: Array<{ id: SettingsSectionId; title: string; description: string }> = [
+  { id: 'security', title: '账户与安全', description: '登录方式与身份绑定' },
   { id: 'profile', title: '个人资料', description: '头像、名称与简介' },
   { id: 'appearance', title: '外观与壁纸', description: '主题、材质与动态效果' },
   { id: 'search', title: '搜索与天气', description: '搜索引擎与默认城市' },
@@ -667,6 +669,9 @@ onMounted(loadSettings)
       </nav>
       <div class="settings-main">
         <div class="settings-grid">
+      <section v-show="activeSettingsSection === 'security'" class="settings-security-section">
+        <AccountSecurityPanel />
+      </section>
       <section id="profile-settings" v-show="activeSettingsSection === 'profile'" class="content-card glass-panel profile-settings-card"><span class="eyebrow">个人资料</span><h2>个人资料</h2>
         <div class="avatar-editor">
           <div class="avatar-editor-preview">
@@ -743,7 +748,7 @@ onMounted(loadSettings)
         </div>
       </section>
         </div>
-        <div class="settings-actions"><button class="primary-button" :disabled="busy" @click="saveSettings"><Save :size="17" /> {{ busy ? '保存中…' : '保存设置' }}</button></div>
+        <div v-if="activeSettingsSection !== 'security'" class="settings-actions"><button class="primary-button" :disabled="busy" @click="saveSettings"><Save :size="17" /> {{ busy ? '保存中…' : '保存设置' }}</button></div>
       </div>
     </div>
   </section>
