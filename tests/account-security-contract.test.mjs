@@ -10,7 +10,7 @@ test('account security reads and manages identities through Supabase Auth, not a
   assert.ok(component.includes('supabase.auth.linkIdentity('))
   assert.ok(component.includes('supabase.auth.unlinkIdentity(identity)'))
   assert.ok(component.includes('resetPasswordForEmail('))
-  assert.doesNotMatch(component, /supabase\\.from\\(/)
+  assert.doesNotMatch(component, /supabase\.from\(/)
 })
 
 test('account security supports the selected unified ALAXEE identity providers', () => {
@@ -18,7 +18,7 @@ test('account security supports the selected unified ALAXEE identity providers',
   assert.ok(component.includes("{ id: 'custom:qq', label: 'QQ'"))
   assert.ok(component.includes("{ id: 'custom:wechat', label: '微信'"))
   assert.ok(component.includes('redirectTo:'))
-  assert.ok(component.includes('已经属于其他账户'))
+  assert.ok(component.includes('已关联到其他账户'))
 })
 
 test('identity removal protects the primary email identity and the final login method', () => {
