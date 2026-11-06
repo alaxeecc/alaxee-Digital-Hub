@@ -1939,3 +1939,22 @@ Verify CI, Virtual QA and Cloudflare Preview once for exact SHA `81ae623dd42c472
 ### Safety
 - Keep PR #12 Draft and unmerged. Do not change `main`, Production, DNS, Supabase database/schema/RLS or Cloudflare Production settings.
 - OpenCode is no longer in use; PR #11 was closed unmerged. No OpenCode workflow is being invoked by this task.
+
+
+## 74. Revalidate distributed micro-interactions before publishing — 2026-11-07 (Asia/Tokyo)
+
+### Exact-SHA validation
+- PR #12 remains open / Draft, base `main`; task branch `feat/distributed-microinteractions`.
+- Latest code/test head: `472e30df6c9956e48aea59df363e901ebf7b1f6f`; compare against `main` SHA `411462bafeb5f1f7fb0cee08d90577ce91a1d192`: ahead 14, behind 0.
+- Fixed the stale visual-regression test contract in two small commits: `23e191a7facb76cb70aec66dabb25a7ab0b3f3b4` updated shortcut pointer hook names; `472e30df6c9956e48aea59df363e901ebf7b1f6f` moved the mouse/pen/touch assertion to the shared `src/lib/pointer-surface.ts` helper and renamed the test.
+- CI run [42281026036](https://github.com/alaxee99/Alaxee-start/actions/runs/42281026036): success for exact SHA `472e30df6c9956e48aea59df363e901ebf7b1f6f`.
+- Virtual QA run [42281025972](https://github.com/alaxee99/Alaxee-start/actions/runs/42281025972), job `128109690751`: still running at the one permitted status check; Playwright step in progress.
+- Cloudflare Preview resolution and exact-SHA matching steps both completed successfully for `472e30df6c9956e48aea59df363e901ebf7b1f6f`; the immutable Preview URL was not available from the running job log at checkpoint time.
+- Owner has explicitly approved merging PR #12 after the published work's checks; no merge or Production change has occurred yet.
+
+### Next action — exactly one
+Check the existing Virtual QA run `42281025972` once for its final result and retrieve its matching immutable Preview URL. Merge PR #12 only if the browser gate passes, then independently verify the `main` merge SHA and Cloudflare Production deployment.
+
+### Safety
+- Keep `main`, Production settings, DNS, Supabase database/schema/RLS and legacy `alaxee.cc` unchanged until the authorized PR merge; no direct push to `main`.
+- OpenCode is not in use; do not run its workflow.
