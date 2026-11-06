@@ -1723,3 +1723,19 @@ Verify CI, Cloudflare Preview and Virtual QA once for the new exact SHA; inspect
 
 ### Safety
 Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+
+## 63. Record desktop Home verification and CI test blocker — 2026-11-07 (Asia/Tokyo)
+
+### Exact-SHA verification
+- Checked branch `docs/v0.4-architecture-foundation` at `1744b6d0e568f5ce1b69a4fb186600dd4097d91f`; PR #1 remained open / Draft / unmerged. `main` remained `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Cloudflare Pages deployment `8e5fe63b-6336-4cfd-aea2-e4d1f71b19fc` succeeded for that exact SHA. Immutable Preview: https://8e5fe63b.alaxee-start.pages.dev. Virtual QA confirmed the Preview build marker matched the full SHA.
+- Virtual QA run `42256424890` executed **59/59 Playwright tests successfully**. The Home max-density fixture contains six private services and eight quick links. At 1440×900: document 900/900px, main 770/770px, Home 770/770px, lowest content bottom 884px. At 1280×800: document 800/800px, main 702/702px, Home 702/702px, lowest content bottom 795px. Both had scrollTop 0 and no internal/document overflow. Overall job failed only because uploading the QA report hit the GitHub Actions artifact storage quota.
+- CI run `42256424893` failed in unit tests: **187 passed / 1 failed**. Failure: `tests/visual-regression-contract.test.mjs`, test “the ambient background stays at app shell level, not inside individual widgets”, line 45. Its exact lookup for `<div class="app-shell">` no longer matches the new dynamic class binding in `src/App.vue` (`<div class="app-shell" :class=...>`). The subsequent typecheck/build steps were skipped. This is a brittle static test selector, not evidence that the background was moved into a widget.
+- Manual visual review by the owner is still outstanding; automated viewport measurements do not equal visual approval.
+
+### Next action — exactly one
+Fix the brittle app-shell assertion in the visual regression contract test, then verify the CI, Preview and Virtual QA results for the resulting exact new SHA.
+
+### Safety
+Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
