@@ -1913,3 +1913,29 @@ PR #11 remains Draft and unmerged. No direct push to `main`, no Production chang
 - Main combined commit status query for `411462bafeb5f1f7fb0cee08d90577ce91a1d192` returned no status entries; no exact-SHA post-merge CI/Cloudflare deployment result was independently available from connected tools in this session.
 - Next action: prepare three distinct visual-scene concepts for a high-density, full-page interactive atmosphere, then compare them as reversible visual prototypes before selecting an implementation direction.
 - Safety: do not merge PRs, push to main, alter Production, DNS, Supabase schema/data/RLS, or change Cloudflare Production settings without separate authorization.
+
+
+## 73. Implement distributed micro-interactions across ALAXEE surfaces — 2026-11-07 (Asia/Tokyo)
+
+### Implementation
+- Created short-lived branch `feat/distributed-microinteractions` from `main` SHA `411462bafeb5f1f7fb0cee08d90577ce91a1d192`.
+- Opened Draft PR [#12](https://github.com/alaxee99/Alaxee-start/pull/12), base `main`, exact head SHA `81ae623dd42c4721b9fca8b9bced88571df972ba`.
+- Added `src/lib/pointer-surface.ts`: event-driven local pointer position / tilt; no global listeners, timers, canvas or RAF loop.
+- Added `src/styles/interaction-craft.css` and imported it after the existing visual-material contract.
+- Updated XEE logo, top navigation icons, Hero, Weather, Search, private service tiles, shortcut cards and Workspace focus rows with distinct interaction details. Added specific feedback for stats, todo/note/bookmark rows, visual preset cards and buttons.
+- Added local pointer lights/tilt to relevant Home surfaces. Existing wallpaper, layout, persisted preferences, widget registry, database and Production settings were not changed.
+- Added `tests/interaction-craft-contract.test.mjs` for event-driven behavior, surface coverage and reduced-motion contracts.
+- Owner asked for distributed per-element motion rather than one shared page-wide effect; this PR is the first implementation pass, not yet visually accepted.
+
+### Exact-SHA validation
+- CI run [42275850434](https://github.com/alaxee99/Alaxee-start/actions/runs/42275850434): `in_progress` for exact SHA `81ae623dd42c4721b9fca8b9bced88571df972ba`.
+- Virtual QA run [42275850447](https://github.com/alaxee99/Alaxee-start/actions/runs/42275850447): `in_progress` for the same exact SHA.
+- Combined commit status returned no completed status entries at the single check. Cloudflare Preview success and URL: **not yet verified**.
+- Local npm test / typecheck / build were not run; validation is pending in GitHub Actions. Owner visual review is also pending.
+
+### Next action — exactly one
+Verify CI, Virtual QA and Cloudflare Preview once for exact SHA `81ae623dd42c4721b9fca8b9bced88571df972ba`; then review the resulting Preview before any additional animation tuning.
+
+### Safety
+- Keep PR #12 Draft and unmerged. Do not change `main`, Production, DNS, Supabase database/schema/RLS or Cloudflare Production settings.
+- OpenCode is no longer in use; PR #11 was closed unmerged. No OpenCode workflow is being invoked by this task.
