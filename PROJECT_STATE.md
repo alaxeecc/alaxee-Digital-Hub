@@ -1739,3 +1739,18 @@ Fix the brittle app-shell assertion in the visual regression contract test, then
 
 ### Safety
 Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+
+## 64. Fix stale app-shell test selector — 2026-11-07 (Asia/Tokyo)
+
+- On the shared non-production branch, updated `tests/visual-regression-contract.test.mjs`: locate the app shell by the stable `<div class="app-shell"` prefix, so the assertion accepts Vue's additional route-specific `:class` binding.
+- Code commit: `05e2ca46ac5519f1d6b10b24bda6ed7cf602cd87`. Verified the branch ref points to that commit and `main` remains `9a9371a5db72b6abbde682deca1e04781690949c`. PR #1 remains open / Draft / unmerged.
+- Cloudflare Pages started a new deployment for the code commit (deployment ID `aa2edd85-3ddc-4c2b-99db-7e24ada52bf0`); no exact Preview URL or successful result verified yet. CI / Virtual QA for the code commit were not yet visible at the single check.
+- The selector change is source-reviewed only; no local test execution was available in this connector-only session.
+- This checkpoint commit will advance the branch again, so checks for the code commit must not be reused for the resulting checkpoint SHA.
+
+### Next action — exactly one
+Verify CI, Cloudflare Preview and Virtual QA once for the exact checkpoint head SHA and confirm the repaired unit test passes.
+
+### Safety
+Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
