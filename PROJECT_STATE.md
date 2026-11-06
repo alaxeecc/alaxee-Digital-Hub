@@ -1768,3 +1768,22 @@ Verify the new exact branch SHA and its CI, Preview and Virtual QA results once.
 
 ### Safety
 Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+## 66. Verify CI, Cloudflare Preview and Virtual QA for the latest Home layout — 2026-11-07 (Asia/Tokyo)
+
+### Exact-SHA validation
+- Branch `docs/v0.4-architecture-foundation`, verified head `956e79d7af64bea62eda21300868dd9408d33529`; PR #1 remains open / Draft / unmerged. GitHub reports `mergeable: true` and `mergeable_state: clean`, but owner visual review is still outstanding. `main` remains `9a9371a5db72b6abbde682deca1e04781690949c`.
+- CI run [42259669738](https://github.com/alaxee99/Alaxee-start/actions/runs/42259669738): success. Unit tests, typecheck and production build all passed.
+- Cloudflare Pages check: success for the exact SHA. Immutable Preview: https://e0ed38d2.alaxee-start.pages.dev. Virtual QA resolved this URL from the completed Cloudflare check and verified the Preview build marker equals the full expected SHA.
+- Virtual QA run [42259669715](https://github.com/alaxee99/Alaxee-start/actions/runs/42259669715): **59 Playwright tests passed**. Chromium job completed successfully. Report/screenshot artifact upload still logged a storage-quota failure, but the optional upload is configured as non-blocking; the browser test gate itself passed.
+- QA elapsed approximately 5 minutes 23 seconds (17:13:37–17:19:00 UTC, 2026-11-07 01:13:37–01:19:00 UTC+8).
+- The Preview is verified against this SHA, but owner visual acceptance is not recorded. Automated tests do not replace visual review.
+
+### Brand direction
+- Owner clarified that the ALAXEE identity should emphasize the terminal **XEE** element (曦), not give equal visual priority to ALA. A visual concept was generated in chat with restrained ALA lettering and a radiant, gradient XEE motif. It has **not** been added to repository assets or applied to the UI.
+
+### Next action — exactly one
+Obtain owner visual acceptance of the exact Preview and XEE-led logo direction before changing PR #1 from Draft or merging.
+
+### Safety
+Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
