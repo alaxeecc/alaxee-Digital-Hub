@@ -1,5 +1,5 @@
-import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 <script setup lang="ts">
+import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 defineProps<{
   timeLabel: string
   dateLabel: string
