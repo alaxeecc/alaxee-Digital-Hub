@@ -1858,3 +1858,26 @@ Keep main at 411462bafeb5f1f7fb0cee08d90577ce91a1d192. Do not force-update refs,
 - The other nine non-main branches are stale experiment/feature refs and have no open PRs now: `chore/opencode-cloud-agent`, `design/experience-theme-roadmap`, `eval/bolt-agent-trial`, `feat/home-content-measure`, `feat/home-content-measurement`, `feat/home-glass-baseline`, `feat/home-material-recipe-preview`, `fix/mobile-navigation-and-visual-fixtures`, `fix/tablet-home-layout`.
 - No branch refs were deleted because the available GitHub integration has no delete-ref action. The seven abandoned open Draft PRs (#2–#7 and #9) were successfully closed; PR #8 was already closed. All their code remains out of main.
 - Next action: update the Cloud Agent workflow / checkpoint policy to use a fresh branch from main, then delete the nine stale refs through a GitHub interface/API with DELETE-ref capability.
+
+## 71. Move OpenCode task workflow to short-lived branches from main — 2026-11-07 (Asia/Tokyo)
+
+### Implementation
+- Created task branch `chore/opencode-main-task-branches` directly from exact `main` SHA `411462bafeb5f1f7fb0cee08d90577ce91a1d192`.
+- Updated `.github/workflows/opencode-cloud-agent.yml`: manual run is accepted only when selected ref is `main`; checkout always resolves latest `main`; logs and exposes the exact checked-out base SHA; OpenCode is instructed to create a unique `opencode/<task-slug>-<run-id>` branch from that exact SHA and open a Draft PR targeting `main`. Existing OpenCode GitHub App OIDC authentication is retained; no broader workflow token write permissions or new secrets were added.
+- Updated `AGENTS.md`: `main` is the only persistent integration baseline; local and cloud coding use fresh short-lived task branches from `main`; feature PRs do not edit `PROJECT_STATE.md`; post-merge state updates use short-lived docs-only PRs.
+- Official OpenCode documentation describes the GitHub integration as creating a new branch and submitting a PR for implementation tasks: https://dev.opencode.ai/docs/github/.
+
+### Publication and validation
+- Draft PR #11: https://github.com/alaxee99/Alaxee-start/pull/11
+- Task branch: `chore/opencode-main-task-branches`
+- Exact head SHA: `649f616c561508c763901fca81875fc2aac50dac`
+- Base: `main@411462bafeb5f1f7fb0cee08d90577ce91a1d192`.
+- Source read-back confirms the main-only dispatch guard, checkout of `main`, exact base SHA recording and the task-branch / Draft PR prompt.
+- One status check for exact SHA `649f616c561508c763901fca81875fc2aac50dac`: Cloudflare Pages Preview is in progress (deployment ID `587bc208-561c-4543-8ac7-bfb4ea7d8b65`). No CI or Virtual QA run record was visible at that check. Do not infer success or reuse prior SHA checks.
+- `main` remains unchanged at `411462bafeb5f1f7fb0cee08d90577ce91a1d192`.
+
+### Next action — exactly one
+On the next check, resume the CI, Virtual QA and Cloudflare status for this exact PR head SHA. After PR #11 is merged, retest manual workflow dispatch from `main`; then the legacy `docs/v0.4-architecture-foundation` checkpoint branch can be retired and its stale branch refs cleaned up.
+
+### Safety
+PR #11 remains Draft and unmerged. No direct push to `main`, no Production changes, no DNS, Supabase data/schema/RLS or Cloudflare Production settings changes.
