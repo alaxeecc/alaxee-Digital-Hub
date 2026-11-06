@@ -213,7 +213,7 @@ async function handleSignOut() {
 
 <template>
   <div class="ambient-backdrop" aria-hidden="true"><ObservatoryArtwork /><AtelierArtwork /></div>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'app-shell-home': route.path === '/' }">
     <header v-if="showNav" class="topbar">
       <RouterLink to="/" class="brand-lockup">
         <span class="brand-mark">A</span>

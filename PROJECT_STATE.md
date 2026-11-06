@@ -1694,3 +1694,32 @@ Keep PR #1 Draft and unmerged. No push to `main`, Production deployment/configur
 
 ### Safety
 Keep PR #1 Draft and unmerged. No merge, main push, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+## 62. Lock desktop Home to one viewport and reserve scrolling for longer routes — 2026-11-07 (Asia/Tokyo)
+
+### Verified starting point
+- Branch `docs/v0.4-architecture-foundation`; starting SHA `0003e1ebad6e841429cf59af4fbbc4d214361d03`.
+- PR #1 open / Draft / unmerged. `main` remains `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Preview for starting SHA: `https://1f6e2d60.alaxee-start.pages.dev`; Cloudflare deployment succeeded.
+- CI run `42255192188`: success for `0003e1ebad6e841429cf59af4fbbc4d214361d03`.
+- Virtual QA run `42255192321`: Playwright execution succeeded with **59 passed**. Overall job was marked failure only during artifact upload because GitHub Actions storage quota was exceeded. Exact Preview resolution and browser run both succeeded.
+- The vertical regression probe on the prior implementation measured 0px document overflow at 1440×900 and 1280×800 with six private services and four quick links. Owner clarified the actual product contract: desktop Home must be a no-scroll, single-viewport page; only routes with longer content should scroll. Merely reducing overflow is insufficient.
+
+### Implementation
+- App shell now receives `app-shell-home` only while route path is `/`.
+- Desktop Home shell is constrained to `100dvh`; its document-level vertical scrolling is disabled only on that route. Longer routes drop the class and keep natural scrolling. Mobile/tablet remain naturally scrollable.
+- Desktop Quick Access baseline is four columns so up to eight quick links occupy at most two rows; existing 5- and 6-item grid arrangements remain explicit.
+- Added tighter compact dimensions for short desktop viewports.
+- Expanded the Home QA fixture to six private services plus the maximum eight Quick Access links. It verifies document, body, main-content and Home scroll heights, visible content/footer bounds, zero scroll offset, and that a wheel gesture cannot scroll the Home page.
+- No content is intentionally hidden or truncated by this change; tests fail if the Home/main containers overflow their client heights.
+
+### Validation and blocker
+- This work unit changes `src/App.vue`, `src/styles/layout-system.css`, and `e2e/visual-qa.spec.ts`; the project state checkpoint is appended here.
+- New exact SHA needs fresh CI, Preview and Virtual QA validation. No older check result carries forward.
+- Desktop Home lock is not considered accepted until the new max-density QA confirms that its inner Home layout has no overflow at both target desktop viewports. Mobile/tablet normal page scrolling remains intentional.
+
+### Next action — exactly one
+Verify CI, Cloudflare Preview and Virtual QA once for the new exact SHA; inspect the max-density overflow measurements and only then share the Preview.
+
+### Safety
+Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.

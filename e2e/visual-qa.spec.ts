@@ -593,7 +593,7 @@ test('Home fits the first screen with six private services and four quick links 
     is_public: false,
     sort_order: index,
   }))
-  const quickLinks = makeBookmarkFixture(4).map((bookmark, index) => ({
+  const quickLinks = makeBookmarkFixture(8).map((bookmark, index) => ({
     ...bookmark,
     id: `qa-home-quick-${index + 1}`,
   }))
@@ -610,21 +610,47 @@ test('Home fits the first screen with six private services and four quick links 
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('.home-view')).toBeVisible()
     await expect(page.locator('.personal-service-card')).toHaveCount(6, { timeout: 20_000 })
-    await expect(page.locator('.shortcut-card')).toHaveCount(4, { timeout: 20_000 })
+    await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
     await expect(page.locator('.workspace-teaser')).toBeVisible()
+    await expect(page.locator('.app-shell')).toHaveClass(/app-shell-home/)
     await page.evaluate(() => document.fonts.ready)
 
-    const metrics = await page.evaluate(() => ({
-      viewportHeight: window.innerHeight,
-      documentHeight: document.documentElement.scrollHeight,
-      bodyHeight: document.body.scrollHeight,
-      homeBottom: Math.round(document.querySelector('.home-view')?.getBoundingClientRect().bottom ?? 0),
-      footerBottom: Math.round(document.querySelector('.footer')?.getBoundingClientRect().bottom ?? 0),
-    }))
-    const verticalOverflow = Math.max(metrics.documentHeight, metrics.bodyHeight) - metrics.viewportHeight
-    console.log(`[home-vertical-overflow:${viewport.id}] ${JSON.stringify({ ...metrics, verticalOverflow })}`)
-    expect(verticalOverflow, `Home should not need a vertical scroll at ${viewport.width}×${viewport.height} with the 6+4 default collection.`)
-      .toBeLessThanOrEqual(1)
+    const metrics = await page.evaluate(() => {
+      const shell = document.querySelector<HTMLElement>('.app-shell')
+      const main = document.querySelector<HTMLElement>('.app-shell > .main-content')
+      const home = document.querySelector<HTMLElement>('.home-view')
+      const serviceCards = Array.from(document.querySelectorAll<HTMLElement>('.personal-service-card'))
+      const shortcutCards = Array.from(document.querySelectorAll<HTMLElement>('.shortcut-card'))
+      const workspace = document.querySelector<HTMLElement>('.workspace-teaser')
+      const footer = document.querySelector<HTMLElement>('.footer')
+      const bottoms = [...serviceCards, ...shortcutCards, ...(workspace ? [workspace] : []), ...(footer ? [footer] : [])]
+        .map((element) => Math.round(element.getBoundingClientRect().bottom))
+      return {
+        viewportHeight: window.innerHeight,
+        documentHeight: document.documentElement.scrollHeight,
+        documentClientHeight: document.documentElement.clientHeight,
+        bodyHeight: document.body.scrollHeight,
+        shellHeight: shell?.getBoundingClientRect().height ?? 0,
+        mainHeight: main?.clientHeight ?? 0,
+        mainScrollHeight: main?.scrollHeight ?? 0,
+        homeHeight: home?.clientHeight ?? 0,
+        homeScrollHeight: home?.scrollHeight ?? 0,
+        footerBottom: Math.round(footer?.getBoundingClientRect().bottom ?? 0),
+        lowestContentBottom: Math.max(...bottoms),
+        scrollTop: window.scrollY,
+      }
+    })
+    console.log(`[home-viewport-lock:${viewport.id}] ${JSON.stringify(metrics)}`)
+    expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.documentClientHeight + 1)
+    expect(metrics.bodyHeight).toBeLessThanOrEqual(metrics.viewportHeight + 1)
+    expect(metrics.mainScrollHeight).toBeLessThanOrEqual(metrics.mainHeight + 1)
+    expect(metrics.homeScrollHeight).toBeLessThanOrEqual(metrics.homeHeight + 1)
+    expect(metrics.lowestContentBottom).toBeLessThanOrEqual(metrics.viewportHeight + 1)
+    expect(metrics.scrollTop).toBe(0)
+
+    await page.mouse.move(viewport.width / 2, viewport.height - 8)
+    await page.mouse.wheel(0, 500)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   }
 })
 
