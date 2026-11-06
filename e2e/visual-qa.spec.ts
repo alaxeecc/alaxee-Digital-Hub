@@ -611,8 +611,7 @@ test('Home personal services only render private account bookmarks, with consist
 
     const shortcuts = page.locator('.shortcut-card')
     await expect(shortcuts).toHaveCount(2)
-    await expect(shortcuts).toContainText('Public Service')
-    await expect(shortcuts).toContainText('General Bookmark')
+    await expect(shortcuts).toContainText(['Public Service', 'General Bookmark'])
 
     const gridMetrics = await page.locator('.personal-service-grid').evaluate((element) => {
       const grid = element as HTMLElement
@@ -940,7 +939,7 @@ test('Workspace wheel scrolling chains from bookmark cards and todo priority sel
 })
 
 for (const layoutCase of [
-  { id: 'desktop-1440', width: 1440, height: 900, expectedFrameWidth: 1240 },
+  { id: 'desktop-1440', width: 1440, height: 900, expectedFrameWidth: 1368 },
   { id: 'wide-2560', width: 2560, height: 1440, expectedFrameWidth: 1680 },
 ]) {
   test(`adaptive page frame: ${layoutCase.id}`, async ({ page }, testInfo) => {
@@ -1128,7 +1127,7 @@ test('primary Home widgets fill their 12-column row across visual directions and
       window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
     })
 
-    for (const preset of ['aurora', 'observatory', 'atelier'] as const) {
+    for (const preset of ['nebula', 'abyss', 'ember', 'moonlit'] as const) {
       await page.evaluate((id) => { document.documentElement.dataset.visualPreset = id }, preset)
       const metrics = await page.evaluate(() => {
         const grid = document.querySelector<HTMLElement>('.home-layout-grid')
@@ -1157,8 +1156,8 @@ test('primary Home widgets fill their 12-column row across visual directions and
         .toBeLessThanOrEqual(2)
       expect(Math.abs(metrics!.rightGap), `${preset} Weather should finish at the grid edge.`)
         .toBeLessThanOrEqual(2)
-      expect(metrics!.heroWidth, `${preset} Hero should retain the larger 8-column share.`)
-        .toBeGreaterThan(metrics!.weatherWidth * 1.5)
+      expect(metrics!.heroWidth, `${preset} Hero should retain the wider 7-column share over Weather's 5-column share.`)
+        .toBeGreaterThan(metrics!.weatherWidth * 1.35)
       expect(metrics!.documentScrollWidth, 'The primary row must not cause horizontal overflow.')
         .toBeLessThanOrEqual(viewport.width + 1)
     }
@@ -1185,16 +1184,12 @@ test('settings preview is not overwritten by an older app-shell appearance reque
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
   await page.getByRole('button', { name: /外观与壁纸/ }).click()
 
-  const legacyThemes = page.locator('.legacy-visual-presets')
-  if (!await legacyThemes.evaluate((element) => (element as HTMLDetailsElement).open)) {
-    await legacyThemes.locator('summary').click()
-  }
-  await legacyThemes.locator('.visual-preset-card').filter({ hasText: '曦光' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-visual-preset', 'solstice')
+  await page.locator('.visual-preset-card').filter({ hasText: '暮光熔金' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-visual-preset', 'ember')
 
   // Let the deliberately delayed shell request finish; it must not restore stale settings.
   await page.waitForTimeout(1500)
-  await expect(page.locator('html')).toHaveAttribute('data-visual-preset', 'solstice')
+  await expect(page.locator('html')).toHaveAttribute('data-visual-preset', 'ember')
 })
 
 test('visual preset and motion gallery captures deterministic candidates', async ({ page }, testInfo) => {
@@ -1211,12 +1206,10 @@ test('visual preset and motion gallery captures deterministic candidates', async
   let darkThemeSaved = false
   const captures: Array<{ kind: string; id: string; viewport: string }> = []
   const presets = [
-    { id: 'aurora', name: '极光漫游' },
-    { id: 'solstice', name: '曦光' },
-    { id: 'prism', name: '棱镜花园' },
-    { id: 'nocturne', name: '深海夜航' },
-    { id: 'observatory', name: '信号图谱' },
-    { id: 'atelier', name: '编辑画布' },
+    { id: 'nebula', name: '星云漫游' },
+    { id: 'abyss', name: '深海潮汐' },
+    { id: 'ember', name: '暮光熔金' },
+    { id: 'moonlit', name: '月雾庭园' },
   ] as const
   const motions = ['full', 'subtle', 'off'] as const
 
@@ -1230,24 +1223,30 @@ test('visual preset and motion gallery captures deterministic candidates', async
       darkThemeSaved = true
     }
 
-    // Open the compatibility group once so legacy selections remain covered too.
-    const legacyThemeDisclosure = page.locator('.legacy-visual-presets')
-    if (!await legacyThemeDisclosure.evaluate((element) => (element as HTMLDetailsElement).open)) {
-      await legacyThemeDisclosure.locator('summary').click()
-    }
+    // The picker exposes exactly four current directions. Legacy IDs remain
+    // compatibility inputs, not additional selectable themes.
+    const presetCards = page.locator('.visual-preset-card')
+    await expect(presetCards).toHaveCount(4)
+    await expect(page.locator('.legacy-visual-presets')).toHaveCount(0)
 
     // Exercise every real Settings control while the page is mounted only once.
+    const paletteSignatures: string[] = []
     for (const preset of presets) {
-      await page.locator('.visual-preset-card').filter({ hasText: preset.name }).click()
+      const presetCard = presetCards.filter({ hasText: preset.name })
+      await presetCard.click()
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
-      if (preset.id === 'observatory') {
-        await expect(page.locator('.observatory-routes')).toBeVisible()
-        await expect(page.locator('.observatory-nodes')).toBeVisible()
-      }
-      if (preset.id === 'atelier') {
-        await expect(page.locator('.atelier-columns')).toBeVisible()
-      }
+      await expect(presetCard).toHaveAttribute('aria-pressed', 'true')
+      await expect(presetCard.locator(`.preset-art-${preset.id}`)).toBeVisible()
+      const paletteValues = await page.locator('html').evaluate((element) => {
+        const style = getComputedStyle(element)
+        return ['--preset-glow-a', '--preset-glow-b', '--preset-glow-c']
+          .map((token) => style.getPropertyValue(token).trim())
+      })
+      expect(paletteValues.every(Boolean), `${preset.id} must resolve all of its palette tokens.`).toBe(true)
+      paletteSignatures.push(paletteValues.join('|'))
     }
+    expect(new Set(paletteSignatures).size, 'All four selectable themes must have distinct palettes.')
+      .toBe(presets.length)
     for (const motion of motions) {
       await page.getByLabel('动态效果').selectOption(motion)
       await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
@@ -1259,15 +1258,9 @@ test('visual preset and motion gallery captures deterministic candidates', async
     await page.getByRole('link', { name: '开始' }).click()
     await expect(page.locator('.home-view')).toBeVisible()
     await expectHomeWidgetGalleryReady(page)
-    // The workspace teaser only exists on the homepage, so check its Editorial
-    // Canvas surface after navigating here rather than while Settings is mounted.
-    await page.evaluate(() => document.fonts.ready)
-    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'atelier' })
-    const editorialWorkspaceSurface = await page.locator('.workspace-teaser').evaluate((element) => getComputedStyle(element).backgroundColor)
-    expect(editorialWorkspaceSurface, 'Editorial Canvas must not use the full saturated vermilion workspace panel.')
-      .not.toBe('rgb(225, 122, 90)')
-    expect(editorialWorkspaceSurface).not.toBe('rgb(184, 78, 55)')
-    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'aurora' })
+    // The previous theme-specific Editorial Canvas surface is no longer part
+    // of the four-direction glass system; atmosphere is checked below instead.
+    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'nebula' })
 
     // The Settings page already supersedes the app-shell request on mount.
     // Repeat the cancellation after navigation so no late initial restore can
@@ -1276,6 +1269,7 @@ test('visual preset and motion gallery captures deterministic candidates', async
       window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
     })
 
+    const atmosphereSignatures: string[] = []
     for (const preset of presets) {
       await page.evaluate((id) => { document.documentElement.dataset.visualPreset = id }, preset.id)
       await expect(page.locator('html')).toHaveAttribute('data-visual-preset', preset.id)
@@ -1286,55 +1280,14 @@ test('visual preset and motion gallery captures deterministic candidates', async
         await page.setViewportSize({ width: viewport.width, height: viewport.height })
         await page.waitForTimeout(150)
 
-        if (viewport.id === 'desktop-1440' && (preset.id === 'observatory' || preset.id === 'atelier')) {
-          const gridMetrics = await page.locator('.shortcut-widget .shortcut-grid').evaluate((element) => {
-            const grid = element.getBoundingClientRect()
-            const cards = Array.from(element.querySelectorAll<HTMLElement>('.shortcut-card'))
-            const firstTop = cards[0]?.getBoundingClientRect().top ?? 0
-            const firstRow = cards.map((card) => card.getBoundingClientRect())
-              .filter((rect) => Math.abs(rect.top - firstTop) < 1)
-            return {
-              firstRowCount: firstRow.length,
-              leftGap: firstRow.length ? Math.min(...firstRow.map((rect) => rect.left)) - grid.left : Number.POSITIVE_INFINITY,
-              rightGap: firstRow.length ? grid.right - Math.max(...firstRow.map((rect) => rect.right)) : Number.POSITIVE_INFINITY,
-            }
-          })
-          expect(gridMetrics.firstRowCount, 'The preview fixture should render shortcut cards.')
-            .toBeGreaterThan(1)
-          expect(gridMetrics.leftGap, 'The first shortcut row should align with the grid start.')
-            .toBeLessThanOrEqual(3)
-          expect(gridMetrics.rightGap, 'The final shortcut in the first row should use the available row width.')
-            .toBeLessThanOrEqual(3)
-
-          const annotationOverlaps = await page.evaluate((presetId) => {
-            const annotationSelector = presetId === 'observatory'
-              ? '.observatory-map-labels text'
-              : '.atelier-type text'
-            const protectedSelectors = [
-              '.home-context',
-              '.hero-card',
-              '.weather-card',
-              '.search-panel',
-              '.shortcut-section',
-              '.workspace-teaser',
-            ]
-            const protectedRects = protectedSelectors.flatMap((selector) =>
-              Array.from(document.querySelectorAll<HTMLElement>(selector)).map((element) => ({
-                selector,
-                rect: element.getBoundingClientRect(),
-              })),
-            )
-            return Array.from(document.querySelectorAll<SVGTextElement>(annotationSelector)).flatMap((label) => {
-              const rect = label.getBoundingClientRect()
-              return protectedRects
-                .filter(({ rect: zone }) => rect.width > 0 && rect.height > 0
-                  && rect.left < zone.right && rect.right > zone.left
-                  && rect.top < zone.bottom && rect.bottom > zone.top)
-                .map(({ selector }) => ({ text: label.textContent?.trim() || '', selector }))
-            })
-          }, preset.id)
-          expect(annotationOverlaps, 'Decorative theme labels must not collide with live Home content.')
-            .toEqual([])
+        if (viewport.id === 'desktop-1440') {
+          const atmosphere = await page.locator('.ambient-backdrop').evaluate((element) => ({
+            before: getComputedStyle(element, '::before').backgroundImage,
+            after: getComputedStyle(element, '::after').backgroundImage,
+          }))
+          expect(atmosphere.before, `${preset.id} must render its ambient backdrop.`).not.toBe('none')
+          expect(atmosphere.after, `${preset.id} must render its atmospheric detail layer.`).not.toBe('none')
+          atmosphereSignatures.push(`${atmosphere.before}|${atmosphere.after}`)
         }
 
         await page.screenshot({
@@ -1346,8 +1299,11 @@ test('visual preset and motion gallery captures deterministic candidates', async
       }
     }
 
-    // Motion assertions below target Aurora's animated ribbon, not the final gallery preset.
-    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'aurora' })
+    expect(new Set(atmosphereSignatures).size, 'Each theme must render a distinct background atmosphere.')
+      .toBe(presets.length)
+
+    // Motion assertions target the Nebula Drift atmosphere.
+    await page.evaluate(() => { document.documentElement.dataset.visualPreset = 'nebula' })
 
     const motionMetrics: Array<Record<string, string | boolean>> = []
     for (const motion of motions) {
@@ -1377,10 +1333,10 @@ test('visual preset and motion gallery captures deterministic candidates', async
       expect(metrics.reducedMotionMedia).toBe(false)
       if (motion === 'full') {
         expect(metrics.widgetAnimationName).not.toBe('none')
-        expect(metrics.backdropAfterAnimationName).toBe('alaxee-aurora-ribbon')
+        expect(metrics.backdropAfterAnimationName).toBe('nebula-drift')
       } else if (motion === 'subtle') {
         expect(metrics.widgetAnimationDuration).toBe('0.35s')
-        expect(metrics.backdropAfterAnimationDuration).toBe('92s')
+        expect(metrics.backdropAfterAnimationDuration).toBe('104s')
       } else {
         expect(metrics.widgetAnimationName).toBe('none')
         expect(metrics.backdropAfterAnimationName).toBe('none')
@@ -1395,21 +1351,21 @@ test('visual preset and motion gallery captures deterministic candidates', async
       captures.push({ kind: 'motion', id: motion, viewport: 'desktop-1440' })
     }
 
-    // Capture Atelier's light paper treatment as a separate variant too.
+    // Capture Moonlit Garden with the independent light base theme too.
     await page.evaluate(() => {
       const root = document.documentElement
-      root.dataset.visualPreset = 'atelier'
+      root.dataset.visualPreset = 'moonlit'
       root.dataset.theme = 'light'
       root.dataset.motion = 'off'
     })
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.waitForTimeout(120)
     await page.screenshot({
-      path: testInfo.outputPath('preset-atelier-light-desktop-1440.png'),
+      path: testInfo.outputPath('preset-moonlit-light-desktop-1440.png'),
       fullPage: true,
       animations: 'disabled',
     })
-    captures.push({ kind: 'preset-light', id: 'atelier', viewport: 'desktop-1440' })
+    captures.push({ kind: 'preset-light', id: 'moonlit', viewport: 'desktop-1440' })
 
     await testInfo.attach('motion-runtime-metrics', {
       body: Buffer.from(JSON.stringify(motionMetrics, null, 2)),
@@ -1445,7 +1401,7 @@ test('OS reduced-motion preference overrides the selected full-motion preset', a
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
   await page.getByRole('button', { name: /外观与壁纸/ }).click()
-  await page.locator('.visual-preset-card').filter({ hasText: '极光漫游' }).click()
+  await page.locator('.visual-preset-card').filter({ hasText: '星云漫游' }).click()
   await page.getByLabel('动态效果').selectOption('full')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'full')
 

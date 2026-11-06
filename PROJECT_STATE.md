@@ -1644,3 +1644,30 @@ Keep PR #1 Draft and unmerged. `main` remains unchanged. No merge, Production, D
 
 ### Safety
 Keep PR #1 open / Draft / unmerged. `main` remains `9a9371a5db72b6abbde682deca1e04781690949c`. No merge, main push, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+## 60. Refresh Virtual QA for the four-theme Home baseline — 2026-11-07 (Asia/Seoul)
+
+### Verified starting point
+- Integration branch: `docs/v0.4-architecture-foundation`; starting head: `67f675d0a1d7bf790fb7ac3e3c38ca1a504467e6`.
+- PR #1: open / Draft / unmerged. `main` remains `9a9371a5db72b6abbde682deca1e04781690949c`; no merge or main update.
+- Exact-SHA Cloudflare Preview for the starting head: [`https://10e55e7d.alaxee-start.pages.dev`](https://10e55e7d.alaxee-start.pages.dev), deployment succeeded.
+- CI run #352 / run ID `42246091442`: success on the starting head.
+- Virtual QA run #250 / run ID `42246091414`: failed on the same head; 52 passed / 6 failed. Its Preview SHA-match step passed and browser tests ran against the exact deployment.
+- The six failures were stale test contracts: collection-wide shortcut text assertion used in Playwright strict mode; desktop frame expected 1240px while the current 1440px frame is 1368px; Hero/Weather ratio expected the retired 8/4 split rather than current 7/5; delayed-settings and gallery tests tried to open the removed legacy-theme disclosure; gallery/reduced-motion cases selected retired theme names and expected retired Observatory/Atelier artwork and Aurora animation values.
+- QA artifact upload then failed because GitHub Actions artifact storage quota was exhausted; therefore no downloadable QA screenshot/trace bundle is available.
+
+### Completed in this work unit
+- Updated only `e2e/visual-qa.spec.ts` to match the current UI and runtime: correct multi-card assertion; 1368px desktop frame; 7/5 Home widget ratio; exactly four current theme cards with no legacy disclosure; current Chinese names and IDs; distinct per-theme palette and background-layer assertions; current Nebula animation name and 104s subtle-motion duration.
+- Kept the privacy split assertion for the exact public-service ID and the private-service card identity checks. The tests still exercise desktop/mobile screenshots, overflow, motion behavior, and exact Preview-SHA matching.
+- No application runtime, user data, Supabase schema/RLS, Cloudflare configuration, Production or `main` files changed.
+
+### Validation and blocker
+- The E2E update is committed with this checkpoint. Its new head SHA must be read from the live branch ref; results from `67f675d0a1d7bf790fb7ac3e3c38ca1a504467e6` do not carry forward.
+- CI, Cloudflare Pages Preview and Virtual QA for the new head are pending verification. Local execution was not available in this GitHub-only change unit.
+- PR #1 remains 380 commits ahead of its merge base and 2 commits behind the current `main`; the two newer `main` commits require separate inspection before any integration decision. No rebase or merge was performed.
+
+### Next action — exactly one
+Verify CI, Cloudflare Pages Preview and Virtual QA once for the new exact branch-head SHA. If those checks pass, separately inspect the two commits by which `main` has advanced before deciding how to integrate.
+
+### Safety
+Keep PR #1 Draft and unmerged. No push to `main`, Production deployment/configuration, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
