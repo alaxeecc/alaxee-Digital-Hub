@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const main = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8')
+const layoutSource = await readFile(new URL('../src/lib/layout.ts', import.meta.url), 'utf8')
+const widgetContract = await readFile(new URL('../src/core/modules/contract.ts', import.meta.url), 'utf8')
+const homePage = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
 const layout = await readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8')
 const weather = await readFile(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 const settingsPage = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
@@ -49,6 +52,16 @@ test('Settings uses a responsive master-detail category rail and one focused con
   assert.match(settingsPage, /aria-label="设置分类"/)
   assert.match(settingsPage, /v-show="activeSettingsSection === 'appearance'"/)
   assert.match(settingsPage, /v-show="activeSettingsSection === 'search'"/)
+})
+
+test('Home 7/5 composition is supported by layout types, normalization and the width editor', () => {
+  const spanContract = /export type WidgetSpan = 4 \\| 5 \\| 6 \\| 7 \\| 8 \\| 12/
+  assert.match(layoutSource, spanContract)
+  assert.match(widgetContract, spanContract)
+  assert.match(layoutSource, /const validSpans: WidgetSpan\\[\\] = \\[4, 5, 6, 7, 8, 12\\]/)
+  assert.ok(homePage.includes('if ([4, 5, 6, 7, 8, 12].includes(value))'))
+  assert.ok(homePage.includes('<option :value="7">略宽</option>'))
+  assert.ok(homePage.includes('<option :value="5">略窄</option>'))
 })
 
 test('mobile layouts collapse to a single column without horizontal overflow', () => {

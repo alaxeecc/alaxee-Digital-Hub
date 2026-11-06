@@ -3,7 +3,7 @@ import type { Component, InjectionKey } from 'vue'
 export const WIDGET_API_VERSION = 1 as const
 
 export type WidgetApiVersion = typeof WIDGET_API_VERSION
-export type WidgetSpan = 4 | 6 | 8 | 12
+export type WidgetSpan = 4 | 5 | 6 | 7 | 8 | 12
 
 export interface WidgetHostContext {
   readonly widgetInstanceId: string

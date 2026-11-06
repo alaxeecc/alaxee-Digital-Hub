@@ -3,7 +3,7 @@ import { widgetRegistry } from '../core/modules/registry.ts'
 export type LayoutTemplate = 'balanced' | 'minimal' | 'dashboard'
 /** Layout IDs stay data-driven; the registry is the source of supported IDs. */
 export type WidgetId = string
-export type WidgetSpan = 4 | 6 | 8 | 12
+export type WidgetSpan = 4 | 5 | 6 | 7 | 8 | 12
 
 export type DashboardWidget = {
   id: WidgetId
@@ -70,7 +70,7 @@ const templates: Record<LayoutTemplate, TemplateDefinition> = {
   },
 }
 
-const validSpans: WidgetSpan[] = [4, 6, 8, 12]
+const validSpans: WidgetSpan[] = [4, 5, 6, 7, 8, 12]
 
 export function cloneLayout(layout: DashboardLayout): DashboardLayout {
   return {

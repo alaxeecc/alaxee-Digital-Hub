@@ -328,7 +328,7 @@ function toggleWidget(widget: DashboardWidget) {
 
 function updateWidgetSpan(widget: DashboardWidget, event: Event) {
   const value = Number((event.target as HTMLSelectElement).value)
-  if ([4, 6, 8, 12].includes(value)) widget.span = value as WidgetSpan
+  if ([4, 5, 6, 7, 8, 12].includes(value)) widget.span = value as WidgetSpan
 }
 
 function moveDraftWidget(index: number, offset: number) {
@@ -517,7 +517,7 @@ onUnmounted(() => {
             <span class="drag-handle" :aria-label="`拖动${widgetLabels[widget.id] || widget.id}`"><GripVertical :size="17" /></span>
             <div class="widget-editor-name"><strong>{{ widgetLabels[widget.id] || '暂不支持的模块' }}</strong><small>{{ isDashboardWidgetRegistered(widget.id) ? (widget.visible ? '显示在首页' : '已隐藏') : `当前版本无法加载 · ${widget.id}（配置已保留）` }}</small></div>
             <select :value="widget.span" aria-label="模块宽度" :disabled="!widget.visible" @change="updateWidgetSpan(widget, $event)">
-              <option :value="12">整行</option><option :value="8">宽</option><option :value="6">半宽</option><option :value="4">窄</option>
+              <option :value="12">整行</option><option :value="8">宽</option><option :value="7">略宽</option><option :value="6">半宽</option><option :value="5">略窄</option><option :value="4">窄</option>
             </select>
             <button class="quiet-icon" type="button" :disabled="index === 0" aria-label="上移" @click="moveDraftWidget(index, -1)"><ChevronUp :size="16" /></button>
             <button class="quiet-icon" type="button" :disabled="index === draftLayout.widgets.length - 1" aria-label="下移" @click="moveDraftWidget(index, 1)"><ChevronDown :size="16" /></button>

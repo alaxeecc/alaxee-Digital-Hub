@@ -16,6 +16,10 @@ test('default templates contain all five supported widgets', () => {
     const layout = createLayout(template)
     assert.equal(layout.template, template)
     assert.equal(layout.widgets.length, 5)
+    if (template === 'balanced') {
+      assert.equal(layout.widgets.find((widget) => widget.id === 'hero')?.span, 7)
+      assert.equal(layout.widgets.find((widget) => widget.id === 'weather')?.span, 5)
+    }
     assert.deepEqual(new Set(layout.widgets.map((widget) => widget.id)), new Set(['hero', 'weather', 'search', 'bookmarks', 'workspace']))
   }
 })
@@ -47,7 +51,7 @@ test('normalization removes malformed and duplicate entries, preserves unknown w
   assert.equal(normalized.widgets[0].span, 6)
   assert.equal(normalized.widgets[1].span, 12)
   assert.equal(normalized.widgets[1].visible, true)
-  assert.equal(normalized.widgets[2].span, 6)
+  assert.equal(normalized.widgets[2].span, 5)
 })
 
 test('moving a widget changes order without mutating the source layout', () => {
