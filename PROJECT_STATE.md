@@ -1754,3 +1754,17 @@ Verify CI, Cloudflare Preview and Virtual QA once for the exact checkpoint head 
 
 ### Safety
 Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+
+## 65. Prevent optional QA artifact quota from failing a passing browser gate — 2026-11-07 (Asia/Tokyo)
+
+- Exact starting head: `657db616745b9a6cf0e5bd51e2187eaa77817416` on `docs/v0.4-architecture-foundation`. CI passed; Cloudflare Preview passed; browser execution completed with 58 passed and one flaky test that passed on retry. The Virtual QA job's only failing step was the optional artifact upload, with GitHub reporting artifact storage quota exhausted.
+- Updated `.github/workflows/virtual-qa.yml` so the report/screenshots/traces upload uses `continue-on-error: true`. The browser test step remains a hard gate; only optional report retention is non-blocking. This does not pretend artifacts uploaded when quota is exhausted.
+- No change to test assertions, app code, production configuration, DNS, database or RLS in this unit.
+- This commit must receive fresh CI, Preview and Virtual QA verification; previous SHA results do not carry forward.
+
+### Next action — exactly one
+Verify the new exact branch SHA and its CI, Preview and Virtual QA results once.
+
+### Safety
+Keep PR #1 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
