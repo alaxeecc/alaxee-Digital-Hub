@@ -1,0 +1,356 @@
+/* ALAXEE — distributed interaction craft.
+   Each surface has its own motion language; this is not a single page-wide effect.
+   Pointer response is event-driven and only enabled for fine hover pointers. */
+
+:root {
+  --alaxee-interaction-ease: cubic-bezier(.2, .8, .2, 1);
+  --alaxee-interaction-spring: cubic-bezier(.18, .9, .22, 1.28);
+}
+
+/* Brand mark: the orbit, flare and XEE lettering behave as a small identity object. */
+.brand-lockup .alaxee-logo__symbol {
+  transform-origin: 50% 50%;
+  transition: transform .62s var(--alaxee-interaction-spring), filter .4s ease;
+}
+.brand-lockup .alaxee-logo__xee {
+  background-size: 180% 100%;
+  background-position: 0 50%;
+  transition: background-position .8s ease, filter .4s ease;
+}
+.brand-lockup:hover .alaxee-logo__symbol,
+.brand-lockup:focus-visible .alaxee-logo__symbol {
+  transform: rotate(7deg) scale(1.09);
+  filter: drop-shadow(0 7px 18px rgba(116, 201, 235, .42));
+}
+.brand-lockup:hover .alaxee-logo__xee,
+.brand-lockup:focus-visible .alaxee-logo__xee {
+  background-position: 100% 50%;
+  filter: drop-shadow(0 1px 10px rgba(185, 146, 233, .34));
+}
+
+/* Navigation: each destination gets a different icon gesture and a shared moving underline. */
+.top-nav .nav-link {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color .22s ease, background .22s ease, transform .22s var(--alaxee-interaction-ease);
+}
+.top-nav .nav-link::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 1px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, var(--accent), rgba(111, 218, 231, .9), transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .28s var(--alaxee-interaction-ease);
+}
+.top-nav .nav-link:hover::after,
+.top-nav .nav-link:focus-visible::after,
+.top-nav .nav-link.router-link-active::after {
+  transform: scaleX(1);
+}
+.top-nav .nav-link > svg {
+  transform-origin: 50% 50%;
+  transition: transform .36s var(--alaxee-interaction-spring), color .2s ease;
+}
+.top-nav .nav-link:nth-child(1):hover > svg,
+.top-nav .nav-link:nth-child(1):focus-visible > svg { transform: translateY(-2px) scale(1.12); }
+.top-nav .nav-link:nth-child(2):hover > svg,
+.top-nav .nav-link:nth-child(2):focus-visible > svg { transform: rotateY(28deg) rotate(-7deg); }
+.top-nav .nav-link:nth-child(3):hover > svg,
+.top-nav .nav-link:nth-child(3):focus-visible > svg { transform: translateY(-2px) rotate(-5deg) scale(1.08); }
+.top-nav .nav-link:nth-child(4):hover > svg,
+.top-nav .nav-link:nth-child(4):focus-visible > svg { transform: rotate(55deg); }
+.account-trigger .account-chevron { transition: transform .3s var(--alaxee-interaction-spring); }
+.account-trigger[aria-expanded='true'] .account-chevron { transform: rotate(180deg); }
+.account-trigger:hover .account-avatar-fallback,
+.account-trigger:focus-visible .account-avatar-fallback { transform: rotate(-7deg) scale(1.08); }
+.account-avatar-fallback { transition: transform .36s var(--alaxee-interaction-spring); }
+
+/* Hero: a warm local light follows the pointer; the clock has its own slow chromatic breath. */
+.hero-card {
+  position: relative;
+  isolation: isolate;
+  transition: transform .28s var(--alaxee-interaction-ease), border-color .24s ease, box-shadow .24s ease;
+}
+.hero-card > :not(.hero-pointer-aura) { position: relative; z-index: 1; }
+.hero-pointer-aura {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(390px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(190, 174, 255, .17), rgba(107, 201, 222, .075) 38%, transparent 74%);
+  transition: opacity .35s ease;
+}
+.hero-card:hover .hero-pointer-aura { opacity: 1; }
+.hero-card:hover .clock-display { animation: hero-clock-glimmer 5.8s ease-in-out infinite; }
+.hero-card:hover .pulse-dot { animation: hero-status-breathe 1.8s ease-in-out infinite; }
+@keyframes hero-clock-glimmer {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(134, 170, 255, 0)); }
+  50% { filter: drop-shadow(0 0 12px rgba(134, 170, 255, .2)); }
+}
+@keyframes hero-status-breathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 7px var(--success); }
+  50% { transform: scale(1.45); box-shadow: 0 0 17px var(--success); }
+}
+
+/* Weather: orbital rings drift independently from the moving weather glyph. */
+.weather-card::after {
+  transform-origin: 50% 50%;
+  animation: weather-orbit-turn 72s linear infinite;
+}
+.weather-pointer-aura {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(88, 213, 225, .18), transparent 72%);
+  transition: opacity .34s ease;
+}
+.weather-card > :not(.weather-pointer-aura) { position: relative; z-index: 1; }
+.weather-card:hover .weather-pointer-aura { opacity: 1; }
+.weather-current-emoji { transform-origin: 50% 75%; }
+.weather-card:hover .weather-current-emoji { animation: weather-glyph-float 2.8s ease-in-out infinite; }
+.weather-card:hover .section-kicker > svg { animation: weather-sun-turn 5.5s ease-in-out infinite; }
+.weather-refresh:not(:disabled):hover svg { transform: rotate(-35deg); }
+.weather-refresh svg { transition: transform .35s var(--alaxee-interaction-spring); }
+@keyframes weather-orbit-turn { to { transform: rotate(1turn); } }
+@keyframes weather-glyph-float {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+@keyframes weather-sun-turn {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(38deg); }
+}
+
+/* Search: focus wakes the search glyph; the action button has a separate light sweep. */
+.search-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: border-color .24s ease, box-shadow .24s ease, transform .24s ease;
+}
+.search-panel > :not(.search-pointer-aura) { position: relative; z-index: 1; }
+.search-pointer-aura {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(300px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(156, 164, 255, .18), rgba(89, 202, 215, .08) 42%, transparent 76%);
+  transition: opacity .28s ease;
+}
+.search-panel:hover .search-pointer-aura,
+.search-panel:focus-within .search-pointer-aura { opacity: 1; }
+.search-panel:focus-within { border-color: color-mix(in srgb, var(--accent) 62%, var(--alaxee-glass-border)); }
+.search-panel:focus-within .search-icon { animation: search-icon-awaken .58s var(--alaxee-interaction-spring); color: var(--accent); }
+.search-submit { position: relative; overflow: hidden; transition: transform .24s var(--alaxee-interaction-spring), box-shadow .24s ease; }
+.search-submit::before {
+  content: '';
+  position: absolute;
+  inset: -60% auto -60% -45%;
+  width: 38%;
+  transform: translateX(-160%) rotate(20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), transparent);
+  transition: transform .55s ease;
+}
+.search-submit:hover { transform: translateY(-2px) rotate(-2deg); box-shadow: 0 10px 27px rgba(118, 111, 225, .36); }
+.search-submit:hover::before { transform: translateX(510%) rotate(20deg); }
+.search-submit:active { transform: translateY(0) scale(.95); }
+.search-submit svg { transition: transform .32s var(--alaxee-interaction-spring); }
+.search-submit:hover svg { transform: translate(2px, -2px); }
+@keyframes search-icon-awaken {
+  0% { transform: rotate(-20deg) scale(.82); }
+  65% { transform: rotate(12deg) scale(1.12); }
+  100% { transform: rotate(0) scale(1); }
+}
+
+/* Quick links: individual icon gestures make the grid feel like a collection, not clones. */
+.shortcut-card { transition: transform .32s var(--alaxee-interaction-spring), border-color .24s ease, box-shadow .28s ease; }
+.shortcut-card .shortcut-icon { transform-origin: 50% 55%; transition: transform .32s var(--alaxee-interaction-spring), filter .26s ease; }
+.shortcut-card .shortcut-arrow { transition: transform .28s var(--alaxee-interaction-spring), color .22s ease; }
+.shortcut-card:hover .shortcut-arrow { transform: translate(3px, -3px); color: var(--accent); }
+.shortcut-card:nth-child(4n + 1):hover .shortcut-icon { transform: translateY(-3px) rotate(-8deg) scale(1.09); filter: drop-shadow(0 5px 8px rgba(152, 142, 255, .28)); }
+.shortcut-card:nth-child(4n + 2):hover .shortcut-icon { transform: rotate(9deg) scale(1.12); filter: drop-shadow(0 5px 8px rgba(94, 206, 218, .25)); }
+.shortcut-card:nth-child(4n + 3):hover .shortcut-icon { transform: translateY(-4px) scale(1.08); filter: drop-shadow(0 5px 8px rgba(221, 150, 203, .25)); }
+.shortcut-card:nth-child(4n):hover .shortcut-icon { transform: rotate(-11deg) scale(1.1); filter: drop-shadow(0 5px 8px rgba(236, 188, 117, .26)); }
+.shortcut-card:hover .shortcut-favorite-mark { animation: shortcut-favorite-twinkle .9s ease-in-out infinite alternate; }
+@keyframes shortcut-favorite-twinkle { from { transform: scale(.9) rotate(-8deg); } to { transform: scale(1.18) rotate(8deg); } }
+
+/* Private service tiles: their own local light and brand mark response. */
+.personal-service-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform .28s var(--alaxee-interaction-spring), border-color .24s ease, box-shadow .26s ease;
+}
+.personal-service-card::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(190px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(125, 178, 255, .17), transparent 74%);
+  transition: opacity .28s ease;
+}
+.personal-service-card > * { position: relative; z-index: 1; }
+.personal-service-card:hover::before { opacity: 1; }
+.personal-service-mark { transform-origin: 50% 55%; transition: transform .38s var(--alaxee-interaction-spring), filter .28s ease; }
+.personal-service-card:hover .personal-service-mark { transform: rotate(-8deg) scale(1.13); filter: drop-shadow(0 5px 7px rgba(128, 180, 255, .22)); }
+.personal-service-card:hover .personal-service-status { letter-spacing: .035em; }
+
+/* Workspace: the overview surface and each focus row respond as separate layers. */
+.workspace-teaser {
+  position: relative;
+  isolation: isolate;
+  transition: transform .28s var(--alaxee-interaction-ease), border-color .24s ease, box-shadow .24s ease;
+}
+.workspace-teaser > :not(.workspace-pointer-aura) { position: relative; z-index: 1; }
+.workspace-pointer-aura {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(360px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(194, 160, 255, .15), rgba(103, 198, 212, .065) 40%, transparent 76%);
+  transition: opacity .32s ease;
+}
+.workspace-teaser:hover .workspace-pointer-aura { opacity: 1; }
+.workspace-focus-item {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform .24s var(--alaxee-interaction-spring), border-color .2s ease, background .2s ease;
+}
+.workspace-focus-item::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(220px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(141, 171, 255, .16), transparent 74%);
+  transition: opacity .24s ease;
+}
+.workspace-focus-item:hover::before { opacity: 1; }
+.workspace-focus-item:hover { transform: translateX(3px); }
+.workspace-focus-item .focus-priority { transition: transform .24s ease, box-shadow .24s ease; }
+.workspace-focus-item:hover .focus-priority { transform: scale(1.28); box-shadow: 0 0 0 4px rgba(239, 119, 119, .10); }
+.workspace-focus-item.note-focus-item:hover > span:first-child { transform: rotate(-12deg) scale(1.12); }
+.workspace-focus-item.note-focus-item > span:first-child { display: inline-block; transition: transform .3s var(--alaxee-interaction-spring); }
+
+/* Other work surfaces: their feedback is tactile and brief, not the same card hover. */
+.workspace-stat { transition: transform .24s var(--alaxee-interaction-spring), box-shadow .24s ease, border-color .24s ease; }
+.workspace-stat:hover { transform: translateY(-2px); }
+.bookmark-managed-item { transition: transform .24s var(--alaxee-interaction-spring), border-color .2s ease, box-shadow .22s ease; }
+.bookmark-managed-item:hover { transform: translateY(-2px); }
+.todo-row .todo-toggle,
+.todo-row button { transition: transform .22s var(--alaxee-interaction-spring), color .2s ease; }
+.todo-row:hover .todo-toggle { transform: rotate(-12deg) scale(1.1); }
+.note-item { transition: transform .24s var(--alaxee-interaction-spring), border-color .2s ease, box-shadow .22s ease; }
+.note-item:hover { transform: translateY(-2px); }
+.visual-preset-card .visual-preset-art { transform-origin: 50% 50%; transition: transform .4s var(--alaxee-interaction-spring), filter .3s ease; }
+.visual-preset-card:hover .visual-preset-art { transform: scale(1.035); filter: saturate(1.16) contrast(1.04); }
+
+/* Buttons and compact controls use a consistent press response. */
+.primary-button,
+.secondary-button,
+.customize-button,
+.icon-button,
+.quiet-icon,
+.reveal-button,
+.weather-refresh {
+  transform-origin: 50% 55%;
+  transition: transform .22s var(--alaxee-interaction-spring), box-shadow .22s ease, color .2s ease, border-color .2s ease;
+}
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.customize-button:active,
+.icon-button:active,
+.weather-refresh:active:not(:disabled) { transform: scale(.96); }
+.primary-button:hover:not(:disabled) { box-shadow: 0 11px 28px rgba(118, 111, 225, .32); }
+.customize-button:hover svg,
+.secondary-button:hover svg { transform: translateY(-1px) rotate(-5deg); }
+.customize-button svg,
+.secondary-button svg { transition: transform .24s var(--alaxee-interaction-spring); }
+
+/* Slightly slower, lower-amplitude behavior in the explicit subtle mode. */
+:root[data-motion='subtle'] .weather-card::after { animation-duration: 130s; }
+:root[data-motion='subtle'] .hero-card:hover .clock-display { animation-duration: 9s; }
+:root[data-motion='subtle'] .workspace-focus-item:hover { transform: translateX(1px); }
+
+/* The explicit motion-off setting and OS preference suppress every new animation. */
+:root[data-motion='off'] .weather-card::after,
+:root[data-motion='off'] .hero-card:hover .clock-display,
+:root[data-motion='off'] .hero-card:hover .pulse-dot,
+:root[data-motion='off'] .weather-card:hover .weather-current-emoji,
+:root[data-motion='off'] .weather-card:hover .section-kicker > svg,
+:root[data-motion='off'] .shortcut-card:hover .shortcut-favorite-mark {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-lockup .alaxee-logo__symbol,
+  .brand-lockup .alaxee-logo__xee,
+  .top-nav .nav-link,
+  .top-nav .nav-link::after,
+  .top-nav .nav-link > svg,
+  .account-trigger .account-chevron,
+  .account-avatar-fallback,
+  .hero-card,
+  .hero-pointer-aura,
+  .weather-card::after,
+  .weather-pointer-aura,
+  .weather-current-emoji,
+  .weather-refresh svg,
+  .search-panel,
+  .search-pointer-aura,
+  .search-submit,
+  .search-submit::before,
+  .search-submit svg,
+  .shortcut-card,
+  .shortcut-card .shortcut-icon,
+  .shortcut-card .shortcut-arrow,
+  .personal-service-card,
+  .personal-service-card::before,
+  .personal-service-mark,
+  .workspace-teaser,
+  .workspace-pointer-aura,
+  .workspace-focus-item,
+  .workspace-focus-item::before,
+  .workspace-focus-item .focus-priority,
+  .workspace-focus-item.note-focus-item > span:first-child,
+  .workspace-stat,
+  .bookmark-managed-item,
+  .todo-row button,
+  .note-item,
+  .visual-preset-card .visual-preset-art,
+  .primary-button,
+  .secondary-button,
+  .customize-button,
+  .icon-button,
+  .weather-refresh {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .hero-pointer-aura,
+  .weather-pointer-aura,
+  .search-pointer-aura,
+  .workspace-pointer-aura,
+  .personal-service-card::before,
+  .workspace-focus-item::before { display: none; }
+}
