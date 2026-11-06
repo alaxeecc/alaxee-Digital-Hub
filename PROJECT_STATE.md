@@ -1850,3 +1850,11 @@ Delete the ten superseded non-main branch refs through GitHub's Branches page, p
 
 ### Safety
 Keep main at 411462bafeb5f1f7fb0cee08d90577ce91a1d192. Do not force-update refs, merge abandoned drafts, change Production, DNS or Supabase database/schema/RLS.
+
+## 70. Preserve the still-referenced shared agent branch during branch cleanup — 2026-11-07 (Asia/Tokyo)
+
+- Follow-up inspection found `.github/workflows/opencode-cloud-agent.yml` still hard-codes its `workflow_dispatch` job to `refs/heads/docs/v0.4-architecture-foundation`. The repository's shared checkpoint process also still records state on this branch.
+- Correction to Section 69: do **not** delete `docs/v0.4-architecture-foundation` yet. Preserve `main` and this shared operational branch until the Cloud Agent workflow is updated to create/use a fresh task branch from `main`, and the checkpoint ownership is moved.
+- The other nine non-main branches are stale experiment/feature refs and have no open PRs now: `chore/opencode-cloud-agent`, `design/experience-theme-roadmap`, `eval/bolt-agent-trial`, `feat/home-content-measure`, `feat/home-content-measurement`, `feat/home-glass-baseline`, `feat/home-material-recipe-preview`, `fix/mobile-navigation-and-visual-fixtures`, `fix/tablet-home-layout`.
+- No branch refs were deleted because the available GitHub integration has no delete-ref action. The seven abandoned open Draft PRs (#2–#7 and #9) were successfully closed; PR #8 was already closed. All their code remains out of main.
+- Next action: update the Cloud Agent workflow / checkpoint policy to use a fresh branch from main, then delete the nine stale refs through a GitHub interface/API with DELETE-ref capability.
