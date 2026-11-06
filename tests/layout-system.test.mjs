@@ -55,10 +55,10 @@ test('Settings uses a responsive master-detail category rail and one focused con
 })
 
 test('Home 7/5 composition is supported by layout types, normalization and the width editor', () => {
-  const spanContract = /export type WidgetSpan = 4 \\| 5 \\| 6 \\| 7 \\| 8 \\| 12/
-  assert.match(layoutSource, spanContract)
-  assert.match(widgetContract, spanContract)
-  assert.match(layoutSource, /const validSpans: WidgetSpan\\[\\] = \\[4, 5, 6, 7, 8, 12\\]/)
+  const spanContract = 'export type WidgetSpan = 4 | 5 | 6 | 7 | 8 | 12'
+  assert.ok(layoutSource.includes(spanContract))
+  assert.ok(widgetContract.includes(spanContract))
+  assert.ok(layoutSource.includes('const validSpans: WidgetSpan[] = [4, 5, 6, 7, 8, 12]'))
   assert.ok(homePage.includes('if ([4, 5, 6, 7, 8, 12].includes(value))'))
   assert.ok(homePage.includes('<option :value="7">略宽</option>'))
   assert.ok(homePage.includes('<option :value="5">略窄</option>'))

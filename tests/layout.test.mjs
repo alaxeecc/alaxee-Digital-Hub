@@ -40,16 +40,18 @@ test('normalization removes malformed and duplicate entries, preserves unknown w
     widgets: [
       { id: 'weather', visible: false, span: 6 },
       { id: 'weather', visible: true, span: 12 },
-      { id: 'unknown', visible: true, span: 12 },
+      { id: 'unknown', visible: true, span: 3 },
       { id: 'hero', visible: true, span: 5 },
+      { id: 'workspace', visible: true, span: 7 },
     ],
   })
   assert.equal(normalized.template, 'dashboard')
   assert.equal(normalized.density, 'compact')
-  assert.deepEqual(normalized.widgets.map((widget) => widget.id), ['weather', 'unknown', 'hero', 'search', 'bookmarks', 'workspace'])
+  assert.deepEqual(normalized.widgets.map((widget) => widget.id), ['weather', 'unknown', 'hero', 'workspace', 'search', 'bookmarks'])
   assert.equal(normalized.widgets[0].visible, false)
   assert.equal(normalized.widgets[0].span, 6)
   assert.equal(normalized.widgets[1].span, 12)
+  assert.equal(normalized.widgets[3].span, 7)
   assert.equal(normalized.widgets[1].visible, true)
   assert.equal(normalized.widgets[2].span, 5)
 })
