@@ -145,7 +145,8 @@ Prefer links and exact identifiers over long prose. Remove or supersede stale ch
 
 - Repository rules belong in \`AGENTS.md\`; live progress belongs in \`PROJECT_STATE.md\`; one-off task requirements belong in the relevant PR/issue description.
 - Do not put secrets, personal account data, private user content, tokens, passwords or session credentials into either file.
-- Do not place routine checkpoints on \`main\`. Write to the active non-production branch and keep changes in the existing or a new Draft PR as appropriate.
+- Keep \`main\` as the only persistent integration baseline; never push directly to it. Create a fresh short-lived task branch from the latest \`main\` for each implementation task and open a Draft PR targeting \`main\`. Delete a task branch after its PR is merged when no unfinished work depends on it.
+- Feature/task PR branches must not edit or copy \`PROJECT_STATE.md\`. Record interim progress in the task PR; after the task is merged, update the ledger through a separate short-lived documentation-only branch/PR from the latest \`main\`. Do not keep a permanent shared development/checkpoint branch.
 - Never merge a PR, change \`main\`, deploy or configure Production, alter DNS, modify production data or RLS without explicit owner authorization.
 
 
@@ -158,8 +159,8 @@ The owner has experienced repeated long-response connection interruptions. Optim
 3. **Do not wait on long CI/QA inside one response.** Start or observe the required workflow, confirm the workflow belongs to the expected full commit SHA, and make at most one useful status check during that response. If it is still running, record the run ID, workflow, exact SHA, current stage and matching Preview state, then return. On the next user message, resume by checking that exact run; do not repeatedly poll or restart it.
 4. **Keep progress messages compact and useful.** Before a long tool sequence, state the one immediate goal. Report a durable result as soon as supported. At the end of the response state exactly one next action. Do not provide broad repeated audits, large raw data dumps, speculative redesigns or filler status messages.
 5. **Resume from the checkpoint, not from memory.** On “ALAXEE Start，继续” or an equivalent request, re-read the current root `AGENTS.md` and `PROJECT_STATE.md`, then verify live branch/PR/head/check/Preview facts. Continue from the first unfinished action without asking the owner to repeat context.
-6. **One authoritative shared checkpoint.** While `docs/v0.4-architecture-foundation` is the active integration branch, maintain `PROJECT_STATE.md` only on that branch. Feature PR branches must not edit or copy this shared file; record each feature branch, PR and full head SHA in the integration branch checkpoint. This avoids sibling-branch conflicts. Do not write checkpoints to `main`.
-7. **Checkpoint commit and SHA discipline.** Batch the state update for one completed unit into one checkpoint commit. After that commit, re-fetch the integration branch / PR head because the checkpoint commit advances its SHA and triggers its own checks. Never carry a CI, Preview or QA success forward from a different SHA.
+6. **One canonical checkpoint; no permanent development branch.** `PROJECT_STATE.md` on `main` is canonical. Feature/task PR branches must not edit or copy this file; record interim progress, blockers, exact head SHA, check run IDs and Preview information in the task PR. After a material task is merged, update `PROJECT_STATE.md` through a separate short-lived documentation-only branch/PR from the latest `main`. Do not retain a permanent shared integration or checkpoint branch.
+7. **Checkpoint commit and SHA discipline.** For every task, tie CI, Preview and QA results to the exact task-branch head SHA. If a docs-only checkpoint PR is created after merge, verify its own SHA separately; never carry check results across SHAs. Delete short-lived task/docs branches after their PRs are merged and no unfinished work depends on them.
 8. **Pending is a valid checkpoint.** When CI, Preview or Virtual QA remains pending, mark it pending with its run ID and full SHA. Do not keep the user waiting for a long poll sequence; end the response after saving the checkpoint so the next interaction can resume.
 9. **Be honest about control limits.** These rules reduce the amount of work in one response and make recovery more reliable; they do not control model-internal reasoning time, prevent every platform disconnect, or create background execution. Never claim otherwise.
 
@@ -169,19 +170,19 @@ This section applies to owner-authorized coding tasks performed in the local VS 
 
 ### Default development target
 
-- While PR #1 remains the active integration Draft PR, the default local coding branch is `docs/v0.4-architecture-foundation`. It is a non-production branch and its pushes update the existing Draft PR #1.
-- For normal implementation tasks explicitly assigned by the owner / ChatGPT, work on that branch unless the task prompt names a separate feature branch.
-- Never commit or push to `main`.
-- Do not create a new branch or PR automatically. Use a separate feature branch only when the task prompt gives the exact branch and base, or the owner explicitly requests isolation.
+- `main` is the only persistent integration baseline. The merged v0.4 foundation and XEE-led identity on `main` are the starting point for all future work.
+- For every implementation task, fetch the latest `main`, record its exact base SHA, create a fresh short-lived task branch from it, and open a Draft PR targeting `main`.
+- Use a unique task branch name (for example, `feat/<task-slug>`, `fix/<task-slug>`, or `chore/<task-slug>`). Do not reuse the retired `docs/v0.4-architecture-foundation` branch or an old experiment branch.
+- Never commit or push directly to `main`; never force-push. Delete a task branch after its PR is merged once no further work depends on it.
 
 ### Required task lifecycle
 
 For an implementation task (not a read-only inspection):
 
-1. Before editing, confirm the repository root, current branch, upstream, and `git status --short`. Confirm the branch is the task-authorized non-production branch and the working tree is clean. If there are uncommitted changes, a branch mismatch, missing/incorrect upstream, or divergence, stop and report; do not stash, reset, rebase, checkout over work, or force-push.
+1. Before editing, confirm the repository root and `git status --short`. Fetch the latest `main`, record its full SHA, then create a fresh task branch from that SHA. Confirm the new branch points to the recorded base and the working tree is clean. If the repository has uncommitted changes, do not stash, reset, rebase, checkout over work, or force-push.
 2. Implement only the bounded task in the prompt. Do not expand scope or modify `AGENTS.md` / `PROJECT_STATE.md` unless the prompt specifically asks for an operating-document change.
 3. Before publication, inspect the complete `git diff` and `git status`; run `git diff --check`; check that no credentials, secrets, local environment files, generated artifacts, or unrelated changes are staged.
-4. Run the task's required tests and relevant project checks. **Only when the required checks pass and the diff is within scope**, stage only the intended paths, create one clearly named commit for the completed work unit, then perform a normal push to the authorized branch (for the default integration branch: `git push origin docs/v0.4-architecture-foundation`).
+4. Run the task's required tests and relevant project checks. **Only when the required checks pass and the diff is within scope**, stage only the intended paths, create one clearly named commit for the completed work unit, then perform a normal push to the task branch (for example, `git push -u origin feat/<task-slug>`). Open a Draft PR against `main`; do not merge it.
 5. After push, report the exact branch, full commit SHA, changed paths, commands/tests and results, and whether the push succeeded. The owner / ChatGPT will independently inspect the exact remote SHA and then decide the next task.
 
 ### Stop conditions and prohibited actions

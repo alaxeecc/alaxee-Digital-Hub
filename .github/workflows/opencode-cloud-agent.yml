@@ -8,53 +8,75 @@ on:
         required: true
         type: string
 
-run-name: OpenCode task by @${{ github.actor }}
+run-name: OpenCode task from main by @${{ github.actor }}
 
 permissions: {}
 
 concurrency:
-  group: opencode-cloud-agent-${{ github.repository }}
+  group: opencode-cloud-agent-${{ github.repository }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   opencode:
-    name: Run OpenCode on the development branch
-    if: github.ref == 'refs/heads/docs/v0.4-architecture-foundation'
+    name: Run OpenCode from the latest main baseline
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
       contents: read
       id-token: write
     steps:
-      - name: Checkout the active development branch
+      - name: Require workflow dispatch from main
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Run OpenCode Cloud Agent from the main branch selector. Task branches are created from main automatically."
+            exit 1
+          fi
+
+      - name: Checkout latest main as the task base
         uses: actions/checkout@v6
         with:
-          ref: docs/v0.4-architecture-foundation
-          fetch-depth: 1
+          ref: main
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Record the exact main base SHA
+        id: base
+        shell: bash
+        run: |
+          base_sha="$(git rev-parse HEAD)"
+          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
+          echo "OpenCode task base: main@$base_sha"
 
       - name: Run OpenCode with OpenRouter free routing
         uses: anomalyco/opencode/github@latest
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          ALAXEE_BASE_BRANCH: main
+          ALAXEE_BASE_SHA: ${{ steps.base.outputs.sha }}
         with:
           model: openrouter/openrouter/free
           agent: build
           prompt: |
             You are the bounded coding agent for the private ALAXEE Start repository.
 
+            Task base supplied by the workflow:
+            - Base branch: main
+            - Exact base commit: ${{ steps.base.outputs.sha }}
+
             Mandatory operating rules:
-            1. Read the repository-root AGENTS.md and PROJECT_STATE.md before acting.
-            2. Treat those files and the current GitHub state as the source of truth.
+            1. Read the repository-root AGENTS.md and PROJECT_STATE.md from the checked-out main baseline before acting.
+            2. Confirm the checkout is exactly the supplied main base SHA. If it is not, stop and report; do not guess or continue from another branch.
             3. Perform only the single task supplied below. Do not broaden scope or perform unrelated cleanup.
-            4. Work on a new task branch and open a Draft pull request. Never push directly to main or docs/v0.4-architecture-foundation.
-            5. Never merge a pull request, mark a Draft PR ready, deploy Production, change DNS, modify production Supabase data/schema/RLS, or change Cloudflare Production settings.
-            6. Never request, reveal, print, commit, or copy API keys, passwords, tokens, service-role keys, or other secrets.
-            7. Do not add or change GitHub Actions secrets, repository permissions, branch protection, or environment protection.
-            8. Preserve existing user data, stored layout/theme preferences, and unrelated JSON keys.
-            9. Run the narrowest relevant tests, then the required project checks for the changed files. Report exact changed paths, commit SHA, command results, and remaining verification honestly.
-            10. If the task requires an unsafe permission, production access, an unavailable secret, a product decision, or a wider scope, stop and explain the blocker without attempting it.
-            11. Do not claim Preview, CI, Virtual QA, or visual approval unless independently verified for the exact resulting SHA.
+            4. Start a fresh, unique task branch from this exact main commit (prefer the opencode/<task-slug>-<run-id> naming pattern). Never continue work on main, the retired docs/v0.4-architecture-foundation branch, or a prior task branch. Commit and push only to the new task branch.
+            5. Open one Draft pull request with main as its base. Do not commit directly to main, merge the PR, or mark it ready for review.
+            6. Never deploy Production, change DNS, modify production Supabase data/schema/RLS, or change Cloudflare Production settings.
+            7. Never request, reveal, print, commit, or copy API keys, passwords, tokens, service-role keys, or other secrets.
+            8. Do not add or change GitHub Actions secrets, repository permissions, branch protection, or environment protection.
+            9. Preserve existing user data, stored layout/theme preferences, and unrelated JSON keys. Do not edit PROJECT_STATE.md in this feature PR.
+            10. Run the narrowest relevant tests, then the required project checks for the changed files. Report exact changed paths, base SHA, task branch, PR number, resulting head SHA, command results, and remaining verification honestly.
+            11. If the task requires an unsafe permission, production access, an unavailable secret, a product decision, or a wider scope, stop and explain the blocker without attempting it.
+            12. Do not claim Preview, CI, Virtual QA, or visual approval unless independently verified for the exact resulting SHA.
 
             Owner task:
             ${{ inputs.task }}
