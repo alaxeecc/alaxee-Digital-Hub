@@ -16,6 +16,10 @@ test('default templates contain all five supported widgets', () => {
     const layout = createLayout(template)
     assert.equal(layout.template, template)
     assert.equal(layout.widgets.length, 5)
+    if (template === 'balanced') {
+      assert.equal(layout.widgets.find((widget) => widget.id === 'hero')?.span, 7)
+      assert.equal(layout.widgets.find((widget) => widget.id === 'weather')?.span, 5)
+    }
     assert.deepEqual(new Set(layout.widgets.map((widget) => widget.id)), new Set(['hero', 'weather', 'search', 'bookmarks', 'workspace']))
   }
 })
@@ -26,26 +30,30 @@ test('layout cloning does not share mutable widget objects', () => {
   copy.widgets[0].visible = false
   copy.widgets[0].span = 4
   assert.equal(original.widgets[0].visible, true)
-  assert.equal(original.widgets[0].span, 8)
+  assert.equal(original.widgets[0].span, 7)
 })
 
-test('normalization removes invalid and duplicate widgets and adds missing widgets', () => {
+test('normalization removes malformed and duplicate entries, preserves unknown widget settings, and adds missing widgets', () => {
   const normalized = normalizeLayout({
     template: 'dashboard',
     density: 'compact',
     widgets: [
       { id: 'weather', visible: false, span: 6 },
       { id: 'weather', visible: true, span: 12 },
-      { id: 'unknown', visible: true, span: 12 },
+      { id: 'unknown', visible: true, span: 3 },
       { id: 'hero', visible: true, span: 5 },
+      { id: 'workspace', visible: true, span: 7 },
     ],
   })
   assert.equal(normalized.template, 'dashboard')
   assert.equal(normalized.density, 'compact')
-  assert.deepEqual(normalized.widgets.map((widget) => widget.id), ['weather', 'hero', 'search', 'bookmarks', 'workspace'])
+  assert.deepEqual(normalized.widgets.map((widget) => widget.id), ['weather', 'unknown', 'hero', 'workspace', 'search', 'bookmarks'])
   assert.equal(normalized.widgets[0].visible, false)
   assert.equal(normalized.widgets[0].span, 6)
-  assert.equal(normalized.widgets[1].span, 6)
+  assert.equal(normalized.widgets[1].span, 12)
+  assert.equal(normalized.widgets[3].span, 7)
+  assert.equal(normalized.widgets[1].visible, true)
+  assert.equal(normalized.widgets[2].span, 5)
 })
 
 test('moving a widget changes order without mutating the source layout', () => {
@@ -77,6 +85,27 @@ test('each template profile is saved and restored independently', () => {
   assert.equal(profiles.layouts.dashboard.density, 'compact')
   assert.equal(switchLayoutTemplate(profiles, 'balanced').layouts.balanced.widgets[0].span, 4)
   assert.equal(switchLayoutTemplate(profiles, 'minimal').layouts.minimal.widgets.find((widget) => widget.id === 'search').visible, false)
+})
+
+test('the untouched previous balanced default receives the new Home composition', () => {
+  const previousBalanced = { version: 1, template: 'balanced', density: 'comfortable', widgets: [
+    { id: 'hero', visible: true, span: 8 }, { id: 'weather', visible: true, span: 4 },
+    { id: 'search', visible: true, span: 12 }, { id: 'bookmarks', visible: true, span: 12 },
+    { id: 'workspace', visible: true, span: 12 },
+  ] }
+  assert.deepEqual(normalizeLayout(previousBalanced), createLayout('balanced'))
+})
+
+test('an edited previous balanced layout remains unchanged by the default migration', () => {
+  const edited = { version: 1, template: 'balanced', density: 'comfortable', widgets: [
+    { id: 'hero', visible: true, span: 6 }, { id: 'weather', visible: true, span: 4 },
+    { id: 'search', visible: true, span: 12 }, { id: 'bookmarks', visible: true, span: 12 },
+    { id: 'workspace', visible: true, span: 12 },
+  ] }
+  const normalized = normalizeLayout(edited)
+  assert.equal(normalized.widgets.find((widget) => widget.id === 'hero')?.span, 6)
+  assert.equal(normalized.widgets.find((widget) => widget.id === 'bookmarks')?.span, 12)
+  assert.equal(normalized.widgets.find((widget) => widget.id === 'workspace')?.span, 12)
 })
 
 test('legacy single-layout settings migrate without losing their customization', () => {

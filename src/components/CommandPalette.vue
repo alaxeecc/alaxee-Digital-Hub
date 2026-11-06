@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../stores/auth'
+import { useDialogFocus } from '../lib/dialog-focus'
 
 type PaletteKind = 'command' | 'bookmark' | 'todo' | 'note'
 type PaletteItem = {
@@ -23,6 +24,7 @@ const query = ref('')
 const loading = ref(false)
 const activeIndex = ref(0)
 const inputEl = ref<HTMLInputElement | null>(null)
+const paletteDialog = ref<HTMLElement | null>(null)
 const records = ref<PaletteItem[]>([])
 let loadSequence = 0
 
@@ -121,6 +123,8 @@ function closePalette() {
   query.value = ''
 }
 
+useDialogFocus(isOpen, paletteDialog, closePalette)
+
 async function runItem(item: PaletteItem) {
   if (item.kind === 'bookmark' && item.url) {
     window.dispatchEvent(new CustomEvent('alaxee:bookmark-visited', { detail: { id: item.id.replace(/^bookmark-/, '') } }))
@@ -202,7 +206,7 @@ onUnmounted(() => {
 <template>
   <Teleport to="body">
     <div v-if="isOpen" class="command-backdrop" @click.self="closePalette">
-      <section class="command-palette" role="dialog" aria-modal="true" aria-label="全局搜索与快速操作">
+      <section ref="paletteDialog" class="command-palette" role="dialog" aria-modal="true" aria-label="全局搜索与快速操作" tabindex="-1">
         <div class="command-search-row">
           <span class="command-search-symbol">⌕</span>
           <input ref="inputEl" v-model="query" type="search" placeholder="搜索入口、待办、笔记，或输入操作…" aria-label="全局搜索" @keydown="onInputKeydown" />

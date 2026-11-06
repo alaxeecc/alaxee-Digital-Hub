@@ -5,3 +5,8 @@ dist/
 !.env.example
 .DS_Store
 *.local
+
+# Playwright Virtual QA output and temporary authenticated browser state
+playwright/.auth/
+playwright-report/
+test-results/

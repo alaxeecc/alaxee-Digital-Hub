@@ -2,12 +2,13 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { invalidateUserSettings } from '../lib/user-settings'
+import { getCachedStorageSignedUrl } from '../lib/storage-media'
 import { useAuth } from '../stores/auth'
-import { applyAccent, applyTheme, type ThemePreference } from '../lib/theme'
+import { applyAccent, applyTheme, applyVisualPreferences, preloadWallpaperImage, type ThemePreference } from '../lib/theme'
 import type { Database, Json, SearchProvider } from '../lib/database.types'
 import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
 import { avatarDataUrlToBlob, createAvatarStorageReference, getAvatarFileError, getAvatarStoragePath, isAllowedAvatarValue, isAvatarStorageReference, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
-import { applyVisualPreferences } from '../lib/theme'
 import { createDefaultVisualPreferences, readVisualPreferences, writeVisualPreferences, VISUAL_PRESETS, type VisualPreferences } from '../lib/visual-preferences.mjs'
 import { createWallpaperStorageReference, getWallpaperDimensions, getWallpaperFileError, getWallpaperStoragePath, isWallpaperStorageReference, MAX_WALLPAPER_OUTPUT_SIZE } from '../lib/wallpaper-utils.mjs'
 
@@ -39,6 +40,7 @@ const githubUrl = ref('')
 const publicOrigin = window.location.origin
 const bookmarks = ref<Array<{ id: string; title: string; is_public: boolean }>>([])
 const busy = ref(false)
+const settingsLoaded = ref(false)
 const message = ref('')
 const error = ref('')
 const backupBusy = ref(false)
@@ -48,6 +50,18 @@ const backupFileInput = ref<HTMLInputElement | null>(null)
 const backupDraft = ref<ValidBackup | null>(null)
 const backupFileName = ref('')
 const MAX_BACKUP_FILE_SIZE = 5 * 1024 * 1024
+
+type SettingsSectionId = 'profile' | 'appearance' | 'search' | 'privacy' | 'backup'
+
+const settingsNavigation: Array<{ id: SettingsSectionId; title: string; description: string }> = [
+  { id: 'profile', title: '个人资料', description: '头像、名称与简介' },
+  { id: 'appearance', title: '外观与壁纸', description: '主题、材质与动态效果' },
+  { id: 'search', title: '搜索与天气', description: '搜索引擎与默认城市' },
+  { id: 'privacy', title: '公开与权限', description: '主页可见性与入口权限' },
+  { id: 'backup', title: '数据备份', description: '导出与恢复个人数据' },
+]
+const activeSettingsSection = ref<SettingsSectionId>('profile')
+const activeVisualPresets = VISUAL_PRESETS
 
 function openAvatarPicker() {
   avatarFileInput.value?.click()
@@ -185,27 +199,48 @@ function updateVisualMotion(motion: VisualPreferences['motion']) {
 }
 
 async function loadSettings() {
-  if (!user.value) return
+  // The settings page becomes the source of truth while it is open. Cancel any
+  // older app-shell appearance request so it cannot overwrite live previews.
+  window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
+  const accountId = user.value?.id
+  if (!accountId) return
+  settingsLoaded.value = false
+
   const [profile, settings, page, links] = await Promise.all([
-    supabase.from('profiles').select('display_name,avatar_url,bio').eq('user_id', user.value.id).single(),
-    supabase.from('user_settings').select('theme,accent,search_provider,weather_city,layout').eq('user_id', user.value.id).single(),
-    supabase.from('public_pages').select('slug,is_enabled,avatar_url,public_email,github_url').eq('user_id', user.value.id).single(),
-    supabase.from('bookmarks').select('id,title,is_public').eq('user_id', user.value.id).order('sort_order'),
+    supabase.from('profiles').select('display_name,avatar_url,bio').eq('user_id', accountId).single(),
+    supabase.from('user_settings').select('theme,accent,search_provider,weather_city,layout').eq('user_id', accountId).single(),
+    supabase.from('public_pages').select('slug,is_enabled,avatar_url,public_email,github_url').eq('user_id', accountId).single(),
+    supabase.from('bookmarks').select('id,title,is_public').eq('user_id', accountId).order('sort_order'),
   ])
+  if (user.value?.id !== accountId) return
+
+  let avatarRequest: Promise<{ url: string; error: string }> = Promise.resolve({ url: '', error: '' })
+  let wallpaperRequest: Promise<{ url: string; error: string }> = Promise.resolve({ url: '', error: '' })
+
   if (profile.data) {
     displayName.value = profile.data.display_name
     avatarStoredValue.value = profile.data.avatar_url || null
     bio.value = profile.data.bio
+    avatarChangeIntent.value = 'unchanged'
+
     if (isAvatarStorageReference(profile.data.avatar_url)) {
+      avatarUrl.value = ''
       const storagePath = getAvatarStoragePath(profile.data.avatar_url)
-      const signed = storagePath ? await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600) : { data: null, error: new Error('头像存储路径无效。') }
-      avatarUrl.value = signed.data?.signedUrl || ''
-      if (signed.error) error.value = `头像预览加载失败：${signed.error.message}`
+      avatarRequest = (async () => {
+        try {
+          if (!storagePath) return { url: '', error: '头像存储路径无效。' }
+          const url = await getCachedStorageSignedUrl('avatars', accountId, storagePath, 86_400)
+          if (url && !await preloadWallpaperImage(url)) return { url: '', error: '头像图片暂时无法显示。' }
+          return { url, error: '' }
+        } catch (requestError) {
+          return { url: '', error: requestError instanceof Error ? requestError.message : '头像请求失败。' }
+        }
+      })()
     } else {
       avatarUrl.value = profile.data.avatar_url || ''
     }
-    avatarChangeIntent.value = 'unchanged'
   }
+
   if (settings.data) {
     theme.value = settings.data.theme
     accent.value = settings.data.accent
@@ -215,22 +250,55 @@ async function loadSettings() {
     visualPreferences.value = readVisualPreferences(settings.data.layout)
     applyTheme(theme.value)
     applyAccent(accent.value)
-    let savedWallpaperUrl = ''
+
     if (isWallpaperStorageReference(visualPreferences.value.wallpaperRef)) {
-      const path = getWallpaperStoragePath(visualPreferences.value.wallpaperRef)
-      if (path) {
-        const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
-        savedWallpaperUrl = signed.data?.signedUrl || ''
-        if (signed.error) error.value = `壁纸预览加载失败：${signed.error.message}`
-      }
+      // Keep the currently visible wallpaper while the new private signed URL loads.
+      applyVisualPreferences(visualPreferences.value, undefined, true)
+      const storagePath = getWallpaperStoragePath(visualPreferences.value.wallpaperRef)
+      wallpaperRequest = (async () => {
+        try {
+          if (!storagePath) return { url: '', error: '壁纸存储路径无效。' }
+          const url = await getCachedStorageSignedUrl('wallpapers', accountId, storagePath, 86_400)
+          if (url && !await preloadWallpaperImage(url)) return { url: '', error: '壁纸图片暂时无法显示。' }
+          return { url, error: '' }
+        } catch (requestError) {
+          return { url: '', error: requestError instanceof Error ? requestError.message : '壁纸请求失败。' }
+        }
+      })()
+    } else {
+      wallpaperPreviewUrl.value = ''
+      applyVisualPreferences(visualPreferences.value, null)
     }
-    wallpaperPreviewUrl.value = savedWallpaperUrl
-    applyVisualPreferences(visualPreferences.value, savedWallpaperUrl || null)
   }
-  if (page.data) { slug.value = page.data.slug; publicEnabled.value = page.data.is_enabled; publicEmail.value = page.data.public_email || ''; githubUrl.value = page.data.github_url || '' }
+
+  if (page.data) {
+    slug.value = page.data.slug
+    publicEnabled.value = page.data.is_enabled
+    publicEmail.value = page.data.public_email || ''
+    githubUrl.value = page.data.github_url || ''
+  }
   bookmarks.value = links.data || []
+
+  const [avatarResult, wallpaperResult] = await Promise.all([avatarRequest, wallpaperRequest])
+  if (user.value?.id !== accountId) return
+
+  if (profile.data && isAvatarStorageReference(profile.data.avatar_url)) {
+    avatarUrl.value = avatarResult.url
+    if (avatarResult.error) error.value = `头像预览加载失败：${avatarResult.error}`
+  }
+  if (settings.data) {
+    // Swap the CSS background only after the replacement image is fully decoded.
+    // On a temporary signing/network failure, keep the already visible backdrop.
+    if (wallpaperResult.url) {
+      wallpaperPreviewUrl.value = wallpaperResult.url
+      applyVisualPreferences(visualPreferences.value, wallpaperResult.url)
+    }
+    if (wallpaperResult.error) error.value = `壁纸预览加载失败：${wallpaperResult.error}`
+  }
+
   const err = profile.error || settings.error || page.error || links.error
   if (err) error.value = err.message
+  settingsLoaded.value = true
 }
 
 async function saveSettings() {
@@ -263,9 +331,8 @@ async function saveSettings() {
       })
       if (uploadError) throw new Error(`头像上传失败：${uploadError.message}。请确认已完成头像存储配置。`)
       avatarToSave = createAvatarStorageReference(uploadedAvatarPath)
-      const signed = await supabase.storage.from('avatars').createSignedUrl(uploadedAvatarPath, 3600)
-      if (signed.error || !signed.data?.signedUrl) throw new Error(`头像上传后无法生成预览：${signed.error?.message || '未知错误'}`)
-      uploadedAvatarPreviewUrl = signed.data.signedUrl
+      uploadedAvatarPreviewUrl = await getCachedStorageSignedUrl('avatars', accountId, uploadedAvatarPath, 86_400)
+      if (!await preloadWallpaperImage(uploadedAvatarPreviewUrl)) throw new Error('头像上传后无法加载预览图片。')
     } else if (avatarChangeIntent.value === 'selected' && cleanAvatar && !cleanAvatar.startsWith('data:')) {
       avatarToSave = cleanAvatar
     }
@@ -280,9 +347,8 @@ async function saveSettings() {
       })
       if (wallpaperUploadError) throw new Error(`壁纸上传失败：${wallpaperUploadError.message}。请确认已完成壁纸存储配置。`)
       wallpaperToSave = createWallpaperStorageReference(uploadedWallpaperPath)
-      const signedWallpaper = await supabase.storage.from('wallpapers').createSignedUrl(uploadedWallpaperPath, 86400)
-      if (signedWallpaper.error || !signedWallpaper.data?.signedUrl) throw new Error(`壁纸上传后无法生成预览：${signedWallpaper.error?.message || '未知错误'}`)
-      wallpaperPreviewAfterSave = signedWallpaper.data.signedUrl
+      wallpaperPreviewAfterSave = await getCachedStorageSignedUrl('wallpapers', accountId, uploadedWallpaperPath, 86_400)
+      if (!await preloadWallpaperImage(wallpaperPreviewAfterSave)) throw new Error('壁纸上传后无法加载预览图片。')
     }
     const visualToSave = { ...visualPreferences.value, wallpaperRef: wallpaperToSave }
     const nextLayout = writeVisualPreferences(settingsLayout.value, visualToSave) as Json
@@ -299,6 +365,7 @@ async function saveSettings() {
     const missing = results.find((result) => !result.data?.user_id)
     if (missing) throw new Error('部分设置没有写入数据库。请刷新页面确认账户资料记录是否完整。')
     if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止后续操作。')
+    invalidateUserSettings(accountId)
 
     if (uploadedAvatarPath) avatarUrl.value = uploadedAvatarPreviewUrl
     else if (!avatarToSave) avatarUrl.value = ''
@@ -521,9 +588,13 @@ async function restoreBackup() {
       if (isAvatarStorageReference(restoredAvatar)) {
         const storagePath = getAvatarStoragePath(restoredAvatar)
         if (storagePath) {
-          const signed = await supabase.storage.from('avatars').createSignedUrl(storagePath, 3600)
-          avatarUrl.value = signed.data?.signedUrl || ''
-          if (signed.error) avatarRestoreWarning = `头像暂时无法读取：${signed.error.message}`
+          try {
+            avatarUrl.value = await getCachedStorageSignedUrl('avatars', accountId, storagePath, 86_400)
+            if (!await preloadWallpaperImage(avatarUrl.value)) avatarRestoreWarning = '头像图片暂时无法显示。'
+          } catch (restoreError) {
+            avatarUrl.value = ''
+            avatarRestoreWarning = `头像暂时无法读取：${restoreError instanceof Error ? restoreError.message : '未知错误'}`
+          }
         } else {
           avatarUrl.value = ''
           avatarRestoreWarning = '备份中的头像文件引用无效。'
@@ -574,11 +645,29 @@ onMounted(loadSettings)
 </script>
 
 <template>
-  <section class="settings-view">
+  <section class="settings-view" :data-settings-ready="settingsLoaded">
     <div class="page-heading"><div><span class="eyebrow">偏好设置</span><h1>设置</h1><p>管理你的个人体验，以及你主动选择公开的信息。</p></div><ShieldCheck :size="28" class="muted-icon" /></div>
     <p v-if="message" class="form-success">{{ message }}</p><p v-if="error" class="form-error">{{ error }}</p>
-    <div class="settings-grid">
-      <section id="profile-settings" class="content-card glass-panel profile-settings-card"><span class="eyebrow">个人资料</span><h2>个人资料</h2>
+    <div class="settings-shell">
+      <nav class="settings-nav" aria-label="设置分类">
+        <span class="settings-nav-heading">PREFERENCES</span>
+        <button
+          v-for="(section, index) in settingsNavigation"
+          :key="section.id"
+          class="settings-nav-item"
+          :class="{ active: activeSettingsSection === section.id }"
+          type="button"
+          :aria-pressed="activeSettingsSection === section.id"
+          @click="activeSettingsSection = section.id"
+        >
+          <span class="settings-nav-index">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span class="settings-nav-copy"><strong>{{ section.title }}</strong><small>{{ section.description }}</small></span>
+          <span class="settings-nav-arrow" aria-hidden="true">↗</span>
+        </button>
+      </nav>
+      <div class="settings-main">
+        <div class="settings-grid">
+      <section id="profile-settings" v-show="activeSettingsSection === 'profile'" class="content-card glass-panel profile-settings-card"><span class="eyebrow">个人资料</span><h2>个人资料</h2>
         <div class="avatar-editor">
           <div class="avatar-editor-preview">
             <img v-if="avatarUrl" :src="avatarUrl" alt="头像预览" />
@@ -598,18 +687,20 @@ onMounted(loadSettings)
         <label class="field-label">显示名称<input v-model="displayName" class="text-input" maxlength="60" placeholder="输入你希望显示的名称" /></label>
         <label class="field-label">个人简介<textarea v-model="bio" class="text-input" rows="3" maxlength="240" placeholder="写一句简单的自我介绍…"></textarea></label>
       </section>
-      <section class="content-card glass-panel"><span class="eyebrow">外观与体验</span><h2>外观与体验</h2>
+      <section id="appearance-settings" v-show="activeSettingsSection === 'appearance'" class="content-card glass-panel"><span class="eyebrow">外观与体验</span><h2>外观与体验</h2>
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
-          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>每套主题都有自己的光影、色彩和动态元素。</small></div><span class="visual-live-dot">LIVE</span></div>
-          <div class="visual-preset-grid">
-            <button v-for="preset in VISUAL_PRESETS" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
+          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>四款主题共用半透明玻璃材质，以各自的环境光、色彩和动态节奏营造不同气氛。</small></div><span class="visual-live-dot">LIVE</span></div>
+          <div class="visual-directions-heading"><span>FOUR SIGNATURE DIRECTIONS</span><small>四种独立气质 · 同一套流动玻璃语言</small></div>
+          <div class="visual-preset-grid visual-primary-grid">
+            <button v-for="preset in activeVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
               <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
-              <span class="visual-preset-copy"><strong>{{ preset.name }}</strong><small>{{ preset.nameEn }}</small></span>
+              <span class="visual-preset-copy"><strong>{{ preset.name }}</strong><small>{{ preset.nameEn }}</small><small class="visual-preset-description">{{ preset.description }}</small></span>
               <span v-if="visualPreferences.preset === preset.id" class="visual-preset-check">✓</span>
             </button>
           </div>
+
           <label class="field-label visual-motion-field">动态效果<select class="text-input" :value="visualPreferences.motion" @change="updateVisualMotion(($event.target as HTMLSelectElement).value as VisualPreferences['motion'])"><option value="full">灵动 · 完整动态</option><option value="subtle">轻柔 · 减少动态</option><option value="off">静态 · 关闭动态</option></select></label>
           <div class="wallpaper-studio">
             <div class="visual-studio-heading"><div><strong>自定义背景图片</strong><small>上传自己的壁纸，主题光效会自动柔化，保留图片主体。</small></div></div>
@@ -621,22 +712,26 @@ onMounted(loadSettings)
             <p class="small-muted">支持 JPG、PNG、WebP，最大 12 MB；图片会压缩为 WebP（最大 2 MB），存放在仅你本人可访问的私有空间。</p>
           </div>
         </div>
+        </section>
+      <section id="search-settings" v-show="activeSettingsSection === 'search'" class="content-card glass-panel search-settings-card">
+        <span class="eyebrow">搜索与天气</span><h2>搜索与天气</h2>
+        <p class="small-muted">设置首页搜索的默认服务，以及天气微件启动时使用的城市。</p>
         <label class="field-label">搜索引擎<select v-model="searchProvider" class="text-input"><option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option></select></label>
         <label class="field-label">天气城市<input v-model="weatherCity" class="text-input" placeholder="例如 Shanghai" /></label>
       </section>
-      <section class="content-card glass-panel public-settings"><span class="eyebrow">公开主页</span><h2>公开主页</h2>
+      <section v-show="activeSettingsSection === 'privacy'" class="content-card glass-panel public-settings"><span class="eyebrow">公开主页</span><h2>公开主页</h2>
         <label class="switch-row"><span><strong>启用公开主页</strong><small>关闭时，访客无法查看你的个人主页。</small></span><input v-model="publicEnabled" type="checkbox" /></label>
         <div class="public-url">{{ publicOrigin }}/u/{{ slug }}</div>
         <label class="field-label">公开邮箱（可选）<input v-model="publicEmail" class="text-input" type="email" placeholder="留空则不公开" /></label>
         <label class="field-label">GitHub 地址（可选）<input v-model="githubUrl" class="text-input" type="url" placeholder="https://github.com/username" /></label>
         <p class="small-muted">只有启用公开主页后，这里的头像、邮箱和 GitHub 地址才可被访客读取。登录邮箱和密码不会公开。</p>
       </section>
-      <section class="content-card glass-panel"><span class="eyebrow">快捷入口权限</span><h2>快捷入口公开权限</h2>
+      <section v-show="activeSettingsSection === 'privacy'" class="content-card glass-panel"><span class="eyebrow">快捷入口权限</span><h2>快捷入口公开权限</h2>
         <p class="small-muted">只有启用公开主页且单独标记为公开的入口，才会出现在你的公开主页。</p>
         <div v-if="bookmarks.length" class="managed-list"><label v-for="bookmark in bookmarks" :key="bookmark.id" class="managed-item"><span class="managed-main"><strong>{{ bookmark.title }}</strong></span><span class="visibility-tag" :class="bookmark.is_public ? 'public' : 'private'">{{ bookmark.is_public ? '公开' : '私人' }}</span><input type="checkbox" :checked="bookmark.is_public" @change="toggleBookmarkPublic(bookmark)" /></label></div>
         <p v-else class="empty-state">添加快捷入口后，可以在这里逐个设置公开权限。</p>
       </section>
-      <section class="content-card glass-panel backup-card"><span class="eyebrow">数据安全</span><h2>数据备份与恢复</h2>
+      <section v-show="activeSettingsSection === 'backup'" class="content-card glass-panel backup-card"><span class="eyebrow">数据安全</span><h2>数据备份与恢复</h2>
         <p class="small-muted">把个人资料、外观设置、主页配置、全部快捷入口、待办和笔记导出为一个 JSON 文件（最大 5 MB）。备份只在本地生成，不会上传到第三方。</p>
         <div class="backup-actions"><button class="primary-button compact" type="button" :disabled="backupBusy" @click="exportBackup"><Download :size="15" /> {{ backupBusy ? '处理中…' : '导出完整备份' }}</button><button class="secondary-button" type="button" :disabled="backupBusy" @click="openBackupPicker"><Upload :size="15" /> 选择备份文件</button><input ref="backupFileInput" class="visually-hidden" type="file" accept=".json,application/json" @change="handleBackupFile" /></div>
         <p v-if="backupMessage" class="form-success backup-feedback">{{ backupMessage }}</p><p v-if="backupError" class="form-error backup-feedback">{{ backupError }}</p>
@@ -647,7 +742,9 @@ onMounted(loadSettings)
           <button class="primary-button compact" type="button" :disabled="backupBusy" @click="restoreBackup"><Upload :size="15" /> {{ backupBusy ? '恢复中…' : '确认合并恢复' }}</button>
         </div>
       </section>
+        </div>
+        <div class="settings-actions"><button class="primary-button" :disabled="busy" @click="saveSettings"><Save :size="17" /> {{ busy ? '保存中…' : '保存设置' }}</button></div>
+      </div>
     </div>
-    <div class="settings-actions"><button class="primary-button" :disabled="busy" @click="saveSettings"><Save :size="17" /> {{ busy ? '保存中…' : '保存设置' }}</button></div>
   </section>
 </template>

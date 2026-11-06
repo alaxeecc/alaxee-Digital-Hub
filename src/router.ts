@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { supabase } from './lib/supabase'
 import { isSupabaseConfigured } from './lib/supabase'
+import { useAuth } from './stores/auth'
 import HomePage from './pages/HomePage.vue'
 import AuthPage from './pages/AuthPage.vue'
 import WorkspacePage from './pages/WorkspacePage.vue'
@@ -25,10 +25,12 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  const auth = useAuth()
+  await auth.initialize()
+
   if (!to.meta.requiresAuth) return true
   if (!isSupabaseConfigured) return { path: '/', query: { setup: 'supabase' } }
-  const { data } = await supabase.auth.getSession()
-  if (!data.session) return { path: '/login', query: { next: to.fullPath } }
+  if (!auth.user.value) return { path: '/login', query: { next: to.fullPath } }
   return true
 })
 

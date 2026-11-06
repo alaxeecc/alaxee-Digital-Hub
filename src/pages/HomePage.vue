@@ -1,32 +1,46 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  ArrowDown, ArrowUpRight, Check, ChevronDown, ChevronUp, CloudSun,
-  Eye, EyeOff, GripVertical, Search, SlidersHorizontal,
-  Sparkles, X, RefreshCw,
+  ArrowDown, Check, ChevronDown, ChevronUp,
+  Eye, EyeOff, GripVertical, SlidersHorizontal, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { useDialogFocus } from '../lib/dialog-focus'
+import { invalidateUserSettings, loadUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
+import WidgetHost from '../components/widgets/WidgetHost.vue'
+import { getDashboardWidgetDefinition, isDashboardWidgetRegistered } from '../core/modules/registry'
+import type { WidgetComponentProps } from '../core/modules/contract'
 import type { Json, SearchProvider } from '../lib/database.types'
-import { getWeatherDescription, getWeatherEmoji, parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
+import { parseWeatherPayload, type WeatherSnapshot } from '../lib/weather-utils.mjs'
 import {
   cloneLayout, createLayout, createLayoutSettings, moveWidget, normalizeLayout, normalizeLayoutSettings,
   saveLayoutProfile, switchLayoutTemplate, widgetLabels,
   type DashboardLayout, type DashboardLayoutSettings, type DashboardWidget, type LayoutTemplate, type WidgetId, type WidgetSpan,
 } from '../lib/layout'
 import {
-  createWorkspacePreferences, formatDueDate, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
+  createWorkspacePreferences, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
   WORKSPACE_PREFERENCES_GUEST_KEY, type FocusTodo, type WorkspacePreferences,
 } from '../lib/workspace-preferences'
 
-type Bookmark = { id: string; title: string; url: string; icon: string; category: string }
+type Bookmark = { id: string; title: string; url: string; icon: string; category: string; is_public: boolean }
+type PersonalServiceLink = {
+  id: string
+  title: string
+  domain: string
+  url: string
+  mark: string
+  status: string
+  statusTone: 'pending' | 'reserved' | 'external'
+}
 type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
 const { user, isLoggedIn } = useAuth()
 const now = ref(new Date())
 let clockTimer: number | undefined
-const query = ref('')
 const provider = ref<SearchProvider>('google')
+const welcomeName = computed(() => user.value?.user_metadata?.display_name || user.value?.email?.split('@')[0] || '朋友')
+const pendingTodoCount = computed(() => homeTodos.value.filter((todo) => !todo.is_completed).length)
 const bookmarks = ref<Bookmark[]>([])
 const homeTodos = ref<FocusTodo[]>([])
 const homeNotes = ref<HomeNote[]>([])
@@ -38,6 +52,7 @@ const weatherBusy = ref(false)
 const weatherError = ref('')
 let weatherRequestSequence = 0
 const editorOpen = ref(false)
+const layoutEditorDialog = ref<HTMLElement | null>(null)
 const savingLayout = ref(false)
 const layoutMessage = ref('')
 const layoutError = ref('')
@@ -47,6 +62,10 @@ const layoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const layoutMetadata = ref<Record<string, unknown>>({})
 const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
+
+useDialogFocus(editorOpen, layoutEditorDialog, () => {
+  editorOpen.value = false
+})
 
 const greeting = computed(() => {
   const hour = now.value.getHours()
@@ -58,34 +77,46 @@ const greeting = computed(() => {
 })
 const dateLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' }).format(now.value))
 const timeLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now.value))
-const visibleWidgets = computed(() => layout.value.widgets.filter((widget) => widget.visible))
-const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter((widget) => widget.visible))
-const searchUrls: Record<SearchProvider, string> = {
-  google: 'https://www.google.com/search?q=',
-  bing: 'https://www.bing.com/search?q=',
-  baidu: 'https://www.baidu.com/s?wd=',
-  duckduckgo: 'https://duckduckgo.com/?q=',
-}
+const visibleWidgets = computed(() => layout.value.widgets.filter(
+  (widget) => widget.visible && isDashboardWidgetRegistered(widget.id),
+))
+const draftVisibleWidgets = computed(() => draftLayout.value.widgets.filter(
+  (widget) => widget.visible && isDashboardWidgetRegistered(widget.id),
+))
 const guestBookmarks: Bookmark[] = [
-  { id: 'guest-github', title: 'GitHub', url: 'https://github.com', icon: '⌘', category: 'Development' },
-  { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI' },
-  { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media' },
-  { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading' },
+  { id: 'guest-chatgpt', title: 'ChatGPT', url: 'https://chatgpt.com', icon: '✳', category: 'AI', is_public: false },
+  { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media', is_public: false },
+  { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading', is_public: false },
 ]
+function isPrivatePersonalServiceBookmark(bookmark: Bookmark) {
+  return bookmark.category.trim() === '个人服务' && bookmark.is_public === false
+}
+const personalServices = computed<PersonalServiceLink[]>(() => bookmarks.value
+  .filter(isPrivatePersonalServiceBookmark)
+  .map((bookmark) => {
+    let domain = bookmark.url
+    try {
+      domain = new URL(bookmark.url).hostname.replace(/^www\./i, '')
+    } catch {
+      // Keep the saved URL visible if a legacy bookmark cannot be parsed.
+    }
+    return {
+      id: bookmark.id,
+      title: bookmark.title,
+      domain,
+      url: bookmark.url,
+      mark: bookmark.icon.trim() || bookmark.title.trim().slice(0, 2) || '↗',
+      status: '仅当前账户可见',
+      statusTone: 'reserved',
+    }
+  }))
 const displayedBookmarks = computed(() => isLoggedIn.value
-  ? rankBookmarks(bookmarks.value, workspacePreferences.value).slice(0, 8)
+  ? rankBookmarks(bookmarks.value.filter((bookmark) => !isPrivatePersonalServiceBookmark(bookmark)), workspacePreferences.value).slice(0, 8)
   : guestBookmarks)
 const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 3))
 const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 2))
 const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmarkIds.filter((id) => bookmarks.value.some((item) => item.id === id)).length)
 
-function isFavoriteBookmark(bookmarkId: string) {
-  return workspacePreferences.value.favoriteBookmarkIds.includes(bookmarkId)
-}
-
-function isRecentBookmark(bookmarkId: string) {
-  return workspacePreferences.value.recentBookmarks.some((item) => item.id === bookmarkId)
-}
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
   balanced: '首屏简洁，天气与工作台保持可见。推荐日常使用。',
@@ -93,28 +124,10 @@ const templateDescriptions: Record<LayoutTemplate, string> = {
   dashboard: '信息密度更高，适合希望一屏看到更多内容。',
 }
 
-function submitSearch() {
-  const value = query.value.trim()
-  if (!value) return
-  const looksLikeUrl = /^(https?:\/\/|[\w-]+\.[a-z]{2,})(\/.*)?$/i.test(value)
-  const destination = looksLikeUrl
-    ? (value.startsWith('http') ? value : `https://${value}`)
-    : `${searchUrls[provider.value] || searchUrls.google}${encodeURIComponent(value)}`
-  window.open(destination, '_blank', 'noopener,noreferrer')
-  query.value = ''
-}
-
 async function changeProvider(value: SearchProvider) {
   provider.value = value
   if (user.value) await persistSettings({ search_provider: value })
   else localStorage.setItem('alaxee-search-provider:guest', value)
-}
-
-function onProviderChange(event: Event) {
-  const target = event.target
-  if (target instanceof HTMLSelectElement && ['google', 'bing', 'baidu', 'duckduckgo'].includes(target.value)) {
-    void changeProvider(target.value as SearchProvider)
-  }
 }
 
 async function loadPersonalSettings() {
@@ -130,8 +143,8 @@ async function loadPersonalSettings() {
   homeNotes.value = []
   workspacePreferences.value = createWorkspacePreferences()
   const [bookmarkResult, settingsResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', currentUserId).order('sort_order'),
-    supabase.from('user_settings').select('search_provider,weather_city,layout').eq('user_id', currentUserId).maybeSingle(),
+    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
+    loadUserSettings(currentUserId),
     supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
     supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
   ])
@@ -147,7 +160,8 @@ async function loadPersonalSettings() {
     layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
     if (settingsResult.data.weather_city) {
       weatherCity.value = settingsResult.data.weather_city
-      await loadWeather(settingsResult.data.weather_city, false)
+      // Weather is useful but not critical to first paint. Load it in the background.
+      void loadWeather(settingsResult.data.weather_city, false)
     }
   } else if (!settingsResult.error) {
     layoutMetadata.value = {}
@@ -161,7 +175,7 @@ async function refreshWorkspaceContent() {
   const currentUserId = user.value?.id
   if (!currentUserId || !isLoggedIn.value) return
   const [bookmarkResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category').eq('user_id', currentUserId).order('sort_order'),
+    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
     supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
     supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
   ])
@@ -191,6 +205,7 @@ async function persistSettings(patch: { search_provider?: SearchProvider; weathe
     console.warn('Could not sync preference: no settings row was updated for the current user.')
     return false
   }
+  invalidateUserSettings(currentUserId)
   return true
 }
 
@@ -233,8 +248,62 @@ function refreshWeather() {
   if (city.trim()) void loadWeather(city, false)
 }
 
-function weatherText(code: number) {
-  return getWeatherDescription(code)
+function updateWeatherInput(value: string) {
+  weatherInput.value = value
+}
+
+// Keep each widget's props in its own computed value. The one-second clock only
+// invalidates the hero widget instead of allocating fresh props for all widgets.
+const heroWidgetProps = computed<WidgetComponentProps>(() => ({
+  timeLabel: timeLabel.value,
+  dateLabel: dateLabel.value,
+  isLoggedIn: isLoggedIn.value,
+  displayName: String(welcomeName.value),
+  greeting: greeting.value,
+}))
+
+const weatherWidgetProps = computed<WidgetComponentProps>(() => ({
+  weather: weather.value,
+  weatherCity: weatherCity.value,
+  weatherBusy: weatherBusy.value,
+  weatherError: weatherError.value,
+  input: weatherInput.value,
+  onRefresh: refreshWeather,
+  onSearch: loadWeather,
+  'onUpdate:input': updateWeatherInput,
+}))
+
+const searchWidgetProps = computed<WidgetComponentProps>(() => ({
+  provider: provider.value,
+  'onUpdate:provider': changeProvider,
+}))
+
+const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
+  isLoggedIn: isLoggedIn.value,
+  services: personalServices.value,
+  items: displayedBookmarks.value,
+  favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
+  recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
+  favoriteCount: favoriteCount.value,
+  onVisit: trackBookmarkVisit,
+}))
+
+const workspaceWidgetProps = computed<WidgetComponentProps>(() => ({
+  isLoggedIn: isLoggedIn.value,
+  pendingTodoCount: pendingTodoCount.value,
+  pinnedNotes: pinnedNotes.value,
+  focusTodos: focusTodos.value,
+}))
+
+function getDashboardWidgetProps(widgetId: WidgetId): WidgetComponentProps {
+  switch (widgetId) {
+    case 'hero': return heroWidgetProps.value
+    case 'weather': return weatherWidgetProps.value
+    case 'search': return searchWidgetProps.value
+    case 'bookmarks': return bookmarksWidgetProps.value
+    case 'workspace': return workspaceWidgetProps.value
+    default: return {}
+  }
 }
 
 function openLayoutEditor() {
@@ -259,7 +328,7 @@ function toggleWidget(widget: DashboardWidget) {
 
 function updateWidgetSpan(widget: DashboardWidget, event: Event) {
   const value = Number((event.target as HTMLSelectElement).value)
-  if ([4, 6, 8, 12].includes(value)) widget.span = value as WidgetSpan
+  if ([4, 5, 6, 7, 8, 12].includes(value)) widget.span = value as WidgetSpan
 }
 
 function moveDraftWidget(index: number, offset: number) {
@@ -407,110 +476,18 @@ onUnmounted(() => {
         :class="[`widget-${widget.id}`, { 'widget-wide': widget.span === 12 }]"
         :style="{ gridColumn: `span ${widget.span}` }"
       >
-        <template v-if="widget.id === 'hero'">
-          <div class="hero-row hero-card glass-panel">
-            <div class="hero-copy">
-              <div class="eyebrow"><span class="pulse-dot"></span> ALAXEE START</div>
-              <h1 class="clock-display">{{ timeLabel }}</h1>
-              <p class="date-line">{{ dateLabel }}</p>
-              <h2 class="greeting">{{ isLoggedIn ? `欢迎回来，${user?.user_metadata?.display_name || user?.email?.split('@')[0] || '朋友'}` : '欢迎来到 Alaxee Start' }}</h2>
-              <p class="greeting-sub">{{ isLoggedIn ? '你的空间已经准备好了。' : greeting }}</p>
-            </div>
-            <div class="hero-aside">
-              <span class="hero-aside-label">TODAY</span>
-              <Sparkles :size="21" />
-              <span>{{ isLoggedIn ? 'Make it yours.' : 'Your space, your way.' }}</span>
-            </div>
-          </div>
-        </template>
-
-        <template v-else-if="widget.id === 'weather'">
-          <div class="weather-card glass-panel">
-            <div class="weather-heading">
-              <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
-              <button class="weather-refresh" type="button" aria-label="刷新天气" title="刷新天气" :disabled="weatherBusy || !weatherCity" @click="refreshWeather"><RefreshCw :size="14" :class="{ spinning: weatherBusy }" /></button>
-            </div>
-            <template v-if="weather">
-              <div class="weather-current-row">
-                <span class="weather-current-emoji" aria-hidden="true">{{ getWeatherEmoji(weather.code) }}</span>
-                <div class="weather-current-copy">
-                  <div class="weather-main"><strong>{{ Math.round(weather.temperature) }}°</strong><span>{{ weatherText(weather.code) }}</span></div>
-                  <div class="weather-high-low"><span v-if="weather.todayHigh !== null">高 {{ Math.round(weather.todayHigh) }}°</span><span v-if="weather.todayLow !== null">低 {{ Math.round(weather.todayLow) }}°</span><span v-if="weather.precipitation !== null">降水 {{ weather.precipitation }}%</span></div>
-                </div>
-              </div>
-              <p class="weather-city"><span>{{ weather.city }}</span><small>更新于 {{ weather.updatedAt }}</small></p>
-              <div class="weather-meta"><span>体感 {{ Math.round(weather.apparent) }}°</span><span>湿度 {{ weather.humidity }}%</span><span>风速 {{ Math.round(weather.wind) }} km/h</span></div>
-              <div class="weather-sun-times"><span>日出 {{ weather.sunrise }}</span><span>日落 {{ weather.sunset }}</span></div>
-              <div v-if="weather.forecast.length" class="weather-forecast" aria-label="未来天气预报">
-                <div v-for="day in weather.forecast" :key="day.date" class="weather-forecast-day" :class="{ today: day.isToday }">
-                  <span>{{ day.isToday ? '今天' : day.label }}</span><span class="forecast-emoji">{{ day.emoji }}</span><strong>{{ day.high === null ? '—' : `${Math.round(day.high)}°` }}</strong><small>{{ day.low === null ? '—' : `${Math.round(day.low)}°` }}</small>
-                </div>
-              </div>
-            </template>
-            <template v-else><p class="weather-empty">输入城市，查看当地实时天气与未来预报。</p></template>
-            <form class="weather-search" @submit.prevent="loadWeather(weatherInput)">
-              <input v-model="weatherInput" aria-label="天气城市" placeholder="输入城市，例如 Shanghai" />
-              <button type="submit" :disabled="weatherBusy">{{ weatherBusy ? '查询中' : '查询' }}</button>
-            </form>
-            <p v-if="weatherError" class="inline-error">{{ weatherError }}</p>
-          </div>
-        </template>
-
-        <template v-else-if="widget.id === 'search'">
-          <form class="search-panel glass-panel" @submit.prevent="submitSearch">
-            <Search :size="21" class="search-icon" />
-            <input v-model="query" placeholder="搜索网页，或直接输入网址…" aria-label="搜索网页或输入网址" />
-            <select :value="provider" aria-label="搜索引擎" @change="onProviderChange">
-              <option value="google">Google</option><option value="bing">Bing</option><option value="baidu">百度</option><option value="duckduckgo">DuckDuckGo</option>
-            </select>
-            <button type="submit" class="search-submit" aria-label="搜索"><ArrowUpRight :size="20" /></button>
-          </form>
-        </template>
-
-        <template v-else-if="widget.id === 'bookmarks'">
-          <section class="shortcut-section glass-panel shortcut-widget">
-            <div class="section-heading">
-              <div><span class="eyebrow">QUICK ACCESS</span><h3>快捷入口</h3></div>
-              <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
-              <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
-            </div>
-            <div v-if="displayedBookmarks.length" class="shortcut-grid">
-              <a v-for="item in displayedBookmarks" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer" @click="trackBookmarkVisit(item.id)">
-                <span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><span v-if="isLoggedIn && isFavoriteBookmark(item.id)" class="shortcut-favorite-mark" aria-label="已收藏">★</span><small v-else-if="isLoggedIn && isRecentBookmark(item.id)" class="shortcut-recent-mark">最近</small><ArrowUpRight :size="14" class="shortcut-arrow" />
-              </a>
-            </div>
-            <p v-if="isLoggedIn" class="shortcut-footnote">{{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问</p>
-            <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
-          </section>
-        </template>
-
-        <template v-else-if="widget.id === 'workspace'">
-          <section class="workspace-teaser glass-panel workspace-focus-card">
-            <div class="workspace-focus-head">
-              <div><span class="eyebrow">YOUR WORKSPACE</span><h3>{{ isLoggedIn ? '今天的重点' : '创建自己的空间' }}</h3><p>{{ isLoggedIn ? `${homeTodos.filter((todo) => !todo.is_completed).length} 项待处理 · ${pinnedNotes.length} 条置顶笔记` : '登录后同步你的书签、待办和私人笔记。' }}</p></div>
-              <RouterLink :to="isLoggedIn ? '/workspace' : '/register'" class="primary-button compact">{{ isLoggedIn ? '打开工作台' : '创建账户' }} <ArrowUpRight :size="15" /></RouterLink>
-            </div>
-            <template v-if="isLoggedIn">
-              <div class="workspace-focus-columns">
-                <section class="workspace-focus-list"><strong>优先待办</strong>
-                  <RouterLink v-for="todo in focusTodos" :key="todo.id" :to="{ path: '/workspace', query: { action: 'open-todo', item: todo.id } }" class="workspace-focus-item"><span class="focus-priority" :class="`priority-${todo.priority}`"></span><span>{{ todo.title }}</span><small>{{ formatDueDate(todo.due_at) }}</small></RouterLink>
-                  <p v-if="!focusTodos.length" class="workspace-focus-empty">目前没有未完成任务。</p>
-                </section>
-                <section class="workspace-focus-list"><strong>置顶笔记</strong>
-                  <RouterLink v-for="note in pinnedNotes" :key="note.id" :to="{ path: '/workspace', query: { action: 'open-note', item: note.id } }" class="workspace-focus-item note-focus-item"><span>📌</span><span>{{ note.title || '随手记' }}</span><small>打开</small></RouterLink>
-                  <p v-if="!pinnedNotes.length" class="workspace-focus-empty">在工作台置顶重要笔记。</p>
-                </section>
-              </div>
-            </template>
-          </section>
-        </template>
+        <WidgetHost
+          :widget="getDashboardWidgetDefinition(widget.id)"
+          :instance-id="`dashboard-${widget.id}`"
+          :component-props="getDashboardWidgetProps(widget.id)"
+        />
       </section>
     </div>
 
     <p v-if="layoutMessage" class="form-success home-feedback">{{ layoutMessage }}</p>
 
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="editorOpen = false">
-      <section class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title">
+      <section ref="layoutEditorDialog" class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title" tabindex="-1">
         <header class="editor-header">
           <div><span class="eyebrow">PERSONALIZE YOUR START</span><h2 id="layout-editor-title">自定义主页</h2><p>每个模板都会单独记住布局；调整完成后点击保存布局。</p></div>
           <button class="icon-button" type="button" aria-label="关闭编辑器" @click="editorOpen = false"><X :size="17" /></button>
@@ -537,10 +514,10 @@ onUnmounted(() => {
             @drop="handleDrop(widget.id, $event)"
             @dragend="draggedWidgetId = null"
           >
-            <span class="drag-handle" :aria-label="`拖动${widgetLabels[widget.id]}`"><GripVertical :size="17" /></span>
-            <div class="widget-editor-name"><strong>{{ widgetLabels[widget.id] }}</strong><small>{{ widget.visible ? '显示在首页' : '已隐藏' }}</small></div>
+            <span class="drag-handle" :aria-label="`拖动${widgetLabels[widget.id] || widget.id}`"><GripVertical :size="17" /></span>
+            <div class="widget-editor-name"><strong>{{ widgetLabels[widget.id] || '暂不支持的模块' }}</strong><small>{{ isDashboardWidgetRegistered(widget.id) ? (widget.visible ? '显示在首页' : '已隐藏') : `当前版本无法加载 · ${widget.id}（配置已保留）` }}</small></div>
             <select :value="widget.span" aria-label="模块宽度" :disabled="!widget.visible" @change="updateWidgetSpan(widget, $event)">
-              <option :value="12">整行</option><option :value="8">宽</option><option :value="6">半宽</option><option :value="4">窄</option>
+              <option :value="12">整行</option><option :value="8">宽</option><option :value="7">略宽</option><option :value="6">半宽</option><option :value="5">略窄</option><option :value="4">窄</option>
             </select>
             <button class="quiet-icon" type="button" :disabled="index === 0" aria-label="上移" @click="moveDraftWidget(index, -1)"><ChevronUp :size="16" /></button>
             <button class="quiet-icon" type="button" :disabled="index === draftLayout.widgets.length - 1" aria-label="下移" @click="moveDraftWidget(index, 1)"><ChevronDown :size="16" /></button>

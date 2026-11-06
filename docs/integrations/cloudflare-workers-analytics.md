@@ -1,0 +1,68 @@
+# Cloudflare Workers analytics card
+
+> Status: Preview-only integration. The owner confirmed real Workers Analytics data displayed in the ALAXEE Start Preview Workspace on 2026-11-01. Production remains untouched.
+
+## What the card reports
+
+The optional Workspace overview card reads the previous 24 hours of Cloudflare Workers GraphQL Analytics:
+
+- requests, errors and subrequests
+- CPU time P50 and P99
+- source and last-updated timestamp
+
+This is traffic/runtime analytics, **not a billing meter**. Do not derive plan quota or billable usage percentages from these GraphQL counts. Cloudflare documents the `workersInvocationsAdaptive` query and its request, error, subrequest and CPU quantile fields in its [Workers metrics tutorial](https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/).
+
+The card is hidden by default. Enable it in Workspace → 自定义概览 → Cloudflare Workers.
+
+## Pages Function and authorization
+
+The read-only endpoint is `GET /api/cloudflare/metrics`. It validates the Supabase bearer token, verifies that the authenticated user ID matches `ALAXEE_CLOUDFLARE_OWNER_ID`, and only then queries Cloudflare GraphQL. It returns a bounded metrics payload and never returns the Cloudflare token.
+
+## Preview configuration
+
+The configured Preview bindings are:
+
+| Variable | Type | Purpose |
+|---|---|---|
+| `SUPABASE_URL` | Text | Existing Supabase project URL; same as `VITE_SUPABASE_URL` |
+| `SUPABASE_PUBLISHABLE_KEY` | Text | Existing Supabase publishable key; same as `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| `ALAXEE_CLOUDFLARE_OWNER_ID` | Text | Owner's Supabase Auth user UUID |
+| `CLOUDFLARE_ACCOUNT_ID` | Text | Cloudflare account ID (32-character account tag) |
+| `CLOUDFLARE_API_TOKEN` | Secret | Dedicated token with **Account → Account Analytics → Read** only |
+
+### Important Cloudflare environment distinction
+
+Cloudflare Pages has separate project configuration objects for Preview and Production. The owner-facing Dashboard in this project showed one **Settings → Variables and Secrets** surface; the deployments list separately labels each deployment as Production or Preview. Do not assume the Dashboard necessarily presents a separate Preview tab inside that Settings screen.
+
+For this project, the Analytics Secret was configured through the Cloudflare Pages project API by targeting only:
+
+`deployment_configs.preview.env_vars`
+
+The configuration helper preserved all existing Preview variables and `fail_open`, added `CLOUDFLARE_API_TOKEN` as `secret_text`, and did not send Production `env_vars`. A read-after-write check confirmed the name and type in Preview. A new Preview deployment was then required before the Pages Function could read it.
+
+If this configuration must be repeated or rotated, use a narrowly scoped, reviewed local helper/script that:
+1. reads the existing project configuration first;
+2. updates only `deployment_configs.preview.env_vars`;
+3. preserves all existing Preview variables and both `fail_open` values;
+4. omits Production `env_vars` from the PATCH body;
+5. uses a Pages Edit administration token only for that configuration update and a separate Analytics Read token for the runtime Secret;
+6. verifies the Preview name/type after the write.
+
+Never paste either token into ChatGPT, GitHub source, issue comments, browser storage, or frontend `VITE_*` variables. Use hidden local input and never print secret values. Do not configure Production while validating Preview.
+
+## Access and failure behavior
+
+- Missing settings: `unknown` / “未配置”
+- Missing or invalid login: `401`
+- A signed-in user other than the configured owner: `403`
+- Missing Cloudflare credentials: `unknown` / “未配置”
+- Upstream/auth service errors: a generic error response with no raw provider message
+
+The Function is read-only; it cannot edit Workers, routes, DNS, billing or account configuration.
+
+## Validation
+
+- Unit tests mock Supabase and Cloudflare fetch calls and cover owner checks, payload narrowing, and secret non-disclosure.
+- Virtual QA intercepts `/api/cloudflare/metrics` with a fixture; it does not require real Cloudflare credentials.
+- Separate live owner verification on 2026-11-01 confirmed that the Preview Workspace card displayed real Cloudflare Workers analytics data.
+- Cloudflare GraphQL analytics are traffic/runtime signals and must not be presented as billing/quota values.

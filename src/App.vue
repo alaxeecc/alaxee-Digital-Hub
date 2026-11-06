@@ -5,17 +5,22 @@ import { BookOpen, ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Se
 import CommandPalette from './components/CommandPalette.vue'
 import QuickActionModal from './components/QuickActionModal.vue'
 import ResourceLibraryDrawer from './components/ResourceLibraryDrawer.vue'
+import AlaxeeLogo from './components/AlaxeeLogo.vue'
+import ObservatoryArtwork from './components/ObservatoryArtwork.vue'
+import AtelierArtwork from './components/AtelierArtwork.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
-import { applyAccent, applyTheme, applyVisualPreferences, type ThemePreference } from './lib/theme'
+import { applyAccent, applyTheme, applyVisualPreferences, preloadWallpaperImage, type ThemePreference } from './lib/theme'
 import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferences } from './lib/workspace-preferences'
 import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-utils.mjs'
 import { readVisualPreferences, VISUAL_STORAGE_KEY_GUEST } from './lib/visual-preferences.mjs'
 import { getWallpaperStoragePath, isWallpaperStorageReference } from './lib/wallpaper-utils.mjs'
+import { invalidateUserSettings, loadUserSettings } from './lib/user-settings'
+import { getCachedStorageSignedUrl } from './lib/storage-media'
 
 const route = useRoute()
 const router = useRouter()
-const { user, isLoggedIn, signOut } = useAuth()
+const { user, isLoggedIn, signOut, ready } = useAuth()
 const accountMenuOpen = ref(false)
 const accountName = ref('')
 const accountAvatar = ref('')
@@ -38,6 +43,7 @@ function onBookmarkVisited(event: Event) {
     const layout = writeWorkspacePreferences(data?.layout, preferences)
     const { error: updateError } = await supabase.from('user_settings').update({ layout }).eq('user_id', userId)
     if (updateError) console.warn('Could not save recent bookmark:', updateError.message)
+    else invalidateUserSettings(userId)
   }).catch((error) => console.warn('Could not save recent bookmark:', error))
 }
 
@@ -58,10 +64,23 @@ onUnmounted(() => {
 
 
 let appearanceLoadSequence = 0
+let appearanceLoaded = false
+let appearanceUserId: string | undefined
+
+function onAppearanceLoadSuperseded() {
+  // Settings owns its own initial read; don't let an older shell request overwrite
+  // a live preview after the settings page has loaded.
+  appearanceLoadSequence += 1
+}
+
+window.addEventListener('alaxee:appearance-load-superseded', onAppearanceLoadSuperseded)
+onUnmounted(() => window.removeEventListener('alaxee:appearance-load-superseded', onAppearanceLoadSuperseded))
 
 async function loadAppearance(userId: string | undefined) {
   const sequence = ++appearanceLoadSequence
   if (!userId) {
+    appearanceLoaded = true
+    appearanceUserId = undefined
     applyTheme((localStorage.getItem('alaxee-theme:guest') as ThemePreference | null) || 'dark')
     applyAccent(localStorage.getItem('alaxee-accent:guest') || '#7c9cff')
     try {
@@ -72,29 +91,63 @@ async function loadAppearance(userId: string | undefined) {
     }
     return
   }
-  const { data, error } = await supabase.from('user_settings').select('theme,accent,layout').eq('user_id', userId).maybeSingle()
+
+  const previousUserId = appearanceUserId
+  const accountChanged = appearanceLoaded && previousUserId !== userId
+  appearanceLoaded = true
+  appearanceUserId = userId
+
+  const { data, error } = await loadUserSettings(userId)
   if (error) console.warn('Could not load appearance preferences:', error.message)
   if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
+
   applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
   applyAccent(data?.accent || '#7c9cff')
   const visual = readVisualPreferences(data?.layout)
-  let wallpaperUrl: string | null = null
-  if (isWallpaperStorageReference(visual.wallpaperRef)) {
-    const path = getWallpaperStoragePath(visual.wallpaperRef)
-    if (path) {
-      const signed = await supabase.storage.from('wallpapers').createSignedUrl(path, 86400)
-      if (signed.error) console.warn('Could not load private wallpaper:', signed.error.message)
-      wallpaperUrl = signed.data?.signedUrl || null
-    }
-  }
-  if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
-  applyVisualPreferences(visual, wallpaperUrl)
-}
 
-watch(() => user.value?.id, (userId) => { void loadAppearance(userId) }, { immediate: true })
+  if (!isWallpaperStorageReference(visual.wallpaperRef)) {
+    applyVisualPreferences(visual, null)
+    return
+  }
+
+  // Do not clear a working wallpaper just because a signed URL is being renewed.
+  // Only clear immediately when moving directly from one authenticated account to another.
+  if (accountChanged) applyVisualPreferences(visual, null)
+  else applyVisualPreferences(visual, undefined, true)
+
+  const path = getWallpaperStoragePath(visual.wallpaperRef)
+  if (!path) {
+    if (accountChanged) applyVisualPreferences(visual, null)
+    return
+  }
+
+  let candidateUrl = ''
+  try {
+    candidateUrl = await getCachedStorageSignedUrl('wallpapers', userId, path, 86_400)
+  } catch (error) {
+    console.warn('Could not load private wallpaper:', error)
+  }
+  const wallpaperLoaded = candidateUrl ? await preloadWallpaperImage(candidateUrl) : false
+
+  if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
+  if (wallpaperLoaded) {
+    applyVisualPreferences(visual, candidateUrl)
+  } else if (accountChanged) {
+    // The previous account's private image was already removed; keep the themed
+    // ambient backdrop rather than exposing stale content or a broken image.
+    applyVisualPreferences(visual, null)
+  }
+}
+watch(() => [ready.value, user.value?.id] as const, ([isReady, userId]) => {
+  // A direct /settings load owns its first appearance read. Do not race it
+  // with the app-shell read that could restore a stale visual preset.
+  if (isReady && route.path !== '/settings') void loadAppearance(userId)
+}, { immediate: true })
 
 function onVisualPreferencesUpdated() {
-  void loadAppearance(user.value?.id)
+  // Settings applies its saved values immediately; it should not trigger a
+  // second signed-URL request while the editor is still mounted.
+  if (route.path !== '/settings') void loadAppearance(user.value?.id)
 }
 
 async function refreshAccountProfile() {
@@ -110,15 +163,20 @@ async function refreshAccountProfile() {
   if (isAvatarStorageReference(storedAvatar)) {
     const path = getAvatarStoragePath(storedAvatar)
     if (path) {
-      const signed = await supabase.storage.from('avatars').createSignedUrl(path, 86400)
-      if (user.value?.id === userId) accountAvatar.value = signed.data?.signedUrl || ''
+      try {
+        const url = await getCachedStorageSignedUrl('avatars', userId, path, 86_400)
+        if (user.value?.id === userId) accountAvatar.value = url
+      } catch (error) {
+        console.warn('Could not load account avatar:', error)
+      }
     }
   } else {
     accountAvatar.value = storedAvatar
   }
 }
 
-watch(() => user.value?.id, () => {
+watch(() => [ready.value, user.value?.id] as const, ([isReady]) => {
+  if (!isReady) return
   accountMenuOpen.value = false
   void refreshAccountProfile()
 }, { immediate: true })
@@ -155,12 +213,11 @@ async function handleSignOut() {
 </script>
 
 <template>
-  <div class="ambient-backdrop" aria-hidden="true"></div>
-  <div class="app-shell">
+  <div class="ambient-backdrop" aria-hidden="true"><ObservatoryArtwork /><AtelierArtwork /></div>
+  <div class="app-shell" :class="{ 'app-shell-home': route.path === '/' }">
     <header v-if="showNav" class="topbar">
       <RouterLink to="/" class="brand-lockup">
-        <span class="brand-mark">A</span>
-        <span class="brand-name">ALAXEE <span>START</span></span>
+        <AlaxeeLogo />
       </RouterLink>
       <nav class="top-nav">
         <RouterLink to="/" class="nav-link"><Home :size="16" /> <span>开始</span></RouterLink>
@@ -169,8 +226,9 @@ async function handleSignOut() {
         <RouterLink v-if="isLoggedIn" to="/settings" class="nav-link"><Settings :size="16" /> <span>设置</span></RouterLink>
       </nav>
       <div class="account-area">
-        <button class="command-launcher" type="button" @click="openCommandPalette" aria-label="打开全局搜索"><Search :size=15 /><span>搜索或操作</span><kbd>Ctrl K</kbd></button>
-        <div v-if="isLoggedIn" ref="accountMenuRef" class="account-menu-wrap">
+        <button class="command-launcher" type="button" :disabled="!ready" @click="openCommandPalette" aria-label="打开全局搜索"><Search :size=15 /><span>搜索或操作</span><kbd>Ctrl K</kbd></button>
+        <span v-if="!ready" class="auth-status" role="status">正在恢复会话…</span>
+        <div v-else-if="isLoggedIn" ref="accountMenuRef" class="account-menu-wrap">
           <button class="account-trigger" type="button" :aria-expanded="accountMenuOpen" aria-haspopup="menu" @click="accountMenuOpen = !accountMenuOpen">
             <img v-if="accountAvatar" class="account-avatar-image" :src="accountAvatar" alt="" />
             <span v-else class="account-avatar-fallback"><UserRound :size="16" /></span>
@@ -197,7 +255,19 @@ async function handleSignOut() {
       Supabase 尚未连接：请在本地 `.env.local` 或 Cloudflare Pages 环境变量中设置项目 URL 和 Publishable Key。
     </div>
 
-    <main class="main-content">
+    <main v-if="!ready" class="main-content app-startup" role="status" aria-live="polite">
+      <section class="startup-card glass-panel">
+        <span class="eyebrow">ALAXEE START</span>
+        <AlaxeeLogo size="large" mark-only />
+        <h1>正在恢复你的工作空间</h1>
+        <p>正在安全地连接账户并准备个人设置…</p>
+        <div class="startup-progress" aria-hidden="true"><span></span></div>
+        <div class="startup-skeleton" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </div>
+      </section>
+    </main>
+    <main v-else class="main-content">
       <RouterView />
     </main>
     <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
@@ -209,4 +279,19 @@ async function handleSignOut() {
 
 <style scoped>
 .nav-action{border:0;background:transparent;font:inherit;cursor:pointer}
+.command-launcher:disabled{opacity:.55;cursor:wait}
+.auth-status{color:var(--muted);font-size:11px;white-space:nowrap}
+.app-startup{display:grid;place-items:center;min-height:min(68vh,680px);padding:28px 0}
+.startup-card{width:min(100%,520px);padding:clamp(24px,4vw,36px);border-radius:24px;text-align:center}
+.startup-mark{display:grid;place-items:center;width:48px;height:48px;margin:22px auto 16px;border-radius:16px;background:linear-gradient(135deg,#7299fb,#856cde);color:#fff;font-size:27px;font-weight:850;box-shadow:0 9px 28px rgba(104,126,235,.25)}
+.startup-card h1{margin:0;font-size:clamp(18px,2vw,22px);letter-spacing:-.035em}
+.startup-card p{margin:9px 0 20px;color:var(--muted);font-size:12px}
+.startup-progress{height:3px;overflow:hidden;border-radius:99px;background:var(--border)}
+.startup-progress span{display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#8b7bea)}
+.startup-skeleton{display:grid;gap:8px;margin-top:22px}
+.startup-skeleton i{display:block;height:8px;border-radius:99px;background:var(--surface-strong)}
+.startup-skeleton i:nth-child(1){width:100%}
+.startup-skeleton i:nth-child(2){width:78%}
+.startup-skeleton i:nth-child(3){width:54%}
+@media(prefers-reduced-motion:reduce){.startup-progress span{width:100%;opacity:.65}}
 </style>

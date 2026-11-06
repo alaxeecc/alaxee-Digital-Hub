@@ -1,0 +1,117 @@
+name: Virtual QA
+
+on:
+  pull_request:
+    branches: [main, develop, docs/v0.4-architecture-foundation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: alaxee-start-virtual-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-qa:
+    name: Chromium browser QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      QA_TEST_EMAIL: ${{ secrets.QA_TEST_EMAIL }}
+      QA_TEST_PASSWORD: ${{ secrets.QA_TEST_PASSWORD }}
+      EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+          cache: npm
+
+      - name: Validate dedicated QA credentials
+        shell: bash
+        run: |
+          test -n "$QA_TEST_EMAIL" || { echo "::error::Missing repository secret QA_TEST_EMAIL"; exit 1; }
+          test -n "$QA_TEST_PASSWORD" || { echo "::error::Missing repository secret QA_TEST_PASSWORD"; exit 1; }
+
+      - name: Install project dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+
+      - name: Resolve exact Cloudflare Pages Preview URL for this commit
+        shell: bash
+        run: |
+          expected_sha="$EXPECTED_PREVIEW_SHA"
+          api_url="https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$expected_sha/check-runs"
+
+          for attempt in {1..30}; do
+            checks_json="$(curl --fail --silent --show-error \
+              --header 'Accept: application/vnd.github+json' \
+              --header "Authorization: Bearer $GITHUB_TOKEN" \
+              --header 'X-GitHub-Api-Version: 2022-11-28' \
+              "$api_url?per_page=100")"
+
+            cloudflare_status="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages")] | last | .status // empty')"
+            cloudflare_conclusion="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages")] | last | .conclusion // empty')"
+            preview_url="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages" and .status == "completed" and .conclusion == "success")] | last | .output.summary // empty' | grep -oE 'https://[a-z0-9-]+\.alaxee-start\.pages\.dev' | head -n 1 || true)"
+
+            if [ -n "$preview_url" ]; then
+              echo "PLAYWRIGHT_BASE_URL=$preview_url" >> "$GITHUB_ENV"
+              echo "Resolved immutable Cloudflare Pages Preview: $preview_url"
+              exit 0
+            fi
+
+            if [ "$cloudflare_status" = "completed" ] && [ "$cloudflare_conclusion" != "success" ]; then
+              echo "::error::Cloudflare Pages deployment did not succeed for $expected_sha."
+              exit 1
+            fi
+
+            echo "Cloudflare Preview is not ready yet (status: ${cloudflare_status:-pending}; attempt $attempt/30)."
+            sleep 10
+          done
+
+          echo "::error::Could not resolve a successful Cloudflare Preview URL for $expected_sha."
+          exit 1
+
+      - name: Wait for Cloudflare Pages preview to match this commit
+        shell: bash
+        run: |
+          expected_sha="$EXPECTED_PREVIEW_SHA"
+          for attempt in {1..30}; do
+            html="$(curl --fail --silent --show-error --header 'Cache-Control: no-cache' "$PLAYWRIGHT_BASE_URL/?__qa_commit=$expected_sha" || true)"
+            if printf '%s' "$html" | grep -Fq "name=\"alaxee-build-sha\" content=\"$expected_sha\""; then
+              echo "Cloudflare Pages preview matches commit $expected_sha."
+              exit 0
+            fi
+
+            actual_sha="$(printf '%s' "$html" | grep -oE 'name="alaxee-build-sha" content="[0-9a-f]{40}"' | sed -E 's/.*content="([^"]+)".*/\1/' | head -n 1 || true)"
+            echo "Preview build is ${actual_sha:-not available yet}; expected $expected_sha (attempt $attempt/30)."
+            sleep 10
+          done
+
+          echo "::error::Cloudflare Pages preview never matched expected commit $expected_sha."
+          exit 1
+
+      - name: Run Virtual QA
+        run: npm run qa:e2e
+
+      - name: Upload browser QA report, screenshots, and traces
+        if: always()
+        # Report retention is helpful but must not turn passing browser tests into a failed QA gate.
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-qa-${{ github.run_number }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14

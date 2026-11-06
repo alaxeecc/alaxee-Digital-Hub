@@ -3,11 +3,22 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowUpRight, Check, ChevronDown, ChevronUp, Circle, ExternalLink,
-  FileText, GripVertical, Pencil, Plus, Search, Trash2, X,
+  FileText, GripVertical, Pencil, Plus, Search, SlidersHorizontal, Trash2, X,
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
+import { useDialogFocus } from '../lib/dialog-focus'
+import { invalidateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import { createWorkspacePreferences, pruneWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, toggleFavoriteBookmark, writeWorkspacePreferences, type WorkspacePreferences } from '../lib/workspace-preferences'
+import {
+  fetchCloudflareAnalytics,
+  type CloudflareAnalyticsResult,
+} from '../lib/cloudflare-analytics.mjs'
+import {
+  cloneWorkspaceDashboardLayout, createWorkspaceDashboardLayout, moveWorkspaceDashboardWidget,
+  normalizeWorkspaceDashboardLayout, readWorkspaceDashboard, writeWorkspaceDashboard,
+  type WorkspaceDashboardLayout, type WorkspaceDashboardWidgetId,
+} from '../lib/workspace-dashboard'
 import BookmarkJsonImport from '../components/BookmarkJsonImport.vue'
 
 type Bookmark = {
@@ -30,6 +41,44 @@ const bookmarks = ref<Bookmark[]>([])
 const todos = ref<Todo[]>([])
 const notes = ref<Note[]>([])
 const workspacePreferences = ref<WorkspacePreferences>(createWorkspacePreferences())
+const workspaceDashboard = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
+const dashboardDraft = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
+const dashboardEditorOpen = ref(false)
+const savingDashboard = ref(false)
+const cloudflareAnalytics = ref<CloudflareAnalyticsResult>({
+  state: 'unknown',
+  message: '尚未启用 Cloudflare 数据读取。',
+})
+const cloudflareBusy = ref(false)
+let cloudflareRequestSequence = 0
+type OverviewWidgetContent = {
+  title: string
+  value?: number
+  detail?: string
+  progress?: number
+  kind?: 'cloudflare-analytics'
+}
+const overviewWidgetLabels: Record<WorkspaceDashboardWidgetId, string> = {
+  bookmarks: '快捷入口',
+  'pending-todos': '待处理',
+  'completed-todos': '已完成',
+  notes: '最近笔记',
+  'cloudflare-analytics': 'Cloudflare Workers',
+}
+const overviewWidgetContent = computed<Record<WorkspaceDashboardWidgetId, OverviewWidgetContent>>(() => ({
+  bookmarks: { title: '快捷入口', value: bookmarks.value.length, detail: '已保存的网站' },
+  'pending-todos': { title: '待处理', value: pendingTodoCount.value, detail: '近 30 项中未完成的任务' },
+  'completed-todos': { title: '已完成', value: completedTodoCount.value, detail: `近 30 项完成率 ${todoCompletionRate.value}%`, progress: todoCompletionRate.value },
+  notes: { title: '最近笔记', value: notes.value.length, detail: '最近保存的 10 篇记录' },
+  'cloudflare-analytics': { title: 'Cloudflare Workers', detail: '过去 24 小时 · 流量与运行分析', kind: 'cloudflare-analytics' },
+}))
+const visibleOverviewWidgets = computed(() => workspaceDashboard.value.widgets.flatMap((widget) => {
+  const content = overviewWidgetContent.value[widget.id as WorkspaceDashboardWidgetId]
+  return widget.visible && content ? [{ ...widget, ...content }] : []
+}))
+const dashboardEditorWidgets = computed(() => dashboardDraft.value.widgets.filter(
+  (widget) => Object.prototype.hasOwnProperty.call(overviewWidgetLabels, widget.id),
+))
 const todoPriority = ref<'low' | 'normal' | 'high'>('normal')
 const todoDueAt = ref('')
 const busy = ref(true)
@@ -39,6 +88,7 @@ const success = ref('')
 const bookmarkSearch = ref('')
 const activeCategory = ref('全部')
 const editorOpen = ref(false)
+const bookmarkEditorDialog = ref<HTMLElement | null>(null)
 const editingId = ref<string | null>(null)
 const draggedBookmarkId = ref<string | null>(null)
 const orderingBookmarks = ref(false)
@@ -86,6 +136,7 @@ async function loadWorkspace() {
   todos.value = (todoResult.data || []) as Todo[]
   notes.value = (noteResult.data || []) as Note[]
   workspacePreferences.value = pruneWorkspacePreferences(readWorkspacePreferences(settingsResult.data?.layout), bookmarks.value.map((item) => item.id))
+  workspaceDashboard.value = readWorkspaceDashboard(settingsResult.data?.layout)
   if (!categories.value.includes(activeCategory.value)) activeCategory.value = '全部'
   busy.value = false
 }
@@ -104,7 +155,93 @@ async function saveWorkspacePreferences(next: WorkspacePreferences) {
   const { data: updated, error: updateError } = await supabase.from('user_settings').update({ layout: nextLayout }).eq('user_id', currentUserId).select('user_id').maybeSingle()
   if (updateError) throw updateError
   if (!updated?.user_id || user.value?.id !== currentUserId) throw new Error('云端没有确认保存收藏设置。')
+  invalidateUserSettings(currentUserId)
   return true
+}
+
+function getOverviewWidgetTitle(widgetId: string) {
+  return overviewWidgetLabels[widgetId as WorkspaceDashboardWidgetId] || widgetId
+}
+
+async function refreshCloudflareMetrics() {
+  const currentUserId = user.value?.id
+  if (!currentUserId || cloudflareBusy.value) return
+  const requestSequence = ++cloudflareRequestSequence
+  cloudflareBusy.value = true
+
+  try {
+    const { data, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError || !data.session?.access_token) {
+      cloudflareAnalytics.value = { state: 'error', message: '登录状态已失效，请重新登录。' }
+      return
+    }
+    if (user.value?.id !== currentUserId || requestSequence !== cloudflareRequestSequence) return
+    cloudflareAnalytics.value = await fetchCloudflareAnalytics(data.session.access_token)
+  } catch {
+    cloudflareAnalytics.value = { state: 'error', message: '无法读取 Cloudflare 指标。' }
+  } finally {
+    if (requestSequence === cloudflareRequestSequence) cloudflareBusy.value = false
+  }
+}
+
+function formatCloudflareNumber(value: number) {
+  return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 }).format(value)
+}
+
+function formatCloudflareCpu(value: number | null) {
+  return value === null ? '—' : `${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value)} ms`
+}
+
+function formatCloudflareUpdatedAt(value: string) {
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).format(new Date(value))
+}
+
+function openDashboardEditor() {
+  dashboardDraft.value = cloneWorkspaceDashboardLayout(workspaceDashboard.value)
+  dashboardEditorOpen.value = true
+}
+
+function cancelDashboardEditor() {
+  if (savingDashboard.value) return
+  dashboardEditorOpen.value = false
+}
+
+function moveDashboardDraftWidget(widgetId: string, offset: -1 | 1) {
+  dashboardDraft.value = moveWorkspaceDashboardWidget(dashboardDraft.value, widgetId, offset)
+}
+
+async function saveDashboardLayout() {
+  if (!user.value || savingDashboard.value) return
+  savingDashboard.value = true
+  error.value = ''
+  try {
+    const currentUserId = user.value.id
+    const { data, error: loadError } = await supabase.from('user_settings')
+      .select('layout').eq('user_id', currentUserId).maybeSingle()
+    if (loadError) throw loadError
+    if (!data || user.value?.id !== currentUserId) {
+      throw new Error('无法读取当前账户设置，请重新登录后再试。')
+    }
+
+    const nextLayout = writeWorkspaceDashboard(data.layout, dashboardDraft.value)
+    const { data: updated, error: updateError } = await supabase.from('user_settings')
+      .update({ layout: nextLayout }).eq('user_id', currentUserId).select('user_id').maybeSingle()
+    if (updateError) throw updateError
+    if (!updated?.user_id || user.value?.id !== currentUserId) {
+      throw new Error('云端没有确认保存工作台概览布局。')
+    }
+
+    invalidateUserSettings(currentUserId)
+    workspaceDashboard.value = normalizeWorkspaceDashboardLayout(dashboardDraft.value)
+    dashboardEditorOpen.value = false
+    success.value = '工作台概览布局已保存。'
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '保存工作台概览布局失败。'
+  } finally {
+    savingDashboard.value = false
+  }
 }
 
 async function toggleFavorite(item: Bookmark) {
@@ -155,6 +292,8 @@ function closeBookmarkEditor() {
   if (savingBookmark.value) return
   editorOpen.value = false
 }
+
+useDialogFocus(editorOpen, bookmarkEditorDialog, closeBookmarkEditor)
 
 function normalizedUrl(value: string) {
   let candidate = value.trim()
@@ -356,6 +495,16 @@ onUnmounted(() => {
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
 })
+watch(
+  () => visibleOverviewWidgets.value.some((widget) => widget.id === 'cloudflare-analytics'),
+  (visible) => {
+    if (visible) void refreshCloudflareMetrics()
+    else {
+      cloudflareRequestSequence += 1
+      cloudflareBusy.value = false
+    }
+  },
+)
 watch(() => route.query.action, () => { void handleRouteAction() })
 </script>
 
@@ -365,12 +514,91 @@ watch(() => route.query.action, () => { void handleRouteAction() })
     <p v-if="error" class="form-error workspace-feedback">{{ error }}</p>
     <p v-if="success" class="form-success workspace-feedback">{{ success }}</p>
     <p v-if="busy" class="muted-line">正在读取你的数据…</p>
-    <div v-if="!busy" class="workspace-overview" aria-label="工作台概览">
-      <article class="workspace-stat"><span>快捷入口</span><strong>{{ bookmarks.length }}</strong><small>已保存的网站</small></article>
-      <article class="workspace-stat"><span>待处理</span><strong>{{ pendingTodoCount }}</strong><small>近 30 项中未完成的任务</small></article>
-      <article class="workspace-stat"><span>已完成</span><strong>{{ completedTodoCount }}</strong><small>近 30 项完成率 {{ todoCompletionRate }}%</small><div class="workspace-progress"><i :style="{ width: `${todoCompletionRate}%` }"></i></div></article>
-      <article class="workspace-stat"><span>最近笔记</span><strong>{{ notes.length }}</strong><small>最近保存的 10 篇记录</small></article>
-    </div>
+    <section v-if="!busy" class="workspace-overview-section" aria-label="工作台概览区域">
+      <div class="workspace-overview-heading">
+        <div><span class="eyebrow">AT A GLANCE</span><h2>空间概览</h2></div>
+        <button class="secondary-button compact" type="button" @click="openDashboardEditor">
+          <SlidersHorizontal :size="14" /> 自定义概览
+        </button>
+      </div>
+      <div v-if="visibleOverviewWidgets.length" class="workspace-overview" aria-label="工作台概览">
+        <article
+          v-for="widget in visibleOverviewWidgets"
+          :key="widget.id"
+          class="workspace-stat"
+          :class="`workspace-stat-${widget.id}`"
+          :style="{ gridColumn: `span ${widget.span}` }"
+        >
+          <template v-if="widget.kind === 'cloudflare-analytics'">
+            <div class="workspace-cloudflare-header">
+              <span>{{ widget.title }}</span>
+              <span class="workspace-cloudflare-state" :class="`is-${cloudflareAnalytics.state}`">
+                {{ cloudflareAnalytics.state === 'fresh' ? '已更新' : cloudflareAnalytics.state === 'unknown' ? '未配置' : '暂不可用' }}
+              </span>
+            </div>
+            <template v-if="cloudflareAnalytics.state === 'fresh'">
+              <div class="workspace-cloudflare-metrics">
+                <div><small>请求数</small><strong>{{ formatCloudflareNumber(cloudflareAnalytics.metrics.requests) }}</strong></div>
+                <div><small>错误数</small><strong>{{ formatCloudflareNumber(cloudflareAnalytics.metrics.errors) }}</strong></div>
+                <div><small>子请求</small><strong>{{ formatCloudflareNumber(cloudflareAnalytics.metrics.subrequests) }}</strong></div>
+                <div><small>CPU P50 / P99</small><strong>{{ formatCloudflareCpu(cloudflareAnalytics.metrics.cpuP50Ms) }} / {{ formatCloudflareCpu(cloudflareAnalytics.metrics.cpuP99Ms) }}</strong></div>
+              </div>
+              <div class="workspace-cloudflare-meta">
+                <small>过去 24 小时 · Cloudflare GraphQL Analytics</small>
+                <time>更新于 {{ formatCloudflareUpdatedAt(cloudflareAnalytics.updatedAt) }}</time>
+              </div>
+              <small class="workspace-cloudflare-disclaimer">流量分析数据，不等同账单计量。</small>
+            </template>
+            <div v-else class="workspace-cloudflare-message" role="status">
+              <p>{{ cloudflareAnalytics.message }}</p>
+              <small>配置完成后，这里会显示真实的 Workers 运行指标。</small>
+            </div>
+            <div class="workspace-cloudflare-actions">
+              <button class="secondary-button compact" type="button" :disabled="cloudflareBusy" @click="refreshCloudflareMetrics">
+                {{ cloudflareBusy ? '读取中…' : '刷新数据' }}
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <span>{{ widget.title }}</span>
+            <strong>{{ widget.value }}</strong>
+            <small>{{ widget.detail }}</small>
+            <div v-if="widget.id === 'completed-todos'" class="workspace-progress">
+              <i :style="{ width: `${widget.progress || 0}%` }"></i>
+            </div>
+          </template>
+        </article>
+      </div>
+      <p v-else class="empty-state workspace-overview-empty">概览卡片已全部隐藏。打开“自定义概览”重新启用。</p>
+    </section>
+
+    <section v-if="dashboardEditorOpen" class="workspace-dashboard-editor content-card glass-panel" aria-label="自定义工作台概览">
+      <header class="workspace-dashboard-editor-heading">
+        <div><span class="eyebrow">PERSONALIZE</span><h2>自定义概览</h2><p>选择要显示的统计卡片，调整顺序与桌面宽度。</p></div>
+        <button class="quiet-icon" type="button" aria-label="关闭概览编辑" :disabled="savingDashboard" @click="cancelDashboardEditor"><X :size="16" /></button>
+      </header>
+      <div class="workspace-dashboard-options">
+        <div v-for="(widget, index) in dashboardEditorWidgets" :key="widget.id" class="workspace-dashboard-option">
+          <label class="workspace-dashboard-option-label">
+            <input v-model="widget.visible" type="checkbox" />
+            <span><strong>{{ getOverviewWidgetTitle(widget.id) }}</strong><small>{{ widget.visible ? '显示在概览中' : '当前已隐藏' }}</small></span>
+          </label>
+          <select v-model.number="widget.span" :aria-label="`${getOverviewWidgetTitle(widget.id)}卡片宽度`">
+            <option :value="3">标准宽度</option>
+            <option :value="6">半行宽度</option>
+            <option :value="12">整行宽度</option>
+          </select>
+          <button class="quiet-icon" type="button" :aria-label="`上移概览卡片：${getOverviewWidgetTitle(widget.id)}`" :disabled="index === 0 || savingDashboard" @click="moveDashboardDraftWidget(widget.id, -1)"><ChevronUp :size="15" /></button>
+          <button class="quiet-icon" type="button" :aria-label="`下移概览卡片：${getOverviewWidgetTitle(widget.id)}`" :disabled="index === dashboardEditorWidgets.length - 1 || savingDashboard" @click="moveDashboardDraftWidget(widget.id, 1)"><ChevronDown :size="15" /></button>
+        </div>
+      </div>
+      <footer class="workspace-dashboard-editor-actions">
+        <button class="secondary-button compact" type="button" :disabled="savingDashboard" @click="cancelDashboardEditor">取消</button>
+        <button class="primary-button compact" type="button" :disabled="savingDashboard" @click="saveDashboardLayout">
+          <Check :size="15" /> {{ savingDashboard ? '保存中…' : '保存布局' }}
+        </button>
+      </footer>
+    </section>
     <div v-if="favoriteBookmarks.length || recentBookmarks.length" class="workspace-favorites-strip"><template v-if="favoriteBookmarks.length"><span>★ 已收藏</span><span v-for="item in favoriteBookmarks.slice(0, 6)" :key="`fav-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template><template v-if="recentBookmarks.length"><span class="recent-strip-label">最近访问</span><span v-for="item in recentBookmarks" :key="`recent-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template></div>
     <div class="workspace-grid">
       <section class="content-card glass-panel bookmarks-panel">
@@ -383,8 +611,8 @@ watch(() => route.query.action, () => { void handleRouteAction() })
           <button v-for="category in categories" :key="category" type="button" :class="{ active: activeCategory === category }" @click="activeCategory = category">{{ category }}</button>
         </div>
         <div v-if="filteredBookmarks.length" class="managed-list bookmark-managed-list">
-          <div v-for="item in filteredBookmarks" :key="item.id" class="managed-item bookmark-managed-item" :class="{ dragging: draggedBookmarkId === item.id }" draggable="true" @dragstart="onBookmarkDragStart(item, $event)" @dragover.prevent @drop="onBookmarkDrop(item, $event)" @dragend="draggedBookmarkId = null">
-            <span class="drag-handle" title="拖动排序"><GripVertical :size="15" /></span>
+          <div v-for="item in filteredBookmarks" :key="item.id" class="managed-item bookmark-managed-item" :class="{ dragging: draggedBookmarkId === item.id }" @dragover.prevent @drop="onBookmarkDrop(item, $event)">
+            <span class="drag-handle" title="拖动排序" draggable="true" @dragstart="onBookmarkDragStart(item, $event)" @dragend="draggedBookmarkId = null"><GripVertical :size="15" /></span>
             <span class="list-icon bookmark-list-icon">{{ item.icon || '↗' }}</span>
             <div class="managed-main"><strong>{{ item.title }}</strong><a :href="item.url" target="_blank" rel="noopener noreferrer" @click="trackBookmarkVisit(item.id)">{{ item.url }} <ExternalLink :size="11" /></a><small class="bookmark-category-label">{{ item.category || '未分类' }}</small></div>
             <span class="visibility-tag" :class="item.is_public ? 'public' : 'private'">{{ item.is_public ? '公开' : '私人' }}</span>
@@ -419,8 +647,8 @@ watch(() => route.query.action, () => { void handleRouteAction() })
     </div>
 
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="closeBookmarkEditor">
-      <section class="bookmark-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="bookmark-editor-title">
-        <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>设置这个入口在你的工作台和主页中的显示方式。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
+      <section ref="bookmarkEditorDialog" class="bookmark-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="bookmark-editor-title" tabindex="-1">
+        <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>要在主页“个人服务”区单独显示，请将分类设为「个人服务」，并保持“允许显示在公开主页”关闭。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
         <form class="bookmark-form" @submit.prevent="saveBookmark">
           <label class="field-label">入口名称<input v-model="bookmarkForm.title" class="text-input" maxlength="80" placeholder="例如：GitHub" required /></label>
           <label class="field-label">网站网址<input v-model="bookmarkForm.url" class="text-input" type="text" inputmode="url" placeholder="https://github.com" required /></label>

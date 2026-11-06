@@ -1,6 +1,9 @@
+import { widgetRegistry } from '../core/modules/registry.ts'
+
 export type LayoutTemplate = 'balanced' | 'minimal' | 'dashboard'
-export type WidgetId = 'hero' | 'weather' | 'search' | 'bookmarks' | 'workspace'
-export type WidgetSpan = 4 | 6 | 8 | 12
+/** Layout IDs stay data-driven; the registry is the source of supported IDs. */
+export type WidgetId = string
+export type WidgetSpan = 4 | 5 | 6 | 7 | 8 | 12
 
 export type DashboardWidget = {
   id: WidgetId
@@ -15,30 +18,37 @@ export type DashboardLayout = {
   widgets: DashboardWidget[]
 }
 
-export const widgetLabels: Record<WidgetId, string> = {
-  hero: '时间与问候',
-  weather: '天气',
-  search: '搜索中心',
-  bookmarks: '快捷入口',
-  workspace: '个人工作台入口',
+const widgetDefinitionsByLayoutKey = new Map(
+  widgetRegistry.map((widget) => [widget.layoutKey, widget] as const),
+)
+
+export const widgetLabels: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(widgetRegistry.map((widget) => [widget.layoutKey, widget.title])),
+)
+
+type TemplateWidgetSetting = {
+  id: string
+  visible: boolean
+  span: WidgetSpan
 }
 
-const templates: Record<LayoutTemplate, DashboardLayout> = {
+type TemplateDefinition = {
+  density: DashboardLayout['density']
+  widgets: readonly TemplateWidgetSetting[]
+}
+
+const templates: Record<LayoutTemplate, TemplateDefinition> = {
   balanced: {
-    version: 1,
-    template: 'balanced',
     density: 'comfortable',
     widgets: [
-      { id: 'hero', visible: true, span: 8 },
-      { id: 'weather', visible: true, span: 4 },
+      { id: 'hero', visible: true, span: 7 },
+      { id: 'weather', visible: true, span: 5 },
       { id: 'search', visible: true, span: 12 },
-      { id: 'bookmarks', visible: true, span: 12 },
-      { id: 'workspace', visible: true, span: 12 },
+      { id: 'bookmarks', visible: true, span: 8 },
+      { id: 'workspace', visible: true, span: 4 },
     ],
   },
   minimal: {
-    version: 1,
-    template: 'minimal',
     density: 'compact',
     widgets: [
       { id: 'hero', visible: true, span: 8 },
@@ -49,8 +59,6 @@ const templates: Record<LayoutTemplate, DashboardLayout> = {
     ],
   },
   dashboard: {
-    version: 1,
-    template: 'dashboard',
     density: 'comfortable',
     widgets: [
       { id: 'hero', visible: true, span: 6 },
@@ -62,8 +70,7 @@ const templates: Record<LayoutTemplate, DashboardLayout> = {
   },
 }
 
-const widgetIds = Object.keys(widgetLabels) as WidgetId[]
-const validSpans: WidgetSpan[] = [4, 6, 8, 12]
+const validSpans: WidgetSpan[] = [4, 5, 6, 7, 8, 12]
 
 export function cloneLayout(layout: DashboardLayout): DashboardLayout {
   return {
@@ -78,8 +85,41 @@ export function cloneLayout(layout: DashboardLayout): DashboardLayout {
   }
 }
 
+/**
+ * Build the legacy layout format from the code-owned registry.
+ * Existing preset order and sizing remain explicit; newly registered widgets
+ * are appended using their registry defaults and stay hidden unless opted in.
+ */
 export function createLayout(template: LayoutTemplate = 'balanced'): DashboardLayout {
-  return cloneLayout(templates[template])
+  const definition = templates[template]
+  const seen = new Set<string>()
+  const widgets: DashboardWidget[] = []
+
+  for (const setting of definition.widgets) {
+    if (!widgetDefinitionsByLayoutKey.has(setting.id) || seen.has(setting.id)) continue
+    seen.add(setting.id)
+    widgets.push({
+      id: setting.id,
+      visible: setting.visible,
+      span: setting.span,
+    })
+  }
+
+  for (const widget of widgetRegistry) {
+    if (seen.has(widget.layoutKey)) continue
+    widgets.push({
+      id: widget.layoutKey,
+      visible: widget.defaultVisible ?? false,
+      span: widget.defaultSpan,
+    })
+  }
+
+  return {
+    version: 1,
+    template,
+    density: definition.density,
+    widgets,
+  }
 }
 
 export function normalizeLayout(input: unknown): DashboardLayout {
@@ -91,27 +131,40 @@ export function normalizeLayout(input: unknown): DashboardLayout {
     : 'balanced'
   const base = createLayout(template)
   const density: DashboardLayout['density'] = raw.density === 'compact' ? 'compact' : 'comfortable'
+  const untouchedLegacyBalanced = template === 'balanced' && density === 'comfortable'
+    && Array.isArray(raw.widgets) && raw.widgets.length === 5
+    && raw.widgets.every((candidate, index) => {
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return false
+      const item = candidate as Record<string, unknown>
+      const legacyDefaults = [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 12], ['workspace', 12]] as const
+      const expected = legacyDefaults[index]
+      return Boolean(expected) && item.id === expected[0] && item.visible === true && Number(item.span) === expected[1]
+    })
+  // Only the exact untouched original balanced default is migrated.
+  if (untouchedLegacyBalanced) return cloneLayout(base)
 
   if (!Array.isArray(raw.widgets) || raw.widgets.every((item) => typeof item === 'string')) {
     return { ...base, density, widgets: base.widgets.map((widget) => ({ ...widget })) }
   }
 
   const supplied = raw.widgets as unknown[]
-  const byId = new Map<WidgetId, DashboardWidget>()
+  const byId = new Map<string, DashboardWidget>()
 
   for (const candidate of supplied) {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
     const item = candidate as Record<string, unknown>
-    if (typeof item.id !== 'string' || !widgetIds.includes(item.id as WidgetId)) continue
+    if (typeof item.id !== 'string' || !item.id.trim() || item.id.length > 128) continue
 
-    const id = item.id as WidgetId
-    const defaultSpan = base.widgets.find((widget) => widget.id === id)?.span ?? 12
+    const id = item.id
+    const registered = widgetDefinitionsByLayoutKey.get(id)
+    const defaultSpan = base.widgets.find((widget) => widget.id === id)?.span ?? registered?.defaultSpan ?? 12
     const numericSpan = Number(item.span)
     const span: WidgetSpan = validSpans.includes(numericSpan as WidgetSpan)
       ? numericSpan as WidgetSpan
       : defaultSpan
 
-    // First occurrence wins; duplicate IDs are ignored.
+    // First occurrence wins. Unknown IDs are retained as inert layout data so
+    // downgrades do not erase settings created by a newer version of ALAXEE.
     if (!byId.has(id)) {
       byId.set(id, {
         id,
@@ -121,16 +174,9 @@ export function normalizeLayout(input: unknown): DashboardLayout {
     }
   }
 
-  const ordered: DashboardWidget[] = []
-  for (const candidate of supplied) {
-    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue
-    const item = candidate as Record<string, unknown>
-    if (typeof item.id !== 'string' || !widgetIds.includes(item.id as WidgetId)) continue
-    const widget = byId.get(item.id as WidgetId)
-    if (widget && !ordered.some((existing) => existing.id === widget.id)) ordered.push({ ...widget })
-  }
+  const ordered: DashboardWidget[] = Array.from(byId.values(), (widget) => ({ ...widget }))
 
-  // Add any widgets introduced by a newer version of the app.
+  // Add any widgets introduced by this version of the app.
   for (const widget of base.widgets) {
     if (!ordered.some((existing) => existing.id === widget.id)) ordered.push({ ...widget })
   }
