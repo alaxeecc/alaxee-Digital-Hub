@@ -44,7 +44,7 @@ test('full, subtle and off motion settings plus OS reduced-motion remain support
 
 test('the ambient background stays at app shell level, not inside individual widgets', () => {
   const backgroundIndex = app.indexOf('<div class="ambient-backdrop" aria-hidden="true">')
-  const shellIndex = app.indexOf('<div class="app-shell">')
+  const shellIndex = app.indexOf('<div class="app-shell"')
   assert.ok(backgroundIndex >= 0 && shellIndex > backgroundIndex)
   assert.ok(app.includes('<ObservatoryArtwork />'))
   assert.ok(app.includes('<AtelierArtwork />'))
