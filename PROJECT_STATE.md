@@ -1671,3 +1671,26 @@ Verify CI, Cloudflare Pages Preview and Virtual QA once for the new exact branch
 
 ### Safety
 Keep PR #1 Draft and unmerged. No push to `main`, Production deployment/configuration, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+## 61. Remove unnecessary Home vertical overflow on short desktop viewports — 2026-11-07 (Asia/Seoul)
+
+### Verified starting point
+- Branch: `docs/v0.4-architecture-foundation`; starting head: `2cdbced21863dfa912962ad1dfe1742b1aed02bd`.
+- PR #1: open / Draft / unmerged. `main` remains unchanged at `9a9371a5db72b6abbde682deca1e04781690949c`.
+- Exact-SHA Cloudflare Preview for starting head: `https://78980672.alaxee-start.pages.dev`; deployment succeeded.
+- CI run #354 / run ID `42253670555`: success on `2cdbced21863dfa912962ad1dfe1742b1aed02bd`.
+- Virtual QA run #252 / run ID `42253670871`: Playwright step succeeded with **58 passed**. The overall job/check was marked failure only because the final report/screenshot artifact upload hit the GitHub Actions storage quota. Exact Preview SHA resolution and browser execution both succeeded; no QA artifact was retained.
+
+### Root cause and implementation
+- The short-desktop compaction rules existed in `src/styles/main.css`, but the newer `src/styles/layout-system.css` is imported afterwards and overrode key page, topbar and footer spacing. The final active layout layer therefore did not fully reapply the compact-height behavior below 861px.
+- Added a final short-viewport responsive layer to `src/styles/layout-system.css`: tighter topbar/Home spacing, smaller Hero/Weather/search minimums, more compact bookmark/service card sizing and reduced footer margins. It does not set a fixed page height, hide overflow or clip content; mobile retains natural vertical scrolling.
+- Corrected the Virtual QA balanced-layout fixture to the current 7/5 Hero/Weather and 8/4 Bookmarks/Workspace composition.
+- Added an exact regression probe using six private service cards and four normal shortcuts at 1440×900 and 1280×800. It prints measured document/body height, Home/footer bottom and vertical overflow, then asserts there is no unnecessary desktop vertical scroll.
+
+### Validation and next action
+- Changes are committed in this checkpoint; read the exact new branch/PR head before using any check status.
+- CI, Cloudflare Preview and Virtual QA for the new head are pending verification. Local browser execution was not available in this GitHub-only change unit.
+- The reported small scroll has not yet been declared fixed until the new measured regression test passes for both viewports.
+
+### Safety
+Keep PR #1 Draft and unmerged. No merge, main push, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.

@@ -582,6 +582,52 @@ for (const viewport of [
 }
 
 
+
+test('Home fits the first screen with six private services and four quick links on desktop', async ({ page }) => {
+  const privateServices = Array.from({ length: 6 }, (_, index) => ({
+    id: `qa-private-service-${index + 1}`,
+    title: `Private Service ${index + 1}`,
+    url: `https://private-service-${index + 1}.example.test/`,
+    icon: String(index + 1),
+    category: '个人服务',
+    is_public: false,
+    sort_order: index,
+  }))
+  const quickLinks = makeBookmarkFixture(4).map((bookmark, index) => ({
+    ...bookmark,
+    id: `qa-home-quick-${index + 1}`,
+  }))
+
+  await mockBookmarkCollection(page, 0, [...privateServices, ...quickLinks])
+  await mockBalancedDashboardLayout(page)
+  await stabilizePage(page)
+
+  for (const viewport of [
+    { id: 'desktop-1440x900', width: 1440, height: 900 },
+    { id: 'short-desktop-1280x800', width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height })
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.home-view')).toBeVisible()
+    await expect(page.locator('.personal-service-card')).toHaveCount(6, { timeout: 20_000 })
+    await expect(page.locator('.shortcut-card')).toHaveCount(4, { timeout: 20_000 })
+    await expect(page.locator('.workspace-teaser')).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+
+    const metrics = await page.evaluate(() => ({
+      viewportHeight: window.innerHeight,
+      documentHeight: document.documentElement.scrollHeight,
+      bodyHeight: document.body.scrollHeight,
+      homeBottom: Math.round(document.querySelector('.home-view')?.getBoundingClientRect().bottom ?? 0),
+      footerBottom: Math.round(document.querySelector('.footer')?.getBoundingClientRect().bottom ?? 0),
+    }))
+    const verticalOverflow = Math.max(metrics.documentHeight, metrics.bodyHeight) - metrics.viewportHeight
+    console.log(`[home-vertical-overflow:${viewport.id}] ${JSON.stringify({ ...metrics, verticalOverflow })}`)
+    expect(verticalOverflow, `Home should not need a vertical scroll at ${viewport.width}×${viewport.height} with the 6+4 default collection.`)
+      .toBeLessThanOrEqual(1)
+  }
+})
+
 test('Home personal services only render private account bookmarks, with consistent navigation typography', async ({ page }, testInfo) => {
   const cases = [
     { id: 'desktop-1440', width: 1440, height: 900, columns: 3 },
@@ -732,11 +778,11 @@ async function mockBalancedDashboardLayout(page: Page) {
               template: 'balanced',
               density: 'comfortable',
               widgets: [
-                { id: 'hero', visible: true, span: 8 },
-                { id: 'weather', visible: true, span: 4 },
+                { id: 'hero', visible: true, span: 7 },
+                { id: 'weather', visible: true, span: 5 },
                 { id: 'search', visible: true, span: 12 },
-                { id: 'bookmarks', visible: true, span: 12 },
-                { id: 'workspace', visible: true, span: 12 },
+                { id: 'bookmarks', visible: true, span: 8 },
+                { id: 'workspace', visible: true, span: 4 },
               ],
             },
           },
