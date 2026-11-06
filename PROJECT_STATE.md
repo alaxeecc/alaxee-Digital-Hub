@@ -1489,3 +1489,44 @@ After the current QA run completes, inspect its result and screenshot artifact f
 ### Safety
 
 Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+## 54. Owner visual feedback and Home composition review — 2026-11-06 (Asia/Seoul)
+
+### Owner's Preview feedback
+
+- Owner reviewed the Home / Start Preview after the card-height alignment pass.
+- Cards are more regular but the overall composition still feels centered, unbalanced and vertically scroll-heavy.
+- Owner confirmed the six private personal-service links and four ordinary Quick Access links are correctly separated; no change requested to that privacy/grouping behavior.
+- Owner reported the visible theme directions count changed from four to three and does not like the currently presented directions; requests a refreshed theme set.
+
+### Source review findings (read-only)
+
+- The shared app frame is capped at 1240px in `src/styles/layout-system.css`. Home search is capped at 920px and explicitly centered; the bookmark widget is also capped/centered. This is the direct source-level explanation for the narrow center-weighted canvas and large side gutters on wide screens.
+- The default `balanced` layout in `src/lib/layout.ts` is Hero 8 / Weather 4 / Search 12 / Bookmarks 12 / Workspace 12. Search, Bookmarks and Workspace therefore occupy three consecutive full-width rows and create a tall page.
+- The existing `dashboard` template uses Hero 6 / Weather 6 / Search 12 / Bookmarks 8 / Workspace 4, which is closer to a two-column composition but still inherits the 1240px centered page cap and centered inner measures.
+- Home's private personal-service filter is exactly `category === '个人服务' && is_public === false`; every matching record is displayed in the personal-service group. Those records are excluded from ordinary shortcuts. Other bookmarks are ranked into Quick Access with a maximum of eight. The six + four split described by the owner is consistent with this code.
+- `VISUAL_PRESET_IDS` currently contains six IDs: aurora, solstice, prism, nocturne, observatory and atelier. Settings promotes three directions (aurora, observatory, atelier) and collapses the other three (solstice, prism, nocturne). No preset IDs were deleted; Aurora is counted in the active set, which explains why the collapsed section contains three rather than four.
+
+### Latest validation for current Preview
+
+- Current integration PR #1 head at this review: `44d186ff0c80aff2aa731b3f677678d0ae1dfbfa`; open / Draft / unmerged.
+- Cloudflare Pages check for that exact SHA: success; immutable Preview `https://e360a83a.alaxee-start.pages.dev`.
+- CI #341: success for the same SHA.
+- Virtual QA #239: 57 passed, 1 failed. The single failure is a strict-mode test assertion at `e2e/visual-qa.spec.ts:611` that calls `.not.toContainText('Public Service')` on a locator matching two personal-service cards. This is a test-selector/assertion failure, not evidence that the page rendered the public service in the private group.
+- Screenshot/trace artifact upload failed because GitHub Actions artifact storage quota was exhausted; no downloadable QA screenshot artifact is available.
+
+### Recommended design direction (proposal, not implemented)
+
+1. Replace the narrow fixed canvas with a fluid desktop frame: retain readable gutters but expand the maximum width to roughly 1560–1680px on ultrawide screens.
+2. Use one asymmetric 12-column Home composition: Hero 7 / Weather 5; Search 12 as a compact row; Bookmarks 8 / Workspace focus 4. Align these sections to shared left/right grid edges rather than centering each section independently.
+3. Keep the six private service links and ordinary Quick Access links in their existing two groups. At desktop widths use responsive inner columns that use the available width; let the Workspace focus panel share the bottom row instead of occupying a separate full-width row.
+4. Aim for no vertical scrolling on a normal desktop viewport around 1440×900 with the current 6+4 link count and collapsed weather details. Preserve natural scrolling on mobile, short viewports, larger user-created collections, browser zoom and expanded content; do not clip content with `overflow:hidden`.
+5. Refresh the active theme gallery to four deliberate directions while retaining all existing IDs as compatibility choices for saved accounts. Keep the shared glass-material contract, and differentiate themes through atmosphere, background artwork, accent palette, typography and restrained motion rather than introducing four unrelated card-material systems.
+
+### Next action — exactly one
+
+Prepare and implement the integrated Home composition + four-direction theme refresh as a bounded non-production change, keeping the personal-service privacy split and existing saved theme IDs compatible. No implementation has been made in this review unit.
+
+### Safety
+
+Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
