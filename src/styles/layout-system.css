@@ -2246,3 +2246,111 @@
     transform: none;
   }
 }
+
+/* Consistent card geometry: sibling modules and repeated tiles share one rhythm. */
+.home-layout-grid {
+  align-items: stretch;
+}
+
+.home-layout-grid > .home-widget {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.home-layout-grid > .home-widget > .widget-host {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.home-layout-grid > .home-widget > .widget-host > * {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+.workspace-grid {
+  align-items: stretch;
+}
+
+.workspace-grid > .content-card {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+
+.workspace-overview {
+  align-items: stretch;
+  grid-auto-rows: minmax(112px, auto);
+}
+
+.workspace-overview > .workspace-stat {
+  align-self: stretch;
+  min-height: 112px;
+  box-sizing: border-box;
+}
+
+.workspace-overview > .workspace-stat:not(.workspace-stat-cloudflare-analytics) {
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-overview > .workspace-stat:not(.workspace-stat-cloudflare-analytics) > small {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.shortcut-widget .shortcut-card {
+  height: 64px;
+  min-height: 64px;
+  box-sizing: border-box;
+}
+
+.personal-service-card {
+  height: 72px;
+  min-height: 72px;
+  box-sizing: border-box;
+}
+
+/* Bookmark manager tiles use a stable three-row layout; long labels are truncated. */
+.bookmark-managed-item {
+  height: 136px;
+  min-height: 136px;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.bookmark-managed-item .managed-main {
+  display: grid;
+  grid-template-rows: repeat(3, min-content);
+  align-content: center;
+  gap: 4px;
+  min-height: 0;
+}
+
+.bookmark-managed-item .managed-main strong,
+.bookmark-managed-item .managed-main a,
+.bookmark-managed-item .bookmark-category-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .personal-service-card {
+    height: 82px;
+    min-height: 82px;
+  }
+}
+
+@media (max-width: 340px) {
+  .personal-service-card {
+    height: 68px;
+    min-height: 68px;
+  }
+}

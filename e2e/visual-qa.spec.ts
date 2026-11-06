@@ -368,6 +368,71 @@ test('Workspace overview layout persists after refresh and is restored', async (
 
 
 
+test('Home and Workspace cards keep a consistent desktop layout rhythm', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const privateServices = [
+    { id: 'qa-private-pan', title: 'Private Storage', url: 'https://private-storage.example.test/', icon: 'P', category: '个人服务', is_public: false, sort_order: 20 },
+    { id: 'qa-private-node', title: 'Private Node', url: 'https://private-node.example.test/', icon: 'N', category: '个人服务', is_public: false, sort_order: 21 },
+  ]
+  await mockBookmarkCollection(page, 6, privateServices)
+  await mockBalancedDashboardLayout(page)
+  await stabilizePage(page)
+
+  await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.workspace-overview .workspace-stat')).toHaveCount(4, { timeout: 20_000 })
+  const overviewHeights = await page.locator('.workspace-overview .workspace-stat').evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().height),
+  )
+  expect(Math.max(...overviewHeights) - Math.min(...overviewHeights), 'Workspace overview cards should align to a common row height.')
+    .toBeLessThanOrEqual(1)
+
+  const taskPanelBounds = await page.locator('.workspace-grid > .todo-panel, .workspace-grid > .notes-panel').evaluateAll((elements) =>
+    elements.map((element) => {
+      const rect = element.getBoundingClientRect()
+      return { top: rect.top, height: rect.height }
+    }),
+  )
+  expect(taskPanelBounds).toHaveLength(2)
+  expect(Math.abs(taskPanelBounds[0]!.top - taskPanelBounds[1]!.top), 'Todo and Notes cards should share a row.')
+    .toBeLessThanOrEqual(2)
+  expect(Math.abs(taskPanelBounds[0]!.height - taskPanelBounds[1]!.height), 'Todo and Notes cards should have matching heights.')
+    .toBeLessThanOrEqual(1)
+
+  await testInfo.attach('workspace-card-alignment', {
+    body: Buffer.from(JSON.stringify({ overviewHeights, taskPanelBounds }, null, 2)),
+    contentType: 'application/json',
+  })
+  await page.screenshot({ path: testInfo.outputPath('workspace-card-alignment.png'), fullPage: true, animations: 'disabled' })
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expectHomeWidgetGalleryReady(page)
+  const homeMetrics = await page.evaluate(() => {
+    const hero = document.querySelector<HTMLElement>('.home-widget.widget-hero')
+    const weather = document.querySelector<HTMLElement>('.home-widget.widget-weather')
+    const shortcutCards = Array.from(document.querySelectorAll<HTMLElement>('.shortcut-card'))
+    const serviceCards = Array.from(document.querySelectorAll<HTMLElement>('.personal-service-card'))
+    return {
+      heroHeight: hero?.getBoundingClientRect().height ?? 0,
+      weatherHeight: weather?.getBoundingClientRect().height ?? 0,
+      shortcutHeights: shortcutCards.map((card) => card.getBoundingClientRect().height),
+      serviceHeights: serviceCards.map((card) => card.getBoundingClientRect().height),
+    }
+  })
+  expect(Math.abs(homeMetrics.heroHeight - homeMetrics.weatherHeight), 'Home Hero and Weather should have matching row heights.')
+    .toBeLessThanOrEqual(1)
+  expect(Math.max(...homeMetrics.shortcutHeights) - Math.min(...homeMetrics.shortcutHeights), 'Home shortcut tiles should have matching heights.')
+    .toBeLessThanOrEqual(1)
+  expect(homeMetrics.serviceHeights).toHaveLength(2)
+  expect(Math.max(...homeMetrics.serviceHeights) - Math.min(...homeMetrics.serviceHeights), 'Home personal-service tiles should have matching heights.')
+    .toBeLessThanOrEqual(1)
+
+  await testInfo.attach('home-card-alignment', {
+    body: Buffer.from(JSON.stringify(homeMetrics, null, 2)),
+    contentType: 'application/json',
+  })
+  await page.screenshot({ path: testInfo.outputPath('home-card-alignment.png'), fullPage: true, animations: 'disabled' })
+})
+
 const keyboardDialogCases = [
   { name: 'home layout editor', path: '/', trigger: '自定义主页', heading: '自定义主页' },
   { name: 'workspace bookmark editor', path: '/workspace', trigger: '添加入口', heading: '添加快捷入口' },
@@ -540,7 +605,8 @@ test('Home personal services only render private account bookmarks, with consist
     await expect(cards).toHaveCount(2, { timeout: 20_000 })
     await expect(page.locator('.personal-service-card[data-service-id="qa-private-pan"]')).toHaveAttribute('href', 'https://private-storage.example.test/')
     await expect(page.locator('.personal-service-card[data-service-id="qa-private-node"]')).toHaveAttribute('href', 'https://private-node.example.test/')
-    await expect(cards).toContainText('仅当前账户可见')
+    await expect(page.locator('.personal-service-card[data-service-id="qa-private-pan"] .personal-service-status')).toHaveText('仅当前账户可见')
+    await expect(page.locator('.personal-service-card[data-service-id="qa-private-node"] .personal-service-status')).toHaveText('仅当前账户可见')
     await expect(page.locator('.personal-service-card[data-service-id="qa-public-service"]')).toHaveCount(0)
     await expect(page.locator('.personal-service-card')).not.toContainText('Public Service')
 
@@ -558,10 +624,12 @@ test('Home personal services only render private account bookmarks, with consist
         clientWidth: grid.clientWidth,
         scrollWidth: grid.scrollWidth,
         rowTops: bounds.map((rect) => Math.round(rect.top)),
+        cardHeights: bounds.map((rect) => rect.height),
       }
     })
     expect(gridMetrics.columns, `Personal service cards should use the intended ${viewport.id} grid.`).toBe(viewport.columns)
     expect(gridMetrics.scrollWidth, 'Personal services must not overflow their own grid.').toBeLessThanOrEqual(gridMetrics.clientWidth + 1)
+    expect(Math.max(...gridMetrics.cardHeights) - Math.min(...gridMetrics.cardHeights), 'Personal service tiles should share one consistent height.').toBeLessThanOrEqual(1)
 
     const navTypography = await page.locator('.top-nav .nav-link').evaluateAll((elements) =>
       elements.map((element) => {
@@ -706,11 +774,13 @@ for (const densityCase of bookmarkDensityCases) {
         clientWidth: grid.clientWidth,
         columns: getComputedStyle(grid).gridTemplateColumns,
         cardBounds: bounds,
+        cardHeights: bounds.map((rect) => rect.bottom - rect.top),
       }
     })
 
     expect(homeMetrics.scrollWidth, 'Home shortcut grid should not overflow its own container.')
       .toBeLessThanOrEqual(homeMetrics.clientWidth + 1)
+    expect(Math.max(...homeMetrics.cardHeights) - Math.min(...homeMetrics.cardHeights), 'Home shortcut tiles should share one consistent height.').toBeLessThanOrEqual(1)
     if (count === 5 && viewport.width >= 1440) {
       const firstRowTop = homeMetrics.cardBounds[0]?.top
       const firstRowCount = homeMetrics.cardBounds.filter((bounds) => Math.abs(bounds.top - firstRowTop) < 2).length
@@ -740,11 +810,13 @@ for (const densityCase of bookmarkDensityCases) {
         clientHeight: list.clientHeight,
         columns: getComputedStyle(list).gridTemplateColumns,
         cardBounds: bounds,
+        cardHeights: bounds.map((rect) => rect.bottom - rect.top),
       }
     })
 
     expect(workspaceMetrics.scrollWidth, 'Workspace bookmark collection should not overflow horizontally.')
       .toBeLessThanOrEqual(workspaceMetrics.clientWidth + 1)
+    expect(Math.max(...workspaceMetrics.cardHeights) - Math.min(...workspaceMetrics.cardHeights), 'Workspace bookmark tiles should share one consistent height.').toBeLessThanOrEqual(1)
     if (count === 20) {
       expect(workspaceMetrics.scrollHeight, 'Long bookmark collections should be scrollable inside their list region.')
         .toBeGreaterThan(workspaceMetrics.clientHeight)

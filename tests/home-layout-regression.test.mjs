@@ -39,3 +39,14 @@ test('weather details and city editing stay collapsed outside the first-screen s
   assert.match(css, /\.home-layout-grid > \.home-widget\.widget-weather \.weather-search input,[\s\S]*?height:\s*24px/)
   assert.match(css, /\.weather-details-body \.weather-forecast\s*\{[\s\S]*?grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/)
 })
+
+test('home and Workspace cards use a shared stretch alignment contract', () => {
+  const finalCardRules = css.slice(css.lastIndexOf('/* Consistent card geometry:'))
+  assert.match(finalCardRules, /\.home-layout-grid\s*\{[^}]*align-items:\s*stretch/)
+  assert.match(finalCardRules, /\.home-layout-grid > \.home-widget\s*\{[^}]*display:\s*flex/)
+  assert.match(finalCardRules, /\.workspace-grid\s*\{[^}]*align-items:\s*stretch/)
+  assert.match(finalCardRules, /\.workspace-grid > \.content-card\s*\{[^}]*align-self:\s*stretch/)
+  assert.match(finalCardRules, /\.workspace-overview > \.workspace-stat\s*\{[^}]*min-height:\s*112px/)
+  assert.match(finalCardRules, /\.shortcut-widget \.shortcut-card\s*\{[^}]*height:\s*64px/)
+  assert.match(finalCardRules, /\.bookmark-managed-item\s*\{[^}]*height:\s*136px/)
+})

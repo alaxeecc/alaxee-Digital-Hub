@@ -79,7 +79,7 @@ test('Hero and Weather share one compact row before and after weather data loads
 
 test('content-heavy controls stay compact until the user opens or expands them', () => {
   assert.ok(css.includes('.shortcut-widget .shortcut-card'))
-  assert.ok(css.includes('min-height: 50px'))
+  assert.ok(css.includes('height: 64px'))
   assert.ok(css.includes('.search-panel'))
   assert.ok(css.includes('height: 52px'))
   assert.ok(css.includes('grid-auto-rows: min-content'))
