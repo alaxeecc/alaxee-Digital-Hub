@@ -1809,3 +1809,27 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 ### Safety
 - Merge authorization: explicitly granted by the owner in this conversation; merge only PR #1 at the reviewed head after required checks pass.
 - Do not change DNS, Supabase database/schema/RLS, or legacy `alaxee.cc`.
+
+## 68. Merge the accepted XEE-led identity and v0.4 foundation — 2026-11-07 (Asia/Tokyo)
+
+### Verified merge
+- Owner accepted the Home Preview and XEE-led Logo, and explicitly authorized PR #1 to be marked Ready and merged.
+- PR #1 changed from Draft to Ready, then merged successfully with a merge commit. PR: https://github.com/alaxee99/Alaxee-start/pull/1
+- Merge commit: 411462bafeb5f1f7fb0cee08d90577ce91a1d192.
+- Verified main now points exactly to that merge commit; PR #1 is closed / merged. The development branch head at merge was fc91a74139224b9e765aff311af8494ea10f6846.
+- No DNS, Supabase database/schema/RLS or legacy alaxee.cc changes were made.
+
+### Exact-SHA validation before merge
+- CI run [42262041190](https://github.com/alaxee99/Alaxee-start/actions/runs/42262041190): success, including unit tests, typecheck and production build.
+- Cloudflare Pages Preview deployment succeeded for fc91a74139224b9e765aff311af8494ea10f6846; immutable Preview: https://f7a56411.alaxee-start.pages.dev.
+- Virtual QA run [42262041104](https://github.com/alaxee99/Alaxee-start/actions/runs/42262041104): success; 59 Playwright tests passed. Logs confirmed the Preview build marker matched the full expected SHA. Optional report/screenshot upload logged a GitHub Actions storage-quota error but did not fail the QA gate.
+- These checks validate the merged PR head SHA, not the merge commit SHA.
+
+### Production deployment
+- GitHub main points to the merge commit, but no commit checks or deployment status are yet reported for the merge commit. The production Pages URL could not be read through the available verification channel. Production deployment is not yet verified; do not label it deployed based only on the Preview success.
+
+### Next action — exactly one
+Verify the Cloudflare Pages Production deployment for merge commit 411462bafeb5f1f7fb0cee08d90577ce91a1d192 and confirm the live build SHA.
+
+### Safety
+PR #1 is merged by explicit owner authorization. Do not change DNS, Supabase database/schema/RLS, Production configuration manually, or legacy alaxee.cc without separate authorization.
