@@ -98,13 +98,13 @@ test('the Observatory uses static SVG cartography and lightweight CSS motion wit
 })
 test('each visual preset has its own animated texture rather than only a different color palette', () => {
   const signatures = [
-    ["aurora", 'repeating-linear-gradient(164deg', 'alaxee-aurora-ribbon'],
-    ["solstice", 'repeating-conic-gradient(from 218deg', 'alaxee-solstice-rays'],
-    ["prism", 'conic-gradient(from 35deg', 'alaxee-prism-refraction'],
-    ["nocturne", 'linear-gradient(90deg, rgba(102,213,211,.075)', 'alaxee-nocturne-ripple'],
+    ["nebula", 'repeating-radial-gradient(ellipse at 58% 46%', 'nebula-drift'],
+    ["abyss", 'repeating-radial-gradient(ellipse at 24% 58%', 'abyss-current'],
+    ["ember", 'repeating-linear-gradient(115deg', 'ember-drift'],
+    ["moonlit", 'repeating-radial-gradient(ellipse at 50% 120%', 'moon-mist'],
   ]
   for (const [preset, texture, animation] of signatures) {
-    assert.match(css, new RegExp(`data-visual-preset=['"]${preset}['"]\\] \\.ambient-backdrop::after`))
+    assert.ok(css.includes(`data-visual-preset='${preset}']:not([data-wallpaper='true']) .ambient-backdrop::after`))
     assert.ok(css.includes(texture), `${preset} texture is missing`)
     assert.match(css, new RegExp(`@keyframes ${animation}`))
   }
@@ -112,8 +112,9 @@ test('each visual preset has its own animated texture rather than only a differe
 
 
 test('four primary visual identity names are present in the gallery source', () => {
-  for (const name of ["id: 'alaxee', name: '光谱共振'","id: 'abyss', name: '深海潮汐'","id: 'ember', name: '暮光熔金'","id: 'moonlit', name: '月雾庭园'"]) assert.ok(visualPreferences.includes(name))
+  for (const name of ["id: 'nebula', name: '星云漫游'","id: 'abyss', name: '深海潮汐'","id: 'ember', name: '暮光熔金'","id: 'moonlit', name: '月雾庭园'"]) assert.ok(visualPreferences.includes(name))
   assert.ok(settings.includes('FOUR SIGNATURE DIRECTIONS'))
+  assert.doesNotMatch(settings, /ALAXEE RESONANCE|legacy-visual-presets|兼容旧主题/)
   assert.ok(layoutCss.includes('max-width: 1680px'))
   assert.ok(layoutCss.includes('max-width: none;\n  justify-self: stretch;'))
 })
@@ -136,15 +137,12 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.ok(layoutCss.includes('position: static; inset: auto; transform: none'))
   assert.ok(css.includes(":root[data-visual-preset='atelier'] .search-panel"))
   assert.ok(css.includes("data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero"))
-  assert.ok(visualPreferences.includes("id: 'atelier', name: '编辑画布'"))
-  assert.ok(visualPreferences.includes("id: 'observatory', name: '信号图谱'"))
-  assert.ok(settings.includes('不只是更换配色'))
+  assert.ok(visualPreferences.includes("'atelier'"))
+  assert.ok(visualPreferences.includes("'observatory'"))
+  assert.ok(settings.includes('四款主题共用半透明玻璃材质'))
   assert.ok(settings.includes('activeVisualPresets'))
-  assert.ok(settings.includes('legacyVisualPresets'))
-  assert.ok(settings.includes('兼容旧主题'))
+  assert.doesNotMatch(settings, /legacyVisualPresets|兼容旧主题/)
   assert.ok(layoutCss.includes('.visual-primary-grid'))
-  assert.ok(layoutCss.includes('.legacy-visual-presets'))
-  assert.ok(settings.includes("['alaxee', 'abyss', 'ember', 'moonlit']"))
   assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-hero\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
   assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-weather\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
   for (const preset of ['observatory', 'atelier']) {
@@ -159,11 +157,11 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
 
 
 test('four new primary themes have independent animated atmospheres and preserve wallpapers', () => {
-  for (const preset of ['alaxee', 'abyss', 'ember', 'moonlit']) {
+  for (const preset of ['nebula', 'abyss', 'ember', 'moonlit']) {
     assert.ok(css.includes(`data-visual-preset='${preset}']:not([data-wallpaper='true']) .ambient-backdrop::before`))
     assert.ok(css.includes(`preset-art-${preset}`))
   }
-  for (const animation of ['alaxee-resonance-drift', 'alaxee-abyss-current', 'alaxee-ember-drift', 'alaxee-moon-mist']) assert.ok(css.includes(`@keyframes ${animation}`))
+  for (const animation of ['nebula-drift', 'abyss-current', 'ember-drift', 'moon-mist']) assert.ok(css.includes(`@keyframes ${animation}`))
   assert.match(css, /data-motion='subtle'.*data-visual-preset='moonlit'/s)
   assert.match(css, /data-motion='off'.*data-visual-preset='moonlit'/s)
   assert.match(css, /data-wallpaper='true'.*--wallpaper-image/s)

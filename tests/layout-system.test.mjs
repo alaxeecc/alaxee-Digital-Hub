@@ -11,9 +11,9 @@ test('the responsive layout system loads after the visual theme stylesheet', () 
   assert.ok(main.indexOf("./styles/main.css") < main.indexOf("./styles/layout-system.css"))
 })
 
-test('shared page widths are capped rather than expanding to ultrawide screens', () => {
-  assert.match(layout, /\.main-content[\s\S]*?width: min\(1240px/)
-  assert.match(layout, /\.topbar,[\s\S]*?max-width: 1240px/)
+test('shared page frame expands fluidly while retaining readable outer gutters', () => {
+  assert.match(layout, /\.main-content[\s\S]*?width: min\(1680px/)
+  assert.match(layout, /\.topbar,[\s\S]*?max-width: 1680px/)
 })
 
 test('Hero and Weather remain equal-height and fill their saved desktop grid spans', () => {
@@ -27,11 +27,12 @@ test('Hero and Weather remain equal-height and fill their saved desktop grid spa
   assert.ok(weather.includes("weather-placeholder"))
 })
 
-test('other homepage widgets use content-driven height and deliberate content widths', () => {
-  assert.match(layout, /home-layout-grid > \.home-widget\s*\{[\s\S]*?align-self: start/)
-  assert.match(layout, /widget-search\s*\{[\s\S]*?max-width: 920px/)
-  assert.match(layout, /widget-bookmarks\s*\{[\s\S]*?max-width: 1120px/)
-  assert.match(layout, /widget-workspace\s*\{[\s\S]*?max-width: 860px/)
+test('Home search, bookmarks and Workspace share the responsive outer grid edges', () => {
+  for (const widget of ['search', 'bookmarks', 'workspace']) {
+    const pattern = new RegExp('\\.home-layout-grid > \\.home-widget\\.widget-' + widget + '\\s*\\{[^}]*max-width:\\s*none;[^}]*justify-self:\\s*stretch')
+    assert.match(layout, pattern)
+  }
+  assert.match(layout, /grid-auto-rows:\s*min-content/)
 })
 
 test('workspace cards form a balanced two-column layout with a compact account card', () => {

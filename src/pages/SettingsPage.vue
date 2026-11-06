@@ -61,8 +61,7 @@ const settingsNavigation: Array<{ id: SettingsSectionId; title: string; descript
   { id: 'backup', title: '数据备份', description: '导出与恢复个人数据' },
 ]
 const activeSettingsSection = ref<SettingsSectionId>('profile')
-const activeVisualPresets = VISUAL_PRESETS.filter((preset) => ['alaxee', 'abyss', 'ember', 'moonlit'].includes(preset.id))
-const legacyVisualPresets = VISUAL_PRESETS.filter((preset) => !['alaxee', 'abyss', 'ember', 'moonlit'].includes(preset.id))
+const activeVisualPresets = VISUAL_PRESETS
 
 function openAvatarPicker() {
   avatarFileInput.value?.click()
@@ -692,8 +691,8 @@ onMounted(loadSettings)
         <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
-          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>四套主题不只是更换配色，而是共用半透明玻璃材质，以不同的环境光、色彩和动态节奏营造气氛。</small></div><span class="visual-live-dot">LIVE</span></div>
-          <div class="visual-directions-heading"><span>FOUR SIGNATURE DIRECTIONS</span><small>四种气质 · 同一套流动玻璃语言</small></div>
+          <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>四款主题共用半透明玻璃材质，以各自的环境光、色彩和动态节奏营造不同气氛。</small></div><span class="visual-live-dot">LIVE</span></div>
+          <div class="visual-directions-heading"><span>FOUR SIGNATURE DIRECTIONS</span><small>四种独立气质 · 同一套流动玻璃语言</small></div>
           <div class="visual-preset-grid visual-primary-grid">
             <button v-for="preset in activeVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
               <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
@@ -701,17 +700,7 @@ onMounted(loadSettings)
               <span v-if="visualPreferences.preset === preset.id" class="visual-preset-check">✓</span>
             </button>
           </div>
-          <details class="legacy-visual-presets" :open="legacyVisualPresets.some(preset => preset.id === visualPreferences.preset)">
-            <summary>兼容旧主题 <span>保留 {{ legacyVisualPresets.length }} 套旧主题及已保存的个人偏好</span></summary>
-            <p v-if="legacyVisualPresets.some(preset => preset.id === visualPreferences.preset)" class="legacy-visual-current">当前账户仍在使用旧主题。切换到上方任一新方向后，旧主题会继续保留在此处。</p>
-            <div class="visual-preset-grid visual-legacy-grid">
-              <button v-for="preset in legacyVisualPresets" :key="preset.id" class="visual-preset-card" :class="{ selected: visualPreferences.preset === preset.id }" type="button" @click="selectVisualPreset(preset.id)" :aria-pressed="visualPreferences.preset === preset.id">
-                <span class="visual-preset-art" :class="`preset-art-${preset.id}`"><i></i><b></b><em></em></span>
-                <span class="visual-preset-copy"><strong>{{ preset.name }}</strong><small>{{ preset.nameEn }}</small><small class="visual-preset-description">{{ preset.description }}</small></span>
-                <span v-if="visualPreferences.preset === preset.id" class="visual-preset-check">✓</span>
-              </button>
-            </div>
-          </details>
+
           <label class="field-label visual-motion-field">动态效果<select class="text-input" :value="visualPreferences.motion" @change="updateVisualMotion(($event.target as HTMLSelectElement).value as VisualPreferences['motion'])"><option value="full">灵动 · 完整动态</option><option value="subtle">轻柔 · 减少动态</option><option value="off">静态 · 关闭动态</option></select></label>
           <div class="wallpaper-studio">
             <div class="visual-studio-heading"><div><strong>自定义背景图片</strong><small>上传自己的壁纸，主题光效会自动柔化，保留图片主体。</small></div></div>

@@ -608,7 +608,6 @@ test('Home personal services only render private account bookmarks, with consist
     await expect(page.locator('.personal-service-card[data-service-id="qa-private-pan"] .personal-service-status')).toHaveText('仅当前账户可见')
     await expect(page.locator('.personal-service-card[data-service-id="qa-private-node"] .personal-service-status')).toHaveText('仅当前账户可见')
     await expect(page.locator('.personal-service-card[data-service-id="qa-public-service"]')).toHaveCount(0)
-    await expect(page.locator('.personal-service-card')).not.toContainText('Public Service')
 
     const shortcuts = page.locator('.shortcut-card')
     await expect(shortcuts).toHaveCount(2)

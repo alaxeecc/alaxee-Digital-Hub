@@ -11,14 +11,14 @@ const theme = readFileSync(new URL('../src/lib/theme.ts', import.meta.url), 'utf
 const widgetHost = readFileSync(new URL('../src/components/widgets/WidgetHost.vue', import.meta.url), 'utf8')
 const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 
-test('saved visual presets retain their dedicated background layers', () => {
-  assert.equal(VISUAL_PRESETS.length, 6)
-  for (const preset of VISUAL_PRESETS) assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']"))
-  for (const preset of VISUAL_PRESETS.slice(0, 4)) {
-    assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "'] .ambient-backdrop::after"))
+test('the four current visual presets have their own animated background layers', () => {
+  assert.equal(VISUAL_PRESETS.length, 4)
+  assert.deepEqual(VISUAL_PRESETS.map((preset) => preset.id), ['nebula', 'abyss', 'ember', 'moonlit'])
+  for (const preset of VISUAL_PRESETS) {
+    assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']"))
+    assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']:not([data-wallpaper='true']) .ambient-backdrop::after"))
   }
-  assert.ok(css.includes(":root[data-visual-preset='observatory'] .observatory-artwork"))
-  assert.ok(css.includes(":root[data-visual-preset='atelier'] .atelier-artwork"))
+  for (const animation of ['nebula-drift', 'abyss-current', 'ember-drift', 'moon-mist']) assert.ok(css.includes("@keyframes " + animation))
 })
 
 test('light theme and shared glass surface tokens remain available', () => {
