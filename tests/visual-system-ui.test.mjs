@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { normalizeVisualPreferences, VISUAL_PRESETS } from '../src/lib/visual-preferences.mjs'
 import { readFile } from 'node:fs/promises'
 
 const css = await readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8')
@@ -80,7 +81,7 @@ test('wallpapers bucket is private and only owner-scoped policies are granted', 
   assert.doesNotMatch(sql, /public\.avatar_owner_has_public_page/)
 })
 
-test('the Observatory uses static SVG cartography and lightweight CSS motion with no WebGL dependency', () => {
+test('legacy Observatory preferences migrate to a current theme without exposing a fifth choice', () => {
   assert.ok(app.includes('<ObservatoryArtwork />'))
   assert.ok(observatoryArtwork.includes('class="observatory-artwork"'))
   assert.ok(observatoryArtwork.includes('class="observatory-map"'))
@@ -94,7 +95,9 @@ test('the Observatory uses static SVG cartography and lightweight CSS motion wit
   assert.match(css, /@keyframes observatory-beacon-pulse/)
   assert.match(css, /data-motion='off'.*observatory-scan/s)
   assert.ok(!app.includes('FluidBackdrop'))
-  assert.ok(visualPreferences.includes("id: 'observatory', name: '信号图谱'"))
+  assert.deepEqual(VISUAL_PRESETS.map(({ id }) => id), ['nebula', 'abyss', 'ember', 'moonlit'])
+  assert.equal(normalizeVisualPreferences({ preset: 'observatory' }).preset, 'abyss')
+  assert.equal(VISUAL_PRESETS.some(({ id }) => id === 'observatory'), false)
 })
 test('each visual preset has its own animated texture rather than only a different color palette', () => {
   const signatures = [
