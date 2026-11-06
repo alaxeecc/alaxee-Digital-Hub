@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CloudSun, RefreshCw } from '@lucide/vue'
+import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 import { getWeatherDescription, getWeatherEmoji, type WeatherSnapshot } from '../../../lib/weather-utils.mjs'
 
 const props = defineProps<{
@@ -26,7 +27,8 @@ function submitSearch() {
 </script>
 
 <template>
-  <div class="weather-card glass-panel">
+  <div class="weather-card glass-panel" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
+    <span class="weather-pointer-aura" aria-hidden="true"></span>
     <div class="weather-heading">
       <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
       <button

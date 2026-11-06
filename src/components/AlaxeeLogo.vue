@@ -28,10 +28,10 @@ withDefaults(defineProps<{
           <stop offset="1" stop-color="#8AE8FF" />
         </linearGradient>
       </defs>
-      <path d="M13 12.5 35 35.5M35 12.5 13 35.5" stroke="url(#alaxee-xee-gradient)" stroke-width="4.25" stroke-linecap="round" />
-      <path d="M6.5 35.2c7.1 8.3 29.3 8.3 35.2-18.7" stroke="url(#alaxee-orbit-gradient)" stroke-width="1.75" stroke-linecap="round" />
-      <path d="M37.2 7.2v6.1m-3.05-3.05h6.1" stroke="#FFE5B6" stroke-width="1.25" stroke-linecap="round" />
-      <circle cx="37.2" cy="10.25" r="1.7" fill="#FFF8E9" />
+      <path d="M13 12.5 35 35.5M35 12.5 13 35.5" class="alaxee-logo__cross" stroke="url(#alaxee-xee-gradient)" stroke-width="4.25" stroke-linecap="round" />
+      <path d="M6.5 35.2c7.1 8.3 29.3 8.3 35.2-18.7" class="alaxee-logo__orbit" stroke="url(#alaxee-orbit-gradient)" stroke-width="1.75" stroke-linecap="round" />
+      <path d="M37.2 7.2v6.1m-3.05-3.05h6.1" class="alaxee-logo__flare" stroke="#FFE5B6" stroke-width="1.25" stroke-linecap="round" />
+      <circle cx="37.2" cy="10.25" r="1.7" class="alaxee-logo__flare-core" fill="#FFF8E9" />
       <path d="M7.5 13.2c1.4-2 3.2-3.15 5.45-3.7" stroke="#9EDBEF" stroke-opacity=".62" stroke-width="1.25" stroke-linecap="round" />
     </svg>
     <span v-if="!markOnly" class="alaxee-logo__wordmark">
@@ -101,4 +101,28 @@ withDefaults(defineProps<{
   .alaxee-logo__wordmark { font-size: 11px; }
   .alaxee-logo__start { margin-left: 7px; padding-left: 7px; font-size: 7px; }
 }
+
+.alaxee-logo__orbit {
+  stroke-dasharray: 9 4 17 7;
+  animation: alaxee-logo-orbit 22s linear infinite;
+}
+.alaxee-logo__flare,
+.alaxee-logo__flare-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: alaxee-logo-flare 4.8s ease-in-out infinite;
+}
+@keyframes alaxee-logo-orbit {
+  to { stroke-dashoffset: -74; }
+}
+@keyframes alaxee-logo-flare {
+  0%, 100% { opacity: .72; transform: scale(.92); }
+  50% { opacity: 1; transform: scale(1.16); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alaxee-logo__orbit,
+  .alaxee-logo__flare,
+  .alaxee-logo__flare-core { animation: none; }
+}
+
 </style>
