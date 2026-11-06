@@ -1881,3 +1881,35 @@ On the next check, resume the CI, Virtual QA and Cloudflare status for this exac
 
 ### Safety
 PR #11 remains Draft and unmerged. No direct push to `main`, no Production changes, no DNS, Supabase data/schema/RLS or Cloudflare Production settings changes.
+
+
+## 72. Checkpoint — 2026-11-07 (Asia/Tokyo)
+
+### OpenCode retirement and branch cleanup
+- Owner confirmed OpenCode is no longer in use and its workflow may be removed.
+- PR [#11](https://github.com/alaxee99/Alaxee-start/pull/11) was closed unmerged on 2026-11-07. Head: `649f616c561508c763901fca81875fc2aac50dac`; base `main` at `411462bafeb5f1f7fb0cee08d90577ce91a1d192`.
+- Current open PR search returns no open PRs after #11 was closed.
+- Current remote branches observed: `main`, `docs/v0.4-architecture-foundation`, `chore/opencode-main-task-branches`.
+- `chore/opencode-main-task-branches` is one commit ahead of main and changes only `.github/workflows/opencode-cloud-agent.yml` and `AGENTS.md`. It is obsolete and safe to delete after any needed checkpoint is retained.
+- `docs/v0.4-architecture-foundation` is diverged from main (ahead 4 / behind 3); compare shows its only file-level difference from main is 72 added lines in `PROJECT_STATE.md`. This branch still holds newer checkpoint history not yet present on main.
+- The available GitHub integration exposes branch search/create/update but no branch-delete action. No branch refs were force-moved or otherwise simulated as deleted. Delete the two obsolete non-main refs through GitHub's branch management UI after preserving the newer state checkpoint and removing the retired workflow/policy references through the normal main-PR process.
+- `main` remains `411462bafeb5f1f7fb0cee08d90577ce91a1d192`; no main/Production changes were made. The old OpenCode workflow remains on main and still contains its prior `docs/v0.4-architecture-foundation` branch guard; it is not being used and was not removed from main in this checkpoint.
+
+### Source-level visual audit (read-only)
+- Audited main's `src/App.vue`, `src/styles/main.css`, `src/lib/visual-preferences.mjs`, SVG background components, widget registry, tests and visual/performance docs.
+- Current default visual preference is `nebula` with motion `full`. The four current presets are `nebula`, `abyss`, `ember`, `moonlit`.
+- The global background is owned by the App shell and currently consists mainly of two CSS pseudo-element layers: blurred gradient fields and a sparse procedural star/ring texture. Main ambient drift is ~34s; the Nebula texture drift is ~72s with small transform offsets. This explains why motion is present in source but visually restrained.
+- The main page has no global pointer-reactive background controller. The only obvious mouse-follow interaction is a radial spotlight on shortcut cards via pointer events. The Observatory/Atelier SVG artwork is static decoration; current preference normalization maps those legacy IDs to current presets.
+- Current background has no canvas/WebGL render loop. Motion-off and OS reduced-motion handling are present and should remain compatibility requirements.
+- The source-level inspection does not constitute a browser visual review. The Pages site could not be opened through the available browser retrieval, and no Cloudflare deployment connector was available in this session. Current Production deployment/visual state remains unverified.
+- Visual documentation is stale relative to source: `docs/visual/visual-system-and-effects.md` still describes Signal Atlas / Editorial Canvas as the active composition prototypes and legacy preset set, while the current preference source uses the four newer visual directions. Reconcile this before implementation.
+
+### iTab reference findings
+- Official iTab site: https://www.itab.link/ — widget-based browser home, adjustable widget sizes, custom website icons, dynamic/curated wallpapers, minimal mode, search and sync.
+- Official change history: https://www.itab.link/changelog.html — v2.3.31 (2026-10-15) includes category-based automatic wallpapers, independent countdown widgets and free layout with drag placement/auto-arrange.
+- These are reference capabilities, not a requirement to clone iTab. ALAXEE's proposed differentiation is an interactive global atmosphere, not only a widget catalog.
+
+### Validation and next action
+- Main combined commit status query for `411462bafeb5f1f7fb0cee08d90577ce91a1d192` returned no status entries; no exact-SHA post-merge CI/Cloudflare deployment result was independently available from connected tools in this session.
+- Next action: prepare three distinct visual-scene concepts for a high-density, full-page interactive atmosphere, then compare them as reversible visual prototypes before selecting an implementation direction.
+- Safety: do not merge PRs, push to main, alter Production, DNS, Supabase schema/data/RLS, or change Cloudflare Production settings without separate authorization.
