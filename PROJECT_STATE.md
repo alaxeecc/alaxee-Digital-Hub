@@ -1552,3 +1552,26 @@ Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS
 ### Safety and next action
 - Keep PR #1 Draft and unmerged. No main, Production, DNS, database or RLS changes.
 - Next action: verify CI and Cloudflare Preview for the exact latest checkpoint SHA, then separately fix the known Virtual QA selector assertion.
+
+## 56. Four-theme cleanup and Preview recovery — 2026-11-06 (Asia/Seoul)
+
+### Owner direction and implementation
+- Removed the ALAXEE-branded / X-motif theme. The first current theme is now **星云漫游 / NEBULA DRIFT**, with an original indigo, muted violet and teal nebula atmosphere.
+- Settings now exposes exactly four choices: Nebula Drift, Abyssal Tide, Ember Dusk and Moonlit Garden. No collapsed legacy theme drawer remains.
+- Historical IDs (`alaxee`, `aurora`, `solstice`, `prism`, `nocturne`, `observatory`, `atelier`) remain accepted by normalization and migrate to the closest of the four current themes.
+- Shared translucent glass/material tokens remain theme-independent. The four themes differ through ambient palette, background artwork and restrained motion.
+- Fixed the duplicate strict-mode QA assertion: the test already checks the exact public-service ID is absent from the private-service group, so the collection-wide `not.toContainText` assertion was redundant.
+
+### Source commit and branch
+- Implementation commit: `67caa52755db664a050fbce5d6f3511b978254fa` on `docs/v0.4-architecture-foundation`.
+- PR #1 remains open / Draft / unmerged. `main` remains `9a9371a5db72b6abbde682deca1e04781690949c`.
+- No database, RLS, DNS, Production or main-branch changes.
+
+### Validation status
+- Previous checkpoint `145c6daad216bbd7b76839efa3a3951fb14d674e` failed CI because three existing assertions still expected the old 1240px/920px width caps and six-theme count. Its Cloudflare Pages check also failed; no valid Preview URL was produced for that SHA.
+- The three stale test contracts have been updated to the 1680px shared frame and four selectable theme options. The prior strict-mode QA assertion has been removed.
+- Local tests/build have not been run in this GitHub-only editing session.
+- CI, Cloudflare Pages Preview and Virtual QA for the new code have not yet been verified. Prior SHA results do not carry forward.
+
+### Next action
+Verify the new exact branch-head SHA's CI and Cloudflare Pages check. Share the immutable Preview only after the Cloudflare deployment succeeds; then let the owner review the actual page before any further design iteration.
