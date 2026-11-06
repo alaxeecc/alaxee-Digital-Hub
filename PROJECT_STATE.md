@@ -1958,3 +1958,24 @@ Check the existing Virtual QA run `42281025972` once for its final result and re
 ### Safety
 - Keep `main`, Production settings, DNS, Supabase database/schema/RLS and legacy `alaxee.cc` unchanged until the authorized PR merge; no direct push to `main`.
 - OpenCode is not in use; do not run its workflow.
+
+
+## 75. Merge the distributed Home micro-interaction release — 2026-11-07 (Asia/Tokyo)
+
+### Verified release result
+- PR [#12](https://github.com/alaxee99/Alaxee-start/pull/12) was marked Ready and merged after the owner explicitly approved publication once QA passed.
+- Feature head SHA: `472e30df6c9956e48aea59df363e901ebf7b1f6f`.
+- CI run [42281026036](https://github.com/alaxee99/Alaxee-start/actions/runs/42281026036): success for the exact feature SHA.
+- Virtual QA run [42281025972](https://github.com/alaxee99/Alaxee-start/actions/runs/42281025972): Chromium browser job success; **59/59 Playwright tests passed**. The exact-commit Preview resolution and build-SHA match steps completed successfully. The immutable URL was not recovered from the connector logs at checkpoint time.
+- Merge commit / current `main` SHA: `8b49d7ec5cd43dd997b85fa235b41bcf6bc94da5`.
+- Change scope: distributed per-surface micro-interactions and local pointer response across Home, logo/navigation, Hero, Weather, Search, shortcuts, personal services and Workspace; respect reduced-motion setting. No database, RLS, DNS or production configuration was changed.
+- Production: the merge is verified, but Cloudflare Pages Production deployment for merge SHA `8b49d7ec5cd43dd997b85fa235b41bcf6bc94da5` is **not independently verified** through the current connected tools.
+
+### Owner decision
+- Owner reviewed and accepted the Preview design, requested immediate publication, and explicitly authorized merge after QA passed. The Home visual change is now integrated into `main`; future motion directions remain open for separate discussion.
+
+### Next action — exactly one
+Verify that Cloudflare Pages Production is serving merge SHA `8b49d7ec5cd43dd997b85fa235b41bcf6bc94da5`; do not infer Production success from the GitHub merge.
+
+### Safety
+No direct Production configuration, DNS, Supabase database/schema/RLS, account data or legacy `alaxee.cc` changes.
