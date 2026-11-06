@@ -1468,3 +1468,24 @@ Investigate why Cloudflare Pages did not publish a check/Preview for head `602dd
 ### Safety
 
 Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+## 53. Cloudflare Preview recovered for card-alignment checkpoint — 2026-11-06 (Asia/Seoul)
+
+### Live result
+
+- Latest PR #1 head before this checkpoint: `3abc3e961fd3a2a53c2cc79fba3d77ce1698a41a`; PR remains open / Draft / unmerged.
+- Cloudflare Pages check #127921480499 on that exact SHA: **success**, “Deployed successfully”.
+- Immutable Preview: `https://83e302e4.alaxee-start.pages.dev`.
+- Branch Preview: `https://docs-v0-4-architecture-found.alaxee-start.pages.dev`.
+- The earlier missing Preview was a temporary delay in the Pages check appearing; a later check confirmed deployment. No evidence currently points to a persistent configuration failure.
+- CI #340 / run `42226523058`: success for `3abc3e961fd3a2a53c2cc79fba3d77ce1698a41a`.
+- Virtual QA #238 / run `42226522829`: in progress for the same SHA. Chromium job `127921302963` successfully resolved the Cloudflare Preview URL and passed the exact-preview commit-match step; the “Run Virtual QA” step was in progress at last observation.
+- No screenshot artifact is available yet. The browser preview itself could not be rendered through the current inspection environment; external preview opening is therefore not visually verified here.
+
+### Next action — exactly one
+
+After the current QA run completes, inspect its result and screenshot artifact for the exact SHA before making any visual sign-off.
+
+### Safety
+
+Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
