@@ -9,8 +9,8 @@
 .setup-banner,
 .main-content,
 .footer {
-  width: min(1240px, calc(100% - clamp(32px, 4vw, 64px)));
-  max-width: 1240px;
+  width: min(1680px, calc(100% - clamp(36px, 5vw, 104px)));
+  max-width: 1680px;
 }
 
 .topbar {
@@ -69,17 +69,17 @@
 /* Home: a centered, tiered composition instead of cards filling every pixel. */
 .home-view {
   width: 100%;
-  padding: clamp(18px, 2.6vh, 28px) 0 18px;
-  gap: clamp(14px, 1.5vw, 20px);
+  padding: clamp(12px, 1.8vh, 20px) 0 12px;
+  gap: clamp(10px, 1vw, 14px);
 }
 
 .home-layout-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-auto-rows: min-content;
-  column-gap: clamp(10px, 1.1vw, 16px);
-  row-gap: clamp(12px, 1.3vw, 18px);
-  align-items: start;
+  column-gap: clamp(10px, 1.05vw, 18px);
+  row-gap: clamp(10px, .9vw, 14px);
+  align-items: stretch;
 }
 
 .home-layout-grid > .home-widget {
@@ -336,11 +336,11 @@
   font-size: 9px;
 }
 
-/* Remaining home modules use their own content height and a centered measure. */
+/* Home sections share the outer grid edges; no isolated centered measures. */
 .home-layout-grid > .home-widget.widget-search {
   width: 100%;
-  max-width: 920px;
-  justify-self: center;
+  max-width: none;
+  justify-self: stretch;
 }
 
 .home-layout-grid > .home-widget.widget-search .search-panel {
@@ -354,8 +354,8 @@
 
 .home-layout-grid > .home-widget.widget-bookmarks {
   width: 100%;
-  max-width: 1120px;
-  justify-self: center;
+  max-width: none;
+  justify-self: stretch;
 }
 
 .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
@@ -530,8 +530,8 @@
 }
 .home-layout-grid > .home-widget.widget-workspace {
   width: 100%;
-  max-width: 860px;
-  justify-self: center;
+  max-width: none;
+  justify-self: stretch;
 }
 
 .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
@@ -798,16 +798,10 @@
     max-width: none;
   }
 
-  .home-layout-grid > .home-widget.widget-search {
-    max-width: 1240px;
-  }
-
-  .home-layout-grid > .home-widget.widget-bookmarks {
-    max-width: 1480px;
-  }
-
+  .home-layout-grid > .home-widget.widget-search,
+  .home-layout-grid > .home-widget.widget-bookmarks,
   .home-layout-grid > .home-widget.widget-workspace {
-    max-width: 1120px;
+    max-width: none;
   }
 }
 
@@ -2353,4 +2347,15 @@
     height: 68px;
     min-height: 68px;
   }
+}
+
+/* Desktop dashboard pairing: stretch Workspace beside the bookmark group. */
+@media (min-width: 901px) {
+  .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+    height:100%;min-height:100%;
+  }
+  .home-layout-grid > .home-widget.widget-workspace .workspace-focus-head { align-items:flex-start;gap:9px; }
+  .home-layout-grid > .home-widget.widget-workspace .workspace-focus-columns { gap:10px;margin-top:auto;padding-top:10px; }
+  .home-layout-grid > .home-widget.widget-workspace .workspace-focus-item { padding:6px 7px; }
 }

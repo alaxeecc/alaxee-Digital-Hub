@@ -111,6 +111,13 @@ test('each visual preset has its own animated texture rather than only a differe
 })
 
 
+test('four primary visual identity names are present in the gallery source', () => {
+  for (const name of ["id: 'alaxee', name: '光谱共振'","id: 'abyss', name: '深海潮汐'","id: 'ember', name: '暮光熔金'","id: 'moonlit', name: '月雾庭园'"]) assert.ok(visualPreferences.includes(name))
+  assert.ok(settings.includes('FOUR SIGNATURE DIRECTIONS'))
+  assert.ok(layoutCss.includes('max-width: 1680px'))
+  assert.ok(layoutCss.includes('max-width: none;\n  justify-self: stretch;'))
+})
+
 test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not palette-only presets', () => {
   assert.ok(app.includes('<AtelierArtwork />'))
   assert.ok(atelierArtwork.includes('class="atelier-artwork"'))
@@ -137,7 +144,7 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.ok(settings.includes('兼容旧主题'))
   assert.ok(layoutCss.includes('.visual-primary-grid'))
   assert.ok(layoutCss.includes('.legacy-visual-presets'))
-  assert.ok(settings.includes("['aurora', 'observatory', 'atelier']"))
+  assert.ok(settings.includes("['alaxee', 'abyss', 'ember', 'moonlit']"))
   assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-hero\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
   assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-weather\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
   for (const preset of ['observatory', 'atelier']) {
@@ -150,6 +157,17 @@ test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not
   assert.match(layoutCss, /background: linear-gradient\(145deg, rgba\(255,255,255,\.075\)/)
 })
 
+
+test('four new primary themes have independent animated atmospheres and preserve wallpapers', () => {
+  for (const preset of ['alaxee', 'abyss', 'ember', 'moonlit']) {
+    assert.ok(css.includes(`data-visual-preset='${preset}']:not([data-wallpaper='true']) .ambient-backdrop::before`))
+    assert.ok(css.includes(`preset-art-${preset}`))
+  }
+  for (const animation of ['alaxee-resonance-drift', 'alaxee-abyss-current', 'alaxee-ember-drift', 'alaxee-moon-mist']) assert.ok(css.includes(`@keyframes ${animation}`))
+  assert.match(css, /data-motion='subtle'.*data-visual-preset='moonlit'/s)
+  assert.match(css, /data-motion='off'.*data-visual-preset='moonlit'/s)
+  assert.match(css, /data-wallpaper='true'.*--wallpaper-image/s)
+})
 
 test('one shared glass material layer loads after theme and layout styles', async () => {
   const mainEntry = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8')

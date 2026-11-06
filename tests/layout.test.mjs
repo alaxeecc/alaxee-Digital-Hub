@@ -26,7 +26,7 @@ test('layout cloning does not share mutable widget objects', () => {
   copy.widgets[0].visible = false
   copy.widgets[0].span = 4
   assert.equal(original.widgets[0].visible, true)
-  assert.equal(original.widgets[0].span, 8)
+  assert.equal(original.widgets[0].span, 7)
 })
 
 test('normalization removes malformed and duplicate entries, preserves unknown widget settings, and adds missing widgets', () => {
@@ -79,6 +79,27 @@ test('each template profile is saved and restored independently', () => {
   assert.equal(profiles.layouts.dashboard.density, 'compact')
   assert.equal(switchLayoutTemplate(profiles, 'balanced').layouts.balanced.widgets[0].span, 4)
   assert.equal(switchLayoutTemplate(profiles, 'minimal').layouts.minimal.widgets.find((widget) => widget.id === 'search').visible, false)
+})
+
+test('the untouched previous balanced default receives the new Home composition', () => {
+  const previousBalanced = { version: 1, template: 'balanced', density: 'comfortable', widgets: [
+    { id: 'hero', visible: true, span: 8 }, { id: 'weather', visible: true, span: 4 },
+    { id: 'search', visible: true, span: 12 }, { id: 'bookmarks', visible: true, span: 12 },
+    { id: 'workspace', visible: true, span: 12 },
+  ] }
+  assert.deepEqual(normalizeLayout(previousBalanced), createLayout('balanced'))
+})
+
+test('an edited previous balanced layout remains unchanged by the default migration', () => {
+  const edited = { version: 1, template: 'balanced', density: 'comfortable', widgets: [
+    { id: 'hero', visible: true, span: 6 }, { id: 'weather', visible: true, span: 4 },
+    { id: 'search', visible: true, span: 12 }, { id: 'bookmarks', visible: true, span: 12 },
+    { id: 'workspace', visible: true, span: 12 },
+  ] }
+  const normalized = normalizeLayout(edited)
+  assert.equal(normalized.widgets.find((widget) => widget.id === 'hero')?.span, 6)
+  assert.equal(normalized.widgets.find((widget) => widget.id === 'bookmarks')?.span, 12)
+  assert.equal(normalized.widgets.find((widget) => widget.id === 'workspace')?.span, 12)
 })
 
 test('legacy single-layout settings migrate without losing their customization', () => {

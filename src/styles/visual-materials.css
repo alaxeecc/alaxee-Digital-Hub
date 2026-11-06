@@ -4,9 +4,9 @@
 
 :root {
   color-scheme: dark;
-  --alaxee-glass-surface: rgba(18, 28, 51, .64);
-  --alaxee-glass-surface-raised: rgba(29, 42, 70, .52);
-  --alaxee-glass-highlight: rgba(255, 255, 255, .085);
+  --alaxee-glass-surface: rgba(18, 28, 51, .58);
+  --alaxee-glass-surface-raised: rgba(29, 42, 70, .44);
+  --alaxee-glass-highlight: rgba(255, 255, 255, .105);
   --alaxee-glass-border: rgba(178, 196, 236, .22);
   --alaxee-glass-shadow: 0 14px 34px rgba(3, 8, 24, .20), 0 1px 0 rgba(255, 255, 255, .09) inset;
   --alaxee-glass-shadow-hover: 0 18px 40px rgba(3, 8, 24, .24), 0 1px 0 rgba(255, 255, 255, .12) inset;
