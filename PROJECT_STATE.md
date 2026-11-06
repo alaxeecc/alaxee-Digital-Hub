@@ -1833,3 +1833,20 @@ Verify the Cloudflare Pages Production deployment for merge commit 411462bafeb5f
 
 ### Safety
 PR #1 is merged by explicit owner authorization. Do not change DNS, Supabase database/schema/RLS, Production configuration manually, or legacy alaxee.cc without separate authorization.
+
+## 69. Archive superseded draft development PRs and audit stale branches — 2026-11-07 (Asia/Tokyo)
+
+### Completed
+- PRs #2, #3, #4, #5, #6, #7 and #9 were closed as superseded/unmerged drafts after the owner requested cleanup. PR #8 was already closed and unmerged. PR #1 and #10 remain correctly recorded as merged.
+- `main` remains at `411462bafeb5f1f7fb0cee08d90577ce91a1d192`; no production code or main ref was changed by this cleanup unit.
+- Re-listed repository branches after closing PRs. Ten non-main refs still exist: `chore/opencode-cloud-agent`, `design/experience-theme-roadmap`, `docs/v0.4-architecture-foundation`, `eval/bolt-agent-trial`, `feat/home-content-measure`, `feat/home-content-measurement`, `feat/home-glass-baseline`, `feat/home-material-recipe-preview`, `fix/mobile-navigation-and-visual-fixtures`, and `fix/tablet-home-layout`.
+
+### Deletion blocker
+- The available GitHub connector exposes read/ref-update operations but no Git reference deletion action; its generic repository fetch is read-only. Do not imitate deletion by force-updating branch refs to main or rewriting commits.
+- The above branches remain visible until deleted through GitHub's Branches UI or a GitHub credential/API that grants DELETE /git/refs/{ref}. The old refs include unmerged experimental commits; they were not merged into main.
+
+### Next action — exactly one
+Delete the ten superseded non-main branch refs through GitHub's Branches page, preserving only main. Future work should create a fresh feature branch from main and use a new PR.
+
+### Safety
+Keep main at 411462bafeb5f1f7fb0cee08d90577ce91a1d192. Do not force-update refs, merge abandoned drafts, change Production, DNS or Supabase database/schema/RLS.
