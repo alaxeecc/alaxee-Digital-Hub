@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 import { ArrowUpRight, Search } from '@lucide/vue'
 import type { SearchProvider } from '../../../lib/database.types'
 
@@ -42,7 +43,8 @@ function onProviderChange(event: Event) {
 </script>
 
 <template>
-  <form class="search-panel glass-panel" @submit.prevent="submitSearch">
+  <form class="search-panel glass-panel" @submit.prevent="submitSearch" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
+    <span class="search-pointer-aura" aria-hidden="true"></span>
     <Search :size="21" class="search-icon" />
     <input
       v-model="query"
