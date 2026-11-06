@@ -5,6 +5,7 @@ import { BookOpen, ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Se
 import CommandPalette from './components/CommandPalette.vue'
 import QuickActionModal from './components/QuickActionModal.vue'
 import ResourceLibraryDrawer from './components/ResourceLibraryDrawer.vue'
+import AlaxeeLogo from './components/AlaxeeLogo.vue'
 import ObservatoryArtwork from './components/ObservatoryArtwork.vue'
 import AtelierArtwork from './components/AtelierArtwork.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
@@ -216,8 +217,7 @@ async function handleSignOut() {
   <div class="app-shell" :class="{ 'app-shell-home': route.path === '/' }">
     <header v-if="showNav" class="topbar">
       <RouterLink to="/" class="brand-lockup">
-        <span class="brand-mark">A</span>
-        <span class="brand-name">ALAXEE <span>START</span></span>
+        <AlaxeeLogo />
       </RouterLink>
       <nav class="top-nav">
         <RouterLink to="/" class="nav-link"><Home :size="16" /> <span>开始</span></RouterLink>
@@ -258,7 +258,7 @@ async function handleSignOut() {
     <main v-if="!ready" class="main-content app-startup" role="status" aria-live="polite">
       <section class="startup-card glass-panel">
         <span class="eyebrow">ALAXEE START</span>
-        <div class="startup-mark">A</div>
+        <AlaxeeLogo size="large" mark-only />
         <h1>正在恢复你的工作空间</h1>
         <p>正在安全地连接账户并准备个人设置…</p>
         <div class="startup-progress" aria-hidden="true"><span></span></div>

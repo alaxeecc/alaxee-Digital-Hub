@@ -1787,3 +1787,25 @@ Obtain owner visual acceptance of the exact Preview and XEE-led logo direction b
 
 ### Safety
 Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+## 67. Replace the legacy A tile with an XEE-led ALAXEE brand lockup — 2026-11-07 (Asia/Tokyo)
+
+### Owner direction and authorization
+- Owner explicitly approved the XEE-led visual direction (曦) and authorized direct replacement of the website logo.
+- Owner confirmed visual acceptance of the latest Home Preview and explicitly authorized merging PR #1 after the logo replacement passes checks.
+
+### Implementation
+- Added reusable `src/components/AlaxeeLogo.vue`: restrained ALA lettering, high-emphasis gradient XEE, a luminous X/orbit symbol and star flare.
+- Replaced the old single-letter A tile in the global navigation and startup state; reused the same lockup on login/register/reset-password.
+- Added `public/favicon.svg` and linked it from `index.html`.
+- Removed obsolete theme-specific `.brand-mark` / `.brand-name` styling; the logo now keeps a stable identity across visual presets.
+- No generated illustration with a baked-in background was used as a header image; the site logo is a crisp scalable SVG/vector component.
+
+### Validation and next action
+- Source change is being committed to `docs/v0.4-architecture-foundation`; fresh CI, exact Preview and Virtual QA are required for this new code SHA.
+- The owner authorized PR #1 merge. After the logo change's exact-SHA CI and Virtual QA pass, mark PR ready and merge it; Cloudflare's production-branch deployment, if configured on `main`, must then be checked separately.
+- No direct Production configuration, DNS, Supabase data/schema or RLS changes.
+
+### Safety
+- Merge authorization: explicitly granted by the owner in this conversation; merge only PR #1 at the reviewed head after required checks pass.
+- Do not change DNS, Supabase database/schema/RLS, or legacy `alaxee.cc`.

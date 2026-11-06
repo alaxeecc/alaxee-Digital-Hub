@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Eye, EyeOff, KeyRound, Mail, Sparkles } from '@lucide/vue'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import AlaxeeLogo from '../components/AlaxeeLogo.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -102,7 +103,7 @@ async function resetPassword() {
   <section class="auth-layout">
     <div class="auth-card glass-panel">
       <RouterLink to="/" class="back-link"><ArrowLeft :size="15" /> 返回首页</RouterLink>
-      <div class="auth-brand"><span class="brand-mark large">A</span><span>ALAXEE START</span></div>
+      <div class="auth-brand"><AlaxeeLogo size="large" /></div>
       <div class="auth-heading">
         <Sparkles :size="20" />
         <h1>{{ isResetPassword ? '设置新密码' : (isRegister ? '创建你的空间' : '欢迎回来') }}</h1>
