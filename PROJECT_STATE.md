@@ -1618,3 +1618,29 @@ Verify CI, Cloudflare Pages Preview and Virtual QA once for the final checkpoint
 
 ### Safety
 Keep PR #1 Draft and unmerged. `main` remains unchanged. No merge, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+
+## 59. Align Home 7/5 widget spans with TypeScript contracts — 2026-11-06 (Asia/Seoul)
+
+### Root cause confirmed from exact-SHA CI log
+- Previous validated checkpoint SHA: `08bb1e809de6fa5fb6696025fc03bd99e47d377a`.
+- CI run #349 / run ID `42243800775`, job `127980776115`: all 187 unit tests passed; `npm run build` then failed during `vue-tsc -b`.
+- TypeScript reported TS2322 in `src/lib/layout.ts`: default balanced template assigns `span: 7` to Hero at line 44 and `span: 5` to Weather at line 45, but `WidgetSpan` only allowed `4 | 6 | 8 | 12`.
+- The package build script is `npm run typecheck && vite build`; therefore typecheck failure stops Vite build. Cloudflare Pages check for the same SHA also reported “Build failed” (deployment ID `d9c3f166-27d9-4388-88e3-0af3f04760a7`). Cloudflare's detailed log was not accessible through the available connector; do not state its internal output was directly inspected.
+- Virtual QA run #247 / run ID `42243800920`, job `127980921035`, failed while resolving the exact Preview URL because Cloudflare had failed; actual browser QA did not run.
+
+### Implementation
+- Source commit: `96485d6a32dcc48a25a05e7462fc80453306e49e`.
+- Follow-up regression-test commit: `fd34a8483e7c8d6ed666856a796a70fc15e30e1f`.
+- Updated `src/lib/layout.ts` and `src/core/modules/contract.ts` to define `WidgetSpan = 4 | 5 | 6 | 7 | 8 | 12`; updated normalization's accepted span list.
+- Updated `src/pages/HomePage.vue` width-change validation and editor options to expose 7 (略宽) and 5 (略窄), preserving the intended asymmetric Hero 7 / Weather 5 default.
+- Updated `tests/layout.test.mjs` to assert the default 7/5 split and that 5/7 custom spans survive normalization while invalid values fall back.
+- Updated `tests/layout-system.test.mjs` to assert both type contracts, normalization's accepted spans and editor options are aligned.
+- Remote source read-back confirmed the five implementation/test files and the corrected regression assertions. Local test execution is unavailable in this GitHub-only work unit; CI is the first executable verification for the corrected source.
+
+### Validation status and next action
+- No CI, Cloudflare Preview or Virtual QA result is yet available for source commit `fd34a8483e7c8d6ed666856a796a70fc15e30e1f` or the subsequent checkpoint SHA. Prior SHA results do not carry forward.
+- Next action: verify CI, Cloudflare Pages and Virtual QA once for the new final checkpoint SHA; inspect a browser Preview only after Cloudflare successfully deploys that exact SHA.
+
+### Safety
+Keep PR #1 open / Draft / unmerged. `main` remains `9a9371a5db72b6abbde682deca1e04781690949c`. No merge, main push, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
