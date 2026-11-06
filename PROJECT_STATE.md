@@ -1575,3 +1575,25 @@ Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS
 
 ### Next action
 Verify the new exact branch-head SHA's CI and Cloudflare Pages check. Share the immutable Preview only after the Cloudflare deployment succeeds; then let the owner review the actual page before any further design iteration.
+
+
+## 57. Four-theme Preview validation failure — 2026-11-06 (Asia/Seoul)
+
+### Live repository state
+- `main`: `9a9371a5db72b6abbde682deca1e04781690949c` (unchanged).
+- Integration branch: `docs/v0.4-architecture-foundation`; validated head: `bbe99dfc715e26dcd46a4b914f4ccba22f8e8932`.
+- PR #1: open / Draft / unmerged; head SHA matches `bbe99dfc715e26dcd46a4b914f4ccba22f8e8932`.
+
+### Exact-SHA validation outcome
+- CI run #346 / run ID `42234648540`; job/check `127949013379`: **failure**. Dependency installation passed; unit tests reported 186 passed / 1 failed; typecheck and production build were skipped.
+- The single failure is `tests/visual-system-ui.test.mjs:83`, which still expects the removed legacy preset literal `id: 'observatory', name: '信号图谱'`. Current `src/lib/visual-preferences.mjs` has exactly four selectable presets (nebula, abyss, ember, moonlit); `observatory` is now only a migration alias to `abyss`. This is a stale test assertion, not evidence of a runtime rendering defect.
+- Cloudflare Pages check `127949155738`, deployment ID `7714ebdb-9589-4bb0-bfcb-cc1b502c3049`: **failure**, summary “Build failed” for this same SHA. Cloudflare build logs were not available in the connected inspection tools; the underlying Pages build cause remains **unverified**.
+- Virtual QA run #244 / run ID `42234649159`, Chromium job/check `127949182633`: **failure** at “Resolve exact Cloudflare Pages Preview URL for this commit”. Preview matching and browser QA were skipped; no real browser visual QA ran.
+- No immutable successful Preview URL exists for this SHA. The branch Preview alias in the PR description is not proof of a deployment for this SHA and must not be represented as current.
+- Desktop/mobile visual inspection and owner approval remain pending.
+
+### Next action — exactly one
+Update the obsolete Observatory assertion to match the four current presets and legacy migration behavior, then verify CI, Cloudflare Preview and Virtual QA against the resulting exact head SHA.
+
+### Safety
+Keep PR #1 Draft and unmerged. No merge, main push, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
