@@ -1530,3 +1530,25 @@ Prepare and implement the integrated Home composition + four-direction theme ref
 ### Safety
 
 Keep PR #1 Draft and unmerged. No merge, rebase, push to `main`, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+## 55. Home composition and four signature glass themes — 2026-11-06 (Asia/Seoul)
+
+### Implementation checkpoint
+- Development branch: `docs/v0.4-architecture-foundation`; source implementation commit: `9978f60ea2faf78a57e35be7085bc606102e4261`.
+- PR #1 remains the existing Draft integration PR; no merge or main update performed.
+- Home frame expands to a fluid 1680px maximum with consistent gutters. Home widgets no longer use independently centered inner width caps. The balanced default composition is Hero 7 / Weather 5 / Search 12 / Bookmarks 8 / Workspace 4, with compact vertical spacing.
+- Only the exact untouched legacy balanced default (original five widgets/order/visibility/spans and comfortable density) migrates to the new composition. Any custom span, order, visibility or density remains untouched.
+- Four new primary themes: ALAXEE 光谱共振, 深海潮汐, 暮光熔金, 月雾庭园. All six previous theme IDs remain registered as compatibility choices. New unconfigured visual preferences default to ALAXEE; existing saved theme IDs are not rewritten.
+- The four themes share the common glass-material contract. Shared foreground card surfaces are more translucent; each theme differentiates atmosphere and motion. Wallpaper and motion-off selectors are retained.
+- The private personal-service / ordinary Quick Access filtering code was not changed.
+
+### Tests and validation status
+- Updated layout migration/default tests and visual preset/system tests in the source commit.
+- Local `npm test`, typecheck and build were not run in this GitHub-only work unit.
+- The prior HEAD `b8a551b5e66e44f1566615bc5e5f1bf4634334fc` had CI #342 success and Virtual QA #240 with 57 passed / 1 failed. That failure was the Playwright strict-mode assertion at `e2e/visual-qa.spec.ts:611`; Preview SHA verification passed, but artifact upload was blocked by the GitHub Actions artifact quota.
+- The strict-mode assertion is not yet changed in this implementation commit; it remains the known QA blocker and is the single next code task before relying on Virtual QA.
+- CI, Preview and Virtual QA for this new source SHA have not yet been verified. Any checks from the parent SHA do not carry over.
+
+### Safety and next action
+- Keep PR #1 Draft and unmerged. No main, Production, DNS, database or RLS changes.
+- Next action: verify CI and Cloudflare Preview for the exact latest checkpoint SHA, then separately fix the known Virtual QA selector assertion.
