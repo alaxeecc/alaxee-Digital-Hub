@@ -1597,3 +1597,24 @@ Update the obsolete Observatory assertion to match the four current presets and 
 
 ### Safety
 Keep PR #1 Draft and unmerged. No merge, main push, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
+
+
+## 58. Refresh stale visual-theme test contract — 2026-11-06 (Asia/Seoul)
+
+### Live branch and change
+- Active integration branch: `docs/v0.4-architecture-foundation`.
+- Test change commit: `f2f1489b13847b1784a849034c593553c65a1e54`.
+- Updated `tests/visual-system-ui.test.mjs`: removed the obsolete assertion that the retired `observatory` preset is a selectable preset named “信号图谱”. The test now asserts the exact four current selectable IDs (`nebula`, `abyss`, `ember`, `moonlit`), verifies legacy `observatory` preferences normalize to `abyss`, and verifies `observatory` is not a selectable current preset.
+- This is a test-contract correction only; no production code, theme rendering, saved preference records, database, RLS or deployment configuration changed.
+
+### Validation and blockers
+- The previous exact SHA `196045b0aa44c93b0f6d8502ed6c97974c4b8f95` had CI run `42235396101` fail with 186/187 unit tests passing; the only reported unit-test failure was the obsolete assertion at `tests/visual-system-ui.test.mjs:97`. Typecheck and production build were skipped on that run.
+- Cloudflare Pages check on that previous SHA failed; the underlying Cloudflare build log reason remains unverified.
+- Virtual QA run `42235396141` failed while resolving the exact Preview URL; browser execution was skipped.
+- No local tests or build were run in this GitHub-only edit unit. Results for the previous SHA do not carry forward to this change.
+
+### Next action — exactly one
+Verify CI, Cloudflare Pages Preview and Virtual QA once for the final checkpoint SHA; share a Preview only if the Cloudflare deployment succeeds for that exact SHA.
+
+### Safety
+Keep PR #1 Draft and unmerged. `main` remains unchanged. No merge, Production, DNS, Supabase database/schema/RLS or legacy `alaxee.cc` changes.
