@@ -2141,3 +2141,19 @@ Keep PR #14 Draft and unmerged. Preserve protected-route auth gating. Do not cha
 - Virtual QA run [42414133186](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133186), Chromium browser QA job [128528431052](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133186/job/128528431052): `in_progress`.
 - Cloudflare Pages check [128528416057](https://github.com/alaxee99/Alaxee-start/runs/128528416057), deployment `023e7d6d-c1db-4035-8042-d085fc0fb020`: `in_progress`, building; Preview URL not yet available.
 - Stop while these exact-SHA runs are active. Next action: check these existing run IDs once; do not restart workflows or reuse old-SHA results.
+
+
+
+## 82. Verify Home startup baseline and exact-Preview Virtual QA — 2026-11-08 (Asia/Seoul)
+
+- Live state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft / unmerged; feature branch `perf/home-startup-baseline` exact head `023b6acba4c9be1ee67d74c0c312c77ca9091164`.
+- Exact-SHA CI run [42414133163](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133163): success.
+- Exact-SHA Virtual QA run [42414133186](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133186), Chromium job [128528431052](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133186/job/128528431052): **60/60 Playwright tests passed**. The expired-session test now confirms public Home remains visible and usable while auth restores; private-route protection and other responsive/interaction checks passed.
+- Cloudflare Pages deployment [023e7d6d-c1db-4035-8042-d085fc0fb020](https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6/pages/view/alaxee-start/023e7d6d-c1db-4035-8042-d085fc0fb020): success. Immutable Preview [https://023e7d6d.alaxee-start.pages.dev](https://023e7d6d.alaxee-start.pages.dev); Virtual QA independently verified its HTML build marker equals the full expected SHA.
+- Startup diagnostic from the exact-SHA QA log: fresh unauthenticated Home — document response 291ms, Home widget ready 348ms, First Paint 212ms, JS transfer 129,167 bytes, one Long Task totaling 54ms, no page errors. Diagnostic CI-browser baseline only; no repeatable performance threshold or real-device result established.
+- Artifact upload for report/screenshots/traces was rejected because GitHub Actions artifact storage quota was exhausted. Test execution and all 60 assertions still succeeded; screenshot/trace artifact review remains unavailable from this run.
+- No new source change in this verification unit. No merge, main, Production, DNS, database, Storage or RLS change.
+- Next action: perform owner-facing visual review of the exact Preview at desktop and mobile sizes, focusing on first-paint completeness, layout stability and the static glass appearance; do not merge or mark PR ready before visual acceptance.
+
+### Safety
+Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/Storage/RLS or legacy `alaxee.cc` changes without explicit authorization.
