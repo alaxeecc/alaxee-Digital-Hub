@@ -531,10 +531,14 @@ test('resource library is lazy-loaded from navigation and can reopen from the co
 test('quick action overlay loads only when a quick action is first requested', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.home-view')).toBeVisible()
+  await expect(page.locator('.account-menu-wrap')).toBeVisible()
+
+  const dialog = page.getByRole('dialog', { name: '新建待办' })
+  await expect(dialog).toHaveCount(0)
   await page.evaluate(() => {
     window.dispatchEvent(new CustomEvent('alaxee:quick-action', { detail: { kind: 'todo' } }))
   })
-  await expect(page.getByRole('status').filter({ hasText: '请先登录并连接 Supabase' })).toBeVisible()
+  await expect(dialog).toBeVisible()
 })
 
 test('Settings category navigation preserves unsaved values across panels', async ({ page }) => {
