@@ -2231,3 +2231,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Exact-SHA Virtual QA [42415684119](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119), Chromium job [128533132393](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119/job/128533132393): still `in_progress` at the single useful status check. Fetching live job logs returned 404 because the job log blob is not yet available; this is not a QA failure.
 - PR remains Draft. No merge, main, Production, DNS, database, Storage or RLS changes.
 - Next action: inspect the existing Virtual QA run [42415684119] once on the next project turn; if complete, capture its result and the exact Preview URL/commit marker from the run evidence.
+
+
+## 89. Complete exact-SHA Home startup and Virtual QA validation — 2026-11-08 (Asia/Seoul)
+
+- Live state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; feature `perf/home-startup-baseline@7e54f05b3e965693889803a6564a12474ca21578`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains Open / Draft / unmerged.
+- Exact-SHA CI [42415684140](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684140): success; production build completed. Exact-SHA Virtual QA [42415684119](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119), job [128533132393](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119/job/128533132393): success, **60 tests passed in 3.5 minutes**.
+- QA resolved immutable Preview `https://bf5e0a6b.alaxee-start.pages.dev` and verified the served `alaxee-build-sha` equals full expected SHA `7e54f05b3e965693889803a6564a12474ca21578` before browser tests.
+- Fresh unauthenticated Home diagnostic from the QA log (single synthetic Chromium run): documentResponseMs 466; Home widget ready 616; first paint 320; FCP unavailable; script transfer 134,927 bytes (encoded 132,827); one Long Task totaling 68 ms; zero page errors. Diagnostic only, not a repeatable user-device performance claim.
+- QA included responsive Home/Workspace/Settings, auth restoration, visual directions, layout persistence and exact-Preview-SHA coverage. It did **not** demonstrate a real owner-device upload of a >12 MB wallpaper.
+- Artifact upload step hit GitHub Actions storage quota; because workflow explicitly uses `continue-on-error: true`, the test gate remained successful. The logs retained the baseline JSON, but the run has no downloadable artifacts/screenshots/traces. This is an artifact-retention issue, not a browser-test failure.
+- No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: owner visual review of the Preview and a real browser upload test using representative >12 MB high-resolution JPEG/PNG/WebP files; verify output stays <=2 MB WebP with acceptable visual quality. Keep PR Draft until this acceptance is complete.
