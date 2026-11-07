@@ -2176,3 +2176,20 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Open product clarification: does the owner want to accept original wallpaper files larger than 12 MB and automatically downscale/compress them to the existing <=2 MB WebP output, or should the final uploaded wallpaper itself be allowed to exceed 2 MB? Do not change either limit until this is clear.
 - Next action: confirm the intended meaning of the 12 MB limit, then run a focused cold/warm startup and wallpaper timing audit before selecting the first optimization.
 - Safety: keep PR #14 Draft and unmerged; preserve the current output-size/storage safety boundary until a measured design is agreed.
+
+
+
+## 84. Raise wallpaper source limit with bounded conversion output — 2026-11-08 (Asia/Seoul)
+
+- Owner confirmed: original wallpaper files larger than 12 MB should be accepted; ChatGPT may choose compression quality as long as visual quality remains reasonable.
+- Feature branch: `perf/home-startup-baseline`; current exact head `54530100a66f8401960574fb689247b437f6e0cb`. PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft / unmerged; base `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`.
+- Implemented:
+  - `src/lib/wallpaper-utils.mjs`: original file cap raised from 12 MB to 100 MB; allowed formats remain JPEG/PNG/WebP; output cap remains 2 MB WebP.
+  - Added 80-million-pixel decoded-dimension safety check helper.
+  - `src/pages/SettingsPage.vue`: reject decoded images above 80 MP with a clear message and close the bitmap; existing downscale to max 1920x1200 and WebP quality fallback (0.84 → 0.72 → 0.68 with a 78% size retry) remains intact.
+  - `tests/wallpaper-utils.test.mjs`: covers >12 MB acceptance, >100 MB rejection, pixel budget and output cap.
+- Three GitHub file updates created sequential commits; final feature SHA is `54530100a66f8401960574fb689247b437f6e0cb`. The branch head was re-fetched and matches.
+- Exact-SHA workflows were observed once and are pending: CI run `42415061411`; Virtual QA run `42415061336`. No test/build result is claimed yet. No local test run available in this remote-only unit.
+- Safety note: the 80 MP check occurs after browser `createImageBitmap` decode; it prevents subsequent canvas processing of oversized dimensions but is not a guarantee against transient decoder memory pressure. 100 MB source-file cap remains as an input bound. Verify actual browser behavior on high-resolution files.
+- No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: check the two exact-SHA workflow runs once; if successful, review their logs and proceed to a focused browser test with representative >12 MB source images.
