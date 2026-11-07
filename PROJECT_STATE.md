@@ -2157,3 +2157,22 @@ Keep PR #14 Draft and unmerged. Preserve protected-route auth gating. Do not cha
 
 ### Safety
 Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase database/Storage/RLS or legacy `alaxee.cc` changes without explicit authorization.
+
+
+
+## 83. Audit Home responsiveness and wallpaper loading constraints — 2026-11-08 (Asia/Seoul)
+
+- Goal: improve perceived and actual Home startup smoothness, especially wallpaper first display, without sacrificing the static glass appearance or adding dynamic blur.
+- Live canonical state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) open / Draft / unmerged; feature branch `perf/home-startup-baseline@023b6acba4c9be1ee67d74c0c312c77ca9091164). Exact-SHA CI and Virtual QA passed (60/60); Preview [https://023e7d6d.alaxee-start.pages.dev](https://023e7d6d.alaxee-start.pages.dev) matched the full SHA. Owner has confirmed visual presentation is acceptable but reports the experience still feels slower/less smooth than mature browser new-tab products.
+- Source audit findings:
+  - `src/lib/wallpaper-utils.mjs`: `MAX_WALLPAPER_INPUT_SIZE = 12 * 1024 * 1024`; source files larger than 12 MB are rejected before processing. `MAX_WALLPAPER_OUTPUT_SIZE = 2 * 1024 * 1024`; output must compress to <=2 MB WebP.
+  - `src/pages/SettingsPage.vue`: wallpaper selection decodes the original with `createImageBitmap`, resizes to at most 1920x1200, encodes WebP at quality 0.84, then 0.72, then retries at 78% dimensions / 0.68; rejects if still >2 MB. This confirms the 12 MB input ceiling remains implemented.
+  - `src/App.vue`: authenticated wallpaper display waits for auth user identification, then `loadUserSettings`, signed Storage URL resolution, and `preloadWallpaperImage` decode before applying the wallpaper. This is a multi-stage dependency chain and a likely perceived-delay contributor; no stage timings yet isolate the dominant wait.
+  - `src/lib/theme.ts`: wallpaper preload uses an Image object with async decoding and retains it in an in-memory map for the SPA session.
+  - `src/pages/HomePage.vue`: Home widget shell is rendered independently; personal data queries run after auth; guest initialization can still await weather after applying local layout. No change made.
+  - `src/styles/main.css`: wallpaper uses a full-viewport pseudo-element background; wallpaper blur is configurable up to 12px. Glass panels use backdrop-filter blur (22px in the shared glass panel). No dynamic blur was added; rendering/GPU cost has not been measured on the owner's device.
+  - Existing exact-SHA CI QA startup log: Home widget ready 348ms / First Paint 212ms / script transfer 129,167 bytes / one 54ms Long Task, measured in CI browser only. These values do not quantify private wallpaper load, real-device rendering, or repeated warm/cold-cache behavior.
+- No source changes in this audit. No merge, main, Production, DNS, database, Storage or RLS changes.
+- Open product clarification: does the owner want to accept original wallpaper files larger than 12 MB and automatically downscale/compress them to the existing <=2 MB WebP output, or should the final uploaded wallpaper itself be allowed to exceed 2 MB? Do not change either limit until this is clear.
+- Next action: confirm the intended meaning of the 12 MB limit, then run a focused cold/warm startup and wallpaper timing audit before selecting the first optimization.
+- Safety: keep PR #14 Draft and unmerged; preserve the current output-size/storage safety boundary until a measured design is agreed.
