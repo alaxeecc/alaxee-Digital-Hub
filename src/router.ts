@@ -26,9 +26,16 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuth()
-  await auth.initialize()
 
-  if (!to.meta.requiresAuth) return true
+  if (!to.meta.requiresAuth) {
+    // Public pages must render without waiting for Supabase session restore.
+    // Auth state will hydrate reactively when initialization completes.
+    void auth.initialize()
+    return true
+  }
+
+  // Private routes remain gated by the completed session restore.
+  await auth.initialize()
   if (!isSupabaseConfigured) return { path: '/', query: { setup: 'supabase' } }
   if (!auth.user.value) return { path: '/login', query: { next: to.fullPath } }
   return true
