@@ -138,10 +138,11 @@ async function loadAppearance(userId: string | undefined) {
     applyVisualPreferences(visual, null)
   }
 }
-watch(() => [ready.value, user.value?.id] as const, ([isReady, userId]) => {
-  // A direct /settings load owns its first appearance read. Do not race it
-  // with the app-shell read that could restore a stale visual preset.
-  if (isReady && route.path !== '/settings') void loadAppearance(userId)
+watch(() => [user.value?.id, route.path] as const, ([userId, path]) => {
+  // Apply local appearance immediately on public routes; authenticated
+  // preferences replace it when session restoration identifies the user.
+  // Settings owns its own first read and must not race the app-shell request.
+  if (path !== '/settings') void loadAppearance(userId)
 }, { immediate: true })
 
 function onVisualPreferencesUpdated() {
@@ -255,7 +256,7 @@ async function handleSignOut() {
       Supabase 尚未连接：请在本地 `.env.local` 或 Cloudflare Pages 环境变量中设置项目 URL 和 Publishable Key。
     </div>
 
-    <main v-if="!ready" class="main-content app-startup" role="status" aria-live="polite">
+    <main v-if="!ready && route.meta.requiresAuth" class="main-content app-startup" role="status" aria-live="polite">
       <section class="startup-card glass-panel">
         <span class="eyebrow">ALAXEE START</span>
         <AlaxeeLogo size="large" mark-only />

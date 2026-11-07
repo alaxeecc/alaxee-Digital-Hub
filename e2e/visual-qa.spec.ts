@@ -149,7 +149,7 @@ for (const routeInfo of routes) {
   }
 }
 
-test('startup shell stays visible while an expired session is restored', async ({ page }, testInfo) => {
+test('public Home stays visible and usable while an expired session is restored', async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     const storageKey = Object.keys(localStorage).find((key) => key.endsWith('-auth-token'))
     if (!storageKey) return
@@ -169,13 +169,17 @@ test('startup shell stays visible while an expired session is restored', async (
   })
 
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const startup = page.locator('.app-startup')
-  await expect(startup).toBeVisible()
-  await expect(page.getByRole('heading', { name: '正在恢复你的工作空间' })).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('startup-session-restoring.png') })
 
-  await expect(startup).toHaveCount(0, { timeout: 20_000 })
+  // Public Home must render independently from the background auth restoration.
+  await expect(page.locator('.app-startup')).toHaveCount(0)
   await expect(page.locator('.home-view')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: '正在恢复会话' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '资源库' })).toBeEnabled()
+  await expect(page.getByRole('link', { name: '登录' })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('home-visible-during-session-restore.png') })
+
+  // Account-dependent actions become available after auth initialization completes.
+  await expect(page.getByRole('status').filter({ hasText: '正在恢复会话' })).toHaveCount(0, { timeout: 20_000 })
   await expect(page.getByRole('button', { name: '打开全局搜索' })).toBeEnabled()
 })
 test('home layout editor opens and closes without saving changes', async ({ page }) => {

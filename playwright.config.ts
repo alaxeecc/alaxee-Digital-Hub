@@ -38,6 +38,11 @@ export default defineConfig({
       use: { trace: 'off', screenshot: 'off', video: 'off' },
     },
     {
+      name: 'qa-startup-performance',
+      testMatch: 'startup-performance.spec.ts',
+      use: { storageState: { cookies: [], origins: [] } },
+    },
+    {
       name: 'qa-unauthenticated',
       testMatch: 'auth-guard.spec.ts',
       dependencies: ['qa-auth-setup'],
