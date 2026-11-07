@@ -2105,3 +2105,19 @@ Keep PR #14 Draft and unmerged. No merge, `main` push, Production change, DNS, S
 - Cloudflare Preview deployment corresponding to this exact SHA: not yet verified.
 - Safety: no merge, main modification, Production, DNS, database or RLS changes.
 - Next action: check the existing QA run once it has completed and verify its exact-SHA Preview information; do not rerun already-started workflows.
+
+
+## 80. Diagnose Home startup Virtual QA failure — 2026-11-08 (Asia/Seoul)
+
+- Live state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; feature `perf/home-startup-baseline` / PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft; exact feature head `417da60ee88a27b18eaf36e122b124988c1e433f).
+- Exact-SHA CI run [42413101084](https://github.com/alaxee99/Alaxee-start/actions/runs/42413101084): success.
+- Exact-SHA Virtual QA run [42413101015](https://github.com/alaxee99/Alaxee-start/actions/runs/42413101015), job [128525245473](https://github.com/alaxee99/Alaxee-start/actions/runs/42413101015): failed; **59 passed, 1 failed**.
+- Failure: `e2e/visual-qa.spec.ts:152`, test `startup shell stays visible while an expired session is restored`. Its assertion expects public Home to show `.app-startup` while auth refresh is delayed. Current intended behavior in `src/App.vue` gates `.app-startup` only when `route.meta.requiresAuth`; public Home should render without waiting for auth. The test expectation is stale relative to the accepted public-route startup behavior. Do not reintroduce the global public-page gate merely to satisfy this assertion.
+- Other checks: unauthenticated private-route redirect passed; fresh-tab startup test passed. Metrics printed in QA log: Home widget ready 593ms, First Paint 332ms, document response 462ms, JS transfer 134751 bytes, one Long Task totaling 106ms, no page errors. Diagnostic CI-browser measurements only; no real-device claim.
+- Cloudflare Preview resolved in QA log as [https://bac1ea98.alaxee-start.pages.dev](https://bac1ea98.alaxee-start.pages.dev). The workflow's HTML build-marker verification step did not report a match and exited with error; therefore the Preview URL is known but its exact SHA match is **not verified**.
+- Artifact upload failed due to GitHub Actions artifact storage quota; test logs still expose the failure and performance metrics.
+- No source code changed in this diagnostic unit. No merge, main, Production, DNS, database, Storage or RLS change.
+- Next action: update the stale startup-shell QA case to assert that public Home and its usable controls remain visible while auth restoration is delayed, then re-run required checks on the new Draft PR SHA.
+
+### Safety
+Keep PR #14 Draft and unmerged. Preserve protected-route auth gating. Do not change main, Production, DNS, database, Storage, RLS or legacy `alaxee.cc` without explicit authorization.
