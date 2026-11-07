@@ -2133,3 +2133,11 @@ Keep PR #14 Draft and unmerged. Preserve protected-route auth gating. Do not cha
 - No runtime auth behavior, app source, `main`, Production, DNS, database, Storage or RLS was changed.
 - Next action: verify the new feature SHA and its triggered CI, Virtual QA and Cloudflare Preview; do not reuse prior SHA results.
 - Safety: PR #14 stays Draft and unmerged; no Production or protected-resource changes.
+
+
+### Exact-SHA run snapshot — 2026-11-08
+- Feature SHA `023b6acba4c9be1ee67d74c0c312c77ca9091164`.
+- CI run [42414133163](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133163), verify job [128528431319](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133163/job/128528431319): `in_progress`.
+- Virtual QA run [42414133186](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133186), Chromium browser QA job [128528431052](https://github.com/alaxee99/Alaxee-start/actions/runs/42414133186/job/128528431052): `in_progress`.
+- Cloudflare Pages check [128528416057](https://github.com/alaxee99/Alaxee-start/runs/128528416057), deployment `023e7d6d-c1db-4035-8042-d085fc0fb020`: `in_progress`, building; Preview URL not yet available.
+- Stop while these exact-SHA runs are active. Next action: check these existing run IDs once; do not restart workflows or reuse old-SHA results.
