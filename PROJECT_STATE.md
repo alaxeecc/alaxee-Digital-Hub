@@ -2033,3 +2033,25 @@ After the existing exact-SHA CI, Virtual QA and Cloudflare Preview finish, retri
 
 ### Safety
 Keep PR #14 Draft and unmerged. Do not change `main`, Production, DNS, Supabase database/Storage/RLS or legacy `alaxee.cc`.
+
+
+## 78. Verify fresh-tab Home startup baseline workflow — 2026-11-08 (Asia/Seoul)
+
+### Exact-SHA validation
+- PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft; branch `perf/home-startup-baseline`.
+- Exact PR head: `4c53b27b5ef9faac9522d4a75b9a55ada3ac7129`; base `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`.
+- CI run [42385552821](https://github.com/alaxee99/Alaxee-start/actions/runs/42385552821): completed successfully for the exact head SHA.
+- Virtual QA run [42385552896](https://github.com/alaxee99/Alaxee-start/actions/runs/42385552896), job [128442049629](https://github.com/alaxee99/Alaxee-start/actions/runs/42385552896): success; **60/60 Playwright tests passed**, including the new fresh unauthenticated startup baseline test and the exact-Preview-SHA assertion.
+- Cloudflare immutable Preview [https://f3e20d42.alaxee-start.pages.dev](https://f3e20d42.alaxee-start.pages.dev) was resolved by Virtual QA and its HTML build marker matched the exact PR head SHA.
+- The startup test ran successfully, but its JSON attachment was not retained: the workflow attempted to upload `playwright-report/` and `test-results/`, then GitHub Actions rejected artifact creation because the repository's artifact storage quota was exhausted. The step used `if-no-files-found: warn`, but the quota error did not fail the test job. Therefore **no numeric FCP / Home-ready / JS-byte / long-task baseline has been retrieved**.
+- Combined commit status endpoint returned no status entries; workflow run records above are the authoritative CI/QA results for this SHA.
+- No source behavior, `main`, Production, DNS, database, Storage or RLS was changed.
+
+### Blocker
+- Artifact storage quota prevents downloading the current Playwright JSON report. Do not treat the successful test run as proof that timing values were collected for review.
+
+### Next action — exactly one
+Update the startup baseline test/workflow to print its compact JSON metrics into the GitHub Actions job log (and GitHub step summary) so measurements remain inspectable even when artifact uploads are unavailable; then run it on a fresh Draft PR SHA.
+
+### Safety
+Keep PR #14 Draft and unmerged. No merge, `main` push, Production change, DNS, Supabase database/Storage/RLS or legacy `alaxee.cc` change without explicit authorization.
