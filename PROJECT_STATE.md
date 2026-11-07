@@ -2212,3 +2212,13 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Validation for this new SHA has not yet been checked. Previous CI/Virtual QA/Pages failures belong to parent SHA `54530100a66f8401960574fb689247b437f6e0cb` and must not be attributed to this new commit.
 - No merge, main, Production, DNS, database, Storage or RLS changes.
 - Next action: inspect CI, Virtual QA and Cloudflare Pages status for exact SHA `7e54f05b3e965693889803a6564a12474ca21578` once; record run IDs, deployment and Preview URL if available.
+
+## 87. Await exact-SHA wallpaper declaration validation — 2026-11-08 (Asia/Seoul)
+
+- Feature target: `perf/home-startup-baseline@7e54f05b3e965693889803a6564a12474ca21578`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft / unmerged; `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`.
+- Exact-SHA CI run [42415684140](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684140): `in_progress`; verify job [128533132426](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684140/job/128533132426): `in_progress`.
+- Exact-SHA Virtual QA run [42415684119](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119): `in_progress`; Chromium browser QA job [128533132393](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119/job/128533132393): `in_progress`.
+- Exact-SHA Cloudflare Pages check [128533110366](https://github.com/alaxee99/Alaxee-start/runs/128533110366): `in_progress`; deployment `bf5e0a6b-ee84-4c09-88a8-38c1b621f6b8` is building; Preview URL not yet confirmed.
+- All three check runs report the full expected head SHA `7e54f05b3e965693889803a6564a12474ca21578`. No success/failure is claimed while pending.
+- No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: on the next project turn, inspect these existing run IDs once and resolve the matching Preview URL; do not restart or repeatedly poll them.
