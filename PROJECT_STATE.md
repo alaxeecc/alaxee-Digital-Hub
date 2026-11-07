@@ -1979,3 +1979,30 @@ Verify that Cloudflare Pages Production is serving merge SHA `8b49d7ec5cd43dd997
 
 ### Safety
 No direct Production configuration, DNS, Supabase database/schema/RLS, account data or legacy `alaxee.cc` changes.
+
+
+## 76. Diagnose Home new-tab startup and image-upload limits — 2026-11-07 (Asia/Seoul)
+
+### Live repository state
+- Production branch `main`: `1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; exact-SHA GitHub `verify` and Cloudflare Pages checks both report success. This confirms checks for the commit, not a measured browser performance result.
+- Shared non-production checkpoint branch: `docs/v0.4-architecture-foundation` at `e613a2a409997d1c30065841ba52291f6e7a8f78`. No open PRs were returned by GitHub; prior PRs #1–#13 are closed. The shared branch remains the designated checkpoint location in AGENTS.md.
+- Root `AGENTS.md` and `PROJECT_STATE.md` re-read. Prior ledger deployment/branch facts were stale relative to live GitHub; use live refs above.
+
+### Source-level performance findings (not browser-measured)
+- **Confirmed startup render gate:** `src/App.vue` renders RouterView only after `ready`; `src/router.ts` also awaits `auth.initialize()`. `src/stores/auth.ts` sets `ready` only after `supabase.auth.getSession()` settles. First meaningful page content is therefore coupled to session restoration on every fresh app load. This is the highest-confidence first optimization target.
+- **Likely rendering/compositing pressure:** `src/styles/main.css` applies 22px backdrop blur to shared glass panels and includes full-screen blurred/animated ambient layers; Home also includes two full-screen SVG artworks. This may increase paint/compositing cost, but requires browser profiling before changing effects.
+- **Potential bundle cost:** `src/router.ts` statically imports all route pages; `src/App.vue` statically imports global overlays and artwork. These may increase initial JS parse/evaluation. Inspect built chunk sizes and traces before changing import strategy.
+- **Non-blocking async data:** Home's four account queries run in parallel; authenticated weather is background-loaded. Guest weather is awaited by the onMounted initializer but does not gate initial Vue template render. Do not treat these as the primary cause without a trace.
+- **Wallpaper:** App shell asynchronously reads settings, obtains a cached signed URL and preloads the private wallpaper. This does not gate RouterView, but can delay final background appearance.
+- **Upload limit:** `src/lib/wallpaper-utils.mjs` rejects original wallpaper images above 12 MiB; compressed output is capped at 2 MiB. The production Storage migration sets the bucket limit to 2 MiB. A frontend-only limit increase is insufficient. No Production Storage setting or DB/RLS migration was changed.
+
+### Verification boundary
+- Read-only source audit. No browser performance trace, real-device timing, built-bundle report or Lighthouse result was available. No measured FCP/LCP/INP/long-task values are claimed.
+- Main CI and Pages checks are successful for exact SHA `1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; no fresh Preview URL or user-visible runtime performance was independently measured in this unit.
+- No source code, production configuration, Supabase Storage, database or RLS changes were made.
+
+### Next action — exactly one
+Add a focused browser performance baseline for fresh-tab startup (session-ready gate, first content paint, Home widget readiness, JS chunk sizes and long tasks), then use that evidence to remove the unnecessary auth-to-first-render dependency without weakening auth route guards.
+
+### Safety
+Keep implementation on a non-production branch and Draft PR. No merge, `main` push, Production deployment/configuration, DNS, Supabase database/Storage/RLS change, or legacy `alaxee.cc` change without explicit authorization.
