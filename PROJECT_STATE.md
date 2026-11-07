@@ -2094,3 +2094,14 @@ Keep PR #14 Draft and unmerged. No merge, `main` push, Production change, DNS, S
 - Blockers / not verified: no test result yet for public-route immediate render, private-route redirect, or auth transition; no exact-SHA Preview URL confirmed.
 - Next action: inspect the completed CI and Virtual QA results for `417da60ee88a27b18eaf36e122b124988c1e433f`, then verify the matching Preview.
 - Safety: PR remains Draft; do not merge or modify main, Production, DNS, database or RLS.
+
+## 68. Verify Home startup auth-decoupling checks — 2026-11-08 (Asia/Seoul)
+
+- Active feature: `perf/home-startup-baseline`, PR #14 open / Draft / unmerged; exact head `417da60ee88a27b18eaf36e122b124988c1e433f`.
+- Main live SHA at checkpoint: `1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`.
+- Code changes on feature SHA: public routes start Supabase auth initialization in the background; protected routes still await initialization; public RouterView is no longer globally hidden by auth readiness; local appearance is applied before user-specific appearance hydration.
+- Exact-SHA CI run [42413101084](https://github.com/alaxee99/Alaxee-Start/actions/runs/42413101084): completed success.
+- Exact-SHA Virtual QA run [42413101015](https://github.com/alaxee99/Alaxee-Start/actions/runs/42413101015): still in progress at last check; job [Chromium browser QA, 128525245473](https://github.com/alaxee99/Alaxee-Start/actions/runs/42413101015). No test result or Preview visual acceptance claimed.
+- Cloudflare Preview deployment corresponding to this exact SHA: not yet verified.
+- Safety: no merge, main modification, Production, DNS, database or RLS changes.
+- Next action: check the existing QA run once it has completed and verify its exact-SHA Preview information; do not rerun already-started workflows.
