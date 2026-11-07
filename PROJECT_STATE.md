@@ -2257,3 +2257,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Inspection also identified candidates for later measured work: full-viewport animated/blurred ambient layers, multiple glass `backdrop-filter` surfaces, and several continuous decorative animations. Do not remove visual effects blindly; profile before changing them. The Home clock updates once per second; verify whether child widget updates remain isolated.
 - No merge, main, Production, DNS, database, Storage or RLS changes.
 - Next action: inspect the new exact-SHA CI / Pages Preview / Virtual QA once they appear; compare Home startup script transfer and route chunking against the parent baseline, then continue with the highest-cost measured rendering bottleneck.
+
+
+## 91. Lazy-route optimization exact-SHA verification checkpoint — 2026-11-08 (Asia/Seoul)
+
+- Live state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; feature `perf/home-startup-baseline@c4f82ea77226ff8e4de82f0a1a063f3a1fdc690a`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) Open / Draft / unmerged.
+- Exact-SHA CI [42416630674](https://github.com/alaxee99/Alaxee-start/actions/runs/42416630674), verify job [128536021504](https://github.com/alaxee99/Alaxee-start/actions/runs/42416630674): completed success; automated unit tests, typecheck and production build all passed.
+- Exact-SHA Virtual QA [42416630506](https://github.com/alaxee99/Alaxee-start/actions/runs/42416630506), Chromium job [128536020599](https://github.com/alaxee99/Alaxee-start/actions/runs/42416630506/job/128536020599): still `in_progress`; setup, dependency install, Chromium install, Preview URL resolution and Preview commit-match steps completed; Playwright QA step running. One useful status check performed; do not poll or rerun while active.
+- Preview has been resolved by the QA workflow and verified as matching this exact SHA by its completed wait-for-preview step. The exact URL has not yet been extracted from logs; mark URL unverified until available.
+- The optimization in `src/router.ts` keeps HomePage eager and changes AuthPage, WorkspacePage, SettingsPage and PublicPage to dynamic route imports. The CI pass verifies build/typecheck but does not yet prove a reduction in Home startup bytes; compare the new QA performance baseline and chunk requests once QA completes.
+- Parent baseline (SHA `7e54f05b3e965693889803a6564a12474ca21578`): Home widget ready 616ms, first paint 320ms, script transfer 134,927 bytes, one 68ms Long Task, zero page errors; single synthetic run, FCP unavailable.
+- No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: after the existing QA run finishes, inspect its log once for exact Preview URL/SHA marker, startup script transfer and performance metrics; compare against parent baseline and select the next measured rendering bottleneck.
