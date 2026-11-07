@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BookOpen, ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
-import CommandPalette from './components/CommandPalette.vue'
-import QuickActionModal from './components/QuickActionModal.vue'
-import ResourceLibraryDrawer from './components/ResourceLibraryDrawer.vue'
 import AlaxeeLogo from './components/AlaxeeLogo.vue'
 import ObservatoryArtwork from './components/ObservatoryArtwork.vue'
 import AtelierArtwork from './components/AtelierArtwork.vue'
@@ -26,6 +23,76 @@ const accountName = ref('')
 const accountAvatar = ref('')
 const accountMenuRef = ref<HTMLElement | null>(null)
 const showNav = computed(() => route.path !== '/login' && route.path !== '/register' && route.path !== '/reset-password')
+
+const commandPaletteComponent = shallowRef<Component | null>(null)
+const quickActionModalComponent = shallowRef<Component | null>(null)
+const resourceLibraryDrawerComponent = shallowRef<Component | null>(null)
+
+function createDeferredComponentLoader(
+  loadComponent: () => Promise<Component>,
+  setComponent: (component: Component) => void,
+) {
+  let ready = false
+  let loading: Promise<void> | null = null
+
+  return {
+    isReady: () => ready,
+    load() {
+      if (ready) return Promise.resolve()
+      if (!loading) {
+        loading = loadComponent()
+          .then(async (component) => {
+            setComponent(component)
+            await nextTick()
+            ready = true
+          })
+          .catch((error) => {
+            loading = null
+            throw error
+          })
+      }
+      return loading
+    },
+  }
+}
+
+const commandPaletteLoader = createDeferredComponentLoader(
+  () => import('./components/CommandPalette.vue').then(({ default: component }) => component),
+  (component) => { commandPaletteComponent.value = component },
+)
+const quickActionModalLoader = createDeferredComponentLoader(
+  () => import('./components/QuickActionModal.vue').then(({ default: component }) => component),
+  (component) => { quickActionModalComponent.value = component },
+)
+const resourceLibraryDrawerLoader = createDeferredComponentLoader(
+  () => import('./components/ResourceLibraryDrawer.vue').then(({ default: component }) => component),
+  (component) => { resourceLibraryDrawerComponent.value = component },
+)
+
+function replayDeferredEventAfterLoad(loader: ReturnType<typeof createDeferredComponentLoader>, eventName: string, detail?: unknown) {
+  if (loader.isReady()) return
+  void loader.load()
+    .then(() => {
+      window.dispatchEvent(detail === undefined
+        ? new Event(eventName)
+        : new CustomEvent(eventName, { detail }))
+    })
+    .catch((error) => console.error(`Could not load deferred overlay for ${eventName}:`, error))
+}
+
+function onCommandPaletteRequested() {
+  replayDeferredEventAfterLoad(commandPaletteLoader, 'alaxee:open-command-palette')
+}
+
+function onQuickActionRequested(event: Event) {
+  const detail = (event as CustomEvent<{ kind?: string }>).detail
+  if (detail?.kind !== 'bookmark' && detail?.kind !== 'todo' && detail?.kind !== 'note') return
+  replayDeferredEventAfterLoad(quickActionModalLoader, 'alaxee:quick-action', detail)
+}
+
+function onResourceLibraryRequested() {
+  replayDeferredEventAfterLoad(resourceLibraryDrawerLoader, 'alaxee:open-resource-library')
+}
 
 let bookmarkVisitQueue: Promise<void> = Promise.resolve()
 
@@ -51,6 +118,9 @@ onMounted(() => {
   window.addEventListener('alaxee:bookmark-visited', onBookmarkVisited)
   window.addEventListener('pointerdown', onGlobalPointerDown)
   window.addEventListener('keydown', onGlobalKeydown)
+  window.addEventListener('alaxee:open-command-palette', onCommandPaletteRequested)
+  window.addEventListener('alaxee:quick-action', onQuickActionRequested)
+  window.addEventListener('alaxee:open-resource-library', onResourceLibraryRequested)
   window.addEventListener('alaxee:profile-updated', onProfileUpdated)
   window.addEventListener('alaxee:visual-preferences-updated', onVisualPreferencesUpdated)
 })
@@ -58,6 +128,9 @@ onUnmounted(() => {
   window.removeEventListener('alaxee:bookmark-visited', onBookmarkVisited)
   window.removeEventListener('pointerdown', onGlobalPointerDown)
   window.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('alaxee:open-command-palette', onCommandPaletteRequested)
+  window.removeEventListener('alaxee:quick-action', onQuickActionRequested)
+  window.removeEventListener('alaxee:open-resource-library', onResourceLibraryRequested)
   window.removeEventListener('alaxee:profile-updated', onProfileUpdated)
   window.removeEventListener('alaxee:visual-preferences-updated', onVisualPreferencesUpdated)
 })
@@ -138,10 +211,11 @@ async function loadAppearance(userId: string | undefined) {
     applyVisualPreferences(visual, null)
   }
 }
-watch(() => [ready.value, user.value?.id] as const, ([isReady, userId]) => {
-  // A direct /settings load owns its first appearance read. Do not race it
-  // with the app-shell read that could restore a stale visual preset.
-  if (isReady && route.path !== '/settings') void loadAppearance(userId)
+watch(() => [user.value?.id, route.path] as const, ([userId, path]) => {
+  // Apply local appearance immediately on public routes; authenticated
+  // preferences replace it when session restoration identifies the user.
+  // Settings owns its own first read and must not race the app-shell request.
+  if (path !== '/settings') void loadAppearance(userId)
 }, { immediate: true })
 
 function onVisualPreferencesUpdated() {
@@ -191,6 +265,10 @@ function onGlobalPointerDown(event: PointerEvent) {
 }
 
 function onGlobalKeydown(event: KeyboardEvent) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !commandPaletteLoader.isReady()) {
+    event.preventDefault()
+    window.dispatchEvent(new Event('alaxee:open-command-palette'))
+  }
   if (event.key === 'Escape') accountMenuOpen.value = false
 }
 
@@ -255,7 +333,7 @@ async function handleSignOut() {
       Supabase 尚未连接：请在本地 `.env.local` 或 Cloudflare Pages 环境变量中设置项目 URL 和 Publishable Key。
     </div>
 
-    <main v-if="!ready" class="main-content app-startup" role="status" aria-live="polite">
+    <main v-if="!ready && route.meta.requiresAuth" class="main-content app-startup" role="status" aria-live="polite">
       <section class="startup-card glass-panel">
         <span class="eyebrow">ALAXEE START</span>
         <AlaxeeLogo size="large" mark-only />
@@ -271,9 +349,9 @@ async function handleSignOut() {
       <RouterView />
     </main>
     <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
-    <CommandPalette />
-    <QuickActionModal />
-    <ResourceLibraryDrawer />
+    <component v-if="commandPaletteComponent" :is="commandPaletteComponent" />
+    <component v-if="quickActionModalComponent" :is="quickActionModalComponent" />
+    <component v-if="resourceLibraryDrawerComponent" :is="resourceLibraryDrawerComponent" />
   </div>
 </template>
 

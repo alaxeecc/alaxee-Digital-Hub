@@ -2,10 +2,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { isSupabaseConfigured } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import HomePage from './pages/HomePage.vue'
-import AuthPage from './pages/AuthPage.vue'
-import WorkspacePage from './pages/WorkspacePage.vue'
-import SettingsPage from './pages/SettingsPage.vue'
-import PublicPage from './pages/PublicPage.vue'
+const AuthPage = () => import('./pages/AuthPage.vue')
+const WorkspacePage = () => import('./pages/WorkspacePage.vue')
+const SettingsPage = () => import('./pages/SettingsPage.vue')
+const PublicPage = () => import('./pages/PublicPage.vue')
 
 const router = createRouter({
   history: createWebHistory(),
@@ -26,9 +26,16 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuth()
-  await auth.initialize()
 
-  if (!to.meta.requiresAuth) return true
+  if (!to.meta.requiresAuth) {
+    // Public pages must render without waiting for Supabase session restore.
+    // Auth state will hydrate reactively when initialization completes.
+    void auth.initialize()
+    return true
+  }
+
+  // Private routes remain gated by the completed session restore.
+  await auth.initialize()
   if (!isSupabaseConfigured) return { path: '/', query: { setup: 'supabase' } }
   if (!auth.user.value) return { path: '/login', query: { next: to.fullPath } }
   return true
