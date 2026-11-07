@@ -2203,3 +2203,12 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Cloudflare Pages deployment `5e7ba242-8f72-4b9d-9f2a-afeb224d9329` failed to build for exact SHA `54530100a66f8401960574fb689247b437f6e0cb`; see [deployment logs](https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start/5e7ba242-8f72-4b9d-9f2a-afeb224d9329).
 - No production impact; no merge/main/Production/DNS/database/Storage/RLS changes.
 - Next action: update only `src/lib/wallpaper-utils.d.mts` with the missing constant and function declarations, then validate the resulting new exact SHA.
+
+## 86. Restore wallpaper utility type declarations — 2026-11-08 (Asia/Seoul)
+
+- Live canonical state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft / unmerged; feature branch `perf/home-startup-baseline@7e54f05b3e965693889803a6564a12474ca21578`.
+- Completed one-file fix: `src/lib/wallpaper-utils.d.mts` now declares `MAX_WALLPAPER_PIXELS: number` and `isWallpaperPixelCountSafe(width: number, height: number): boolean`, matching the runtime module exports used by `SettingsPage.vue` and tests.
+- Commit: [7e54f05](https://github.com/alaxee99/Alaxee-start/commit/7e54f05b3e965693889803a6564a12474ca21578). Feature branch head was re-fetched and matches.
+- Validation for this new SHA has not yet been checked. Previous CI/Virtual QA/Pages failures belong to parent SHA `54530100a66f8401960574fb689247b437f6e0cb` and must not be attributed to this new commit.
+- No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: inspect CI, Virtual QA and Cloudflare Pages status for exact SHA `7e54f05b3e965693889803a6564a12474ca21578` once; record run IDs, deployment and Preview URL if available.
