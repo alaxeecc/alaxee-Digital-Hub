@@ -36,8 +36,6 @@ type PersonalServiceLink = {
 type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
 const { user, isLoggedIn } = useAuth()
-const now = ref(new Date())
-let clockTimer: number | undefined
 const provider = ref<SearchProvider>('google')
 const welcomeName = computed(() => user.value?.user_metadata?.display_name || user.value?.email?.split('@')[0] || '朋友')
 const pendingTodoCount = computed(() => homeTodos.value.filter((todo) => !todo.is_completed).length)
@@ -67,16 +65,6 @@ useDialogFocus(editorOpen, layoutEditorDialog, () => {
   editorOpen.value = false
 })
 
-const greeting = computed(() => {
-  const hour = now.value.getHours()
-  if (hour < 6) return '夜深了，注意休息。'
-  if (hour < 11) return '早上好，开启今天的节奏。'
-  if (hour < 14) return '中午好，记得适当休息。'
-  if (hour < 18) return '下午好，继续保持状态。'
-  return '晚上好，今天也辛苦了。'
-})
-const dateLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' }).format(now.value))
-const timeLabel = computed(() => new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now.value))
 const visibleWidgets = computed(() => layout.value.widgets.filter(
   (widget) => widget.visible && isDashboardWidgetRegistered(widget.id),
 ))
@@ -252,14 +240,11 @@ function updateWeatherInput(value: string) {
   weatherInput.value = value
 }
 
-// Keep each widget's props in its own computed value. The one-second clock only
-// invalidates the hero widget instead of allocating fresh props for all widgets.
+// Keep each widget's props in its own computed value. The Hero widget owns its
+// minute-aligned clock so clock ticks never invalidate the Home page render tree.
 const heroWidgetProps = computed<WidgetComponentProps>(() => ({
-  timeLabel: timeLabel.value,
-  dateLabel: dateLabel.value,
   isLoggedIn: isLoggedIn.value,
   displayName: String(welcomeName.value),
-  greeting: greeting.value,
 }))
 
 const weatherWidgetProps = computed<WidgetComponentProps>(() => ({
@@ -449,12 +434,10 @@ onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
-  clockTimer = window.setInterval(() => { now.value = new Date() }, 1000)
   await initializeHome()
 })
 onUnmounted(() => {
   weatherRequestSequence += 1
-  if (clockTimer) window.clearInterval(clockTimer)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
