@@ -1,3 +1,4 @@
+import { appendFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
 test('records a fresh-tab Home startup performance baseline', async ({ browser }, testInfo) => {
@@ -89,8 +90,29 @@ test('records a fresh-tab Home startup performance baseline', async ({ browser }
       note: 'Diagnostic baseline only; no pass/fail performance threshold is imposed until repeatable measurements are collected.',
     }
 
+    const reportJson = JSON.stringify(report, null, 2)
+
+    // Keep the measurements visible even when GitHub Actions artifact storage is unavailable.
+    console.log(`[home-startup-performance-baseline] ${JSON.stringify(report)}`)
+
+    const stepSummaryPath = process.env.GITHUB_STEP_SUMMARY
+    if (stepSummaryPath) {
+      await appendFile(
+        stepSummaryPath,
+        [
+          '## Home startup performance baseline',
+          '',
+          '```json',
+          reportJson,
+          '```',
+          '',
+        ].join('\n'),
+        'utf8',
+      )
+    }
+
     await testInfo.attach('home-startup-performance-baseline', {
-      body: Buffer.from(JSON.stringify(report, null, 2)),
+      body: Buffer.from(reportJson),
       contentType: 'application/json',
     })
 
