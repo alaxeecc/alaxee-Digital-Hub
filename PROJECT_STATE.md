@@ -2006,3 +2006,30 @@ Add a focused browser performance baseline for fresh-tab startup (session-ready 
 
 ### Safety
 Keep implementation on a non-production branch and Draft PR. No merge, `main` push, Production deployment/configuration, DNS, Supabase database/Storage/RLS change, or legacy `alaxee.cc` change without explicit authorization.
+
+
+## 77. Add fresh-tab Home startup performance baseline — 2026-11-07 (Asia/Seoul)
+
+### Live repository state
+- `main`: `1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; exact-SHA `verify` and Cloudflare Pages checks succeeded. No Virtual QA run is attached to this main commit.
+- Shared checkpoint branch before this entry: `docs/v0.4-architecture-foundation@cdff08d3c87265c7cefa684ae3a6298009570bff`; Cloudflare Pages succeeded for that exact SHA with immutable Preview `https://52d5bbaf.alaxee-start.pages.dev`. CI/Virtual QA were not present for this docs-only checkpoint SHA.
+- No open PRs existed before this task. Draft PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) is now open from `perf/home-startup-baseline` to `main`.
+
+### Implementation
+- Added `e2e/startup-performance.spec.ts` and a dedicated `qa-startup-performance` Playwright project in `playwright.config.ts`.
+- A fresh unauthenticated Chromium context records document timing, FCP/FP, Home view/first-widget readiness, JavaScript resource count and bytes, Long Task API count/duration, and uncaught page errors.
+- The report is attached as JSON. No arbitrary performance pass/fail thresholds are imposed before collecting repeatable baseline measurements.
+- No application behavior, auth policy, data, database, Storage, RLS, Production settings, DNS or `main` code was changed.
+
+### Exact-SHA validation
+- PR head: `4c53b27b5ef9faac9522d4a75b9a55ada3ac7129`; base `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`.
+- CI run [42385552821](https://github.com/alaxee99/Alaxee-start/actions/runs/42385552821): queued at the one status check.
+- Virtual QA run [42385552896](https://github.com/alaxee99/Alaxee-start/actions/runs/42385552896): queued at the one status check.
+- Cloudflare Pages check run [128441860031](https://github.com/alaxee99/Alaxee-start/runs/128441860031), deployment ID `f3e20d42-9c94-4e8e-b26e-9419a6381b97`: in progress for the same exact PR SHA; immutable Preview URL not yet available.
+- No browser timing values have been collected yet. No local npm test/typecheck/build was run in this session.
+
+### Next action — exactly one
+After the existing exact-SHA CI, Virtual QA and Cloudflare Preview finish, retrieve the attached startup baseline JSON and use its measurements to choose the smallest safe startup optimization.
+
+### Safety
+Keep PR #14 Draft and unmerged. Do not change `main`, Production, DNS, Supabase database/Storage/RLS or legacy `alaxee.cc`.
