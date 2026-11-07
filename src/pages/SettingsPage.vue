@@ -11,7 +11,7 @@ import { buildRestorePlan, createBackupDocument, validateBackupDocument, type Va
 import { avatarDataUrlToBlob, createAvatarStorageReference, getAvatarFileError, getAvatarStoragePath, isAllowedAvatarValue, isAvatarStorageReference, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
 import { createDefaultVisualPreferences, readVisualPreferences, writeVisualPreferences, VISUAL_PRESETS, type VisualPreferences } from '../lib/visual-preferences.mjs'
 import AccountSecurityPanel from '../components/AccountSecurityPanel.vue'
-import { createWallpaperStorageReference, getWallpaperDimensions, getWallpaperFileError, getWallpaperStoragePath, isWallpaperStorageReference, MAX_WALLPAPER_OUTPUT_SIZE } from '../lib/wallpaper-utils.mjs'
+import { createWallpaperStorageReference, getWallpaperDimensions, getWallpaperFileError, isWallpaperPixelCountSafe, getWallpaperStoragePath, isWallpaperStorageReference, MAX_WALLPAPER_OUTPUT_SIZE } from '../lib/wallpaper-utils.mjs'
 
 const { user } = useAuth()
 const displayName = ref('')
@@ -144,6 +144,10 @@ async function handleWallpaperFile(event: Event) {
   error.value = ''
   try {
     const bitmap = await createImageBitmap(file)
+    if (!isWallpaperPixelCountSafe(bitmap.width, bitmap.height)) {
+      bitmap.close()
+      throw new Error('图片分辨率过高（超过 8000 万像素），请先缩小图片后再试。')
+    }
     const dimensions = getWallpaperDimensions(bitmap.width, bitmap.height)
     const canvas = document.createElement('canvas')
     canvas.width = dimensions.width
