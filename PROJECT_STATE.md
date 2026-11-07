@@ -2243,3 +2243,17 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Artifact upload step hit GitHub Actions storage quota; because workflow explicitly uses `continue-on-error: true`, the test gate remained successful. The logs retained the baseline JSON, but the run has no downloadable artifacts/screenshots/traces. This is an artifact-retention issue, not a browser-test failure.
 - No merge, main, Production, DNS, database, Storage or RLS changes.
 - Next action: owner visual review of the Preview and a real browser upload test using representative >12 MB high-resolution JPEG/PNG/WebP files; verify output stays <=2 MB WebP with acceptable visual quality. Keep PR Draft until this acceptance is complete.
+
+
+## 90. Begin Home startup bundle optimization — 2026-11-08 (Asia/Seoul)
+
+- Goal update from owner: prioritize maximum practical Home perceived-performance and interaction smoothness; preserve visual quality while reducing rendering/startup cost. Wallpaper import is not the current focus.
+- Live state before edit: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) Open / Draft; feature branch `perf/home-startup-baseline`.
+- Evidence review: `src/router.ts` eagerly imported Home, Auth, Workspace, Settings and Public pages into the initial route graph. Home requires only its own route component at startup; non-Home routes can use Vue Router's native dynamic-import route components.
+- Implemented one scoped optimization in `src/router.ts`: keep HomePage eager; lazy-load AuthPage, WorkspacePage, SettingsPage and PublicPage on navigation. This should reduce initial route graph/code parse work without delaying the Home route; expected impact must be measured, not assumed.
+- Feature commit/head: [c4f82ea](https://github.com/alaxee99/Alaxee-start/commit/c4f82ea77226ff8e4de82f0a1a063f3a1fdc690a), full SHA `c4f82ea77226ff8e4de82f0a1a063f3a1fdc690a`. `main` unchanged. PR remains Draft / unmerged.
+- Validation for this new SHA: no PR workflow runs were returned at the first post-push lookup; CI / Preview / Virtual QA are **not yet verified**. Prior successful checks apply only to parent SHA `7e54f05b3e965693889803a6564a12474ca21578`.
+- Existing baseline on parent SHA: one synthetic fresh-tab run recorded Home widget readiness 616ms, first paint 320ms, script transfer 134,927 bytes, one 68ms Long Task, zero page errors. Single run only; FCP unavailable; not a repeatable target-device benchmark.
+- Inspection also identified candidates for later measured work: full-viewport animated/blurred ambient layers, multiple glass `backdrop-filter` surfaces, and several continuous decorative animations. Do not remove visual effects blindly; profile before changing them. The Home clock updates once per second; verify whether child widget updates remain isolated.
+- No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: inspect the new exact-SHA CI / Pages Preview / Virtual QA once they appear; compare Home startup script transfer and route chunking against the parent baseline, then continue with the highest-cost measured rendering bottleneck.
