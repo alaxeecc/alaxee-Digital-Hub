@@ -2378,3 +2378,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Local AI conflict guidance: never switch/pull while the agent is actively writing. Pause the agent, inspect `git status --short`, and proceed only if clean. After PR #15 is merged, the owner can update local `main` via GitHub Desktop Fetch origin → switch to `main` → Pull origin. The existing `perf/home-startup-baseline` branch is a child of the validated `fbe6b81` snapshot; its remote `28198c4` commit can be fast-forwarded separately with `git pull --ff-only origin perf/home-startup-baseline` after clean-state and ancestry checks. Do not merge `main` into that feature branch unless separately planned. Stop on conflicts; no reset, rebase, force-push or destructive conflict resolution.
 - No merge, main push, Production deployment, DNS, database, Storage or RLS changes. Owner visual review remains required.
 - Next action: inspect the already-running PR #15 Virtual QA run `42423506131` once on the next project turn, verify its Preview URL and build marker against full SHA `fbe6b813e9bf92b97b3e4ea39bccff6525ba918e`, then ask the owner to review that exact Preview visually before any merge.
+
+
+## 102. PR #15 exact-SHA validation completed — 2026-11-08 (Asia/Seoul)
+
+- Live canonical state: default branch `main`; PR #15 is Open / Draft / mergeable / unmerged, base `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`, head `perf/home-startup-validated@fbe6b813e9bf92b97b3e4ea39bccff6525ba918e`.
+- Exact-SHA CI run [42423506130](https://github.com/alaxee99/Alaxee-start/actions/runs/42423506130): completed success.
+- Exact-SHA Virtual QA run [42423506131](https://github.com/alaxee99/Alaxee-start/actions/runs/42423506131), Chromium job [128556771121](https://github.com/alaxee99/Alaxee-start/actions/runs/42423506131/job/128556771121): completed success, **60/60 passed**.
+- The QA workflow resolved immutable Cloudflare Pages Preview [https://a4acab7a.alaxee-start.pages.dev](https://a4acab7a.alaxee-start.pages.dev) and fetched its HTML; served `alaxee-build-sha` marker exactly matched `fbe6b813e9bf92b97b3e4ea39bccff6525ba918e`.
+- QA report artifact upload was rejected because the GitHub Actions storage quota was reached. The Virtual QA test step itself passed and the workflow concluded success; downloadable QA artifacts were not retained.
+- PR #15 still has no recorded owner visual review. Keep it Draft and unmerged until the exact Preview is visually accepted. PR #14 remains separate and its later deferred-overlay commit is still excluded from this validated candidate.
+- No source files, main, Production, DNS, database, Storage or RLS were changed in this checkpoint.
+- Next action: review the exact Preview visually at the intended desktop viewport; record acceptance or concrete defects before changing PR #15 readiness or merge state.
