@@ -2083,3 +2083,14 @@ Keep PR #14 Draft and unmerged. No merge, `main` push, Production change, DNS, S
 - Virtual QA run [42411775031](https://github.com/alaxee99/Alaxee-start/actions/runs/42411775031): `in_progress`; Chromium browser QA job [128521255558](https://github.com/alaxee99/Alaxee-start/actions/runs/42411775031/jobs/128521255558) still running.
 - Cloudflare Pages deployment [bbf368b0-2b0a-42c8-a5c8-d0b54b6c4b8b](https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6/pages/view/alaxee-start/bbf368b0-2b0a-42c8-a5c8-d0b54b6c4b8b): success; immutable Preview [https://bbf368b0.alaxee-start.pages.dev](https://bbf368b0.alaxee-start.pages.dev), exact commit marker reported for the feature SHA.
 - Stop here while CI / Virtual QA are running; next turn resumes by checking these existing run IDs once, without restarting them.
+
+## 47. Home startup rendering checkpoint — 2026-11-08 (Asia/Seoul)
+
+- Goal: render the public Home shell immediately while restoring Supabase auth in the background; preserve authenticated route protection and the existing static glass appearance / lightweight transitions. Dynamic blur is explicitly out of scope.
+- Feature branch / PR: `perf/home-startup-baseline` / [PR #14](https://github.com/alaxee99/Alaxee-start/pull/14), open and Draft.
+- Latest feature head: `417da60ee88a27b18eaf36e122b124988c1e433f`.
+- Completed: `src/router.ts` now starts auth initialization without awaiting it for public routes and still awaits it before protected routes; `src/App.vue` no longer globally hides public RouterView while auth restores and applies local appearance immediately on non-Settings routes before authenticated preferences hydrate.
+- Validation: CI run [42413101084](https://github.com/alaxee99/Alaxee-start/actions/runs/42413101084) and Virtual QA run [42413101015](https://github.com/alaxee99/Alaxee-start/actions/runs/42413101015) are in progress for the exact feature SHA above. Matching Cloudflare Preview deployment and browser visual review are not yet verified.
+- Blockers / not verified: no test result yet for public-route immediate render, private-route redirect, or auth transition; no exact-SHA Preview URL confirmed.
+- Next action: inspect the completed CI and Virtual QA results for `417da60ee88a27b18eaf36e122b124988c1e433f`, then verify the matching Preview.
+- Safety: PR remains Draft; do not merge or modify main, Production, DNS, database or RLS.
