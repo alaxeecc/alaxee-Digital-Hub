@@ -2193,3 +2193,13 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Safety note: the 80 MP check occurs after browser `createImageBitmap` decode; it prevents subsequent canvas processing of oversized dimensions but is not a guarantee against transient decoder memory pressure. 100 MB source-file cap remains as an input bound. Verify actual browser behavior on high-resolution files.
 - No merge, main, Production, DNS, database, Storage or RLS changes.
 - Next action: check the two exact-SHA workflow runs once; if successful, review their logs and proceed to a focused browser test with representative >12 MB source images.
+
+
+## 85. Diagnose wallpaper import CI failure — 2026-11-08 (Asia/Seoul)
+
+- Re-verified canonical state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) open / Draft / unmerged; `perf/home-startup-baseline@54530100a66f8401960574fb689247b437f6e0cb`.
+- Exact-SHA CI run [42415061411](https://github.com/alaxee99/Alaxee-start/actions/runs/42415061411) failed at TypeScript build. Its unit-test step passed **202/202**. Root cause confirmed from compiler output: `SettingsPage.vue` imports `isWallpaperPixelCountSafe`, but `src/lib/wallpaper-utils.d.mts` does not declare that export (nor `MAX_WALLPAPER_PIXELS`).
+- Exact-SHA Virtual QA run [42415061336](https://github.com/alaxee99/Alaxee-start/actions/runs/42415061336) failed before Playwright: its Preview-resolution step correctly stopped because Cloudflare Pages check failed for this same SHA. Browser tests were skipped; this is not a browser-test failure.
+- Cloudflare Pages deployment `5e7ba242-8f72-4b9d-9f2a-afeb224d9329` failed to build for exact SHA `54530100a66f8401960574fb689247b437f6e0cb`; see [deployment logs](https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start/5e7ba242-8f72-4b9d-9f2a-afeb224d9329).
+- No production impact; no merge/main/Production/DNS/database/Storage/RLS changes.
+- Next action: update only `src/lib/wallpaper-utils.d.mts` with the missing constant and function declarations, then validate the resulting new exact SHA.
