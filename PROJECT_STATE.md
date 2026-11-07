@@ -2269,3 +2269,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Parent baseline (SHA `7e54f05b3e965693889803a6564a12474ca21578`): Home widget ready 616ms, first paint 320ms, script transfer 134,927 bytes, one 68ms Long Task, zero page errors; single synthetic run, FCP unavailable.
 - No merge, main, Production, DNS, database, Storage or RLS changes.
 - Next action: after the existing QA run finishes, inspect its log once for exact Preview URL/SHA marker, startup script transfer and performance metrics; compare against parent baseline and select the next measured rendering bottleneck.
+
+
+## 92. Lazy-route optimization validated against exact Preview — 2026-11-08 (Asia/Seoul)
+
+- Live state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; feature `perf/home-startup-baseline@c4f82ea77226ff8e4de82f0a1a063f3a1fdc690a`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) Open / Draft / unmerged.
+- Exact-SHA CI [42416630674](https://github.com/alaxee99/Alaxee-start/actions/runs/42416630674): success. Exact-SHA Virtual QA [42416630506](https://github.com/alaxee99/Alaxee-start/actions/runs/42416630506), Chromium job [128536020599](https://github.com/alaxee99/Alaxee-start/actions/runs/42416630506/job/128536020599): success; **60 tests passed in 3.1 minutes**.
+- Immutable Preview: [https://a044c07f.alaxee-start.pages.dev](https://a044c07f.alaxee-start.pages.dev); QA logs confirm served build marker exactly matches `c4f82ea77226ff8e4de82f0a1a063f3a1fdc690a`.
+- Startup diagnostic on this SHA: document response 385ms; Home widget ready 521ms; first paint 300ms; 8 script resources; script transfer 108,859 bytes (encoded 106,459); one Long Task totaling 64ms; zero page errors; FCP unavailable.
+- Compared with parent SHA `7e54f05b3e965693889803a6564a12474ca21578` single-run baseline: script transfer 134,927 → 108,859 bytes (**26,068 bytes / 19.3% lower**); Home widget ready 616 → 521ms (**95ms / 15.4% lower**); document response 466 → 385ms (**81ms lower**); first paint 320 → 300ms (**20ms lower**); Long Task 68 → 64ms. These are two individual synthetic runs, not repeated/controlled device benchmarks; treat as directional evidence, not a guaranteed user-visible percentage.
+- Artifact upload failed because GitHub Actions artifact storage quota is exhausted; workflow marks upload non-blocking, so test gate remains successful. Metrics remain available in job logs; no downloadable QA artifact was retained.
+- No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: inspect Home runtime update/render paths (especially the one-second clock and widget prop propagation) to identify a concrete avoidable rerender before making the next performance change.
