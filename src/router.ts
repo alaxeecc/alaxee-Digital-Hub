@@ -2,10 +2,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { isSupabaseConfigured } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import HomePage from './pages/HomePage.vue'
-import AuthPage from './pages/AuthPage.vue'
-import WorkspacePage from './pages/WorkspacePage.vue'
-import SettingsPage from './pages/SettingsPage.vue'
-import PublicPage from './pages/PublicPage.vue'
+const AuthPage = () => import('./pages/AuthPage.vue')
+const WorkspacePage = () => import('./pages/WorkspacePage.vue')
+const SettingsPage = () => import('./pages/SettingsPage.vue')
+const PublicPage = () => import('./pages/PublicPage.vue')
 
 const router = createRouter({
   history: createWebHistory(),
