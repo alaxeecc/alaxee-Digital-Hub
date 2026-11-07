@@ -2121,3 +2121,15 @@ Keep PR #14 Draft and unmerged. No merge, `main` push, Production change, DNS, S
 
 ### Safety
 Keep PR #14 Draft and unmerged. Preserve protected-route auth gating. Do not change main, Production, DNS, database, Storage, RLS or legacy `alaxee.cc` without explicit authorization.
+
+
+## 81. Align Home startup QA with background auth restoration — 2026-11-08 (Asia/Seoul)
+
+- Goal: assert that public Home renders independently while Supabase auth restores in the background; preserve protected-route auth gating.
+- Live baseline before edit: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) open / Draft; feature branch `perf/home-startup-baseline` at `417da60ee88a27b18eaf36e122b124988c1e433f`.
+- Changed only `e2e/visual-qa.spec.ts`: replaced the obsolete expectation that public Home displays the blocking `.app-startup` shell during expired-session refresh. The test now asserts Home remains visible, the resource-library action and login link remain usable, the auth-restoring status is visible, and account-dependent global search becomes enabled after auth initialization completes.
+- New feature commit: `023b6acba4c9be1ee67d74c0c312c77ca9091164`. No test, typecheck, build or new CI/Virtual QA has yet been run for this SHA.
+- Previous exact-SHA results remain historical: CI success for `417da60...`; Virtual QA failed 59/60 due to the now-updated stale assertion. The earlier Preview URL `https://bac1ea98.alaxee-start.pages.dev` was discovered, but its HTML commit-marker match was not verified.
+- No runtime auth behavior, app source, `main`, Production, DNS, database, Storage or RLS was changed.
+- Next action: verify the new feature SHA and its triggered CI, Virtual QA and Cloudflare Preview; do not reuse prior SHA results.
+- Safety: PR #14 stays Draft and unmerged; no Production or protected-resource changes.
