@@ -2055,3 +2055,24 @@ Update the startup baseline test/workflow to print its compact JSON metrics into
 
 ### Safety
 Keep PR #14 Draft and unmerged. No merge, `main` push, Production change, DNS, Supabase database/Storage/RLS or legacy `alaxee.cc` change without explicit authorization.
+
+
+## 79. Make startup baseline metrics survive artifact quota failures — 2026-11-08 (Asia/Seoul)
+
+### Implementation
+- Updated `e2e/startup-performance.spec.ts` on Draft PR #14 branch `perf/home-startup-baseline`.
+- The startup test now prints its compact JSON report to the GitHub Actions job log with the marker `[home-startup-performance-baseline]`.
+- It also appends a readable JSON section to `GITHUB_STEP_SUMMARY`, while retaining the Playwright attachment for environments where artifacts are available.
+- This removes artifact storage availability as a prerequisite for inspecting timing measurements. No app runtime, auth behavior, data, database, Storage, RLS, Production, DNS or `main` code was changed.
+
+### Live repository state
+- `main`: `1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`.
+- PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft, base `main`; feature branch `perf/home-startup-baseline`.
+- New feature head SHA: `3cc472b902f457582818dc99bec32737a125d2f4`.
+- No CI, Virtual QA or Cloudflare Preview result has yet been verified for this new SHA. No local test/typecheck/build was run in this session.
+
+### Next action — exactly one
+Verify the CI, Virtual QA and Cloudflare Pages Preview triggered by exact feature SHA `3cc472b902f457582818dc99bec32737a125d2f4`; if QA passes, read the startup metrics directly from the job log / step summary and use them to select the first measured optimization.
+
+### Safety
+Keep PR #14 Draft and unmerged. No merge, `main` push, Production change, DNS, Supabase database/Storage/RLS or legacy `alaxee.cc` change without explicit authorization.
