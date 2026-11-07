@@ -2222,3 +2222,12 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - All three check runs report the full expected head SHA `7e54f05b3e965693889803a6564a12474ca21578`. No success/failure is claimed while pending.
 - No merge, main, Production, DNS, database, Storage or RLS changes.
 - Next action: on the next project turn, inspect these existing run IDs once and resolve the matching Preview URL; do not restart or repeatedly poll them.
+
+## 88. Verify wallpaper declaration fix — 2026-11-08 (Asia/Seoul)
+
+- Live canonical state: `main@1bb95b0169b47e03dc9dc8d7f57c953fc3c244f7`; PR [#14](https://github.com/alaxee99/Alaxee-start/pull/14) remains open / Draft / unmerged; feature `perf/home-startup-baseline@7e54f05b3e965693889803a6564a12474ca21578`.
+- Exact-SHA CI [42415684140](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684140): **success**; verify job [128533132426](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684140/job/128533132426): success.
+- Exact-SHA Cloudflare Pages check [128533276816](https://github.com/alaxee99/Alaxee-start/runs/128533276816): **success** for full SHA `7e54f05b3e965693889803a6564a12474ca21578`; deployment `bf5e0a6b-ee84-4c09-88a8-38c1b621f6b8`. Exact immutable Preview URL has not yet been independently resolved.
+- Exact-SHA Virtual QA [42415684119](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119), Chromium job [128533132393](https://github.com/alaxee99/Alaxee-start/actions/runs/42415684119/job/128533132393): still `in_progress` at the single useful status check. Fetching live job logs returned 404 because the job log blob is not yet available; this is not a QA failure.
+- PR remains Draft. No merge, main, Production, DNS, database, Storage or RLS changes.
+- Next action: inspect the existing Virtual QA run [42415684119] once on the next project turn; if complete, capture its result and the exact Preview URL/commit marker from the run evidence.
