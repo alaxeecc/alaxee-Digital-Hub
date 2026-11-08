@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: alaxee-start-virtual-qa-${{{ github.event.pull_request.number }}
+  group: alaxee-start-virtual-qa-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -22,13 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      EXPECTED_PREVIEW_SHA: ${{{ github.event.pull_request.head.sha }}
+      EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
       QA_EXPECTED_SUPABASE_PROJECT_REF: kystcwxlqqzgjbdhdmap
     steps:
       - name: Checkout exact pull request head
         uses: actions/checkout@v4
         with:
-          ref: ${{{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
@@ -39,7 +39,7 @@ jobs:
 
       - name: Validate immutable build inputs
         env:
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -73,21 +73,21 @@ jobs:
 
       - name: Build exact SHA against the Singapore QA project
         env:
-          CF_PAGES_COMMIT_SHA: ${{{ github.event.pull_request.head.sha }}
+          CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
           VITE_SUPABASE_URL: https://kystcwxlqqzgjbdhdmap.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
 
       - name: Verify built SHA and complete Singapore JavaScript module graph
         env:
-          EXPECTED_PREVIEW_SHA: ${{{ github.event.pull_request.head.sha }}
+          EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
           QA_EXPECTED_SUPABASE_PROJECT_REF: kystcwxlqqzgjbdhdmap
         run: node scripts/verify-built-supabase-target.mjs
 
       - name: Upload static QA build
         uses: actions/upload-artifact@v4
         with:
-          name: qa-pages-dist-${{{ github.event.pull_request.number }}-${{{ github.event.pull_request.head.sha }}
+          name: qa-pages-dist-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
           path: dist/
           if-no-files-found: error
           retention-days: 1
@@ -106,12 +106,12 @@ jobs:
       # never as a repository-level secret.
       name: alaxee-start-qa-pages
     outputs:
-      preview_url: ${{{ steps.deploy.outputs.preview_url }}
+      preview_url: ${{ steps.deploy.outputs.preview_url }}
     steps:
       - name: Checkout deployment verifier at the exact SHA
         uses: actions/checkout@v4
         with:
-          ref: ${{{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
@@ -122,16 +122,16 @@ jobs:
       - name: Download exact SHA static build
         uses: actions/download-artifact@v4
         with:
-          name: qa-pages-dist-${{{ github.event.pull_request.number }}-${{{ github.event.pull_request.head.sha }}
+          name: qa-pages-dist-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
           path: dist/
 
       - name: Verify existing Direct Upload project and deploy only a non-main Preview
         id: deploy
         env:
-          CLOUDFLARE_QA_PAGES_TOKEN: ${{{ secrets.CLOUDFLARE_QA_PAGES_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          EXPECTED_PREVIEW_SHA: ${{{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{{ github.event.pull_request.number }}
+          CLOUDFLARE_QA_PAGES_TOKEN: ${{ secrets.CLOUDFLARE_QA_PAGES_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/qa-pages-deployment.mjs
 
   browser-qa:
@@ -145,15 +145,15 @@ jobs:
     timeout-minutes: 30
     env:
       CI: 'true'
-      EXPECTED_PREVIEW_SHA: ${{{ github.event.pull_request.head.sha }}
-      PLAYWRIGHT_BASE_URL: ${{{ needs.deploy-qa-preview.outputs.preview_url }}
+      EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+      PLAYWRIGHT_BASE_URL: ${{ needs.deploy-qa-preview.outputs.preview_url }}
       QA_EXPECTED_SUPABASE_PROJECT_REF: kystcwxlqqzgjbdhdmap
       QA_PAGES_PROJECT_NAME: alaxee-start-qa
     steps:
       - name: Checkout exact pull request head
         uses: actions/checkout@v4
         with:
-          ref: ${{{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
       - name: Set up Node.js
@@ -173,8 +173,8 @@ jobs:
 
       - name: Validate dedicated QA credentials and run Virtual QA
         env:
-          QA_TEST_EMAIL: ${{{ secrets.QA_TEST_EMAIL }}
-          QA_TEST_PASSWORD: ${{{ secrets.QA_TEST_PASSWORD }}
+          QA_TEST_EMAIL: ${{ secrets.QA_TEST_EMAIL }}
+          QA_TEST_PASSWORD: ${{ secrets.QA_TEST_PASSWORD }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -194,7 +194,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: virtual-qa-${{{ github.run_number }}
+          name: virtual-qa-${{ github.run_number }}
           path: |
             playwright-report/
             test-results/
