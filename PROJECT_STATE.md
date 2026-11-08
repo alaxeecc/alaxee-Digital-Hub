@@ -3462,3 +3462,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Blockers / unverified:** Virtual QA final conclusion and full Preview build marker remain pending; browser smoke of the standalone probe remains unverified. PR remains Draft. Main remains unchanged.
 - **Next action:** on the next project turn, check the existing Virtual QA run `42458284149` once; if complete, inspect its final result and the exact Preview build marker once. Do not rerun or poll.
 - **Safety:** no merge, main change, Production deployment/configuration, DNS, Supabase schema/data/RLS, credentials, or QA-account persisted settings changed.
+
+## 193. PR #21 fixture-fix Virtual QA passed; exact Preview marker verified — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` and shared `PROJECT_STATE.md`. PR #21 remains Open / Draft, base `main`, feature branch `feat/region-latency-probe`; requested head SHA remains `24c3a92d94175fd28d600379ee7e08c35d69dd14`.
+- Checked existing Virtual QA run `42458284149` once. Chromium job `128661872423` is `completed / success`; all QA test execution completed successfully. The single job-log read confirms `63 passed (3.8m)`, including the two previously failing Workspace overview visual assertions.
+- **Artifact upload is a separate infrastructure failure:** `actions/upload-artifact@v4` could not create the artifact because GitHub Actions artifact storage quota was exceeded. The job still concluded success; do not represent the report/screenshots/traces as uploaded or available. This does not negate the 63 passing browser tests.
+- **Exact Preview verified in that same job log:** immutable URL `https://5e763965.alaxee-start.pages.dev`; the workflow used `EXPECTED_PREVIEW_SHA=24c3a92d94175fd28d600379ee7e08c35d69dd14`, fetched HTML with cache bypass, and explicitly printed `Cloudflare Pages preview matches commit 24c3a92d94175fd28d600379ee7e08c35d69dd14.` This is exact full-SHA build-marker verification, not merely the deployment bot's short-SHA comment.
+- The workflow's Chromium QA suite passed against that exact Preview. This verifies the project's Virtual QA suite; it is not a separate manual visual approval of the standalone `/region-probe.html` page.
+- CI run `42458284346` previously passed for the same full SHA (unit tests, typecheck, production build); not rerun. No reruns or polling in this unit.
+- **Blockers / unverified:** artifact report upload remains unavailable due quota; standalone region-probe page has not had a separate owner browser smoke / visual review. PR remains Draft and unmerged. Main remains unchanged.
+- **Next action:** present the exact-SHA Preview to the owner for visual review and a simple browser smoke of `/region-probe.html`; keep PR Draft until that review is accepted. Do not rerun QA merely to regenerate artifacts or bypass quota.
+- **Safety:** no main, merge, Production, Cloudflare configuration, DNS, Supabase schema/data/RLS, credentials or QA-account persisted settings changed.
