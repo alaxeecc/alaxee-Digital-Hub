@@ -3474,3 +3474,16 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Blockers / unverified:** artifact report upload remains unavailable due quota; standalone region-probe page has not had a separate owner browser smoke / visual review. PR remains Draft and unmerged. Main remains unchanged.
 - **Next action:** present the exact-SHA Preview to the owner for visual review and a simple browser smoke of `/region-probe.html`; keep PR Draft until that review is accepted. Do not rerun QA merely to regenerate artifacts or bypass quota.
 - **Safety:** no main, merge, Production, Cloudflare configuration, DNS, Supabase schema/data/RLS, credentials or QA-account persisted settings changed.
+
+
+## 194. PR #21 owner network smoke accepted; PR promoted to Ready for review — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` from `main` and the shared `PROJECT_STATE.md`. Live `main` remains exactly `44016ebd7b827f596e9fc2c20aaf185baa000eea`; shared checkpoint branch was `docs/v0.4-architecture-foundation@edb85d83c6e10f267a7a7b80e65f962768258804`.
+- Verified PR #21 remains based on `main@44016ebd7b827f596e9fc2c20aaf185baa000eea`, head branch `feat/region-latency-probe`, exact full head SHA `24c3a92d94175fd28d600379ee7e08c35d69dd14`. Feature branch ref matches the PR head.
+- CI run `42458284346` is completed/success for this exact SHA. Virtual QA run `42458284149` is completed/success; Chromium suite reports `63 passed (3.8m)`. The job log confirms immutable Preview `https://5e763965.alaxee-start.pages.dev` and exact full-SHA build marker `24c3a92d94175fd28d600379ee7e08c35d69dd14`. No checks were rerun.
+- Owner manually exercised `/region-probe.html` and supplied: Sydney median 278 ms, P95 795 ms, 9/9 reachable, HTTP 200; Singapore median 345 ms, P95 695 ms, 9/9 reachable, HTTP 200. This confirms the probe works on the owner's current network; nine samples are insufficient to claim stable long-term regional superiority.
+- Following the owner's conditional authorization and completion of the functional smoke/visual acceptance, PR #21 was promoted from Draft to Ready for review. Its description was updated to record the exact-SHA CI/QA/Preview evidence, owner measurements, artifact limitation, and merge guard.
+- **Outstanding merge gate:** PR review submissions and review threads are both empty. No approval is recorded. Branch-protection and repository-ruleset reads returned HTTP 403 / integration permission restrictions, so required approval count and protection rules remain unverified. PR is open, Ready, mergeable according to GitHub's PR metadata, but not merged. Do not merge until required approvals/protections are independently satisfied.
+- **Infrastructure limitation:** Virtual QA's 63 browser tests passed, but artifact upload failed because GitHub Actions artifact storage quota was exceeded; no report/screenshots/traces are available. This does not negate the test result.
+- **Safety:** main remains unchanged; no Production deployment/configuration, Cloudflare settings, DNS, Supabase schema/data/RLS, secrets, or QA-account persisted settings were changed.
+- **Next action:** obtain the required independent PR review approval(s), then re-check the PR's merge gates before merging. No rerun is needed unless the PR head SHA changes.
