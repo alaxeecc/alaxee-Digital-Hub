@@ -138,29 +138,52 @@ function observeHomeFit() {
   const homeElement = homeViewRef.value
   if (!homeElement) return
 
+  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card'
   const observedTargets = new WeakSet<Element>()
-  const observeHomeFitTargets = () => {
-    if (!homeFitObserver) return
-    const targets = [
-      homeElement,
-      ...homeElement.querySelectorAll<HTMLElement>(
-        '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card',
-      ),
-    ]
-    targets.forEach((target) => {
+
+  const observeHomeFitTree = (node: Node) => {
+    if (!(node instanceof Element) || !homeFitObserver) return
+
+    if (node.matches(homeFitTargetSelector) && !observedTargets.has(node)) {
+      homeFitObserver.observe(node)
+      observedTargets.add(node)
+    }
+
+    node.querySelectorAll<HTMLElement>(homeFitTargetSelector).forEach((target) => {
       if (observedTargets.has(target)) return
       homeFitObserver?.observe(target)
       observedTargets.add(target)
     })
   }
 
-  if (typeof ResizeObserver !== 'undefined') {
-    homeFitObserver = new ResizeObserver(scheduleHomeFitCheck)
-    observeHomeFitTargets()
+  const unobserveHomeFitTree = (node: Node) => {
+    if (!(node instanceof Element) || !homeFitObserver) return
+
+    if (observedTargets.has(node)) {
+      homeFitObserver.unobserve(node)
+      observedTargets.delete(node)
+    }
+
+    node.querySelectorAll<HTMLElement>(homeFitTargetSelector).forEach((target) => {
+      if (!observedTargets.has(target)) return
+      homeFitObserver?.unobserve(target)
+      observedTargets.delete(target)
+    })
   }
 
-  homeFitMutationObserver = new MutationObserver(() => {
-    observeHomeFitTargets()
+  if (typeof ResizeObserver !== 'undefined') {
+    homeFitObserver = new ResizeObserver(scheduleHomeFitCheck)
+    homeFitObserver.observe(homeElement)
+    observeHomeFitTree(homeElement)
+  }
+
+  homeFitMutationObserver = new MutationObserver((records) => {
+    // Only inserted/removed subtrees can add or remove resize targets.
+    // Character-data changes still request an overflow check, but do not rescan Home.
+    for (const record of records) {
+      record.addedNodes.forEach(observeHomeFitTree)
+      record.removedNodes.forEach(unobserveHomeFitTree)
+    }
     scheduleHomeFitCheck()
   })
   homeFitMutationObserver.observe(homeElement, {
