@@ -3391,3 +3391,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - The standalone page keeps only aggregate timings in browser localStorage and supports per-network labels, alternating 9-sample rounds, median/P95, reachability and copyable output. Cross-origin DNS/TCP/TLS phase timings may remain unavailable; report fetch total only.
 - **Next action:** perform a source-level syntax/security review and run the available automated build/CI against the latest feature SHA; then create/update a Draft PR and verify its immutable Preview before user testing.
 - **Safety:** no main, Production, Cloudflare environment, DNS, production data, database schema or RLS changes. Sydney QA remains paused; Singapore QA remains empty and active.
+
+
+## 187. Sydney vs Singapore browser region probe submitted for validation — 2026-11-08 (Asia/Seoul)
+
+- Implemented standalone `public/region-probe.html` on feature branch `feat/region-latency-probe`, based directly on current `main@44016ebd7b827f596e9fc2c20aaf185baa000eea`.
+- Added two warmups and nine alternating sequential samples per region for the Sydney production project's public Auth health endpoint and the isolated Singapore QA project's public Auth health endpoint. The page reports median/P95/reachability, lets the owner label each current network, keeps only timing aggregates in browser localStorage, and provides a copyable result. It does not send cookies, login credentials, session tokens, database queries, Storage requests or user data.
+- Browser cross-origin timing cannot reliably expose DNS/TCP/TLS phases; the page accurately uses total fetch response time and explains this limitation. The health check measures endpoint reachability/response latency, not authenticated login, database query or image delivery latency.
+- Source review corrected request headers to use the browser-safe Publishable Keys, fixed the fetch options syntax and button typography, and added validation for malformed/stale local history records. Latest feature commit: `7696a1e2f90c04a96c7ec74aa6b092e8d6c015a7`.
+- Created Draft PR [#21](https://github.com/alaxee99/Alaxee-start/pull/21), base `main@44016ebd7b827f596e9fc2c20aaf185baa000eea`, head `feat/region-latency-probe@7696a1e2f90c04a96c7ec74aa6b092e8d6c015a7`. PR is open, Draft and unmerged.
+- Exact-SHA GitHub Actions were observed once after PR creation: CI run `42457235295` and Virtual QA run `42457235280`, both `queued`. Combined status had no completed status entries at that check. No repeat polling or rerun. Cloudflare immutable Preview for this SHA is not yet verified.
+- No production data, Auth users, Storage objects, schema, RLS, Cloudflare environment, DNS or Production settings were changed. Singapore QA remains empty and isolated; Sydney is contacted only through its public health endpoint.
+- **Next action:** on the next project turn, check the existing CI run `42457235295` and Virtual QA run `42457235280` once, then verify the Cloudflare Preview and exact build marker for this same full SHA. Do not ask the owner to open the page until these checks and a browser smoke test are complete.
