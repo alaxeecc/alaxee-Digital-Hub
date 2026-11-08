@@ -3219,3 +3219,17 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - The only source fix remains the narrowly scoped PresentMon startup readiness change in `scripts/performance/local-device-perf.mjs`. The timed capture window, QPC matching, Edge attribution, minimum displayed-frame count, and complete swap-chain/present-mode/VidPn evidence gates remain unchanged. The fix is not yet validated on the owner's physical Windows device.
 - No reruns, polling, Ready transition, merge, `main`, Production, DNS, database, RLS, user data or settings changes occurred in this verification unit.
 - **Next action:** owner performs one fresh physical Windows capture from exact SHA `72d1a0351b447cc078741c963c8e336f9e3ab80f` against immutable Preview `https://3d2301ec.alaxee-start.pages.dev`, preserving/restoring any pre-existing process-scoped `ALAXEE_PERF_URL`. Keep PR #19 Draft until all four scenarios have valid displayed-frame evidence.
+
+## 171. PR #19 physical Windows PresentMon capture validated across all four scenarios — 2026-11-08 (Asia/Seoul)
+
+- Owner ran the fixed local profiler and supplied the four-scenario summary. All four scenarios report `CaptureValid=True` with empty `Reasons`; PresentMon displayed-frame counts exactly match target rows:
+  - Aurora idle: **1,058 / 1,058**
+  - Home full widgets: **1,133 / 1,133**
+  - Wallpaper transitions: **1,166 / 1,166**
+  - Concurrent interactions: **996 / 996**
+- Each scenario is comfortably above the 10-frame validity minimum. This is the first owner-reported valid physical Windows capture for the profiler. The prior 42-second startup wait defect is therefore resolved for this run; no thresholds or attribution checks were weakened.
+- Capture source is the PR #19 fixed runner at `perf/local-device-profiler@72d1a0351b447cc078741c963c8e336f9e3ab80f`, targeting immutable Preview `https://3d2301ec.alaxee-start.pages.dev` per the supplied run instructions. The full local report path, device/browser detail, per-scenario PresentMon cadence percentiles and browser long-task / long-animation-frame metrics have not yet been supplied in this turn; no exact FPS or product performance conclusion is recorded.
+- Exact-SHA CI remains passed (232 unit tests, typecheck, production build); exact-SHA Virtual QA remains passed (63/63), with the Preview HTML build marker matching the complete feature SHA, as recorded in checkpoint 170.
+- Live PR [#19](https://github.com/alaxee99/Alaxee-start/pull/19) remains **Open / Draft / unmerged**, base `main@968dbd989980d2822ee8806a42dc6b292cce5d15`, head `perf/local-device-profiler@72d1a0351b447cc078741c963c8e336f9e3ab80f`. The only source change remains `scripts/performance/local-device-perf.mjs`.
+- No new code changes, workflow reruns, merge, Ready transition, `main`, Production, database, RLS, DNS, user data or settings changes occurred in this unit.
+- **Next action:** extract a compact summary from the owner's existing `metrics.json`: actual scenario durations, `estimatedDisplayCadenceHz`, display-interval p50/p95/p99, displayed-time p50/p95, CPU/GPU busy and display latency, plus long-task and long-animation-frame counts. Use this to distinguish observed display cadence from browser main-thread stalls; do not ask for or upload the full report.
