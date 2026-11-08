@@ -61,7 +61,9 @@ test('percentiles are deterministic and HTML clearly labels an invalid capture',
   assert.match(html, /Unavailable/)
 })
 
-test('filtered frame CSV quotes fields safely', () => {
+test('filtered frame CSV preserves values when serialized and parsed again', () => {
   const csv = serializeRowsAsCsv([{ Application: 'msedge.exe', PresentMode: 'Composed: Flip' }])
-  assert.match(csv, /"Composed: Flip"/)
+  const parsed = parsePresentMonCsv(csv)
+  assert.equal(parsed.rows[0].Application, 'msedge.exe')
+  assert.equal(parsed.rows[0].PresentMode, 'Composed: Flip')
 })

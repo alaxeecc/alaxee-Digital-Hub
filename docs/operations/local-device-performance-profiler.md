@@ -29,7 +29,7 @@ Set \`ALAXEE_PERF_URL\` to use a different ALAXEE Start deployment. The default 
 4. Waits for all five Home widget bodies before capture.
 5. Runs four fixed 6.5-second scenarios: Aurora idle, all Home widgets visible, repeated Aurora/WebP wallpaper material transitions, and coordinated pointer/focus interactions across Home cards.
 6. Collects PresentMon display/presentation frame rows, Chromium Long Animation Frames and Long Tasks, and CDP task/script/style/layout/heap/node counters.
-7. Writes a self-contained \`report.html\`, machine-readable \`metrics.json\`, filtered \`frames.csv\`, and original \`presentmon-raw.csv\` under \`%LOCALAPPDATA%\\ALAXEE\\StartPerformance\\reports\`.
+7. Writes a self-contained \`report.html\`, machine-readable \`metrics.json\`, filtered \`frames.csv\`, and Edge-process-filtered \`presentmon-raw.csv\` under \`%LOCALAPPDATA%\\ALAXEE\\StartPerformance\\reports\`.
 
 The wallpaper transition scenario uses a deterministic local 1920×1080 WebP fixture so repeat runs do not depend on a private user's stored wallpaper or network download. It exercises the same root wallpaper material selectors and visual transition path; it is not a test of private wallpaper storage or authentication.
 
