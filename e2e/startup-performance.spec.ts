@@ -133,6 +133,7 @@ test('records repeatable Home startup and wallpaper-switch frame-time baselines'
       const homeReadyAt = Date.now()
 
       const visualMetrics = await page.evaluate(async (frameWindowMs) => {
+        const round = (value: number) => Math.round(value * 10) / 10
         type FrameSegmentName =
           | 'auroraIdle'
           | 'auroraToWallpaper'
@@ -228,6 +229,7 @@ test('records repeatable Home startup and wallpaper-switch frame-time baselines'
       await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
 
       const navigationMetrics = await page.evaluate(() => {
+        const round = (value: number) => Math.round(value * 10) / 10
         const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
         const paints = performance.getEntriesByType('paint')
         const scripts = performance.getEntriesByType('resource')
