@@ -101,7 +101,7 @@ test('records repeatable Home startup and wallpaper-switch frame-time baselines'
 
       await page.addInitScript(() => {
         const host = window as Window & {
-          __alaxeeLongTasks?: Array<{ startTime: number; duration: number }>
+          __alaxeeLongTasks?: Array<LongTaskSample>
         }
         host.__alaxeeLongTasks = []
         if ('PerformanceObserver' in window) {
@@ -236,7 +236,7 @@ test('records repeatable Home startup and wallpaper-switch frame-time baselines'
           .filter((entry) => (entry as PerformanceResourceTiming).initiatorType === 'script')
           .map((entry) => entry as PerformanceResourceTiming)
         const longTasks = (window as Window & {
-          __alaxeeLongTasks?: Array<{ startTime: number; duration: number }>
+          __alaxeeLongTasks?: Array<LongTaskSample>
         }).__alaxeeLongTasks || []
 
         return {
