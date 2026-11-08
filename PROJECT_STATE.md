@@ -4121,3 +4121,13 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **QA status boundary:** the last successful Virtual QA run `42499037486` / job `128787542052` (63/63) predates deletion of the former QA user and is not a current-account validation. The new selected QA account has not yet been tested by that workflow.
 - **Next action:** securely update `QA_TEST_EMAIL` to the selected QA account through the signed-in GitHub Settings UI and then validate its password via the existing final Playwright step; do not change the QA account password or `QA_TEST_PASSWORD` unless a safe reset/set path is available.
 - **Safety:** this probe was read-only. No main, PR head, source, Cloudflare setting, Production environment/deployment, DNS, database, RLS, Auth user, Actions variable/secret, or legacy Sydney project was modified.
+
+
+## 243. QA email secret update blocked by GitHub account verification — 2026-11-09 (Asia/Seoul)
+
+- **Canonical refs:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #23 Open / Draft at `b23667006fe9c2ff3c799b329e9cbbefdb5876eb`; PR #24 Open / Draft at `8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`; shared checkpoint before this write `docs/v0.4-architecture-foundation@1e4ad11fe8ff35019d5872e23c8c090430c1a8a0`.
+- **Attempted narrow change:** in repository `alaxee99/Alaxee-start`, the owner-authorized browser task located the exact Actions Secret `QA_TEST_EMAIL` and attempted to update it to the selected test identity. GitHub presented an account-level "Confirm access" dialog requiring an 8-digit verification code sent to the account's masked recovery email. The code was not available in the authenticated browser session.
+- **Result / safety:** the new email value was not saved. `QA_TEST_PASSWORD`, all other repository secrets and variables, workflow files, repository permissions, branches and PRs were not accessed or modified. No MFA bypass was attempted.
+- **QA status:** no new Virtual QA run was started. Successful run `42499037486` predates deletion of the former QA identity and is not a pass for the selected account.
+- **Next action:** owner completes GitHub's normal "Confirm access" email verification in the existing browser flow, then retry only the `QA_TEST_EMAIL` update and rerun the existing Virtual QA job at exact PR #24 SHA `8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`. Do not ask for or handle the verification code in chat.
+- **Safety:** no Supabase data, Auth identity, password, Cloudflare setting, Production environment, DNS, RLS, main, PR head, or GitHub Secret value was changed.
