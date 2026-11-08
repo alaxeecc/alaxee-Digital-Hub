@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
+import ts from 'typescript'
 
 const SUPABASE_ORIGIN_PATTERN = /https:\/\/[a-z0-9-]+\.supabase\.co(?=[:/?#"' \x60\s]|$)/gi
 const PLACEHOLDER_SUPABASE_ORIGIN = 'https://placeholder.supabase.co'
@@ -28,12 +29,40 @@ export function extractJavaScriptAssets(html) {
 }
 
 export function extractJavaScriptImports(source) {
+  const sourceFile = ts.createSourceFile(
+    'preview-asset.js',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.JS,
+  )
+  if (sourceFile.parseDiagnostics.length > 0) {
+    const detail = ts.flattenDiagnosticMessageText(sourceFile.parseDiagnostics[0].messageText, ' ')
+    throw new Error('Could not parse Preview JavaScript imports safely: ' + detail)
+  }
+
   const imports = new Set()
-  const pattern = /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"']+)\1/g
-  for (const match of source.matchAll(pattern)) imports.add(match[2])
+  function visit(node) {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+      && node.moduleSpecifier
+      && ts.isStringLiteralLike(node.moduleSpecifier)
+    ) {
+      imports.add(node.moduleSpecifier.text)
+    }
+    if (
+      ts.isCallExpression(node)
+      && node.expression.kind === ts.SyntaxKind.ImportKeyword
+      && node.arguments.length === 1
+      && ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      imports.add(node.arguments[0].text)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
   return [...imports]
 }
-
 export function extractSupabaseOrigins(source) {
   return [...new Set(
     [...source.matchAll(SUPABASE_ORIGIN_PATTERN)].map((match) => match[0].toLowerCase()),
