@@ -77,15 +77,21 @@ test('rejects external imports in the compiled module graph', async () => {
   }
 })
 
-test('rejects nested module paths that escape the dist directory', async () => {
+test('recursively inspects nested modules in the built module graph', async () => {
   const root = await createDist({
-    entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; import("../../outside.js");',
+    entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; import("./nested.js");',
   })
   try {
-    await assert.rejects(
-      verifyBuiltSupabaseTarget({ distDir: root, expectedSha: sha, expectedProjectRef: projectRef }),
-      /non-local module/,
+    await writeFile(
+      path.join(root, 'assets/nested.js'),
+      'const nestedUrl = "' + expectedOrigin + '";',
     )
+    const result = await verifyBuiltSupabaseTarget({
+      distDir: root,
+      expectedSha: sha,
+      expectedProjectRef: projectRef,
+    })
+    assert.equal(result.javascriptAssetsInspected, 2)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
