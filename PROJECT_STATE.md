@@ -3379,3 +3379,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Validation pending:** no local browser execution, typecheck/build, GitHub Actions CI, or exact-SHA Cloudflare Preview has been verified. Commit check-runs currently returned no status entries/workflow runs. Do not tell the owner the page is ready to use until Preview for this exact SHA is confirmed and browser behavior is checked.
 - No production, Supabase schema/data/RLS, Cloudflare environment, DNS or user credentials were changed. Singapore QA remains empty and isolated; Sydney QA remains paused.
 - **Next action:** run the repository's automated build/security review for this standalone static page, fix any issues, then publish a Draft PR and verify the immutable Preview before asking the owner to test it.
+
+
+
+## 186. Region probe corrected to call authenticated public health endpoints — 2026-11-08 (Asia/Seoul)
+
+- Continued the bounded region-probe implementation after source review. The Supabase Auth health endpoint requires an `apikey` header; the initial draft omitted it and would have measured gateway rejection rather than a successful Auth health response. Corrected the probe to send each project's browser-safe Publishable Key and require a successful HTTP response.
+- The keys used are Supabase Publishable Keys, specifically designed for client-side exposure; no service-role key, secret, session token, cookie or user credential is used. Requests remain read-only GETs to `/auth/v1/health`; no Auth user, database row or Storage object is accessed.
+- Corrected a newline-escaping issue in the request header block and fixed button typography during source review. Latest feature branch commit is `a7fa1e0e53fa8f6cdf5a48ec777ecb97abef39ec` on `feat/region-latency-probe`. Earlier feature commits `3e9b949f4600f7ce2a095d0ae5b3c8859f42a5de` and `13d5c9145744c873a6dcd40347ce88df892e4ec9` are superseded.
+- **Validation pending:** no local JS/browser execution, typecheck/build, CI or exact-SHA Preview has been verified. The latest feature SHA has not yet been submitted for PR/Preview validation. Do not ask the owner to use the page yet.
+- The standalone page keeps only aggregate timings in browser localStorage and supports per-network labels, alternating 9-sample rounds, median/P95, reachability and copyable output. Cross-origin DNS/TCP/TLS phase timings may remain unavailable; report fetch total only.
+- **Next action:** perform a source-level syntax/security review and run the available automated build/CI against the latest feature SHA; then create/update a Draft PR and verify its immutable Preview before user testing.
+- **Safety:** no main, Production, Cloudflare environment, DNS, production data, database schema or RLS changes. Sydney QA remains paused; Singapore QA remains empty and active.
