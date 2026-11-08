@@ -64,7 +64,7 @@ test('ignores import-like text inside strings and comments', () => {
     "const example = \"import('./not-a-real-module.js')\";",
     "// import './line-comment.js'",
     "/* import('./block-comment.js') */",
-  ].join('\\n')
+  ].join('\n')
   assert.deepEqual(extractJavaScriptImports(source), [])
 })
 
