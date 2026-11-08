@@ -5,14 +5,24 @@ Virtual QA tests the exact pull-request SHA against its immutable Cloudflare Pag
 ## Exact build and backend gate
 
 1. GitHub Actions checks out the immutable 40-character pull-request head SHA with checkout credentials disabled and verifies `git rev-parse HEAD` against that SHA.
-2. The workflow reads the repository Actions Variable `QA_SUPABASE_PUBLISHABLE_KEY` and accepts only the modern browser Publishable key (`sb_publishable_*`). Legacy anon JWTs, service-role keys and Supabase Secret keys fail closed.
-3. Vite builds the checked-out SHA with `CF_PAGES=1`, the exact target `CF_PAGES_BRANCH`, `CF_PAGES_COMMIT_SHA` set to the full commit SHA, and the Singapore URL/Publishable Key pair.
-4. `scripts/verify-built-supabase-target.mjs` checks the embedded full-SHA marker and recursively scans the emitted JavaScript module graph. The build must contain the exact Singapore Supabase origin and no other Supabase project origin. External or escaping module imports fail closed.
+2. The disposable CI build uses the expected Singapore project URL and a generated synthetic `sb_publishable_ci_build_only_...` key. It compiles the application but is never used for Auth or deployed.
+3. Vite builds the checked-out SHA with `CF_PAGES=1`, the PR branch identity and `CF_PAGES_COMMIT_SHA` set to the full commit SHA.
+4. `scripts/verify-built-supabase-target.mjs` checks the embedded full-SHA marker and recursively scans the emitted JavaScript module graph. The build must contain the exact Singapore Supabase origin and exactly one modern Publishable key. External or escaping module imports fail closed.
 5. The workflow resolves the successful Cloudflare Pages Check Run for the same full SHA and extracts its immutable `8-character.alaxee-start.pages.dev` URL. A branch alias or a Preview from another SHA is rejected.
-6. `scripts/verify-preview-supabase-target.mjs` re-fetches that immutable Preview HTML and every referenced same-origin JavaScript module, then verifies the full SHA, exact Singapore host, matching diagnostic metadata, expected Publishable key fingerprint, same-origin imports and redirect behavior.
+6. `scripts/verify-preview-supabase-target.mjs` re-fetches that immutable Preview HTML and every referenced same-origin JavaScript module, then verifies the full SHA, exact Singapore host, `configured` diagnostic metadata, exactly one modern Publishable key, same-origin imports and redirect behavior.
 7. Only after the build and deployed module graph pass do the final Playwright step receive `QA_TEST_EMAIL` and `QA_TEST_PASSWORD`.
 
-The Preview verifier accepts only an immutable HTTPS deployment URL for the `alaxee-start` Pages project. It rejects branch aliases, unrelated hosts, redirects, mismatched SHA markers, unapproved Supabase origins, unexpected Publishable keys and external JavaScript module imports. The workflow has read-only GitHub permissions, uses no Cloudflare management token, does not deploy a second Pages project, and does not change Cloudflare settings.
+The Preview verifier accepts only an immutable HTTPS deployment URL for the `alaxee-start` Pages project. It rejects branch aliases, unrelated hosts, redirects, mismatched SHA markers, unapproved Supabase origins, missing or multiple modern Publishable keys and external JavaScript module imports. The workflow has read-only GitHub permissions, uses no Cloudflare management token, does not deploy a second Pages project, and does not change Cloudflare settings.
+
+## Supabase Preview configuration source of truth
+
+The Cloudflare Pages project's **Preview** environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are the single source of truth for the deployed Preview. Vite reads these values directly; repository source code does not hardcode or override either value.
+
+The Vite HTML diagnostics only report whether the raw Preview URL/key inputs are present and syntactically valid (`configured`, `invalid` or `missing`) and the configured hostname. They do not claim the key belongs to the expected project. The deployed module scanner independently enforces the exact Singapore Supabase hostname and exactly one modern Publishable key; the authenticated sign-in then validates that key operationally.
+
+The local exact-SHA CI build cannot read Cloudflare's Preview environment variables. It uses a generated synthetic Publishable-key-shaped placeholder only for compilation and static module-graph checks. It is never used for Auth and is never deployed. No separate `QA_SUPABASE_PUBLISHABLE_KEY` Actions Variable is required.
+
+
 
 ## Scope in v1
 
@@ -30,10 +40,6 @@ The Preview verifier accepts only an immutable HTTPS deployment URL for the `ala
 
 ## Required GitHub Actions configuration
 
-Add this repository Actions Variable:
-
-- `QA_SUPABASE_PUBLISHABLE_KEY`: the Singapore Supabase project's modern browser Publishable key (`sb_publishable_*`). The workflow verifies the key is present in both the exact build and deployed module graph and reports only its SHA-256 fingerprint. Never use a Supabase Secret/service_role key. The key is public frontend configuration and is embedded in the QA build.
-
 Keep these repository Actions Secrets:
 
 - `QA_TEST_EMAIL`: email for the dedicated test-only account.
@@ -44,9 +50,9 @@ The two login secrets are referenced only by the final Playwright step. They are
 ## Local run
 
 1. Install dependencies with `npm ci` and Chromium with `npx playwright install chromium`.
-2. Set `CF_PAGES=1`, `CF_PAGES_BRANCH=fix/supabase-migration-baseline-retry`, `CF_PAGES_COMMIT_SHA` to the full SHA, the Singapore `VITE_SUPABASE_URL`, and the approved `VITE_SUPABASE_PUBLISHABLE_KEY`.
+2. Set `CF_PAGES=1`, `CF_PAGES_BRANCH` to the Preview branch, `CF_PAGES_COMMIT_SHA` to the full SHA, `VITE_SUPABASE_URL` to the Singapore project URL, and `VITE_SUPABASE_PUBLISHABLE_KEY` to the public key from that Preview environment.
 3. Run `npm run build`.
-4. Set `EXPECTED_PREVIEW_SHA`, `QA_EXPECTED_SUPABASE_PROJECT_REF=kystcwxlqqzgjbdhdmap` and `QA_SUPABASE_PUBLISHABLE_KEY`; run `node scripts/verify-built-supabase-target.mjs`.
+4. Set `EXPECTED_PREVIEW_SHA` and `QA_EXPECTED_SUPABASE_PROJECT_REF=kystcwxlqqzgjbdhdmap`; run `node scripts/verify-built-supabase-target.mjs`.
 5. Set `PLAYWRIGHT_BASE_URL` to the immutable Cloudflare Preview URL for the same SHA and run `node scripts/verify-preview-supabase-target.mjs`.
 6. Only after both scanners pass, set `QA_TEST_EMAIL` and `QA_TEST_PASSWORD` for the final `npm run qa:e2e` step.
 

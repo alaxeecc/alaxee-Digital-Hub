@@ -11,7 +11,7 @@ test('sign in with the dedicated QA account', async ({ page }) => {
   expect(email, 'Set the QA_TEST_EMAIL GitHub Actions secret.').toBeTruthy()
   expect(password, 'Set the QA_TEST_PASSWORD GitHub Actions secret.').toBeTruthy()
 
-  const authRequestFailures: Array<{ path: string; errorText: string }> = []
+  const authRequestFailures: Array<{ hostname: string; path: string; errorText: string }> = []
   page.on('requestfailed', (request) => {
     try {
       const requestUrl = new URL(request.url())

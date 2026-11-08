@@ -43,6 +43,8 @@ jobs:
           fi
       - name: Run automated unit tests
         run: npm test
+      - name: Type check Playwright E2E sources
+        run: npm run typecheck:e2e
       - name: Type check and production build
         run: npm run build
       - name: Export generated lockfile (first run only)

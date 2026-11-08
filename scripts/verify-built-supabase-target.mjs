@@ -3,7 +3,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import {
-  assertExpectedPublishableKey,
+  assertSinglePublishableKey,
   assertExpectedSupabaseOrigin,
   extractBuildSha,
   extractJavaScriptAssets,
@@ -45,7 +45,6 @@ export async function verifyBuiltSupabaseTarget({
   distDir = 'dist',
   expectedSha,
   expectedProjectRef,
-  expectedPublishableKey,
 }) {
   if (!/^[0-9a-f]{40}$/.test(expectedSha || '')) {
     throw new Error('Expected build commit SHA must be a full 40-character SHA.')
@@ -92,7 +91,7 @@ export async function verifyBuiltSupabaseTarget({
   }
 
   const supabaseOrigin = assertExpectedSupabaseOrigin([...origins], expectedProjectRef)
-  const keyFingerprint = expectedPublishableKey ? assertExpectedPublishableKey(moduleSources, expectedPublishableKey) : null
+  const keyFingerprint = assertSinglePublishableKey(moduleSources)
   return {
     buildSha: actualSha,
     supabaseOrigin,
@@ -104,13 +103,12 @@ export async function verifyBuiltSupabaseTarget({
 async function main() {
   const expectedSha = process.env.EXPECTED_PREVIEW_SHA
   const expectedProjectRef = process.env.QA_EXPECTED_SUPABASE_PROJECT_REF
-  const expectedPublishableKey = process.env.QA_SUPABASE_PUBLISHABLE_KEY
   const distDir = process.env.QA_BUILD_DIST_DIR || 'dist'
-  if (!expectedSha || !expectedProjectRef || !expectedPublishableKey) {
+  if (!expectedSha || !expectedProjectRef) {
     throw new Error('EXPECTED_PREVIEW_SHA and QA_EXPECTED_SUPABASE_PROJECT_REF are required.')
   }
 
-  const result = await verifyBuiltSupabaseTarget({ distDir, expectedSha, expectedProjectRef, expectedPublishableKey })
+  const result = await verifyBuiltSupabaseTarget({ distDir, expectedSha, expectedProjectRef })
   process.stdout.write(
     'Verified built QA assets at ' + result.buildSha
     + '; Supabase host ' + result.supabaseOrigin

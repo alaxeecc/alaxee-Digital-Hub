@@ -118,21 +118,21 @@ export function extractMetaContent(html, name) {
   return markerTag ? readAttribute(markerTag, 'content') : null
 }
 
-export function assertExpectedPublishableKey(sources, expectedPublishableKey) {
-  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(expectedPublishableKey || '')) {
-    throw new Error('Expected a modern Supabase Publishable key for Preview verification.')
-  }
+export function assertSinglePublishableKey(sources) {
   const observedKeys = new Set()
   for (const source of sources) {
     for (const match of source.matchAll(/sb_publishable_[A-Za-z0-9_-]+/g)) observedKeys.add(match[0])
   }
-  if (!observedKeys.has(expectedPublishableKey)) {
-    throw new Error('Built or deployed module graph does not contain the expected Publishable key.')
+
+  if (observedKeys.size === 0) {
+    throw new Error('Built or deployed module graph does not contain a modern Supabase Publishable key.')
   }
-  if ([...observedKeys].some((key) => key !== expectedPublishableKey)) {
-    throw new Error('Built or deployed module graph contains an unexpected Publishable key.')
+  if (observedKeys.size > 1) {
+    throw new Error('Built or deployed module graph contains multiple distinct Publishable keys.')
   }
-  return createHash('sha256').update(expectedPublishableKey, 'utf8').digest('hex')
+
+  const [publishableKey] = observedKeys
+  return createHash('sha256').update(publishableKey, 'utf8').digest('hex')
 }
 
 export function extractBuildSha(html) {
@@ -195,7 +195,6 @@ export async function verifyPreviewSupabaseTarget({
   expectedProjectRef,
   expectedProjectName = 'alaxee-start',
   allowLocalPreview = false,
-  expectedPublishableKey,
   requirePreviewDiagnostics = false,
   fetchImpl = fetch,
 }) {
@@ -272,12 +271,12 @@ export async function verifyPreviewSupabaseTarget({
   }
 
   const expectedOrigin = assertExpectedSupabaseOrigin([...origins], expectedProjectRef)
-  const keyFingerprint = expectedPublishableKey ? assertExpectedPublishableKey(moduleSources, expectedPublishableKey) : null
+  const keyFingerprint = assertSinglePublishableKey(moduleSources)
   if (requirePreviewDiagnostics) {
     const diagnosticStatus = extractMetaContent(html, 'alaxee-supabase-preview-key-status')
     const diagnosticHostname = extractMetaContent(html, 'alaxee-supabase-preview-hostname')
-    if (diagnosticStatus !== 'match' || diagnosticHostname !== new URL(expectedOrigin).hostname) {
-      throw new Error('Cloudflare Preview Supabase diagnostic metadata does not match the approved project and key.')
+    if (diagnosticStatus !== 'configured' || diagnosticHostname !== new URL(expectedOrigin).hostname) {
+      throw new Error('Cloudflare Preview diagnostics do not report a configured key and the approved Supabase host.')
     }
   }
   return {
@@ -293,11 +292,10 @@ async function main() {
   const previewUrl = process.env.PLAYWRIGHT_BASE_URL
   const expectedSha = process.env.EXPECTED_PREVIEW_SHA
   const expectedProjectRef = process.env.QA_EXPECTED_SUPABASE_PROJECT_REF
-  const expectedPublishableKey = process.env.QA_SUPABASE_PUBLISHABLE_KEY
   const allowLocalPreview = process.env.QA_ALLOW_LOCAL_PREVIEW === 'true'
-  if (!previewUrl || !expectedSha || !expectedProjectRef || !expectedPublishableKey) {
+  if (!previewUrl || !expectedSha || !expectedProjectRef) {
     throw new Error(
-      'PLAYWRIGHT_BASE_URL, EXPECTED_PREVIEW_SHA, QA_EXPECTED_SUPABASE_PROJECT_REF and QA_SUPABASE_PUBLISHABLE_KEY are required.',
+      'PLAYWRIGHT_BASE_URL, EXPECTED_PREVIEW_SHA and QA_EXPECTED_SUPABASE_PROJECT_REF are required.',
     )
   }
 
@@ -305,7 +303,6 @@ async function main() {
     previewUrl,
     expectedSha,
     expectedProjectRef,
-    expectedPublishableKey,
     requirePreviewDiagnostics: !allowLocalPreview,
     allowLocalPreview,
   })

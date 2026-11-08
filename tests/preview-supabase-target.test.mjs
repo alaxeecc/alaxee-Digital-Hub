@@ -246,6 +246,6 @@ test('rejects immutable Preview diagnostic metadata that points to another proje
       requirePreviewDiagnostics: true,
       fetchImpl,
     }),
-    /diagnostic metadata does not match/,
+    /Preview diagnostics do not report/,
   )
 })

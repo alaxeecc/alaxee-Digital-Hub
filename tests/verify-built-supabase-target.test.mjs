@@ -79,7 +79,7 @@ test('rejects external imports in the compiled module graph', async () => {
 
 test('recursively inspects nested modules in the built module graph', async () => {
   const root = await createDist({
-    entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; import("./nested.js");',
+    entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; const key = "sb_publishable_test_123"; import("./nested.js");',
   })
   try {
     await writeFile(

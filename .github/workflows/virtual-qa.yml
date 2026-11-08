@@ -26,7 +26,6 @@ jobs:
       CI: 'true'
       EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
       QA_EXPECTED_SUPABASE_PROJECT_REF: kystcwxlqqzgjbdhdmap
-      QA_SUPABASE_PUBLISHABLE_KEY: ${{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout exact pull request head without write credentials
@@ -41,7 +40,7 @@ jobs:
           node-version: 22.16.0
           cache: npm
 
-      - name: Validate the public Singapore Publishable Key
+      - name: Verify the immutable PR head checkout
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -54,11 +53,6 @@ jobs:
             echo "::error::Checkout SHA does not match the immutable PR head."
             exit 1
           }
-          [[ "$QA_SUPABASE_PUBLISHABLE_KEY" == sb_publishable_* ]] || {
-            echo "::error::QA_SUPABASE_PUBLISHABLE_KEY must be a modern browser Publishable key."
-            exit 1
-          }
-          echo "::add-mask::$QA_SUPABASE_PUBLISHABLE_KEY"
 
       - name: Install locked project dependencies
         run: npm ci --no-audit --no-fund
@@ -66,14 +60,18 @@ jobs:
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
 
-      - name: Build the exact PR SHA against the isolated Singapore Preview target
+      - name: Build the exact PR SHA with isolated non-production placeholders
         env:
           CF_PAGES: '1'
-          CF_PAGES_BRANCH: fix/supabase-migration-baseline-retry
+          CF_PAGES_BRANCH: ${{ github.event.pull_request.head.ref }}
           CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
           VITE_SUPABASE_URL: https://kystcwxlqqzgjbdhdmap.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
-        run: npm run build
+        run: |
+          set -Eeuo pipefail
+          # This synthetic key only allows the disposable CI bundle to compile.
+          # It is never used for Auth and is never deployed to Cloudflare Pages.
+          export VITE_SUPABASE_PUBLISHABLE_KEY="sb_publishable_ci_build_only_${EXPECTED_PREVIEW_SHA}"
+          npm run build
 
       - name: Scan the complete built JavaScript module graph and key fingerprint
         run: node scripts/verify-built-supabase-target.mjs
