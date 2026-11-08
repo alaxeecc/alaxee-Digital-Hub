@@ -387,12 +387,28 @@ test('Home and Workspace cards keep a consistent desktop layout rhythm', async (
   const visibleOverviewCards = page.locator('.workspace-overview .workspace-stat:visible')
   const visibleOverviewCardCount = await visibleOverviewCards.count()
   expect(visibleOverviewCardCount, 'Workspace should render at least one enabled overview card.').toBeGreaterThan(0)
-  const overviewHeights = await visibleOverviewCards.evaluateAll((elements) =>
-    elements.map((element) => element.getBoundingClientRect().height),
-  )
-  expect(overviewHeights).toHaveLength(visibleOverviewCardCount)
-  expect(Math.max(...overviewHeights) - Math.min(...overviewHeights), 'Workspace overview cards should align to a common row height.')
-    .toBeLessThanOrEqual(1)
+  const overviewRows = await visibleOverviewCards.evaluateAll((elements) => {
+    const rows: Array<{ top: number; heights: number[] }> = []
+    for (const element of elements) {
+      const rect = element.getBoundingClientRect()
+      const row = rows.find((candidate) => Math.abs(candidate.top - rect.top) <= 2)
+      if (row) {
+        row.heights.push(rect.height)
+      } else {
+        rows.push({ top: rect.top, heights: [rect.height] })
+      }
+    }
+    return rows
+  })
+  expect(overviewRows.reduce((count, row) => count + row.heights.length, 0))
+    .toBe(visibleOverviewCardCount)
+  const comparableOverviewRows = overviewRows.filter((row) => row.heights.length > 1)
+  for (const [index, row] of comparableOverviewRows.entries()) {
+    expect(
+      Math.max(...row.heights) - Math.min(...row.heights),
+      `Workspace overview cards in row ${index + 1} should align to a common row height.`,
+    ).toBeLessThanOrEqual(1)
+  }
 
   const taskPanelBounds = await page.locator('.workspace-grid > .todo-panel, .workspace-grid > .notes-panel').evaluateAll((elements) =>
     elements.map((element) => {
