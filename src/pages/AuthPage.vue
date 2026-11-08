@@ -9,6 +9,7 @@ const route = useRoute()
 const router = useRouter()
 const isRegister = computed(() => route.path === '/register')
 const isResetPassword = computed(() => route.path === '/reset-password')
+const requiresStrongPassword = computed(() => isRegister.value || isResetPassword.value)
 const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
@@ -26,7 +27,7 @@ async function submit() {
     error.value = 'Supabase 环境变量尚未配置。'
     return
   }
-  if (password.value.length < 10) {
+  if (requiresStrongPassword.value && password.value.length < 10) {
     error.value = '密码至少需要 10 个字符。'
     return
   }
@@ -117,7 +118,7 @@ async function resetPassword() {
           <span class="input-wrap"><Mail :size="16" /><input v-model="email" class="text-input with-icon" type="email" autocomplete="email" placeholder="you@example.com" required /></span>
         </label>
         <label class="field-label">{{ isResetPassword ? '新密码' : '密码' }}
-          <span class="input-wrap"><KeyRound :size="16" /><input v-model="password" class="text-input with-icon" :type="showPassword ? 'text' : 'password'" :autocomplete="isRegister || isResetPassword ? 'new-password' : 'current-password'" placeholder="至少 10 个字符" minlength="10" required /><button class="reveal-button" type="button" @click="showPassword = !showPassword"><EyeOff v-if="showPassword" :size="16" /><Eye v-else :size="16" /></button></span>
+          <span class="input-wrap"><KeyRound :size="16" /><input v-model="password" class="text-input with-icon" :type="showPassword ? 'text' : 'password'" :autocomplete="isRegister || isResetPassword ? 'new-password' : 'current-password'" :placeholder="requiresStrongPassword ? '至少 10 个字符' : '请输入密码'" :minlength="requiresStrongPassword ? 10 : undefined" required /><button class="reveal-button" type="button" @click="showPassword = !showPassword"><EyeOff v-if="showPassword" :size="16" /><Eye v-else :size="16" /></button></span>
         </label>
         <label v-if="isResetPassword" class="field-label">确认新密码
           <input v-model="confirmPassword" class="text-input" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" minlength="10" required />
