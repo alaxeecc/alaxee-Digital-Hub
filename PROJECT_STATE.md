@@ -2967,3 +2967,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Exact-SHA CI run `42439576466` remains recorded as success (Entry 144); Cloudflare Pages deployment `7c0be656-8ca1-4b1d-8c1f-a727939de9c5` remains successful for the same SHA. No additional workflow was started.
 - No source edits, no merge/ready-state change, no `main`, Production, DNS, Supabase, Storage, RLS or secrets changes.
 - **Next action:** inspect the artifact quota situation / workflow artifact-retention strategy before relying on downloadable Virtual QA screenshots in future runs; keep PR #20 Draft pending owner visual review. Do not rerun this completed QA or merge PR #20 without explicit authorization.
+
+
+
+## 147. PR #20 Virtual QA artifact retention reduced to 7 days — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` from `main` (blob `8cdcaa733c3bfa3b7ac2b6ee828d553eb31a4738`) and this shared checkpoint file before the change. Live `main` remains `968dbd989980d2822ee8806a42dc6b292cce5d15`.
+- Owner-authorized change on PR [#20](https://github.com/alaxee99/Alaxee-start/pull/20), branch `perf/home-fit-observer`: commit [`da11d6b3ee52488ce5214e40dfe8b26780d7c7db`](https://github.com/alaxee99/Alaxee-start/commit/da11d6b3ee52488ce5214e40dfe8b26780d7c7db) changes only `.github/workflows/virtual-qa.yml`, exactly one line: `retention-days: 14` → `retention-days: 7`.
+- Post-commit review: commit diff lists only that workflow file and one deletion/one addition. Remote readback confirms `retention-days: 7`, no remaining `retention-days: 14`, `continue-on-error: true` retained, and existing `playwright-report/` + `test-results/` artifact paths unchanged. Playwright screenshot/Trace/video policy and test commands were not edited. PR #20 remains Open / Draft / unmerged; head is exact new SHA above, base remains `main@968dbd989980d2822ee8806a42dc6b292cce5d15`; branch compare is 2 commits ahead / 0 behind main.
+- One post-commit status snapshot, all tied to exact SHA `da11d6b3ee52488ce5214e40dfe8b26780d7c7db`: CI run [42441003722](https://github.com/alaxee99/Alaxee-start/actions/runs/42441003722), verify job `128610018279`: **queued**; Virtual QA run [42441003745](https://github.com/alaxee99/Alaxee-start/actions/runs/42441003745), Chromium job `128610018256`: **queued**; Cloudflare Pages deployment `55e1f851-5fa6-4124-8220-098a9d8eb38a`: **in progress / building**. New immutable Preview URL/build marker and test outcomes are not yet verified. No rerun or polling.
+- No `main`, production, DNS, Supabase, Storage, RLS, secrets or application source changes. This checkpoint is on the separate shared branch `docs/v0.4-architecture-foundation`; it does not add `PROJECT_STATE.md` to PR #20.
+- **Next action:** on the next ALAXEE Start turn, take one status snapshot of existing CI run `42441003722`, Virtual QA run `42441003745` and the matching Cloudflare deployment for this exact SHA; if any are still running, record the exact state and stop. Do not rerun workflows, merge PR #20 or modify `main`.
+
