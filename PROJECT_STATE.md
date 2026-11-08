@@ -2840,3 +2840,14 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
   - Independent Cloudflare Pages check result was not independently read from the available connector in this turn; mark it **unverified**, not passed.
 - No source change, feature commit, workflow rerun or polling. Main unchanged. PR remains Draft. Local Windows / Edge / PresentMon capture proving Edge SwapChain and `DisplayedTime` remains outstanding.
 - **Next action:** on the next project turn, inspect the existing Virtual QA run `42435779496` once. If complete, retrieve its job log to extract the immutable Preview URL and exact build marker, confirm its test result, and checkpoint. Do not rerun it.
+
+## 136. PR #19 Virtual QA remains in progress; exact-SHA state reconfirmed — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` (blob `8cdcaa733c3bfa3b7ac2b6ee828d553eb31a4738`) and shared `PROJECT_STATE.md` from `docs/v0.4-architecture-foundation` (blob `e331b0e6d06b1e466715a19dc43d245b6fc06f60`). Default branch is `main`; sole checkpoint destination remains `docs/v0.4-architecture-foundation`.
+- Live PR [#19](https://github.com/alaxee99/Alaxee-start/pull/19): Open / Draft / unmerged, mergeable true; feature branch `perf/local-device-profiler`, head `e0467d93b4b8fdbecca838087d061af581f3fa84`, base `main@968dbd989980d2822ee8806a42dc6b292cce5d15`. Head matches target exactly.
+- One-time status snapshot (no polling, no rerun):
+  - CI run [42435779527](https://github.com/alaxee99/Alaxee-start/actions/runs/42435779527), run #393, verify job `128594183363`: remains **completed / success**; automated tests, typecheck and production build all passed.
+  - Virtual QA run [42435779496](https://github.com/alaxee99/Alaxee-start/actions/runs/42435779496), run #284, Chromium job `128594183169`: still **in_progress**. Setup, checkout, dependencies, browser installation, exact Preview URL resolution, and the Preview SHA-match gate are complete/successful. The actual `Run Virtual QA` step is still running; artifact upload is pending.
+  - Per the stop-on-pending rule, did not fetch the active QA job log and did not extract the Preview URL or literal `alaxee-build-sha` marker value in this unit. Exact Preview URL/marker text therefore remain **not yet verified here**, despite successful prior resolution/match gates.
+- No code change, no workflow rerun, no polling, no feature commit. PR remains Draft. Local Windows Edge/PresentMon Edge SwapChain + `DisplayedTime` capture remains outstanding.
+- **Next action:** at the next ALAXEE Start turn, inspect existing QA run `42435779496` once. If complete, retrieve the final Chromium job log and capture immutable Preview URL + exact build marker + pass/fail summary. If still active, update checkpoint and stop.
