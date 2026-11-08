@@ -2654,10 +2654,14 @@
     font-size: 12px;
   }
 
-  .app-shell-home .home-fit-compact ~ .footer,
-  .app-shell-home > .footer {
+  .app-shell-home:has(.home-fit-compact) > .footer {
     margin-top: 5px;
     margin-bottom: 5px;
+  }
+
+  .app-shell-home:has(.home-fit-dense) > .footer {
+    margin-top: 2px;
+    margin-bottom: 2px;
   }
 
   .home-view.home-fit-dense {
