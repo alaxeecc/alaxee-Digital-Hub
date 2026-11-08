@@ -63,7 +63,11 @@ const draggedWidgetId = ref<WidgetId | null>(null)
 const homeViewRef = ref<HTMLElement | null>(null)
 const homeFitLevel = ref(0)
 let homeFitObserver: ResizeObserver | null = null
+let homeFitMutationObserver: MutationObserver | null = null
 let homeFitFrame: number | null = null
+let homeFitChecking = false
+let homeFitCheckRequested = false
+let homeFitDisposed = false
 
 const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
   hero: 7,
@@ -79,18 +83,49 @@ function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
     : widget.span
 }
 
-function scheduleHomeFitCheck() {
-  if (window.innerWidth <= 900 || homeFitFrame !== null) return
+function finishHomeFitCheck() {
+  homeFitChecking = false
+  if (homeFitCheckRequested) {
+    homeFitCheckRequested = false
+    if (!homeFitDisposed && window.innerWidth > 900) scheduleHomeFitCheck()
+  }
+}
 
+function measureHomeFit() {
+  const homeElement = homeViewRef.value
+  if (
+    homeFitDisposed
+    || !homeElement
+    || window.innerWidth <= 900
+    || homeFitLevel.value >= 2
+    || homeElement.scrollHeight <= homeElement.clientHeight + 1
+  ) {
+    finishHomeFitCheck()
+    return
+  }
+
+  homeFitLevel.value += 1
+  void nextTick(() => {
+    if (homeFitDisposed) return
+    homeFitFrame = window.requestAnimationFrame(() => {
+      homeFitFrame = null
+      measureHomeFit()
+    })
+  })
+}
+
+function scheduleHomeFitCheck() {
+  if (homeFitDisposed || window.innerWidth <= 900) return
+  if (homeFitChecking || homeFitFrame !== null) {
+    homeFitCheckRequested = true
+    return
+  }
+
+  homeFitCheckRequested = false
   homeFitFrame = window.requestAnimationFrame(() => {
     homeFitFrame = null
-    const homeElement = homeViewRef.value
-    if (!homeElement || window.innerWidth <= 900) return
-
-    if (homeElement.scrollHeight > homeElement.clientHeight + 1 && homeFitLevel.value < 2) {
-      homeFitLevel.value += 1
-      void nextTick(scheduleHomeFitCheck)
-    }
+    homeFitChecking = true
+    measureHomeFit()
   })
 }
 
@@ -103,15 +138,36 @@ function observeHomeFit() {
   const homeElement = homeViewRef.value
   if (!homeElement) return
 
-  if (typeof ResizeObserver === 'undefined') {
-    scheduleHomeFitCheck()
-    return
+  const observedTargets = new WeakSet<Element>()
+  const observeHomeFitTargets = () => {
+    if (!homeFitObserver) return
+    const targets = [
+      homeElement,
+      ...homeElement.querySelectorAll<HTMLElement>(
+        '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card',
+      ),
+    ]
+    targets.forEach((target) => {
+      if (observedTargets.has(target)) return
+      homeFitObserver?.observe(target)
+      observedTargets.add(target)
+    })
   }
 
-  homeFitObserver = new ResizeObserver(scheduleHomeFitCheck)
-  homeFitObserver.observe(homeElement)
-  const grid = homeElement.querySelector<HTMLElement>('.home-layout-grid')
-  if (grid) homeFitObserver.observe(grid)
+  if (typeof ResizeObserver !== 'undefined') {
+    homeFitObserver = new ResizeObserver(scheduleHomeFitCheck)
+    observeHomeFitTargets()
+  }
+
+  homeFitMutationObserver = new MutationObserver(() => {
+    observeHomeFitTargets()
+    scheduleHomeFitCheck()
+  })
+  homeFitMutationObserver.observe(homeElement, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  })
   scheduleHomeFitCheck()
 }
 
@@ -497,7 +553,11 @@ onMounted(async () => {
 })
 onUnmounted(() => {
   weatherRequestSequence += 1
+  homeFitDisposed = true
   homeFitObserver?.disconnect()
+  homeFitMutationObserver?.disconnect()
+  homeFitChecking = false
+  homeFitCheckRequested = false
   if (homeFitFrame !== null) window.cancelAnimationFrame(homeFitFrame)
   window.removeEventListener('resize', handleHomeViewportResize)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)

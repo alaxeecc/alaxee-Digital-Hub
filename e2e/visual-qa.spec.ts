@@ -745,6 +745,10 @@ test('Home auto-reflows a stacked custom layout and keeps twelve private service
   await expect(page.locator('.home-widget')).toHaveCount(5)
   await page.evaluate(() => document.fonts.ready)
   await expect(home).toHaveAttribute('data-home-fit-level', /^[12]$/)
+  await expect.poll(
+    () => home.evaluate((element) => element.scrollHeight - element.clientHeight),
+    { message: 'The adaptive Home density pass must finish with no internal vertical overflow.', timeout: 5_000 },
+  ).toBeLessThanOrEqual(1)
 
   const metrics = await page.evaluate(() => {
     const shell = document.querySelector<HTMLElement>('.app-shell')
