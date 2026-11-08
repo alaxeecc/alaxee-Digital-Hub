@@ -7,28 +7,30 @@ import {
   extractJavaScriptImports,
   extractSupabaseOrigins,
   isImmutablePagesPreviewUrl,
+  isLocalQaPreviewUrl,
   verifyPreviewSupabaseTarget,
 } from '../scripts/verify-preview-supabase-target.mjs'
 
 const expectedRef = 'kystcwxlqqzgjbdhdmap'
 const expectedOrigin = 'https://' + expectedRef + '.supabase.co'
 const expectedSha = 'a'.repeat(40)
-const previewUrl = 'https://8d8d811b.alaxee-start.pages.dev'
+const pagesPreviewUrl = 'https://8d8d811b.alaxee-start.pages.dev'
+const localPreviewUrl = 'http://127.0.0.1:4173'
 
+test('accepts only the exact loopback Vite Preview endpoint', () => {
+  assert.equal(isLocalQaPreviewUrl(localPreviewUrl), true)
+  assert.equal(isLocalQaPreviewUrl('http://localhost:4173'), false)
+  assert.equal(isLocalQaPreviewUrl('http://127.0.0.1:4174'), false)
+  assert.equal(isLocalQaPreviewUrl('https://127.0.0.1:4173'), false)
+  assert.equal(isLocalQaPreviewUrl('http://0.0.0.0:4173'), false)
+  assert.equal(isLocalQaPreviewUrl('http://127.0.0.1:4173/other'), false)
+  assert.equal(isLocalQaPreviewUrl('http://127.0.0.1:4173/?redirect=1'), false)
+})
 
-test('accepts the dedicated QA Pages project immutable deployment URL', () => {
-  assert.equal(
-    isImmutablePagesPreviewUrl('https://a1b2c3d4.alaxee-start-qa.pages.dev', 'alaxee-start-qa'),
-    true,
-  )
-  assert.equal(
-    isImmutablePagesPreviewUrl('https://qa-pr-23.alaxee-start-qa.pages.dev', 'alaxee-start-qa'),
-    false,
-  )
-  assert.equal(
-    isImmutablePagesPreviewUrl('https://a1b2c3d4.alaxee-start.pages.dev', 'alaxee-start-qa'),
-    false,
-  )
+test('accepts only an immutable HTTPS Pages deployment for the selected project', () => {
+  assert.equal(isImmutablePagesPreviewUrl(pagesPreviewUrl, 'alaxee-start'), true)
+  assert.equal(isImmutablePagesPreviewUrl('https://qa-pr-23.alaxee-start.pages.dev', 'alaxee-start'), false)
+  assert.equal(isImmutablePagesPreviewUrl('https://8d8d811b.other-project.pages.dev', 'alaxee-start'), false)
 })
 
 test('extracts Vite module scripts and modulepreload assets', () => {
@@ -58,10 +60,10 @@ test('discovers static, side-effect and dynamic module imports', () => {
 
 test('ignores import-like text inside strings and comments', () => {
   const source = [
-    `const warning = "Add \`import '@supabase/supabase-js/tracing'\` at entry";`,
-    `const example = "import('./not-a-real-module.js')";`,
-    `// import './line-comment.js'`,
-    `/* import('./block-comment.js') */`,
+    \`const warning = "Add \\\`import '@supabase/supabase-js/tracing'\\\` at entry";\`,
+    \`const example = "import('./not-a-real-module.js')";\`,
+    \`// import './line-comment.js'\`,
+    \`/* import('./block-comment.js') */\`,
   ].join('\n')
   assert.deepEqual(extractJavaScriptImports(source), [])
 })
@@ -88,7 +90,7 @@ test('rejects an additional Supabase project origin', () => {
   )
 })
 
-test('verifies the build marker and recursively scans same-origin JavaScript modules', async () => {
+test('verifies a loopback Preview build marker and recursively scans same-origin modules', async () => {
   const requests = []
   const fetchImpl = async (url, options) => {
     requests.push({ url: String(url), redirect: options.redirect })
@@ -101,14 +103,41 @@ test('verifies the build marker and recursively scans same-origin JavaScript mod
   }
 
   const result = await verifyPreviewSupabaseTarget({
-    previewUrl,
+    previewUrl: localPreviewUrl,
     expectedSha,
     expectedProjectRef: expectedRef,
+    allowLocalPreview: true,
     fetchImpl,
   })
+  assert.equal(result.previewOrigin, localPreviewUrl)
   assert.equal(result.supabaseOrigin, expectedOrigin)
   assert.equal(result.javascriptAssetsInspected, 2)
   assert.ok(requests.every((request) => request.redirect === 'error'))
+})
+
+test('local QA mode refuses public Pages URLs', async () => {
+  await assert.rejects(
+    verifyPreviewSupabaseTarget({
+      previewUrl: pagesPreviewUrl,
+      expectedSha,
+      expectedProjectRef: expectedRef,
+      allowLocalPreview: true,
+      fetchImpl: async () => { throw new Error('Fetch must not be reached.') },
+    }),
+    /Local QA mode accepts only/,
+  )
+})
+
+test('refuses loopback Preview unless explicitly enabled', async () => {
+  await assert.rejects(
+    verifyPreviewSupabaseTarget({
+      previewUrl: localPreviewUrl,
+      expectedSha,
+      expectedProjectRef: expectedRef,
+      fetchImpl: async () => { throw new Error('Fetch must not be reached.') },
+    }),
+    /immutable HTTPS deployment/,
+  )
 })
 
 test('rejects a cross-origin module import before credentials can be injected', async () => {
@@ -120,7 +149,12 @@ test('rejects a cross-origin module import before credentials can be injected', 
       : '<meta name="alaxee-build-sha" content="' + expectedSha + '"><script type="module" src="/assets/index.js"></script>',
   })
   await assert.rejects(
-    verifyPreviewSupabaseTarget({ previewUrl, expectedSha, expectedProjectRef: expectedRef, fetchImpl }),
+    verifyPreviewSupabaseTarget({
+      previewUrl: pagesPreviewUrl,
+      expectedSha,
+      expectedProjectRef: expectedRef,
+      fetchImpl,
+    }),
     /non-local module import/,
   )
 })
@@ -132,7 +166,12 @@ test('rejects an unexpected final response origin caused by redirect', async () 
     text: async () => '<meta name="alaxee-build-sha" content="' + expectedSha + '"><script type="module" src="/assets/index.js"></script>',
   })
   await assert.rejects(
-    verifyPreviewSupabaseTarget({ previewUrl, expectedSha, expectedProjectRef: expectedRef, fetchImpl }),
+    verifyPreviewSupabaseTarget({
+      previewUrl: pagesPreviewUrl,
+      expectedSha,
+      expectedProjectRef: expectedRef,
+      fetchImpl,
+    }),
     /redirected outside/,
   )
 })

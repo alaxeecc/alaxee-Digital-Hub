@@ -105,7 +105,7 @@ function assertPreviewResponseUrl(response, expectedOrigin) {
   if (!response.url) throw new Error('Preview response did not expose its final URL.')
   const actualOrigin = new URL(response.url).origin
   if (actualOrigin !== expectedOrigin) {
-    throw new Error('Preview request redirected outside the immutable deployment origin: ' + actualOrigin)
+    throw new Error('Preview request redirected outside the expected origin: ' + actualOrigin)
   }
 }
 
@@ -143,29 +143,50 @@ export function isImmutablePagesPreviewUrl(previewUrl, expectedProjectName = 'al
   )
 }
 
+export function isLocalQaPreviewUrl(previewUrl) {
+  let preview
+  try {
+    preview = new URL(previewUrl)
+  } catch {
+    return false
+  }
+
+  return (
+    preview.protocol === 'http:'
+    && preview.hostname === '127.0.0.1'
+    && preview.port === '4173'
+    && !preview.username
+    && !preview.password
+    && preview.pathname === '/'
+    && !preview.search
+    && !preview.hash
+  )
+}
+
 export async function verifyPreviewSupabaseTarget({
   previewUrl,
   expectedSha,
   expectedProjectRef,
   expectedProjectName = 'alaxee-start',
+  allowLocalPreview = false,
   fetchImpl = fetch,
 }) {
-  let preview
-  try {
-    preview = new URL(previewUrl)
-  } catch {
-    throw new Error('Preview URL is invalid.')
-  }
-  if (!isImmutablePagesPreviewUrl(previewUrl, expectedProjectName)) {
+  const validPreviewUrl = allowLocalPreview
+    ? isLocalQaPreviewUrl(previewUrl)
+    : isImmutablePagesPreviewUrl(previewUrl, expectedProjectName)
+  if (!validPreviewUrl) {
     throw new Error(
-      'Preview URL must be an immutable HTTPS deployment for the expected Pages project '
-      + expectedProjectName + '.',
+      allowLocalPreview
+        ? 'Local QA mode accepts only http://127.0.0.1:4173/.'
+        : 'Preview URL must be an immutable HTTPS deployment for the expected Pages project '
+          + expectedProjectName + '.',
     )
   }
   if (!/^[0-9a-f]{40}$/.test(expectedSha || '')) {
     throw new Error('Expected Preview commit SHA must be a full 40-character SHA.')
   }
 
+  const preview = new URL(previewUrl)
   const response = await fetchImpl(preview.origin + '/?__qa_commit=' + expectedSha, {
     headers: { 'cache-control': 'no-cache' },
     redirect: 'error',
@@ -192,7 +213,7 @@ export async function verifyPreviewSupabaseTarget({
     const specifier = queue.shift()
     const assetUrl = new URL(specifier, preview.origin)
     if (assetUrl.origin !== preview.origin || !/\.m?js$/i.test(assetUrl.pathname)) {
-      throw new Error('Preview module escaped the immutable deployment origin or is not JavaScript: ' + assetUrl.href)
+      throw new Error('Preview module escaped the expected origin or is not JavaScript: ' + assetUrl.href)
     }
     if (visited.has(assetUrl.href)) continue
     visited.add(assetUrl.href)
@@ -233,7 +254,7 @@ async function main() {
   const previewUrl = process.env.PLAYWRIGHT_BASE_URL
   const expectedSha = process.env.EXPECTED_PREVIEW_SHA
   const expectedProjectRef = process.env.QA_EXPECTED_SUPABASE_PROJECT_REF
-  const expectedProjectName = process.env.QA_PAGES_PROJECT_NAME || 'alaxee-start'
+  const allowLocalPreview = process.env.QA_ALLOW_LOCAL_PREVIEW === 'true'
   if (!previewUrl || !expectedSha || !expectedProjectRef) {
     throw new Error(
       'PLAYWRIGHT_BASE_URL, EXPECTED_PREVIEW_SHA and QA_EXPECTED_SUPABASE_PROJECT_REF are required.',
@@ -244,10 +265,10 @@ async function main() {
     previewUrl,
     expectedSha,
     expectedProjectRef,
-    expectedProjectName,
+    allowLocalPreview,
   })
   process.stdout.write(
-    'Verified immutable Preview ' + result.previewOrigin + ' at ' + result.buildSha
+    'Verified Preview ' + result.previewOrigin + ' at ' + result.buildSha
     + '; Supabase host ' + result.supabaseOrigin
     + '; inspected ' + result.javascriptAssetsInspected + ' JavaScript asset(s).\n',
   )
