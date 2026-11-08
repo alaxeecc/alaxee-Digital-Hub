@@ -180,7 +180,6 @@ function qpcTimeSchema(headers) {
   const relativeMsColumn = firstHeader(headers, [
     'CPUStartQPCTime',
     'CPUStartQPCTimeInMs',
-    'TimeInMs',
   ])
   if (relativeMsColumn) {
     return { column: relativeMsColumn, encoding: 'trace-relative-ms', name: 'presentmon-legacy-qpc-ms' }

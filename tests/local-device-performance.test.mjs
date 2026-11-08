@@ -112,6 +112,20 @@ test('legacy QPC-milliseconds schema uses an explicit ETW trace origin and MsBet
   assert.equal(result.displayIntervalMs.samples, 12)
 })
 
+test('ambiguous TimeInMs values are not assumed to share the QPC clock domain', () => {
+  const csv = [
+    'Application,ProcessID,SwapChainAddress,PresentMode,TimeInMs,DisplayedTime,VidPnSourceId',
+    ...Array.from({ length: 12 }, (_, index) => [
+      'msedge.exe', '4020', '0x00000001', 'Composed: Flip',
+      String(index * 16.667), '16.667', '0',
+    ].join(',')),
+  ].join('\n')
+  const result = analyzePresentMonCsv(csv, [4020], '2000000000', '2002500000', { qpcFrequencyHz })
+  assert.equal(result.captureValid, false)
+  assert.equal(result.timestampEncoding, 'unknown')
+  assert.ok(result.reasons.some((reason) => reason.includes('QPC timestamp')))
+})
+
 test('trace-relative legacy timestamps are rejected without their exact QPC origin', () => {
   const result = analyzePresentMonCsv(buildLegacyCsv(), [4020], '2000000000', '2002500000', { qpcFrequencyHz })
   assert.equal(result.captureValid, false)
