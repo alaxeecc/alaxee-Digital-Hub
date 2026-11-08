@@ -4166,3 +4166,13 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Current validation:** CI / Virtual QA / Cloudflare Pages for the new SHA have not yet been checked in this work unit. Do not reuse results from SHA `504051c...`.
 - **Safety:** no `main`, Supabase database/schema/RLS/Auth data, GitHub Actions Secrets, Cloudflare settings, Production, DNS or Supabase GitHub Integration changed.
 - **Next action:** inspect CI, Virtual QA and exact Preview checks for SHA `796ad55e4430aed2d9f5a3ab877081eff94bb0b6`; diagnose any remaining Auth/Preview failure from evidence.
+
+## 247. Exact-SHA CI, Virtual QA and Pages Preview started after login compatibility fix — 2026-11-09 (Asia/Seoul)
+
+- **Last checked:** 2026-11-09 (Asia/Seoul); one status observation only.
+- **Canonical refs:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #25 Open / Draft at `796ad55e4430aed2d9f5a3ab877081eff94bb0b6` (base SHA `ff7017d93c178f12e9b94777a13d18b90fc4dd0c`); shared branch before this write `docs/v0.4-architecture-foundation@f7a7e016a20bb5584817fa7ab05281b7a25059b8`.
+- **Exact-head workflow state:** CI run `42509197684`, run number 435, job `128818352606`, status `in_progress`; Virtual QA run `42509197678`, run number 324, job `128818352736`, status `in_progress`; both are associated with head SHA `796ad55e4430aed2d9f5a3ab877081eff94bb0b6`.
+- **Cloudflare:** Pages check is `in_progress` for the same SHA; dashboard details URL: https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start/bd7d76d1-29f7-4d47-a3f4-88227055c269. Preview URL/build marker have not yet been captured for this new SHA.
+- **Prior failure diagnosis:** the preceding SHA `504051c81687a134a37474dac6a1e659c043203a` had green migration/CI and matching Pages Preview, but QA login remained on `/login`. Source review proved the main-branch AuthPage had a 10-character local minimum on login. The fix was ported from PR #24: short existing login passwords are allowed through to Supabase Auth, while registration and password reset retain the 10-character rule. No credential/secret was read or modified.
+- **Next action:** on the next turn, check these exact run IDs and the Pages check once; if all finish, inspect the exact Preview build marker and any remaining test failure. Do not start duplicate workflows.
+- **Safety:** PR remains Draft; no `main`, Supabase database/schema/RLS/Auth data, Actions Secrets, Cloudflare settings, Production, DNS, or Supabase GitHub Integration changed.
