@@ -41,9 +41,16 @@ The Singapore QA account must already exist in the Singapore project. The tests 
 
 Never use the owner account or paste credentials into source files or logs. The authenticated browser state is written only to the runner's ignored playwright/.auth/ directory and is not uploaded.
 
-## Coverage
+## Scope in v1
 
-- Sign in with the dedicated QA account and verify that signed-out visitors are redirected away from private routes.
-- Capture Home, Workspace, and Settings across wide desktop, desktop, tablet and mobile widths.
-- Exercise Home and Workspace editors without writing data; test documented persistence flows and restore the QA account's original values in finally blocks.
-- Capture diagnostic screenshots, viewport metrics, console errors and failure traces. Screenshots are diagnostic only and are not approved visual baselines.
+- Sign in with the dedicated QA account using GitHub Actions secrets.
+- Verify that a signed-out visitor is redirected away from private routes.
+- Capture Home, Workspace, and Settings at 2560, 1440, 1024, 900, 820, 768, 390, and 320 CSS pixels wide. Additionally test synthetic bookmark collections of 4, 5, 8, 12, and 20 items on Home and Workspace at desktop width, plus 5 and 20 items on mobile. These tests intercept read-only bookmark requests and never mutate the QA account's records.
+- Record viewport/document dimensions and fail on page-level horizontal overflow or uncaught page errors. At the three intermediate tablet widths (900, 820, and 768px), also inspect every visible Home, Workspace, and Settings card for internal horizontal overflow.
+- Exercise the Home layout editor and Workspace bookmark editor open/close interactions without writing data. Exercise the Workspace overview draft/save/refresh/restore flow, including a mocked Cloudflare Analytics response; no live Cloudflare credentials are required by browser tests. Exercise the Workspace overview editor visibility, order and width draft controls, then cancel and verify the live overview remains unchanged. Temporarily save a Workspace overview visibility/width change, verify it survives refresh, and restore the QA account's original values in a finally block.
+- Exercise the Settings master-detail categories on desktop and mobile, verify that only the selected content panel is exposed, and confirm unsaved profile values survive category switching without submitting a write.
+- Save a temporary Home layout density and Settings theme change to the dedicated QA account, verify both survive a full page refresh, and restore the account's original values in a finally block.
+- Capture a deterministic visual-candidate gallery for the four visual presets at 1440px / 390px and the three motion levels at 1440px. The gallery is diagnostic only, not an automatically approved screenshot baseline.
+- Verify the standard 1240px page frame at 1440px and the 1680px adaptive page frame at 2560px; retain screenshots for both Home and wide Workspace.
+- Check that the Settings save action stays content-sized and follows the settings grid in normal document flow; do not compare an off-screen card's document position with a sticky element's viewport position.
+- Retain Playwright HTML reports, screenshots, and failure traces as workflow artifacts. Settings also gets a real viewport screenshot plus a full-page document-flow screenshot with sticky positioning temporarily neutralized, so the long capture does not misrepresent the sticky bar as covering an arbitrary section.

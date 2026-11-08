@@ -109,7 +109,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           log_file="$RUNNER_TEMP/alaxee-qa-vite-preview.log"
-          nohup npm run preview -- --host 127.0.0.1 --port 4173 --strictPort \
+          ./node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort \
             > "$log_file" 2>&1 < /dev/null &
           echo "$!" > "$RUNNER_TEMP/alaxee-qa-vite-preview.pid"
 
