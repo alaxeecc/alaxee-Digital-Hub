@@ -2750,3 +2750,17 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Known small documentation correction for the next unit: the doc currently calls `presentmon-raw.csv` the “original” CSV, while the implementation intentionally filters it to the isolated Edge process family. Change wording to “Edge-process-filtered PresentMon CSV” after the current SHA checks are no longer pending, then validate the new SHA.
 - Safety: no direct main commit, production deployment/configuration, database/schema/data/RLS/Storage, DNS, secrets, legacy site or Home visual effect changes.
 - **Next action:** on the next project turn inspect only the existing CI run `42434242825`, Virtual QA run `42434242577` and Cloudflare Pages check `128589514066` once against exact SHA `d4620e70e25a6bb836038b6364d547d4401afebf`; if any remain pending, record and stop. If complete, inspect logs and then fix any test/integration issues before asking for the one-command local hardware capture.
+
+
+## 130. PR #19 exact-SHA check snapshot — CI failed, Virtual QA pending — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` blob `8cdcaa733c3bfa3b7ac2b6ee828d553eb31a4738` and shared `PROJECT_STATE.md` blob `6c64c5c7353f44b7acaad385222e3c04a026ff41` from `docs/v0.4-architecture-foundation`.
+- Live PR [#19](https://github.com/alaxee99/Alaxee-start/pull/19) remains Open / Draft / unmerged, mergeable true; feature branch `perf/local-device-profiler`; exact head SHA `d4620e70e25a6bb836038b6364d547d4401afebf`; base `main@968dbd989980d2822ee8806a42dc6b292cce5d15`. Live latest main remains `968dbd989980d2822ee8806a42dc6b292cce5d15`.
+- One current exact-SHA status snapshot (no rerun, no polling):
+  - CI run [42434242825](https://github.com/alaxee99/Alaxee-start/actions/runs/42434242825), verify job `128589549738`: **completed failure** for the exact PR head SHA. Failure log has **not** been opened in this turn, pending the in-progress QA run and the owner's explicit “if still running, update checkpoint and stop” rule.
+  - Virtual QA run [42434242577](https://github.com/alaxee99/Alaxee-start/actions/runs/42434242577), Chromium browser QA job `128589548406`: **in_progress** for the same exact SHA.
+  - Cloudflare Pages check (current replacement check) `128589646152`: **completed success** for the same exact SHA. Provider summary reports Preview `https://5c134717.alaxee-start.pages.dev` and branch Preview `https://perf-local-device-profiler.alaxee-start.pages.dev`. Served HTML build marker has not been verified.
+- Because Virtual QA remains in progress, stop this work unit here. Do not read logs, poll, rerun, edit the feature branch, change PR status or merge in this turn. CI failure is known but undiagnosed until next turn.
+- Local Windows PresentMon real-device capture has not been run; PR #19 remains Draft. Required acceptance still includes successful CI/Virtual QA/Preview and a valid local Edge process-family SwapChain/DisplayedTime capture.
+- No main edit, Production setting, DNS, Supabase schema/data/RLS/Storage, credentials, or product visual-effect change.
+- **Next action:** on the next ALAXEE Start turn, re-read AGENTS.md and this checkpoint, then inspect the existing CI failure run `42434242825`, Virtual QA run `42434242577`, and Pages check `128589646152` once against exact SHA `d4620e70e25a6bb836038b6364d547d4401afebf`; if QA is still running, update state and stop. If all are complete, inspect logs, diagnose/fix the CI failure, correct documentation wording if still necessary, and validate the new feature SHA.
