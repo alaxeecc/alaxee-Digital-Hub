@@ -43,6 +43,18 @@ export default defineConfig({
       use: { storageState: { cookies: [], origins: [] } },
     },
     {
+      name: 'qa-authenticated-home-startup',
+      testMatch: 'authenticated-home-startup.spec.ts',
+      dependencies: ['qa-auth-setup'],
+      use: {
+        storageState: authFile,
+        viewport: { width: 1440, height: 900 },
+        trace: 'off',
+        screenshot: 'off',
+        video: 'off',
+      },
+    },
+    {
       name: 'qa-unauthenticated',
       testMatch: 'auth-guard.spec.ts',
       dependencies: ['qa-auth-setup'],
