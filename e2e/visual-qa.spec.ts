@@ -509,6 +509,38 @@ test('command palette supports keyboard search, result navigation and focus retu
   await expect(launcher).toBeFocused()
 })
 
+test('resource library is lazy-loaded from navigation and can reopen from the command palette', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const drawer = page.getByRole('dialog', { name: '资源书签库' })
+  await expect(drawer).toHaveCount(0)
+
+  await page.getByRole('button', { name: '资源库' }).click()
+  await expect(drawer).toBeVisible()
+  await page.getByRole('button', { name: '关闭资源书签库' }).click()
+  await expect(drawer).toHaveCount(0)
+
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog', { name: '全局搜索与快速操作' })
+  await expect(palette).toBeVisible()
+  await palette.getByRole('option', { name: /打开资源书签库/ }).click()
+  await expect(drawer).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(drawer).toHaveCount(0)
+})
+
+test('quick action overlay loads only when a quick action is first requested', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.home-view')).toBeVisible()
+  await expect(page.locator('.account-menu-wrap')).toBeVisible()
+
+  const dialog = page.getByRole('dialog', { name: '新建待办' })
+  await expect(dialog).toHaveCount(0)
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('alaxee:quick-action', { detail: { kind: 'todo' } }))
+  })
+  await expect(dialog).toBeVisible()
+})
+
 test('Settings category navigation preserves unsaved values across panels', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/settings', { waitUntil: 'domcontentloaded' })

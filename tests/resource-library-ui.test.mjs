@@ -8,9 +8,20 @@ const workspace = await readFile(new URL('../src/pages/WorkspacePage.vue', impor
 const drawer = await readFile(new URL('../src/components/ResourceLibraryDrawer.vue', import.meta.url), 'utf8')
 const importer = await readFile(new URL('../src/components/BookmarkJsonImport.vue', import.meta.url), 'utf8')
 
-test('resource library is reachable from the main navigation and mounted globally', () => {
+test('global overlays load on demand and are retained after their first activation', () => {
+  for (const name of ['CommandPalette', 'QuickActionModal', 'ResourceLibraryDrawer']) {
+    assert.match(app, new RegExp(`import\\('\\.\\/components\\/${name}\\.vue'\\)`))
+  }
+  assert.doesNotMatch(app, /import (?:CommandPalette|QuickActionModal|ResourceLibraryDrawer) from/)
+  assert.match(app, /<component v-if="commandPaletteComponent"/)
+  assert.match(app, /<component v-if="quickActionModalComponent"/)
+  assert.match(app, /<component v-if="resourceLibraryDrawerComponent"/)
+  assert.match(app, /window\.addEventListener\('alaxee:quick-action', onQuickActionRequested\)/)
+  assert.match(app, /window\.addEventListener\('alaxee:open-resource-library', onResourceLibraryRequested\)/)
+})
+
+test('resource library remains reachable from the main navigation', () => {
   assert.match(app, /class="nav-link nav-action"[^>]*@click="openResourceLibrary"/)
-  assert.match(app, /<ResourceLibraryDrawer\s*\/>/)
 })
 
 test('resource library can also be opened from the command palette', () => {
