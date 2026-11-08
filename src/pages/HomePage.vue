@@ -674,39 +674,6 @@ function resetLayout() {
   draftLayout.value = cloneLayout(balanced)
 }
 
-async function initializeHome() {
-  if (isLoggedIn.value) {
-    await loadPersonalSettings()
-  } else {
-    bookmarks.value = []
-    homeTodos.value = []
-    homeNotes.value = []
-    const savedProvider = localStorage.getItem('alaxee-search-provider:guest')
-    provider.value = savedProvider && ['google', 'bing', 'baidu', 'duckduckgo'].includes(savedProvider)
-      ? savedProvider as SearchProvider
-      : 'google'
-    weatherCity.value = localStorage.getItem('alaxee-weather-city:guest') || ''
-    const savedLayout = localStorage.getItem('alaxee-layout:guest')
-    const savedWorkspacePreferences = localStorage.getItem(WORKSPACE_PREFERENCES_GUEST_KEY)
-    let parsedSavedLayout: unknown = null
-    try { parsedSavedLayout = savedLayout ? JSON.parse(savedLayout) : null } catch { localStorage.removeItem('alaxee-layout:guest') }
-    layoutMetadata.value = readLayoutMetadata(parsedSavedLayout)
-    workspacePreferences.value = readWorkspacePreferences(parsedSavedLayout)
-    if (savedWorkspacePreferences) {
-      try { workspacePreferences.value = normalizeWorkspacePreferences(JSON.parse(savedWorkspacePreferences)) } catch { localStorage.removeItem(WORKSPACE_PREFERENCES_GUEST_KEY) }
-    }
-    try {
-      layoutProfiles.value = normalizeLayoutSettings(parsedSavedLayout)
-      layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
-    } catch {
-      layoutProfiles.value = createLayoutSettings()
-      layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
-      localStorage.removeItem('alaxee-layout:guest')
-    }
-    if (weatherCity.value) await loadWeather(weatherCity.value, false)
-  }
-}
-
 watch(() => user.value?.id, () => { void initializeHome() })
 onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
