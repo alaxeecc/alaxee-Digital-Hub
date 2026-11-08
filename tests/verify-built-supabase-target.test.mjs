@@ -10,7 +10,10 @@ const projectRef = 'kystcwxlqqzgjbdhdmap'
 const expectedOrigin = 'https://' + projectRef + '.supabase.co'
 const sha = 'a'.repeat(40)
 
-async function createDist({ indexSha = sha, entrySource = 'const supabaseUrl = "' + expectedOrigin + '";' } = {}) {
+async function createDist({
+  indexSha = sha,
+  entrySource = 'const supabaseUrl = "' + expectedOrigin + '"; const publishableKey = "sb_publishable_test_123";',
+} = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'alaxee-qa-dist-test-'))
   await mkdir(path.join(root, 'assets'), { recursive: true })
   await writeFile(
@@ -97,7 +100,7 @@ test('recursively inspects nested modules in the built module graph', async () =
   }
 })
 
-test('verifies the expected Publishable key fingerprint in the compiled module graph', async () => {
+test('validates one modern Publishable key in the compiled module graph', async () => {
   const key = 'sb_publishable_test_123'
   const root = await createDist({
     entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; const key = "' + key + '";',
@@ -107,7 +110,6 @@ test('verifies the expected Publishable key fingerprint in the compiled module g
       distDir: root,
       expectedSha: sha,
       expectedProjectRef: projectRef,
-      expectedPublishableKey: key,
     })
     assert.match(result.keyFingerprint, /^[0-9a-f]{64}$/)
   } finally {
@@ -115,19 +117,28 @@ test('verifies the expected Publishable key fingerprint in the compiled module g
   }
 })
 
-test('rejects a built module graph with a different Publishable key', async () => {
+test('rejects a compiled module graph with no modern Publishable key', async () => {
   const root = await createDist({
-    entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; const key = "sb_publishable_wrong_456";',
+    entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; const key = "legacy-anon-jwt";',
   })
   try {
     await assert.rejects(
-      verifyBuiltSupabaseTarget({
-        distDir: root,
-        expectedSha: sha,
-        expectedProjectRef: projectRef,
-        expectedPublishableKey: 'sb_publishable_expected_123',
-      }),
-      /does not contain the expected Publishable key/,
+      verifyBuiltSupabaseTarget({ distDir: root, expectedSha: sha, expectedProjectRef: projectRef }),
+      /does not contain a modern Supabase Publishable key/,
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('rejects multiple distinct Publishable keys in a compiled module graph', async () => {
+  const root = await createDist({
+    entrySource: 'const supabaseUrl = "' + expectedOrigin + '"; const keyA = "sb_publishable_a"; const keyB = "sb_publishable_b";',
+  })
+  try {
+    await assert.rejects(
+      verifyBuiltSupabaseTarget({ distDir: root, expectedSha: sha, expectedProjectRef: projectRef }),
+      /multiple distinct Publishable keys/,
     )
   } finally {
     await rm(root, { recursive: true, force: true })

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
-  assertExpectedPublishableKey,
+  assertSinglePublishableKey,
   assertExpectedSupabaseOrigin,
   extractJavaScriptAssets,
   extractJavaScriptImports,
@@ -96,7 +96,7 @@ test('verifies a loopback Preview build marker and recursively scans same-origin
   const fetchImpl = async (url, options) => {
     requests.push({ url: String(url), redirect: options.redirect })
     const body = String(url).includes('/assets/index.js')
-      ? 'const supabaseUrl = "' + expectedOrigin + '"; import("./nested.js");'
+      ? 'const supabaseUrl = "' + expectedOrigin + '"; const key = "sb_publishable_test_123"; import("./nested.js");'
       : String(url).includes('/assets/nested.js')
         ? 'const placeholder = "https://placeholder.supabase.co";'
         : '<meta name="alaxee-build-sha" content="' + expectedSha + '"><script type="module" src="/assets/index.js"></script>'
@@ -177,17 +177,17 @@ test('rejects an unexpected final response origin caused by redirect', async () 
   )
 })
 
-test('accepts only the expected public Publishable key and returns its fingerprint', () => {
+test('accepts exactly one modern Publishable key and returns only its fingerprint', () => {
   const key = 'sb_publishable_test_123'
-  const fingerprint = assertExpectedPublishableKey(['const key = "' + key + '";'], key)
+  const fingerprint = assertSinglePublishableKey(['const key = "' + key + '";'])
   assert.match(fingerprint, /^[0-9a-f]{64}$/)
   assert.throws(
-    () => assertExpectedPublishableKey(['const key = "sb_publishable_other_456";'], key),
-    /does not contain the expected Publishable key/,
+    () => assertSinglePublishableKey(['const key = "legacy-anon-jwt";']),
+    /does not contain a modern Supabase Publishable key/,
   )
   assert.throws(
-    () => assertExpectedPublishableKey(['const a = "' + key + '"; const b = "sb_publishable_other_456";'], key),
-    /unexpected Publishable key/,
+    () => assertSinglePublishableKey(['const a = "' + key + '"; const b = "sb_publishable_other_456";']),
+    /multiple distinct Publishable keys/,
   )
 })
 
@@ -201,7 +201,7 @@ test('verifies the immutable Preview SHA, Singapore host, key and diagnostics to
       ? 'const supabaseUrl = "' + expectedOrigin + '"; const publishableKey = "' + key + '";'
       : [
         '<meta name="alaxee-build-sha" content="' + expectedSha + '">',
-        '<meta name="alaxee-supabase-preview-key-status" content="match">',
+        '<meta name="alaxee-supabase-preview-key-status" content="configured">',
         '<meta name="alaxee-supabase-preview-hostname" content="' + new URL(expectedOrigin).hostname + '">',
         '<script type="module" src="/assets/index.js"></script>',
       ].join(''),
@@ -211,7 +211,6 @@ test('verifies the immutable Preview SHA, Singapore host, key and diagnostics to
     previewUrl: pagesPreviewUrl,
     expectedSha,
     expectedProjectRef: expectedRef,
-    expectedPublishableKey: key,
     requirePreviewDiagnostics: true,
     fetchImpl,
   })
@@ -231,7 +230,7 @@ test('rejects immutable Preview diagnostic metadata that points to another proje
       ? 'const supabaseUrl = "' + expectedOrigin + '"; const publishableKey = "' + key + '";'
       : [
         '<meta name="alaxee-build-sha" content="' + expectedSha + '">',
-        '<meta name="alaxee-supabase-preview-key-status" content="match">',
+        '<meta name="alaxee-supabase-preview-key-status" content="configured">',
         '<meta name="alaxee-supabase-preview-hostname" content="xcvxpallbauhpgigyxeh.supabase.co">',
         '<script type="module" src="/assets/index.js"></script>',
       ].join(''),
@@ -242,7 +241,6 @@ test('rejects immutable Preview diagnostic metadata that points to another proje
       previewUrl: pagesPreviewUrl,
       expectedSha,
       expectedProjectRef: expectedRef,
-      expectedPublishableKey: key,
       requirePreviewDiagnostics: true,
       fetchImpl,
     }),
