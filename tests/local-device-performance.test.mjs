@@ -9,11 +9,11 @@ import {
 } from '../scripts/performance/perf-core.mjs'
 
 const sampleCsv = [
-  'Application,ProcessID,CPUStartQPCTime,DisplayedTime,MsBetweenDisplayChange,MsCPUBusy,MsGPUBusy,DisplayLatency,PresentMode',
+  'Application,ProcessID,CPUStartQPCTime,DisplayedTime,MsBetweenDisplayChange,MsCPUBusy,MsGPUBusy,DisplayLatency,PresentMode,SwapChainAddress,VidPnSourceId',
   ...Array.from({ length: 12 }, (_, index) => [
-    'msedge.exe', '4020', String(100 + index), '16.667', '16.667', '2.1', '1.4', '8.2', 'Composed: Flip',
+    'msedge.exe', '4020', String(100 + index), '16.667', '16.667', '2.1', '1.4', '8.2', 'Composed: Flip', '0x00000001', '0',
   ].join(',')),
-  'msedge.exe,9999,106,16.667,16.667,2,1,8,Composed: Flip',
+  'msedge.exe,9999,106,16.667,16.667,2,1,8,Composed: Flip,0x00000002,0',
 ].join('\r\n')
 
 test('PresentMon CSV parser handles headers, rows and quoted cells', () => {

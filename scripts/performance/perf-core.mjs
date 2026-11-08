@@ -69,7 +69,7 @@ export function analyzePresentMonCsv(csvText, targetProcessIds, startQpcMs, endQ
   const parsed = parsePresentMonCsv(csvText)
   const headers = parsed.headers
   const rows = parsed.rows
-  const requiredHeaders = ['ProcessID', 'CPUStartQPCTime', 'DisplayedTime', 'MsBetweenDisplayChange']
+  const requiredHeaders = ['ProcessID', 'CPUStartQPCTime', 'DisplayedTime', 'MsBetweenDisplayChange', 'SwapChainAddress', 'PresentMode', 'VidPnSourceId']
   const missingHeaders = requiredHeaders.filter((header) => !headers.includes(header))
   const processIds = new Set((targetProcessIds ?? []).map(Number))
   const targetRows = rows.filter((row) => {
@@ -81,6 +81,8 @@ export function analyzePresentMonCsv(csvText, targetProcessIds, startQpcMs, endQ
     const displayedTime = number(row.DisplayedTime)
     return displayedTime !== null && displayedTime > 0
   })
+  const swapChainRows = displayedRows.filter((row) => String(row.SwapChainAddress ?? '').trim() && String(row.SwapChainAddress).trim().toUpperCase() !== 'NA' && String(row.PresentMode ?? '').trim() && String(row.PresentMode).trim().toUpperCase() !== 'NA')
+  const displaySourceIds = [...new Set(displayedRows.map((row) => row.VidPnSourceId).filter((value) => value !== undefined && value !== null && String(value).trim() !== '' && String(value).trim().toUpperCase() !== 'NA'))]
   const intervalValues = displayedRows.map((row) => number(row.MsBetweenDisplayChange))
     .filter((value) => value !== null && value > 0)
   const cpuBusy = displayedRows.map((row) => number(row.MsCPUBusy)).filter((value) => value !== null)
@@ -93,6 +95,8 @@ export function analyzePresentMonCsv(csvText, targetProcessIds, startQpcMs, endQ
   if (targetRows.length === 0) reasons.push('No PresentMon rows matched the isolated Edge process family and scenario time window')
   if (displayedRows.length < 10) reasons.push('Only ' + displayedRows.length + ' displayed frames were captured; at least 10 are required to validate capture')
   if (intervalValues.length < 10) reasons.push('PresentMon did not provide enough valid MsBetweenDisplayChange samples')
+  if (swapChainRows.length < 10) reasons.push('Fewer than 10 displayed Edge frames carried a SwapChainAddress and PresentMode')
+  if (displaySourceIds.length === 0) reasons.push('PresentMon did not provide a VidPnSourceId for the Edge display frames')
 
   const intervalSummary = summarizeValues(intervalValues)
   return {
@@ -101,6 +105,12 @@ export function analyzePresentMonCsv(csvText, targetProcessIds, startQpcMs, endQ
     totalTargetRows: targetRows.length,
     displayedFrames: displayedRows.length,
     notDisplayedFrames: targetRows.length - displayedRows.length,
+    swapChainEvidence: {
+      displayedFramesWithSwapChain: swapChainRows.length,
+      swapChainAddresses: [...new Set(swapChainRows.map((row) => row.SwapChainAddress))],
+      presentModes: [...new Set(swapChainRows.map((row) => row.PresentMode))],
+      displaySourceIds,
+    },
     processIds: [...new Set(targetRows.map((row) => number(row.ProcessID)).filter((value) => value !== null))],
     displayIntervalMs: intervalSummary,
     displayedTimeMs: summarizeValues(displayedTime),
