@@ -3414,3 +3414,14 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Browser smoke verification of the standalone `/region-probe.html` has not been performed separately. Do not provide the owner a use-ready link until Virtual QA finishes and exact Preview URL/build marker are independently confirmed.
 - No code changes in this verification unit; no Production, Supabase data/schema/RLS, Cloudflare configuration, DNS, credentials or user data changes.
 - **Next action:** on the next project turn, check existing Virtual QA run `42457235280` once. If complete, inspect its result and then perform the minimal browser smoke verification against the exact immutable Preview; if still running, record the current step and stop without polling.
+
+
+## 189. PR #21 Virtual QA test step failed; report upload still running — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` from `main` and the shared `PROJECT_STATE.md`. PR #21 remains Open / Draft; feature branch `feat/region-latency-probe` is still associated with the requested full SHA `7696a1e2f90c04a96c7ec74aa6b092e8d6c015a7` in the preceding verified checkpoint. No code or main-branch changes were made in this unit.
+- Checked the existing Virtual QA run `42457235280` exactly once. Chromium job `128658759136` is still `in_progress`; step 9, `Run Virtual QA`, is `completed / failure`; step 10, `Upload browser QA report, screenshots, and traces`, is still `in_progress`. Therefore the workflow has not completed. Do not fetch logs, inspect artifacts, rerun, poll, or begin browser smoke until the existing run is completed and a later user turn authorizes the single final-result check.
+- Steps 1–8 completed successfully, including resolving the Cloudflare Pages Preview URL for the commit and waiting for the Preview to match the commit. This does not independently expose or verify the exact Preview URL/build marker. No browser smoke was performed.
+- CI run `42457235295` previously passed for the same SHA; it was not rechecked in this unit.
+- **Blocker:** Virtual QA test step has failed, while report/artifact upload remains in progress. Failure cause and full run conclusion are not yet verified. Exact Preview URL/build marker and browser smoke remain unverified.
+- **Next action:** after the existing Virtual QA run finishes, inspect its final result and failure report once; only if it completed successfully should the exact Preview URL/build marker and browser smoke be verified.
+- **Safety:** no rerun/polling, no main/PR merge, no Production, Cloudflare configuration, DNS, Supabase schema/data/RLS, credentials or user data changes.
