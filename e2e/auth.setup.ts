@@ -56,7 +56,7 @@ test('sign in with the dedicated QA account', async ({ page }) => {
   }
 
   try {
-    await expect(page).toHaveURL(/\\/workspace(?:[?#].*)?$/, { timeout: 30_000 })
+    await expect(page).toHaveURL(/\/workspace(?:[?#].*)?$/, { timeout: 30_000 })
   } catch (assertionError) {
     const visibleError = (await page.locator('.form-error').textContent().catch(() => ''))?.trim() ?? ''
     const sanitizedFormError = visibleError
