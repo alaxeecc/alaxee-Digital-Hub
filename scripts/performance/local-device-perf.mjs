@@ -121,7 +121,7 @@ function spawnElevatedPresentMon(exePath, csvPath, pidFile, sessionName) {
   return { child, done }
 }
 
-async function waitForCaptureReady(pidFile, csvPath, wrapperDone) {
+async function waitForCaptureReady(pidFile, wrapperDone) {
   const deadline = Date.now() + 45_000
   while (Date.now() < deadline) {
     const wrapper = await Promise.race([wrapperDone, wait(150).then(() => null)])
@@ -129,16 +129,25 @@ async function waitForCaptureReady(pidFile, csvPath, wrapperDone) {
     if (wrapper && wrapper.code !== 0) throw new Error('PresentMon elevation/launch failed. Approve the Windows permission prompt and retry.')
     try {
       const pid = Number((await readFile(pidFile, 'utf8')).trim())
-      if (Number.isInteger(pid) && pid > 0) {
-        const csv = await readFile(csvPath, 'utf8').catch(() => '')
-        if (csv.includes('ProcessID') && csv.includes('DisplayedTime')) return pid
+      if (Number.isSafeInteger(pid) && pid > 0) {
+        if (!isProcessRunning(pid)) {
+          throw new Error('PresentMon exited before its capture session became ready. No performance values will be fabricated.')
+        }
+        // PresentMon buffers file output and flushes it when the capture closes.
+        // Waiting for CSV headers here would consume the entire timed capture before scenarios begin.
+        await wait(500)
+        if (!isProcessRunning(pid)) {
+          throw new Error('PresentMon exited during capture startup. No performance values will be fabricated.')
+        }
+        return pid
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('PresentMon exited')) throw error
       // The UAC prompt or process startup may still be in progress.
     }
     await wait(250)
   }
-  throw new Error('Timed out waiting for PresentMon to start writing its CSV. No performance values will be fabricated.')
+  throw new Error('Timed out waiting for the elevated PresentMon process to start. No performance values will be fabricated.')
 }
 
 function isProcessRunning(pid) {
@@ -479,7 +488,7 @@ async function main() {
     if (!initialProcessIds.length) warnings.push('无法从独立 Edge 用户配置目录识别进程树；PresentMon 数据将无法归属时被标记为无效。')
     const sessionName = 'AlaxeeStartPerf' + Date.now()
     const started = spawnElevatedPresentMon(exePath, csvPath, pidFile, sessionName)
-    presentMonPid = await waitForCaptureReady(pidFile, csvPath, started.done)
+    presentMonPid = await waitForCaptureReady(pidFile, started.done)
     console.log('PresentMon 正在采集 Edge 显示帧。若 Windows 显示权限确认窗口，请允许一次。')
 
     for (const scenario of SCENARIOS) {
