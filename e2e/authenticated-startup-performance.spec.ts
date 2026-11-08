@@ -125,7 +125,7 @@ function summarizeRequests(samples: RequestSample[]) {
 
 test('records privacy-safe authenticated Home cold and warm loading milestones', async ({ browser }, testInfo) => {
   expect(process.env.QA_EXPECTED_SUPABASE_PROJECT_REF, 'The isolated Supabase project ref must be explicitly verified before running this diagnostic.').toMatch(/^[a-z0-9]{20}$/)
-  expect(process.env.PLAYWRIGHT_BASE_URL, 'Use an immutable Cloudflare Preview URL, not a production or branch alias URL.').toMatch(/^https:\/\/[a-z0-9-]+\.alaxee-start\.pages\.dev$/)
+  expect(process.env.PLAYWRIGHT_BASE_URL, 'Use an immutable Cloudflare Preview URL, not a production or branch alias URL.').toMatch(/^https:\/\/[a-f0-9]{8}\.alaxee-start\.pages\.dev$/)
 
   const samples: Array<Record<string, unknown>> = []
 

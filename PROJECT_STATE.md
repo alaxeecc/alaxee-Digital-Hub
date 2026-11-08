@@ -3335,3 +3335,10 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Tightened the setup network guard to block all Supabase Auth/REST/Storage API paths unless the host is exactly the explicitly approved `<QA_EXPECTED_SUPABASE_PROJECT_REF>.supabase.co`; non-standard/custom hosts are rejected before the request leaves the browser. Removed an unused declaration and added a short event-drain window after each readiness measurement so request-finished aggregates are less likely to omit just-completed events.
 - This is a static code correction only. No test, authentication, QA credential use, Preview browser session or backend request was performed. Current code commit before this correction: `343265e3ddd71b25268d8deb013dd0bb1ca9cd78`.
 - **Next action:** inspect the resulting commit and exact Preview marker, then wait for an owner-verified isolated QA project ref before running the dedicated diagnostic.
+
+
+## 182. Finalized immutable Preview hostname regex — 2026-11-08 (Asia/Seoul)
+
+- Final source review found that the first regex hardening patch escaped the hostname separators one level too far and left the measurement test on the broader hostname pattern. Corrected both setup and measurement guards to require exactly an eight-character lowercase hexadecimal immutable Preview label.
+- This commit is a narrow validation correction. No tests, login, credentials, browser session or Preview backend requests were run. The previous Preview build for `5e3c28051188bc97fcc696c2366df86eea1d3608` was observed once as in progress; it is superseded by this new SHA and will not be treated as validation.
+- **Next action:** inspect this commit's Preview marker once; then do not run the diagnostic until the dedicated QA Supabase project ref is owner-verified and supplied.
