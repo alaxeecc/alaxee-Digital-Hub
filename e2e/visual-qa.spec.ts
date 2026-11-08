@@ -423,7 +423,7 @@ test('Home and Workspace cards keep a consistent desktop layout rhythm', async (
     .toBeLessThanOrEqual(1)
 
   await testInfo.attach('workspace-card-alignment', {
-    body: Buffer.from(JSON.stringify({ overviewHeights, taskPanelBounds }, null, 2)),
+    body: Buffer.from(JSON.stringify({ overviewRows, taskPanelBounds }, null, 2)),
     contentType: 'application/json',
   })
   await page.screenshot({ path: testInfo.outputPath('workspace-card-alignment.png'), fullPage: true, animations: 'disabled' })
