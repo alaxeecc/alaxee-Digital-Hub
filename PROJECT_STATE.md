@@ -2693,3 +2693,14 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - No main-check results are inferred from the PR checks. No further polling or rerun was performed.
 - Next action: on the next project turn inspect existing main CI run `42432545583` and Pages check `128584385652` once against full SHA `968dbd989980d2822ee8806a42dc6b292cce5d15`; if still pending, checkpoint and stop. After main deployment completes, continue with real target-device profiling and identify code-path bottlenecks while preserving all visual effects.
 - Safety: no direct main source edit, manual Production deploy/configuration, DNS, Supabase schema/data/RLS/Storage, secrets or legacy site change. The only main update was the authorized squash merge of fully validated test-only PR #18.
+
+## 127. PR #18 merged-main CI and Pages deployment verified — 2026-11-08 (Asia/Seoul)
+
+- Re-read `AGENTS.md` blob `8cdcaa733c3bfa3b7ac2b6ee828d553eb31a4738` and this shared state file (blob `867122a7cb2203cb6a28e525f9bb7e3f9b70b542`). Integration branch prior tip: `ac811e03b1fd604d28b6aa6a028d163d6d3ecd57`.
+- Live `main` equals exact PR #18 squash merge SHA `968dbd989980d2822ee8806a42dc6b292cce5d15`; PR #18 is Closed / Merged.
+- Main CI run [42432545583](https://github.com/alaxee99/Alaxee-start/actions/runs/42432545583), verify job `128584387777`: completed **success** for exact main SHA `968dbd989980d2822ee8806a42dc6b292cce5d15`.
+- The previously checkpointed Pages check `128584385652` is no longer in the current commit check-run listing. The current Cloudflare Pages check [128584514580](https://github.com/alaxee99/Alaxee-start/runs/128584514580) is completed **success**, has `head_sha` equal to the exact main SHA, and provider summary reports latest commit `968dbd9`, Deploy successful. Deployment ID `3f278f7e-aa79-4ef6-80f3-08d32e713019`; immutable Preview [https://3f278f7e.alaxee-start.pages.dev](https://3f278f7e.alaxee-start.pages.dev). This is a commit-pinned Pages deployment/Preview; no separate Production configuration or manual deployment operation was performed.
+- Served HTML `alaxee-build-sha` marker for the main Preview is **not independently verified**. The deployment provider's check and exact `head_sha` are verified; do not overstate this as an HTML marker assertion.
+- This was one status snapshot; no rerun or repeated polling.
+- Next action: begin a read-only source audit and target-device profiling plan for Aurora/backdrop, particles, private wallpaper decode/switch, and concurrent widget animations. Preserve all existing and planned visual effects; prioritize implementation, scheduling, resource and compositor efficiency. No product edits in this planning unit.
+- Safety: no direct main edit, no Production configuration, DNS, Supabase schema/data/RLS/Storage, secrets or legacy site change.
