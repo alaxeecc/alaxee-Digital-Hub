@@ -54,7 +54,7 @@
       <button class="secondary" id="clearButton">清除本机记录</button>
     </div>
     <p class="status" id="status" role="status" aria-live="polite">尚未开始。不会登录，不会读取账户、书签、图片或任何业务数据。</p>
-    <p class="hint">测试只请求 Supabase Auth 的公开健康检查入口，不携带 API Key、Cookie 或登录凭据。服务端返回 HTTP 401 也表示请求已到达服务入口，会记录为可达；本页比较的是网络往返时间，不代表完整登录或数据库查询耗时。</p>
+    <p class="hint">测试只请求 Supabase Auth 的公开健康检查入口，携带项目的 Publishable Key（这是设计为可公开放在浏览器中的项目标识，不是密码），不携带 Cookie 或登录凭据，也不读取账户或业务数据。</p>
   </section>
 
   <section class="panel">
@@ -80,8 +80,8 @@
 <script>
 (() => {
   const regions = [
-    { id: 'sydney', label: '悉尼', url: 'https://xcvxpallbauhpgigyxeh.supabase.co/auth/v1/health' },
-    { id: 'singapore', label: '新加坡', url: 'https://kystcwxlqqzgjbdhdmap.supabase.co/auth/v1/health' },
+    { id: 'sydney', label: '悉尼', url: 'https://xcvxpallbauhpgigyxeh.supabase.co/auth/v1/health', publishableKey: 'sb_publishable_DuBKNZUgVXIZyk7MKTR12Q_u7zELfHv' },
+    { id: 'singapore', label: '新加坡', url: 'https://kystcwxlqqzgjbdhdmap.supabase.co/auth/v1/health', publishableKey: 'sb_publishable_-dZxmSDDJGTfNrcy7uMmNg_8RKrMzlh' },
   ];
   const storageKey = 'alaxee-region-probe-history-v1';
   const $ = (id) => document.getElementById(id);
@@ -103,10 +103,10 @@
     const start = performance.now();
     try {
       const response = await fetch(region.url, {
-        method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit',
+        method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit',\n        headers: { apikey: region.publishableKey },
         signal: AbortSignal.timeout(8000),
       });
-      return { ms: performance.now() - start, status: response.status, reachable: true };
+      return { ms: performance.now() - start, status: response.status, reachable: response.ok };
     } catch (error) {
       return { ms: performance.now() - start, status: 0, reachable: false, error: error?.name || 'network_error' };
     }
