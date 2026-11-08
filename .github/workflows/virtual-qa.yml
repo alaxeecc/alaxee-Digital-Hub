@@ -92,9 +92,12 @@ jobs:
           echo "::error::Cloudflare Pages preview never matched expected commit $expected_sha."
           exit 1
 
+      # PR #22 only: owner accepted a production-backed QA run using the existing
+      # dedicated QA_TEST_* account because its immutable Preview is already built
+      # against Sydney. All other PRs remain pinned to the isolated Singapore QA project.
       - name: Verify compiled Preview Supabase project before exposing credentials
         env:
-          QA_EXPECTED_SUPABASE_PROJECT_REF: kystcwxlqqzgjbdhdmap
+          QA_EXPECTED_SUPABASE_PROJECT_REF: ${{ github.event.pull_request.number == 22 && 'xcvxpallbauhpgigyxeh' || 'kystcwxlqqzgjbdhdmap' }}
         run: node scripts/verify-preview-supabase-target.mjs
 
       - name: Validate dedicated QA credentials and run Virtual QA
