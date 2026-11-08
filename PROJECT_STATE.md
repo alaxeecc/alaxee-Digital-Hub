@@ -3316,3 +3316,14 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Retain PR #19's PresentMon capture as a post-load display-cadence guardrail. Do not keep spending owner time on deeper CPU/GPU extraction for the currently reported staged-loading symptom unless future evidence points back to frame production.
 - No code, PR state, Ready/merge, main, Production, database/RLS, DNS, user data or configuration changes made in this decision-support unit. The proposal remains a recommendation pending owner direction.
 - **Next action:** start one bounded authenticated cold-start loading diagnostic against the immutable Preview, measuring actual resource waterfalls and readiness milestones; use findings to prioritize the first focused loading-experience optimization batch, then return to feature development.
+
+
+## 180. Authenticated startup diagnostic harness implemented — 2026-11-08 (Asia/Seoul)
+
+- Owner approved implementation of the reviewed authenticated cold/warm loading diagnostic and requested a faster execution cadence.
+- Implemented an independent Playwright project and runner entrypoint on the shared non-production development branch `docs/v0.4-architecture-foundation`. It uses a dedicated QA-only authentication setup, requires an explicit `QA_EXPECTED_SUPABASE_PROJECT_REF`, and blocks Supabase requests to any other project host before allowing login credentials through.
+- The diagnostic measures three fresh authenticated browser contexts, each with one cold Home navigation and one same-context warm reload. It records navigation/paint/LCP/CLS/Long Task metrics, search and account readiness, avatar/wallpaper configured/loading state, per-widget host state, and categorized request timing/size/failure aggregates.
+- Report output contains only resource category enums, counts, timing, status and size. It does not persist raw URLs, query strings, request/response headers, bodies, credentials, account identifiers, page content, screenshots, traces or videos. Existing Virtual QA command and project are unchanged.
+- **Not run yet:** no authenticated test was launched, no QA credentials were used, and no Preview backend was contacted. Runtime validation is blocked until the owner-verified isolated Supabase project ref is supplied and the exact Preview SHA is confirmed. Static review only; typecheck/build/Playwright execution remain pending.
+- Canonical main remains `44016ebd7b827f596e9fc2c20aaf185baa000eea`; shared branch parent before this checkpoint was `fdd41160a80ea3ab29db654037c27a93402dc1a5`. PR #19 remains separate and Draft at `72d1a0351b447cc078741c963c8e336f9e3ab80f`. No main, Production, database, schema, RLS, DNS, or user data changes.
+- **Next action:** verify the isolated QA Supabase project ref and configure `QA_EXPECTED_SUPABASE_PROJECT_REF`; then run only `npm run qa:startup-authenticated` against the immutable Preview matching the implementation SHA.

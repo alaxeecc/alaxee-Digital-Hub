@@ -14,7 +14,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/*.test.mjs",
     "qa:e2e": "playwright test",
-    "qa:report": "playwright show-report"
+    "qa:report": "playwright show-report",
+    "qa:startup-authenticated": "playwright test --project=authenticated-startup-diagnostic"
   },
   "dependencies": {
     "@lucide/vue": "1.64.0",
