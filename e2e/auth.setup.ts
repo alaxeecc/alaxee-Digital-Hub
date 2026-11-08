@@ -81,7 +81,7 @@ test('sign in with the dedicated QA account', async ({ page }) => {
   })
 
   page.on('requestfailed', (request) => {
-    if (request.request().method() !== 'POST' || !isAuthTokenEndpoint(request.url())) return
+    if (request.method() !== 'POST' || !isAuthTokenEndpoint(request.url())) return
     tokenRequestFailure = classifyRequestFailure(request.failure()?.errorText)
   })
 
@@ -109,7 +109,7 @@ test('sign in with the dedicated QA account', async ({ page }) => {
     console.info('[qa-auth-diagnostic]', JSON.stringify({
       formError: { visible: formErrorVisible, category: classifyFormError(formErrorText) },
       submitButton: { visible: buttonVisible, disabled: buttonDisabled, loading: buttonLoading },
-      passwordInput: nativePasswordValidity,
+      inputConstraints: nativePasswordValidity,
       authToken: {
         httpStatus: tokenHttpStatus,
         errorCode: tokenErrorCode ?? (tokenRequestFailure ? 'request_failed' : tokenResponseSeen ? 'unclassified' : 'not_sent'),
