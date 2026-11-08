@@ -2585,3 +2585,13 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - No workflow was rerun; results belong to the exact head above. Owner visual acceptance remains pending. PR remains Draft/unmerged; no Production, DNS, Supabase schema/data/RLS/Storage or legacy `alaxee.cc` change.
 - Next action: owner visually review the immutable Preview above; only after explicit acceptance decide whether PR #17 is ready for merge. Do not mark Ready or merge without separate owner authorization.
 - Safety: the feature head remains on its dedicated branch; this checkpoint is recorded only on the shared non-production `docs/v0.4-architecture-foundation` branch.
+
+
+## 119. Owner visually accepted PR #17 Preview; Home performance work resumes — 2026-11-08 (Asia/Seoul)
+
+- Owner explicitly confirmed visual acceptance of immutable Cloudflare Preview [https://d895344e.alaxee-start.pages.dev](https://d895344e.alaxee-start.pages.dev) for feature SHA `15cd2473dcbe547a0d6502e699e7daa61f9976aa`. This is an owner-reported visual acceptance, recorded separately from automated verification.
+- Rechecked live repository: `main@fefd64357c3c6e3d0bfe9ea8dd7c9920c9f9538d`; PR [#17](https://github.com/alaxee99/Alaxee-start/pull/17) remains Open / Draft / unmerged, base `main`, feature branch `fix/home-viewport-adaptive-fit@15cd2473dcbe547a0d6502e699e7daa61f9976aa`, mergeable true. No readiness change or merge was performed.
+- Exact-head checks remain successful: CI run `42429739352` / verify job `128575765192`; Virtual QA run `42429739291` / Chromium job `128575765153` with 63/63 tests passed; Cloudflare Pages check `128575754528` and the current exact-SHA Pages check `128575875863` are successful. QA logs verified the Preview HTML marker equals the full SHA. Preview is not Production.
+- With the desktop viewport gate resolved and owner acceptance recorded, resume the separate Home startup/render performance work. Prior synthetic Chromium samples (document response ~330–358ms, Home widget ready ~426–502ms, one ~52ms Long Task, ~49KB transferred JS across nine scripts) are diagnostic-only and too noisy to assert a real improvement. Artifact uploads remain unavailable because Actions artifact storage quota was exhausted.
+- Next action: perform a read-only, source-based baseline audit of the current main Home startup/render path and identify one measurable, bounded optimization opportunity. Do not edit PR #17 or merge it. Performance implementation must use a separate non-production feature branch/Draft PR after the target and acceptance metrics are grounded.
+- Safety: no `main` or Production changes, no PR readiness/merge action, no DNS, Supabase schema/data/RLS/Storage or legacy `alaxee.cc` changes.
