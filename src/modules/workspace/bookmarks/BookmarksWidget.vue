@@ -27,6 +27,7 @@ const props = defineProps<{
   favoriteBookmarkIds: string[]
   recentBookmarkIds: string[]
   favoriteCount: number
+  isLoading?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -72,7 +73,10 @@ const emit = defineEmits<{
       <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
       <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
     </div>
-    <div v-if="items.length" class="shortcut-grid">
+    <div v-if="isLoading" class="shortcut-grid shortcut-grid-loading" aria-label="正在加载快捷入口" aria-busy="true">
+      <span v-for="index in 6" :key="index" class="shortcut-card shortcut-card-skeleton"></span>
+    </div>
+    <div v-else-if="items.length" class="shortcut-grid">
       <a
         v-for="item in items"
         :key="item.id"
@@ -94,6 +98,29 @@ const emit = defineEmits<{
     <p v-if="isLoggedIn" class="shortcut-footnote">
       {{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问
     </p>
+    <p v-else-if="isLoggedIn" class="empty-state">还没有快捷入口，去工作台添加常用网站吧。</p>
     <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
   </section>
 </template>
+
+
+<style scoped>
+.shortcut-card-skeleton {
+  position: relative;
+  min-height: 72px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(110deg, transparent 28%, color-mix(in srgb, var(--surface-strong) 58%, transparent) 48%, transparent 68%),
+    color-mix(in srgb, var(--surface) 84%, transparent);
+  background-size: 220% 100%, 100% 100%;
+  animation: bookmark-loading-shimmer 1.7s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes bookmark-loading-shimmer {
+  to { background-position: -220% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-card-skeleton { animation: none; }
+}
+</style>
