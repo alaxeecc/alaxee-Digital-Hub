@@ -138,14 +138,14 @@ test('Cloudflare upstream errors are returned without leaking raw API messages',
 })
 
 
-test('Cloudflare metrics endpoint falls back to the public VITE Supabase bindings', async () => {
+test('Cloudflare metrics endpoint follows the frontend VITE bindings when legacy aliases are stale', async () => {
   let authUrl = ''
   let authApiKey = ''
   let cloudflareCalled = false
   const env = {
     ...baseEnvironment,
-    SUPABASE_URL: undefined,
-    SUPABASE_PUBLISHABLE_KEY: undefined,
+    SUPABASE_URL: 'https://stale-legacy-project.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'stale-legacy-publishable-key',
     VITE_SUPABASE_URL: 'https://migrated-project.supabase.co',
     VITE_SUPABASE_PUBLISHABLE_KEY: 'migrated-public-publishable-key',
   }
@@ -173,16 +173,16 @@ test('Cloudflare metrics endpoint falls back to the public VITE Supabase binding
   assert.equal(cloudflareCalled, true)
 })
 
-test('Cloudflare metrics endpoint prefers dedicated Supabase Function bindings over VITE fallbacks', async () => {
+test('Cloudflare metrics endpoint uses dedicated aliases when frontend VITE bindings are absent', async () => {
   let authUrl = ''
   let authApiKey = ''
   const env = {
     ...baseEnvironment,
-    VITE_SUPABASE_URL: 'https://stale-frontend-project.supabase.co',
-    VITE_SUPABASE_PUBLISHABLE_KEY: 'stale-public-key',
+    VITE_SUPABASE_URL: undefined,
+    VITE_SUPABASE_PUBLISHABLE_KEY: undefined,
   }
 
-  await withMockFetch(async (input, init) => {
+  const response = await withMockFetch(async (input, init) => {
     authUrl = String(input)
     authApiKey = new Headers(init.headers).get('apikey') || ''
     return new Response(JSON.stringify({ id: ownerId }), { status: 200 })
@@ -191,6 +191,7 @@ test('Cloudflare metrics endpoint prefers dedicated Supabase Function bindings o
     env: { ...env, CLOUDFLARE_API_TOKEN: undefined },
   }))
 
+  assert.equal(response.status, 503)
   assert.equal(authUrl, 'https://alaxee-test.supabase.co/auth/v1/user')
   assert.equal(authApiKey, 'test-publishable-key')
 })

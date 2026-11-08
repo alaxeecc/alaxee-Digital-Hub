@@ -55,14 +55,13 @@ export async function onRequestGet({ request, env }: PagesFunctionContext): Prom
     return jsonResponse(401, { state: 'error', reason: 'unauthorized' })
   }
 
-  // Prefer dedicated Function bindings. The VITE_* values are public
-  // project URL / Publishable key values and provide a compatibility fallback
-  // for Pages environments that only have the frontend bindings configured.
+  // Follow the same Supabase project as the frontend. Older Pages setups may
+  // still expose only the dedicated Function aliases, so keep them as fallback.
   const supabaseBindings = {
-    SUPABASE_URL: isConfigured(env.SUPABASE_URL) ? env.SUPABASE_URL : env.VITE_SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY: isConfigured(env.SUPABASE_PUBLISHABLE_KEY)
-      ? env.SUPABASE_PUBLISHABLE_KEY
-      : env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_URL: isConfigured(env.VITE_SUPABASE_URL) ? env.VITE_SUPABASE_URL : env.SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY: isConfigured(env.VITE_SUPABASE_PUBLISHABLE_KEY)
+      ? env.VITE_SUPABASE_PUBLISHABLE_KEY
+      : env.SUPABASE_PUBLISHABLE_KEY,
     ALAXEE_CLOUDFLARE_OWNER_ID: env.ALAXEE_CLOUDFLARE_OWNER_ID,
   }
   const missingSupabaseBindings = missingBindings(supabaseBindings, [
