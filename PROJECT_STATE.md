@@ -3676,3 +3676,21 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **No Cloudflare config mutation:** no Preview/Production environment variables changed and no Production deployment triggered. This Virtual QA run uses the immutable PR Preview which was already compiled against the Sydney host; it does not temporarily repoint the public Production site.
 - **Safety:** `main` unchanged; PR remains Draft / unmerged. No schema/RLS, Production settings/deployment, DNS, user account, or non-test-account data changes. Existing host guard rejects any Supabase host other than the exact target.
 - **Next action:** on the next continuation, inspect these three exact-SHA runs once. If complete, read the Virtual QA log once to confirm the host gate preceded test credential injection and inspect Playwright results/restoration. If still running, record the observed stage and stop.
+
+
+## 208. PR #22 production-backed Virtual QA passed on exact Preview SHA — 2026-11-08 (Asia/Seoul)
+
+- **Live code state:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #22 Open / Draft / unmerged, feature head `feat/qa-base-schema-migration@9fb591648a33e55c6d25287af73282f7df59f743`. This checkpoint does not change the feature branch, PR status or `main`.
+- **CI:** run `42469342314`, job/check `128696222634`, completed `success` for exact SHA `9fb591648a33e55c6d25287af73282f7df59f743`.
+- **Cloudflare Pages:** the exact-SHA check list now reports latest Cloudflare Pages check `128696326813` as completed `success` (the originally observed in-progress check ID `128696210602` is no longer the latest check entry). Exact immutable Preview: `https://8d8d811b.alaxee-start.pages.dev`.
+- **Virtual QA:** run `42469342317`, job/check `128696222826`, completed `success` for the same exact SHA. Its job log was read once:
+  - Step 6 resolved the immutable Preview URL; step 7 verified the build marker against the full SHA.
+  - Step 8 host gate passed: verified `https://xcvxpallbauhpgigyxeh.supabase.co`, inspected 3 JavaScript assets. No unexpected Supabase origin was reported.
+  - Only after that step did step 9 validate that both repository QA secrets were present (values masked) and run `npm run qa:e2e`. This confirms the guard preceded credential injection.
+  - Playwright result: **63 passed in 4.4 minutes**, no failed tests reported.
+  - Persistence/restoration checks passed, including Workspace overview layout save/reload/restore, Home layout density save/reload/restore, Settings theme save/reload/restore, and Cloudflare analytics overview fixture cleanup. The inspected test implementations restore saved preferences in `finally` and verify restored state after reload. No bookmark/todo/note business rows were inserted or deleted by the inspected suite.
+  - Optional report/screenshot artifact upload hit the GitHub Actions storage quota. The workflow marks upload `continue-on-error: true`; therefore the browser test job remained successful, but no QA artifact bundle was retained.
+- **Environment used:** PR #22's existing immutable Preview is already compiled against Sydney Supabase project `xcvxpallbauhpgigyxeh`; the temporary workflow exception applies only to PR #22. Other PRs remain pinned to Singapore QA `kystcwxlqqzgjbdhdmap`. No Cloudflare environment variables were changed; no Production redeploy occurred. QA credentials remained masked and were never exposed in logs/chat.
+- **Current blockers / unverified:** the run establishes that the current Preview and E2E suite work with the existing Sydney backend; it does not prove that the Singapore QA-backed Preview path works. QA report artifacts are unavailable because of storage quota. The original Cloudflare check ID `128696210602` is not present in the latest check-run list; the current latest same-SHA Cloudflare check `128696326813` is successful.
+- **Next action:** keep PR #22 Draft and use the successful 63/63 result as QA evidence for this SHA. Do not promote/merge automatically from this checkpoint; confirm with the owner whether the current Sydney-backed validation is sufficient or whether a separate isolated Singapore-backed Preview is still required.
+- **Safety:** no changes to `main`, Cloudflare variables, Production deployment, DNS, Supabase schema/RLS, business rows, or PR merge state.
