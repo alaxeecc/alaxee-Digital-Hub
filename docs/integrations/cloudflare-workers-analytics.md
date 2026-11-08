@@ -1,6 +1,6 @@
 # Cloudflare Workers analytics card
 
-> Status: Preview-only integration. The owner confirmed real Workers Analytics data displayed in the ALAXEE Start Preview Workspace on 2026-11-01. Production remains untouched.
+> Status: The owner confirmed live Workers Analytics data in Preview on 2026-11-01. Production was not included in that verification. The endpoint is read-only and owner-gated; each Pages environment must have its own correct runtime bindings.
 
 ## What the card reports
 
@@ -24,11 +24,23 @@ The configured Preview bindings are:
 
 | Variable | Type | Purpose |
 |---|---|---|
-| `SUPABASE_URL` | Text | Existing Supabase project URL; same as `VITE_SUPABASE_URL` |
-| `SUPABASE_PUBLISHABLE_KEY` | Text | Existing Supabase publishable key; same as `VITE_SUPABASE_PUBLISHABLE_KEY` |
+| `VITE_SUPABASE_URL` | Text | Preferred project URL; keeps the Function aligned with the frontend backend |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Text | Preferred public Publishable key used by the frontend |
+| `SUPABASE_URL` | Text fallback | Selected only when both VITE bindings are absent |
+| `SUPABASE_PUBLISHABLE_KEY` | Text fallback | Selected only together with SUPABASE_URL when both VITE bindings are absent |
 | `ALAXEE_CLOUDFLARE_OWNER_ID` | Text | Owner's Supabase Auth user UUID |
 | `CLOUDFLARE_ACCOUNT_ID` | Text | Cloudflare account ID (32-character account tag) |
 | `CLOUDFLARE_API_TOKEN` | Secret | Dedicated token with **Account → Account Analytics → Read** only |
+
+### Post-migration owner identity and binding checks
+
+Supabase Auth user UUIDs are project-specific. When accounts are recreated in a different Supabase project, update `ALAXEE_CLOUDFLARE_OWNER_ID` in every Pages environment where the card should work to the owner's **current** Auth user UUID. A stale UUID correctly returns HTTP 403; do not remove the owner check or allow all signed-in users.
+
+The Function selects the `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` pair only when both are present. If either member is present but its partner is missing, it fails closed and does not mix in a legacy value. The dedicated `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` pair is used together only when both VITE values are absent. This branch accepts only `https://kystcwxlqqzgjbdhdmap.supabase.co`; a stale Sydney URL returns `503 supabase_target_mismatch` before any Auth request. The VITE values are public project configuration, not secrets. The Cloudflare Analytics token remains a server-side Secret and is never exposed to the browser.
+
+For the card to return live metrics, the same deployment environment must also contain `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. `ALAXEE_CLOUDFLARE_OWNER_ID` must be the owner's current Auth UUID in the Singapore project; UUIDs from the previous project are not portable. Check Preview and Production independently: a successful Preview verification does not prove Production bindings are correct.
+
+**Important runtime boundary:** the Vite branch override changes the static frontend bundle at build time. It does not rewrite `context.env` inside this Pages Function. The Function independently validates its runtime URL against the approved Singapore origin and uses one complete runtime pair. If the Preview Function still has old or incomplete runtime bindings, the endpoint returns a generic `503` and never sends the bearer token to Sydney. Correct Preview runtime bindings in Cloudflare are a separate platform operation and are not changed by this code PR.
 
 ### Important Cloudflare environment distinction
 

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import { onRequestGet } from '../functions/api/cloudflare/metrics.ts'
 
 const ownerId = '8f6d1c2a-11a2-4d4b-88ae-0123456789ab'
+const singaporeUrl = 'https://kystcwxlqqzgjbdhdmap.supabase.co'
 const baseEnvironment = {
-  SUPABASE_URL: 'https://alaxee-test.supabase.co',
-  SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+  SUPABASE_URL: singaporeUrl,
+  SUPABASE_PUBLISHABLE_KEY: 'legacy-singapore-publishable-key',
   ALAXEE_CLOUDFLARE_OWNER_ID: ownerId,
   CLOUDFLARE_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
   CLOUDFLARE_API_TOKEN: 'server-only-cloudflare-token',
@@ -38,6 +39,112 @@ test('Cloudflare metrics endpoint requires a Supabase bearer token', async () =>
   assert.equal(fetchCalled, false)
 })
 
+test('Cloudflare metrics endpoint rejects a stale Sydney runtime target before Auth fetch', async () => {
+  let fetchCalled = false
+  const env = {
+    ...baseEnvironment,
+    SUPABASE_URL: 'https://xcvxpallbauhpgigyxeh.supabase.co',
+  }
+  const response = await withMockFetch(async () => {
+    fetchCalled = true
+    throw new Error('Auth must not be sent to an unapproved Supabase project')
+  }, () => onRequestGet({ request: makeRequest(), env }))
+
+  assert.equal(response.status, 503)
+  assert.deepEqual(await response.json(), {
+    state: 'unknown',
+    reason: 'supabase_target_mismatch',
+  })
+  assert.equal(fetchCalled, false)
+})
+
+test('a partial VITE pair fails closed and never mixes with complete legacy aliases', async () => {
+  let fetchCalled = false
+  const env = {
+    ...baseEnvironment,
+    VITE_SUPABASE_URL: singaporeUrl,
+    VITE_SUPABASE_PUBLISHABLE_KEY: undefined,
+  }
+  const response = await withMockFetch(async () => {
+    fetchCalled = true
+    throw new Error('A partial preferred pair must not fall back or mix sources')
+  }, () => onRequestGet({ request: makeRequest(), env }))
+
+  assert.equal(response.status, 503)
+  assert.deepEqual(await response.json(), {
+    state: 'unknown',
+    reason: 'supabase_not_configured',
+    missingBindings: ['VITE_SUPABASE_PUBLISHABLE_KEY'],
+  })
+  assert.equal(fetchCalled, false)
+})
+
+test('a complete but stale VITE pair fails closed instead of falling back to a correct legacy pair', async () => {
+  let fetchCalled = false
+  const env = {
+    ...baseEnvironment,
+    VITE_SUPABASE_URL: 'https://xcvxpallbauhpgigyxeh.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'stale-sydney-publishable-key',
+  }
+  const response = await withMockFetch(async () => {
+    fetchCalled = true
+    throw new Error('A stale preferred pair must not fall back silently')
+  }, () => onRequestGet({ request: makeRequest(), env }))
+
+  assert.equal(response.status, 503)
+  assert.deepEqual(await response.json(), {
+    state: 'unknown',
+    reason: 'supabase_target_mismatch',
+  })
+  assert.equal(fetchCalled, false)
+})
+
+test('a complete VITE pair takes precedence as a unit over stale legacy aliases', async () => {
+  let authUrl = ''
+  let authApiKey = ''
+  const env = {
+    ...baseEnvironment,
+    SUPABASE_URL: 'https://xcvxpallbauhpgigyxeh.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'stale-sydney-publishable-key',
+    VITE_SUPABASE_URL: singaporeUrl,
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'current-singapore-publishable-key',
+  }
+  const response = await withMockFetch(async (input, init) => {
+    authUrl = String(input)
+    authApiKey = new Headers(init.headers).get('apikey') || ''
+    return new Response(JSON.stringify({ id: ownerId }), { status: 200 })
+  }, () => onRequestGet({
+    request: makeRequest(),
+    env: { ...env, CLOUDFLARE_API_TOKEN: undefined },
+  }))
+
+  assert.equal(response.status, 503)
+  assert.equal(authUrl, singaporeUrl + '/auth/v1/user')
+  assert.equal(authApiKey, 'current-singapore-publishable-key')
+})
+
+test('legacy aliases are used together only when both VITE bindings are absent', async () => {
+  let authUrl = ''
+  let authApiKey = ''
+  const env = {
+    ...baseEnvironment,
+    VITE_SUPABASE_URL: undefined,
+    VITE_SUPABASE_PUBLISHABLE_KEY: undefined,
+  }
+  const response = await withMockFetch(async (input, init) => {
+    authUrl = String(input)
+    authApiKey = new Headers(init.headers).get('apikey') || ''
+    return new Response(JSON.stringify({ id: ownerId }), { status: 200 })
+  }, () => onRequestGet({
+    request: makeRequest(),
+    env: { ...env, CLOUDFLARE_API_TOKEN: undefined },
+  }))
+
+  assert.equal(response.status, 503)
+  assert.equal(authUrl, singaporeUrl + '/auth/v1/user')
+  assert.equal(authApiKey, 'legacy-singapore-publishable-key')
+})
+
 test('Cloudflare metrics endpoint blocks authenticated users other than the configured owner', async () => {
   let cloudflareCalled = false
   const response = await withMockFetch(async (input) => {
@@ -53,10 +160,12 @@ test('Cloudflare metrics endpoint blocks authenticated users other than the conf
 })
 
 test('Cloudflare metrics endpoint identifies missing Supabase binding names without exposing values', async () => {
-  let fetchCalled = false
-  const env = { ...baseEnvironment, SUPABASE_URL: undefined }
+  const env = {
+    ...baseEnvironment,
+    SUPABASE_URL: undefined,
+    SUPABASE_PUBLISHABLE_KEY: undefined,
+  }
   const response = await withMockFetch(async () => {
-    fetchCalled = true
     throw new Error('Supabase auth must not run without its configuration')
   }, () => onRequestGet({ request: makeRequest(), env }))
 
@@ -64,9 +173,8 @@ test('Cloudflare metrics endpoint identifies missing Supabase binding names with
   assert.deepEqual(await response.json(), {
     state: 'unknown',
     reason: 'supabase_not_configured',
-    missingBindings: ['SUPABASE_URL'],
+    missingBindings: ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'],
   })
-  assert.equal(fetchCalled, false)
 })
 
 test('Cloudflare metrics endpoint identifies missing Analytics binding names without exposing values', async () => {
@@ -88,7 +196,7 @@ test('Cloudflare metrics endpoint returns an owner-only, narrow 24-hour analytic
   let graphqlRequest
   const response = await withMockFetch(async (input, init) => {
     if (String(input).endsWith('/auth/v1/user')) {
-      assert.equal(new Headers(init.headers).get('apikey'), 'test-publishable-key')
+      assert.equal(new Headers(init.headers).get('apikey'), 'legacy-singapore-publishable-key')
       assert.equal(new Headers(init.headers).get('authorization'), 'Bearer valid-supabase-token')
       return new Response(JSON.stringify({ id: ownerId }), { status: 200 })
     }
