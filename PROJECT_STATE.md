@@ -3403,3 +3403,14 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Exact-SHA GitHub Actions were observed once after PR creation: CI run `42457235295` and Virtual QA run `42457235280`, both `queued`. Combined status had no completed status entries at that check. No repeat polling or rerun. Cloudflare immutable Preview for this SHA is not yet verified.
 - No production data, Auth users, Storage objects, schema, RLS, Cloudflare environment, DNS or Production settings were changed. Singapore QA remains empty and isolated; Sydney is contacted only through its public health endpoint.
 - **Next action:** on the next project turn, check the existing CI run `42457235295` and Virtual QA run `42457235280` once, then verify the Cloudflare Preview and exact build marker for this same full SHA. Do not ask the owner to open the page until these checks and a browser smoke test are complete.
+
+
+## 188. PR #21 exact-SHA CI passed; Virtual QA still running — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` from `main` and shared `PROJECT_STATE.md`. PR #21 remains the active region-probe Draft PR; feature head is unchanged at full SHA `7696a1e2f90c04a96c7ec74aa6b092e8d6c015a7`.
+- Checked existing CI run `42457235295` once. Job `verify` (`128658759176`) completed successfully: dependency install, automated unit tests, typecheck and production build all passed.
+- Checked existing Virtual QA run `42457235280` once. Chromium job `128658759136` remains `in_progress` at step 9, `Run Virtual QA`. Earlier steps, including resolving the Cloudflare Pages Preview URL for this commit and waiting for the Preview to match this commit, completed successfully. Artifact upload has not started. No repeat polling, rerun, or log fetch was performed.
+- Exact-SHA combined status endpoint returned no legacy status entries; the workflow job results above are the authoritative observations for this check.
+- Browser smoke verification of the standalone `/region-probe.html` has not been performed separately. Do not provide the owner a use-ready link until Virtual QA finishes and exact Preview URL/build marker are independently confirmed.
+- No code changes in this verification unit; no Production, Supabase data/schema/RLS, Cloudflare configuration, DNS, credentials or user data changes.
+- **Next action:** on the next project turn, check existing Virtual QA run `42457235280` once. If complete, inspect its result and then perform the minimal browser smoke verification against the exact immutable Preview; if still running, record the current step and stop without polling.
