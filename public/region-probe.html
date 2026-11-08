@@ -87,8 +87,32 @@
   const $ = (id) => document.getElementById(id);
   const state = { running: false, lastReport: null };
   const readHistory = () => {
-    try { const value = JSON.parse(localStorage.getItem(storageKey) || '[]'); return Array.isArray(value) ? value : []; }
-    catch { return []; }
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (!Array.isArray(value)) return [];
+      return value.filter(row =>
+        row && typeof row === 'object' &&
+        typeof row.network === 'string' && row.network.length <= 40 &&
+        (row.region === 'sydney' || row.region === 'singapore') &&
+        typeof row.time === 'string' && row.time.length <= 80 &&
+        Array.isArray(row.samples)
+      ).map(row => ({
+        network: row.network,
+        region: row.region,
+        time: row.time,
+        samples: row.samples.filter(sample =>
+          sample && typeof sample === 'object' &&
+          Number.isFinite(sample.ms) && sample.ms >= 0 &&
+          typeof sample.reachable === 'boolean' &&
+          Number.isInteger(sample.status)
+        ).map(sample => ({
+          ms: sample.ms,
+          status: sample.status,
+          reachable: sample.reachable,
+          ...(typeof sample.error === 'string' ? { error: sample.error.slice(0, 40) } : {}),
+        })),
+      })).filter(row => row.samples.length > 0).slice(-80);
+    } catch { return []; }
   };
   const percentile = (values, p) => {
     if (!values.length) return null;
