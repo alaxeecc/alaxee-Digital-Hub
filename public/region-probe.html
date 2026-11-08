@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101522">
+  <title>ALAXEE Start · 区域网络测速</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif;background:#0b1020;color:#edf2ff}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#263b5b 0,transparent 45%),radial-gradient(ellipse at 100% 20%,#263052 0,transparent 40%),#0b1020;padding:32px 18px}
+    main{width:min(820px,100%);margin:0 auto}
+    .eyebrow{color:#9eb4d7;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+    h1{font-size:clamp(26px,5vw,38px);margin:10px 0 8px;letter-spacing:-.04em}
+    .intro{color:#aebbd1;line-height:1.7;margin:0 0 24px}
+    .panel{background:#121a2bdb;border:1px solid #ffffff18;border-radius:20px;padding:22px;box-shadow:0 18px 60px #0005;backdrop-filter:blur(18px);margin:16px 0}
+    label{display:block;color:#b9c7dd;font-size:13px;margin-bottom:8px}
+    input{width:100%;background:#0b1220;color:#fff;border:1px solid #ffffff25;border-radius:10px;padding:12px 14px;font:inherit;outline:none}
+    input:focus{border-color:#8fb7ff}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button{border:0;border-radius:11px;padding:12px 17px;font:600 14px/1.2 Inter, Segoe UI, sans-serif;cursor:pointer}
+    button:disabled{opacity:.45;cursor:wait}
+    .primary{background:linear-gradient(135deg,#b5d2ff,#8eaaff);color:#0c1730}
+    .secondary{background:#ffffff12;color:#dce7fa;border:1px solid #ffffff20}
+    .hint{font-size:12px;color:#8fa1bc;line-height:1.65;margin:14px 0 0}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .metric{background:#0c1423;border:1px solid #ffffff12;border-radius:14px;padding:15px}
+    .metric .name{color:#a8bad4;font-size:13px}
+    .metric strong{display:block;font-size:27px;letter-spacing:-.04em;margin:7px 0 3px}
+    .metric small{color:#8295b3}
+    .status{color:#9fb2ce;font-size:13px;margin:14px 0 0;min-height:20px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #ffffff12}
+    th{color:#91a6c4;font-weight:500}
+    td{color:#e3ebf9}
+    .muted{color:#8497b4}
+    .tag{display:inline-block;padding:4px 8px;border-radius:999px;background:#ffffff12;color:#c6d8f5;font-size:11px}
+    .foot{color:#8292aa;font-size:12px;line-height:1.7;margin:18px 2px}
+    @media(max-width:560px){body{padding:22px 13px}.panel{padding:17px}.grid{grid-template-columns:1fr}table{font-size:12px}th,td{padding:9px 5px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">ALAXEE START / NETWORK DIAGNOSTICS</div>
+  <h1>区域网络测速</h1>
+  <p class="intro">用你当前正在使用的网络，比较悉尼和新加坡 Supabase 服务入口的响应速度。每轮自动交替测试，减少先后顺序带来的偏差。</p>
+
+  <section class="panel">
+    <label for="networkLabel">当前网络 / 代理节点名称（方便之后对比，可随便填写）</label>
+    <input id="networkLabel" maxlength="40" value="当前网络" placeholder="例如：大陆直连、韩国节点、日本节点">
+    <div class="actions">
+      <button class="primary" id="runButton">开始测速（约 10–20 秒）</button>
+      <button class="secondary" id="copyButton" disabled>复制结果</button>
+      <button class="secondary" id="clearButton">清除本机记录</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite">尚未开始。不会登录，不会读取账户、书签、图片或任何业务数据。</p>
+    <p class="hint">测试只请求 Supabase Auth 的公开健康检查入口，携带项目的 Publishable Key（这是设计为可公开放在浏览器中的项目标识，不是密码），不携带 Cookie 或登录凭据，也不读取账户或业务数据。</p>
+  </section>
+
+  <section class="panel">
+    <div class="grid">
+      <div class="metric"><div class="name">悉尼 · 中位响应</div><strong id="sydneyMedian">—</strong><small id="sydneyDetail">尚无数据</small></div>
+      <div class="metric"><div class="name">新加坡 · 中位响应</div><strong id="singaporeMedian">—</strong><small id="singaporeDetail">尚无数据</small></div>
+    </div>
+    <p class="hint" id="winner">至少完成一次测试后显示对比结果。</p>
+  </section>
+
+  <section class="panel">
+    <h2 style="font-size:17px;margin:0 0 12px">本机历史记录</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>网络标签</th><th>区域</th><th>中位数</th><th>P95</th><th>可达率</th><th>时间</th></tr></thead>
+        <tbody id="history"><tr><td colspan="6" class="muted">暂无记录</td></tr></tbody>
+      </table>
+    </div>
+    <p class="hint">记录只保存在当前浏览器的本地存储中，不会上传到 ALAXEE 或 Supabase。切换代理节点后，重新打开本页、修改网络标签，再测一次即可自动累积对比。</p>
+  </section>
+  <p class="foot">测量说明：浏览器通常不会向跨域页面开放完整 DNS、TCP、TLS 分段计时，因此本页以 fetch 总耗时作为主要指标；不使用 Ping，也不把单次最快值当作结论。建议每个常用节点各测 2–3 轮，最后比较中位数与失败率。</p>
+</main>
+<script>
+(() => {
+  const regions = [
+    { id: 'sydney', label: '悉尼', url: 'https://xcvxpallbauhpgigyxeh.supabase.co/auth/v1/health', publishableKey: 'sb_publishable_DuBKNZUgVXIZyk7MKTR12Q_u7zELfHv' },
+    { id: 'singapore', label: '新加坡', url: 'https://kystcwxlqqzgjbdhdmap.supabase.co/auth/v1/health', publishableKey: 'sb_publishable_-dZxmSDDJGTfNrcy7uMmNg_8RKrMzlh' },
+  ];
+  const storageKey = 'alaxee-region-probe-history-v1';
+  const $ = (id) => document.getElementById(id);
+  const state = { running: false, lastReport: null };
+  const readHistory = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (!Array.isArray(value)) return [];
+      return value.filter(row =>
+        row && typeof row === 'object' &&
+        typeof row.network === 'string' && row.network.length <= 40 &&
+        (row.region === 'sydney' || row.region === 'singapore') &&
+        typeof row.time === 'string' && row.time.length <= 80 &&
+        Array.isArray(row.samples)
+      ).map(row => ({
+        network: row.network,
+        region: row.region,
+        time: row.time,
+        samples: row.samples.filter(sample =>
+          sample && typeof sample === 'object' &&
+          Number.isFinite(sample.ms) && sample.ms >= 0 &&
+          typeof sample.reachable === 'boolean' &&
+          Number.isInteger(sample.status)
+        ).map(sample => ({
+          ms: sample.ms,
+          status: sample.status,
+          reachable: sample.reachable,
+          ...(typeof sample.error === 'string' ? { error: sample.error.slice(0, 40) } : {}),
+        })),
+      })).filter(row => row.samples.length > 0).slice(-80);
+    } catch { return []; }
+  };
+  const percentile = (values, p) => {
+    if (!values.length) return null;
+    const sorted = [...values].sort((a,b) => a-b);
+    return sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)];
+  };
+  const median = (values) => percentile(values, .5);
+  const fmt = (value) => value == null ? '—' : value.toFixed(0) + ' ms';
+  const stamp = () => new Date().toLocaleString();
+  const setStatus = (message) => { $('status').textContent = message; };
+  const measure = async (region) => {
+    const start = performance.now();
+    try {
+      const response = await fetch(region.url, {
+        method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit',
+        headers: { apikey: region.publishableKey },
+        signal: AbortSignal.timeout(8000),
+      });
+      return { ms: performance.now() - start, status: response.status, reachable: response.ok };
+    } catch (error) {
+      return { ms: performance.now() - start, status: 0, reachable: false, error: error?.name || 'network_error' };
+    }
+  };
+  const render = () => {
+    const history = readHistory();
+    const latestLabel = $('networkLabel').value.trim() || '当前网络';
+    const current = history.filter(row => row.network === latestLabel);
+    for (const region of regions) {
+      const rows = current.filter(row => row.region === region.id);
+      const values = rows.flatMap(row => row.samples.filter(s => s.reachable).map(s => s.ms));
+      $(region.id + 'Median').textContent = fmt(median(values));
+      $(region.id + 'Detail').textContent = values.length ? values.length + ' 个有效样本 · ' + rows.length + ' 轮测试' : '尚无数据';
+    }
+    const s = current.filter(row => row.region === 'sydney').flatMap(row => row.samples.filter(x => x.reachable).map(x => x.ms));
+    const g = current.filter(row => row.region === 'singapore').flatMap(row => row.samples.filter(x => x.reachable).map(x => x.ms));
+    if (s.length && g.length) {
+      const sm = median(s), gm = median(g), delta = Math.abs(sm-gm);
+      $('winner').textContent = sm < gm
+        ? '当前标签下悉尼快约 ' + delta.toFixed(0) + ' ms（按中位数）；样本越多，结论越可靠。'
+        : gm < sm
+          ? '当前标签下新加坡快约 ' + delta.toFixed(0) + ' ms（按中位数）；样本越多，结论越可靠。'
+          : '当前标签下两个区域中位数相同；建议增加测试轮次。';
+    } else $('winner').textContent = '当前网络标签至少需要两个区域都有有效样本，才能显示对比。';
+    const rows = history.slice().reverse().slice(0, 20);
+    $('history').innerHTML = rows.length ? rows.map(row => {
+      const good = row.samples.filter(x => x.reachable);
+      const values = good.map(x => x.ms);
+      return '<tr><td>' + escapeHtml(row.network) + '</td><td>' + (row.region === 'sydney' ? '悉尼' : '新加坡') + '</td><td>' + fmt(median(values)) + '</td><td>' + fmt(percentile(values,.95)) + '</td><td>' + good.length + '/' + row.samples.length + '</td><td>' + escapeHtml(row.time) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="muted">暂无记录</td></tr>';
+  };
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const run = async () => {
+    if (state.running) return;
+    state.running = true;
+    $('runButton').disabled = true;
+    $('copyButton').disabled = true;
+    const network = $('networkLabel').value.trim().slice(0,40) || '当前网络';
+    const results = { sydney: [], singapore: [] };
+    try {
+      setStatus('正在预热两个区域的连接……');
+      await Promise.all(regions.map(measure));
+      await Promise.all(regions.map(measure));
+      for (let i=0;i<9;i++) {
+        const order = i % 2 === 0 ? regions : [...regions].reverse();
+        setStatus('正在测速：第 ' + (i+1) + '/9 轮。请保持当前网络，不要切换节点。');
+        for (const region of order) results[region.id].push(await measure(region));
+      }
+      const history = readHistory();
+      const time = stamp();
+      for (const region of regions) history.push({ network, region: region.id, time, samples: results[region.id] });
+      localStorage.setItem(storageKey, JSON.stringify(history.slice(-80)));
+      state.lastReport = { network, time, results };
+      $('copyButton').disabled = false;
+      const sOk = results.sydney.filter(x=>x.reachable).length;
+      const gOk = results.singapore.filter(x=>x.reachable).length;
+      setStatus('完成。悉尼可达 ' + sOk + '/9，新加坡可达 ' + gOk + '/9。可以复制结果，或切换节点后用新的网络标签再测。');
+      render();
+    } catch (error) {
+      setStatus('测试未能完整保存：' + (error?.message || '本地存储不可用') + '。请检查浏览器是否允许本地存储后重试。');
+    } finally {
+      state.running = false;
+      $('runButton').disabled = false;
+    }
+  };
+  $('runButton').addEventListener('click', run);
+  $('copyButton').addEventListener('click', async () => {
+    if (!state.lastReport) return;
+    const report = state.lastReport;
+    const summary = regions.map(region => {
+      const samples = report.results[region.id];
+      const good = samples.filter(x=>x.reachable);
+      return region.label + ': median=' + fmt(median(good.map(x=>x.ms))) + ', p95=' + fmt(percentile(good.map(x=>x.ms),.95)) + ', reachable=' + good.length + '/9, HTTP=' + [...new Set(good.map(x=>x.status))].join('/');
+    }).join('\n');
+    const output = 'ALAXEE Start region probe\nNetwork: ' + report.network + '\nTime: ' + report.time + '\n' + summary;
+    try { await navigator.clipboard.writeText(output); setStatus('结果已复制，可以直接粘贴给我。'); }
+    catch { setStatus(output); }
+  });
+  $('clearButton').addEventListener('click', () => {
+    if (!confirm('只清除当前浏览器中保存的测速记录，确定继续？')) return;
+    localStorage.removeItem(storageKey);
+    state.lastReport = null;
+    $('copyButton').disabled = true;
+    render();
+    setStatus('本机测速记录已清除。');
+  });
+  $('networkLabel').addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>
