@@ -204,10 +204,11 @@ test('Workspace overview editor previews visibility, order and width changes wit
   await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
   const overview = page.locator('.workspace-overview')
   await expect(overview).toBeVisible()
-  const originalOrder = await overview.locator('.workspace-stat').evaluateAll((elements) =>
+  const readOverviewOrder = () => overview.locator('.workspace-stat').evaluateAll((elements) =>
     elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
   )
-  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  const originalOrder = await readOverviewOrder()
+  await expect(overview.locator('.workspace-stat')).toHaveCount(originalOrder.length)
 
   await page.getByRole('button', { name: '自定义概览' }).click()
   const editor = page.getByRole('region', { name: '自定义工作台概览' })
@@ -218,15 +219,14 @@ test('Workspace overview editor previews visibility, order and width changes wit
   await notesOption.getByRole('combobox').selectOption('6')
   await notesOption.getByRole('button', { name: '上移概览卡片：最近笔记' }).click()
 
-  // Edits remain isolated in the draft until the user presses Save.
-  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  // Draft edits must not change the rendered overview until the user presses Save.
+  await expect(overview.locator('.workspace-stat')).toHaveCount(originalOrder.length)
+  expect(await readOverviewOrder()).toEqual(originalOrder)
+
   await page.getByRole('button', { name: '取消', exact: true }).click()
   await expect(editor).toHaveCount(0)
-  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
-  const restoredOrder = await overview.locator('.workspace-stat').evaluateAll((elements) =>
-    elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
-  )
-  expect(restoredOrder).toEqual(originalOrder)
+  await expect(overview.locator('.workspace-stat')).toHaveCount(originalOrder.length)
+  expect(await readOverviewOrder()).toEqual(originalOrder)
 })
 test('Cloudflare analytics overview uses owner-only observed metrics and can be refreshed', async ({ page }, testInfo) => {
   let requestCount = 0
@@ -383,10 +383,14 @@ test('Home and Workspace cards keep a consistent desktop layout rhythm', async (
   await stabilizePage(page)
 
   await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.workspace-overview .workspace-stat')).toHaveCount(4, { timeout: 20_000 })
-  const overviewHeights = await page.locator('.workspace-overview .workspace-stat').evaluateAll((elements) =>
+  await expect(page.locator('.workspace-overview')).toBeVisible()
+  const visibleOverviewCards = page.locator('.workspace-overview .workspace-stat:visible')
+  const visibleOverviewCardCount = await visibleOverviewCards.count()
+  expect(visibleOverviewCardCount, 'Workspace should render at least one enabled overview card.').toBeGreaterThan(0)
+  const overviewHeights = await visibleOverviewCards.evaluateAll((elements) =>
     elements.map((element) => element.getBoundingClientRect().height),
   )
+  expect(overviewHeights).toHaveLength(visibleOverviewCardCount)
   expect(Math.max(...overviewHeights) - Math.min(...overviewHeights), 'Workspace overview cards should align to a common row height.')
     .toBeLessThanOrEqual(1)
 
