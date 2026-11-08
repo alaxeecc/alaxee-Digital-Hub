@@ -3258,3 +3258,10 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - The valid four-scenario capture summary remains owner-reported and recorded in checkpoint 171. Detailed metrics still unavailable; no cadence/FPS/CPU/GPU or browser-stall conclusions drawn. No repeat capture is requested.
 - PR #19 remains Open / Draft / unmerged at `perf/local-device-profiler@72d1a0351b447cc078741c963c8e336f9e3ab80f`; exact-SHA CI and 63/63 Virtual QA / Preview marker remain passed. No code, workflow, main, Production, data or config changes occurred.
 - **Next action:** retrieve the `metrics.json` full path from the final output of the already-completed local capture (the runner prints report.html, metrics.json and frames.csv paths) and inspect only that exact file path. If the recorded path no longer exists, note it as an external report-removal/storage issue; do not rerun without deciding how to preserve the report first.
+
+## 175. Owner reports restoring the local performance report files — 2026-11-08 (Asia/Seoul)
+
+- Owner reports the previously missing local report files have now been restored. This is owner-reported; the files and exact path have not yet been independently inspected in this remote session.
+- The four-scenario PresentMon validity/counts from checkpoint 171 remain the validated capture evidence. Detailed per-scenario cadence, interval percentiles, CPU/GPU busy, display latency and browser Long Animation Frame/Long Task data are still not extracted.
+- **Next action:** read the latest existing `metrics.json` under `%LOCALAPPDATA%\ALAXEE\StartPerformance\reports` and emit only the compact summary; do not rerun the capture or request the full files.
+- PR #19 remains Open / Draft / unmerged at `perf/local-device-profiler@72d1a0351b447cc078741c963c8e336f9e3ab80f`; exact-SHA CI and 63/63 Virtual QA / exact Preview marker remain passed. No code, main, Production, workflow, user data or configuration changes occurred.
