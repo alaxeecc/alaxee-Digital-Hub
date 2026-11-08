@@ -1,18 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  getPreviewSupabaseBuildOverrides,
   getPreviewSupabaseDiagnostics,
   sha256Hex,
 } from '../scripts/preview-supabase-diagnostics.mjs'
 
 const previewKey = 'sb_publishable_test_value'
-const previewEnvironment = (overrides = {}) => ({
+const targetPreviewEnvironment = (overrides = {}) => ({
   CF_PAGES: '1',
-  CF_PAGES_BRANCH: 'fix/supabase-migration-baseline',
-  VITE_SUPABASE_URL: 'https://kystcwxlqqzgjbdhdmap.supabase.co',
-  VITE_SUPABASE_PUBLISHABLE_KEY: previewKey,
+  CF_PAGES_BRANCH: 'fix/supabase-migration-baseline-retry',
+  VITE_SUPABASE_URL: 'https://xcvxpallbauhpgigyxeh.supabase.co',
+  VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_previous_preview_key',
   ...overrides,
 })
+const singaporeKeySha256 = '4d2ab568f16411d7d41907708d27ba25eab4402663b50a659c6e68be94d00bbe'
 
 test('SHA-256 helper matches the standard known vector', () => {
   assert.equal(
@@ -21,9 +23,65 @@ test('SHA-256 helper matches the standard known vector', () => {
   )
 })
 
-test('Preview diagnostics report a matching key without exposing key material or its digest', () => {
+test('only the exact target Cloudflare Preview branch receives Singapore build overrides', () => {
+  const overrides = getPreviewSupabaseBuildOverrides(targetPreviewEnvironment())
+
+  assert.equal(overrides?.VITE_SUPABASE_URL, 'https://kystcwxlqqzgjbdhdmap.supabase.co')
+  assert.equal(sha256Hex(overrides?.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''), singaporeKeySha256)
+
+  assert.equal(getPreviewSupabaseBuildOverrides(targetPreviewEnvironment({
+    CF_PAGES: '0',
+  })), null)
+  assert.equal(getPreviewSupabaseBuildOverrides(targetPreviewEnvironment({
+    CF_PAGES_BRANCH: 'main',
+  })), null)
+  assert.equal(getPreviewSupabaseBuildOverrides(targetPreviewEnvironment({
+    CF_PAGES_BRANCH: 'another-preview-branch',
+  })), null)
+  assert.equal(getPreviewSupabaseBuildOverrides(targetPreviewEnvironment({
+    CF_PAGES_BRANCH: 'fix/supabase-migration-baseline-retry ',
+  })), null)
+  assert.equal(getPreviewSupabaseBuildOverrides({
+    CF_PAGES_BRANCH: 'fix/supabase-migration-baseline-retry',
+  }), null)
+})
+
+test('non-target Preview builds preserve the original environment without mutation', () => {
+  const environment = targetPreviewEnvironment({
+    CF_PAGES_BRANCH: 'another-preview-branch',
+  })
+  const before = { ...environment }
+
+  assert.equal(getPreviewSupabaseBuildOverrides(environment), null)
+  assert.deepEqual(environment, before)
+  assert.equal(environment.VITE_SUPABASE_URL, 'https://xcvxpallbauhpgigyxeh.supabase.co')
+  assert.equal(environment.VITE_SUPABASE_PUBLISHABLE_KEY, 'sb_publishable_previous_preview_key')
+})
+
+test('Preview diagnostics report the effective Singapore build configuration', () => {
+  const environment = targetPreviewEnvironment()
+  const overrides = getPreviewSupabaseBuildOverrides(environment)
+  const diagnostics = getPreviewSupabaseDiagnostics({
+    ...environment,
+    ...overrides,
+  })
+
+  assert.deepEqual(diagnostics, {
+    keyStatus: 'match',
+    hostname: 'kystcwxlqqzgjbdhdmap.supabase.co',
+  })
+  assert.deepEqual(Object.keys(diagnostics).sort(), ['hostname', 'keyStatus'])
+  assert.equal(JSON.stringify(diagnostics).includes(overrides.VITE_SUPABASE_PUBLISHABLE_KEY), false)
+  assert.equal(JSON.stringify(diagnostics).includes(singaporeKeySha256), false)
+})
+
+test('diagnostics report a matching test key without exposing key material or its digest', () => {
   const expectedHash = sha256Hex(previewKey)
-  const diagnostics = getPreviewSupabaseDiagnostics(previewEnvironment(), expectedHash)
+  const diagnostics = getPreviewSupabaseDiagnostics({
+    ...targetPreviewEnvironment(),
+    VITE_SUPABASE_URL: 'https://kystcwxlqqzgjbdhdmap.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: previewKey,
+  }, expectedHash)
 
   assert.deepEqual(diagnostics, {
     keyStatus: 'match',
@@ -35,9 +93,11 @@ test('Preview diagnostics report a matching key without exposing key material or
 })
 
 test('a key from another project is reported as mismatch without exposing key material', () => {
-  const diagnostics = getPreviewSupabaseDiagnostics(previewEnvironment({
+  const diagnostics = getPreviewSupabaseDiagnostics({
+    ...targetPreviewEnvironment(),
+    VITE_SUPABASE_URL: 'https://kystcwxlqqzgjbdhdmap.supabase.co',
     VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_other_project',
-  }))
+  })
   assert.deepEqual(diagnostics, {
     keyStatus: 'mismatch',
     hostname: 'kystcwxlqqzgjbdhdmap.supabase.co',
@@ -47,15 +107,24 @@ test('a key from another project is reported as mismatch without exposing key ma
 
 test('missing URL or publishable key is reported as missing', () => {
   assert.deepEqual(
-    getPreviewSupabaseDiagnostics(previewEnvironment({ VITE_SUPABASE_PUBLISHABLE_KEY: '' })),
-    { keyStatus: 'missing', hostname: 'kystcwxlqqzgjbdhdmap.supabase.co' },
+    getPreviewSupabaseDiagnostics({
+      ...targetPreviewEnvironment(),
+      VITE_SUPABASE_PUBLISHABLE_KEY: '',
+    }),
+    { keyStatus: 'missing', hostname: 'xcvxpallbauhpgigyxeh.supabase.co' },
   )
   assert.deepEqual(
-    getPreviewSupabaseDiagnostics(previewEnvironment({ VITE_SUPABASE_URL: '' })),
+    getPreviewSupabaseDiagnostics({
+      ...targetPreviewEnvironment(),
+      VITE_SUPABASE_URL: '',
+    }),
     { keyStatus: 'missing', hostname: 'missing' },
   )
   assert.deepEqual(
-    getPreviewSupabaseDiagnostics(previewEnvironment({ VITE_SUPABASE_URL: 'not-a-url' })),
+    getPreviewSupabaseDiagnostics({
+      ...targetPreviewEnvironment(),
+      VITE_SUPABASE_URL: 'not-a-url',
+    }),
     { keyStatus: 'missing', hostname: 'missing' },
   )
 })
