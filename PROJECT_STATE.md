@@ -2764,3 +2764,26 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - Local Windows PresentMon real-device capture has not been run; PR #19 remains Draft. Required acceptance still includes successful CI/Virtual QA/Preview and a valid local Edge process-family SwapChain/DisplayedTime capture.
 - No main edit, Production setting, DNS, Supabase schema/data/RLS/Storage, credentials, or product visual-effect change.
 - **Next action:** on the next ALAXEE Start turn, re-read AGENTS.md and this checkpoint, then inspect the existing CI failure run `42434242825`, Virtual QA run `42434242577`, and Pages check `128589646152` once against exact SHA `d4620e70e25a6bb836038b6364d547d4401afebf`; if QA is still running, update state and stop. If all are complete, inspect logs, diagnose/fix the CI failure, correct documentation wording if still necessary, and validate the new feature SHA.
+
+
+## 131. PR #19 CI test-harness failures repaired; new exact-SHA checks pending — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` blob `8cdcaa733c3bfa3b7ac2b6ee828d553eb31a4738` and shared `PROJECT_STATE.md` blob `2f425f6fb3d72401f017520653c64d91bc115b07` from `docs/v0.4-architecture-foundation`.
+- Resumed and inspected the previously pending exact-SHA checks for PR [#19](https://github.com/alaxee99/Alaxee-start/pull/19), head `d4620e70e25a6bb836038b6364d547d4401afebf`:
+  - CI run [42434242825](https://github.com/alaxee99/Alaxee-start/actions/runs/42434242825) failed only three newly added tests; existing app tests otherwise passed (217/220).
+  - Virtual QA run [42434242577](https://github.com/alaxee99/Alaxee-start/actions/runs/42434242577) completed **success**, **63/63 passed**; log verified immutable Preview `https://5c134717.alaxee-start.pages.dev` HTML `meta[name="alaxee-build-sha"]` exactly equals `d4620e70e25a6bb836038b6364d547d4401afebf`.
+  - Pages check [128589646152](https://github.com/alaxee99/Alaxee-start/runs/128589646152) completed **success** for the same SHA; Preview `https://5c134717.alaxee-start.pages.dev`, branch Preview `https://perf-local-device-profiler.alaxee-start.pages.dev`.
+- Diagnosed the 3 CI failures from job log `128589549738`:
+  1. `tests/local-device-performance.test.mjs`: serializer test incorrectly assumed CSV must quote a field merely because it contains spaces. The CSV was valid; replaced the formatting assumption with a serialize→parse value round-trip assertion.
+  2. `tests/visual-effects-contract.test.mjs`: rule helper selected the first text occurrence of `.ambient-backdrop::before/after`, which was the shared pseudo-element declaration, not the actual background/animation block. Replaced it with selector-aware rule-block matching and predicates that select the declarations under test.
+  3. Same underlying first-occurrence matching bug caused the particle animation assertion to inspect the shared rule instead of the dedicated particle layer.
+- Corrected documentation to call `presentmon-raw.csv` an Edge-process-filtered PresentMon CSV, matching actual implementation and privacy boundary.
+- Pushed one repair commit to the existing feature branch: `b386ec2983ff44ab74d0fff8ad47bae7d984de0f`, parent `d4620e70e25a6bb836038b6364d547d4401afebf`. Only three paths changed in this repair commit: `tests/local-device-performance.test.mjs`, `tests/visual-effects-contract.test.mjs`, and `docs/operations/local-device-performance-profiler.md`. No CSS, product source, device collection script, or effect parameters changed.
+- Live PR #19 remains Open / Draft / unmerged, mergeable true; base `main@968dbd989980d2822ee8806a42dc6b292cce5d15`. Compare shows 4 commits ahead / 0 behind main; all 9 intended files remain in the PR. Main has not changed.
+- New-head status snapshot (one check, no rerun / no polling):
+  - CI run [42434752162](https://github.com/alaxee99/Alaxee-start/actions/runs/42434752162): **in_progress**, exact new head SHA `b386ec2983ff44ab74d0fff8ad47bae7d984de0f`.
+  - Virtual QA run [42434752170](https://github.com/alaxee99/Alaxee-start/actions/runs/42434752170): **in_progress**, same exact new SHA.
+  - Cloudflare Pages check `128591091376`: **in_progress / Building**, same exact SHA; immutable new Preview URL not yet available.
+- These new test fixes have not yet been validated by the new runs. Local Windows / Edge / PresentMon hardware capture remains unrun. Keep PR #19 Draft and do not merge until new-head CI/QA/Preview pass and local capture proves valid Edge SwapChain/DisplayedTime evidence.
+- No Home page or visual effect change, no main update, no Production configuration, DNS, Supabase schema/data/RLS/Storage, secrets, or legacy site modification.
+- **Next action:** on the next project turn inspect only CI run `42434752162`, Virtual QA run `42434752170`, and Pages check `128591091376` once against full SHA `b386ec2983ff44ab74d0fff8ad47bae7d984de0f`; if any remain pending, checkpoint and stop. If complete, inspect new logs and continue fixing only verified failures; keep PR Draft pending the local Windows capture validity gate.
