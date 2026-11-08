@@ -3897,3 +3897,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Security boundary confirmed by step order:** dedicated `QA_TEST_EMAIL` / `QA_TEST_PASSWORD` are not injected until after both built and served Preview gates pass. The QA target is runner-local `http://127.0.0.1:4173`, not Cloudflare Pages.
 - **Next action:** on the next continuation, inspect the existing Virtual QA run `42499037486` / job `128787542052` once for this exact SHA. If still running, record its stage and stop. If completed, inspect the steps and first failure or full Playwright pass result; do not rerun automatically.
 - **Safety:** PR #24 remains Draft / unmerged; `main` unchanged. No Supabase Auth users, data/schema/RLS/Storage, Cloudflare settings/Production, DNS, secrets or external resources were modified.
+
+
+## 225. PR #24 Singapore local-preview Virtual QA remains in progress at Playwright — single status check only — 2026-11-09 (Asia/Seoul)
+
+- **Last checked:** 2026-11-09 00:18 (Asia/Seoul).
+- **Canonical state:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #24 Open / Draft / unmerged, base `main`, head `fix/post-migration-auth-and-cloudflare-analytics@8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`. Shared checkpoint branch before this write: `docs/v0.4-architecture-foundation@e0e2f779307c721b11cdd7ee7c131232e8404068`. PR: https://github.com/alaxee99/Alaxee-start/pull/24.
+- **Requested one-time status read:** Virtual QA run `42499037486` / run #321 / job `128787542052` is still `in_progress`, and its `head_sha` exactly matches `8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`.
+- **Current job stage:** `Singapore local-preview browser QA`; steps 1–10 completed successfully, including checked-out SHA / browser key validation, locked dependency install, Chromium setup, Singapore-pinned exact-SHA build, built bundle recursive scan, loopback Vite Preview startup and served SHA/module graph/Singapore backend verification. Step 11 `Validate dedicated QA credentials and run Playwright` remains `in_progress`; steps 12–13 and post-job cleanup remain pending.
+- **Result boundary:** Playwright completion, browser test pass/failure and any first failure are **not yet known**. Because the run is still active, no logs were read, no further status query or polling was performed, and no rerun was triggered.
+- **Other exact-SHA checks remain:** CI run `42499037556` success; Cloudflare Pages check `128787755050` success at `https://2421ed61.alaxee-start.pages.dev`. Pages Preview is not the Virtual QA target.
+- **Next action:** on a later explicit continuation, inspect this same run `42499037486` once. If complete, read the Playwright result and first failure if any; if still active, record the stage and stop.
+- **Safety:** PR #24 stays Draft / unmerged; `main` unchanged. No Supabase Auth users, DB/schema/RLS/Storage, Cloudflare settings/Production, DNS, secrets or external resources changed.
