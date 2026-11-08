@@ -95,11 +95,11 @@ const emit = defineEmits<{
         <ArrowUpRight :size="14" class="shortcut-arrow" />
       </a>
     </div>
-    <p v-if="isLoggedIn" class="shortcut-footnote">
+    <p v-if="isLoggedIn && !isLoading && !items.length" class="empty-state">还没有快捷入口，去工作台添加常用网站吧。</p>
+    <p v-if="isLoggedIn && !isLoading" class="shortcut-footnote">
       {{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问
     </p>
-    <p v-else-if="isLoggedIn" class="empty-state">还没有快捷入口，去工作台添加常用网站吧。</p>
-    <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
+    <p v-else-if="!isLoggedIn" class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
   </section>
 </template>
 
