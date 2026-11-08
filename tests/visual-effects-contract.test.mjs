@@ -7,7 +7,8 @@ const interactionCss = await readFile(new URL('../src/styles/interaction-craft.c
 const materialsCss = await readFile(new URL('../src/styles/visual-materials.css', import.meta.url), 'utf8')
 
 function rules(source, selector) {
-  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/gs)]
+  const uncommented = source.replace(/\/\*[\s\S]*?\*\//g, '')
+  return [...uncommented.matchAll(/([^{}]+)\{([^{}]*)\}/gs)]
     .filter((match) => match[1].split(',').some((part) => part.trim() === selector))
     .map((match) => match[2])
 }
@@ -23,6 +24,12 @@ function requireAnimation(source, selector, animationName, duration) {
   assert.ok(body.includes('animation:' + animationName + duration + 's'), 'Animation name or duration changed: ' + animationName)
   assert.ok(source.includes('@keyframes ' + animationName), 'Missing keyframes: ' + animationName)
 }
+
+test('CSS selector extraction ignores leading block comments', () => {
+  const fixture = '/* visual preset comment */\n.sample-aurora { animation: aurora-ribbon 42s; }'
+  const body = rule(fixture, '.sample-aurora')
+  assert.ok(body.includes('animation: aurora-ribbon 42s'))
+})
 
 test('Aurora ambient foundation retains full blur, saturation and continuous drift', () => {
   const before = rule(mainCss, '.ambient-backdrop::before', (body) => body.includes('filter: blur(48px) saturate(1.16)'))
