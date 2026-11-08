@@ -6,6 +6,7 @@ import {
   extractJavaScriptAssets,
   extractJavaScriptImports,
   extractSupabaseOrigins,
+  isImmutablePagesPreviewUrl,
   verifyPreviewSupabaseTarget,
 } from '../scripts/verify-preview-supabase-target.mjs'
 
@@ -13,6 +14,22 @@ const expectedRef = 'kystcwxlqqzgjbdhdmap'
 const expectedOrigin = 'https://' + expectedRef + '.supabase.co'
 const expectedSha = 'a'.repeat(40)
 const previewUrl = 'https://8d8d811b.alaxee-start.pages.dev'
+
+
+test('accepts the dedicated QA Pages project immutable deployment URL', () => {
+  assert.equal(
+    isImmutablePagesPreviewUrl('https://a1b2c3d4.alaxee-start-qa.pages.dev', 'alaxee-start-qa'),
+    true,
+  )
+  assert.equal(
+    isImmutablePagesPreviewUrl('https://qa-pr-23.alaxee-start-qa.pages.dev', 'alaxee-start-qa'),
+    false,
+  )
+  assert.equal(
+    isImmutablePagesPreviewUrl('https://a1b2c3d4.alaxee-start.pages.dev', 'alaxee-start-qa'),
+    false,
+  )
+})
 
 test('extracts Vite module scripts and modulepreload assets', () => {
   const html = [
