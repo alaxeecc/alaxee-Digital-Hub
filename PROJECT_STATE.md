@@ -2895,3 +2895,13 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - One status snapshot for the new exact SHA: verify job 128599679645 queued under run/check suite 42437592764; Chromium QA job 128599679968 queued under 42437592801; Cloudflare Pages check 128599665305 / deployment 17edea7a-d805-4f46-9235-61a659d45adb is in_progress / Building. Do not poll or rerun. PR remains Draft.
 - No main, production, DNS, Supabase, secrets, user data or visual effects were modified.
 - **Next action:** from the owner's now-correct local branch, perform a clean git pull --ff-only origin perf/local-device-profiler, confirm exact new SHA 134640dad375b5af1a27b498ced3457121973a04, then rerun npm run perf:local. Continue only if all guards pass; report the next Windows-specific result. Do not merge PR #19.
+
+
+## 141. Local Windows rerun command stopped before Git repository discovery — 2026-11-08 (Asia/Seoul)
+
+- Owner-provided PowerShell output: `fatal: not a git repository`, followed by a null-expression error. This means the Git command was executed while the shell was not inside the local repository; the null-expression message is a secondary failure after the repository-root lookup returned no value. The exact local working directory was not included, so the directory diagnosis is inferred from the error text.
+- No successful fetch/pull, branch synchronization, `npm run perf:local`, PresentMon capture, or report generation is evidenced by this attempt. Do not search for or upload a report from it.
+- Re-read the exact source at PR head `134640dad375b5af1a27b498ced3457121973a04`: `perf:local` remains defined, and the runner writes `report.html`, `metrics.json`, `frames.csv`, and `presentmon-raw.csv` into `%LOCALAPPDATA%\\ALAXEE\\StartPerformance\\reports\\<run-id>\`. The runbook requires running from the repository root.
+- Live GitHub: main remains `968dbd989980d2822ee8806a42dc6b292cce5d15`; PR #19 remains Open / Draft / unmerged, head `134640dad375b5af1a27b498ced3457121973a04`, base main. CI run `42437592764` completed successfully. Virtual QA run `42437592801` was `in_progress` at the one-time snapshot; do not poll or rerun it. Cloudflare Pages check `128599665305` was previously recorded as `in_progress / Building` for the same PR SHA; no newer Pages result is verified here.
+- No feature source, Home code/CSS/effects, main, Production, DNS, Supabase, user data or secrets changed in this work unit.
+- **Next action:** from an explicitly selected local repository path, verify a clean worktree, fast-forward `perf/local-device-profiler` to exactly `134640dad375b5af1a27b498ced3457121973a04`, run `npm run perf:local`, and package the four report files only if they exist. Keep PR #19 Draft and unmerged.
