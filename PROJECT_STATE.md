@@ -3909,3 +3909,16 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Other exact-SHA checks remain:** CI run `42499037556` success; Cloudflare Pages check `128787755050` success at `https://2421ed61.alaxee-start.pages.dev`. Pages Preview is not the Virtual QA target.
 - **Next action:** on a later explicit continuation, inspect this same run `42499037486` once. If complete, read the Playwright result and first failure if any; if still active, record the stage and stop.
 - **Safety:** PR #24 stays Draft / unmerged; `main` unchanged. No Supabase Auth users, DB/schema/RLS/Storage, Cloudflare settings/Production, DNS, secrets or external resources changed.
+
+
+## 226. PR #24 Singapore local-preview Virtual QA passed 63/63; optional artifact upload hit storage quota — 2026-11-09 (Asia/Seoul)
+
+- **Last checked:** 2026-11-09 00:18–00:19 (Asia/Seoul).
+- **Canonical refs:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #24 Open / Draft / unmerged, base `main`, branch `fix/post-migration-auth-and-cloudflare-analytics@8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`. Shared checkpoint branch before this write: `docs/v0.4-architecture-foundation@f97090232bf947547321d5edc2fc51289c850981`. PR: https://github.com/alaxee99/Alaxee-start/pull/24.
+- **Exact-SHA Virtual QA:** run `42499037486` / run #321 / job `128787542052` completed **success**; run `head_sha` exactly matches `8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`. All 16 job / post-job steps report success.
+- **Singapore target isolation:** exact SHA build used project ref `kystcwxlqqzgjbdhdmap`; built asset graph and actual runner-local Vite Preview `http://127.0.0.1:4173` SHA/module graph/Supabase-origin checks passed before Playwright credentials were injected. The final QA login setup passed.
+- **Playwright result:** `63 passed (4.5m)`; no failing or skipped tests reported in the completion output. No first failure exists for this run.
+- **Independent optional artifact issue:** final Playwright report/screenshots/traces upload step logged `Failed to CreateArtifact: Artifact storage quota has been hit`. The upload step is `continue-on-error`; it is distinct from the successful browser test / Job conclusion. Therefore, the browser result is valid, but this run did **not** produce a retrievable artifact bundle. This is not a QA test failure; no artifact cleanup or rerun was attempted.
+- **Exact-SHA companion checks:** CI run `42499037556` succeeded; Cloudflare Pages check `128787755050` succeeded at `https://2421ed61.alaxee-start.pages.dev`. The latter remains separate from the runner-local Virtual QA target.
+- **Next action:** perform a focused PR #24 merge-readiness / complete-diff review and confirm required review / branch-protection status, while keeping the PR Draft until the owner completes visual acceptance. No marking Ready or merging in that review.
+- **Safety:** PR #24 remains Draft / unmerged. `main` unchanged. No Supabase Auth users, database/schema/RLS/Storage, Cloudflare settings/Production, DNS, secrets or external resources were modified.
