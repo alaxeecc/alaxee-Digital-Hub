@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowDown, Check, ChevronDown, ChevronUp,
   Eye, EyeOff, GripVertical, SlidersHorizontal, X,
@@ -60,6 +60,116 @@ const layoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const layoutMetadata = ref<Record<string, unknown>>({})
 const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
+const homeViewRef = ref<HTMLElement | null>(null)
+const homeFitLevel = ref(0)
+let homeFitObserver: ResizeObserver | null = null
+let homeFitMutationObserver: MutationObserver | null = null
+let homeFitFrame: number | null = null
+let homeFitChecking = false
+let homeFitCheckRequested = false
+let homeFitDisposed = false
+
+const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
+  hero: 7,
+  weather: 5,
+  search: 12,
+  bookmarks: 8,
+  workspace: 4,
+}
+
+function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
+  return homeFitLevel.value > 0
+    ? compactHomeSpans[widget.id] ?? widget.span
+    : widget.span
+}
+
+function finishHomeFitCheck() {
+  homeFitChecking = false
+  if (homeFitCheckRequested) {
+    homeFitCheckRequested = false
+    if (!homeFitDisposed && window.innerWidth > 900) scheduleHomeFitCheck()
+  }
+}
+
+function measureHomeFit() {
+  const homeElement = homeViewRef.value
+  if (
+    homeFitDisposed
+    || !homeElement
+    || window.innerWidth <= 900
+    || homeFitLevel.value >= 2
+    || homeElement.scrollHeight <= homeElement.clientHeight + 1
+  ) {
+    finishHomeFitCheck()
+    return
+  }
+
+  homeFitLevel.value += 1
+  void nextTick(() => {
+    if (homeFitDisposed) return
+    homeFitFrame = window.requestAnimationFrame(() => {
+      homeFitFrame = null
+      measureHomeFit()
+    })
+  })
+}
+
+function scheduleHomeFitCheck() {
+  if (homeFitDisposed || window.innerWidth <= 900) return
+  if (homeFitChecking || homeFitFrame !== null) {
+    homeFitCheckRequested = true
+    return
+  }
+
+  homeFitCheckRequested = false
+  homeFitFrame = window.requestAnimationFrame(() => {
+    homeFitFrame = null
+    homeFitChecking = true
+    measureHomeFit()
+  })
+}
+
+function handleHomeViewportResize() {
+  homeFitLevel.value = 0
+  scheduleHomeFitCheck()
+}
+
+function observeHomeFit() {
+  const homeElement = homeViewRef.value
+  if (!homeElement) return
+
+  const observedTargets = new WeakSet<Element>()
+  const observeHomeFitTargets = () => {
+    if (!homeFitObserver) return
+    const targets = [
+      homeElement,
+      ...homeElement.querySelectorAll<HTMLElement>(
+        '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card',
+      ),
+    ]
+    targets.forEach((target) => {
+      if (observedTargets.has(target)) return
+      homeFitObserver?.observe(target)
+      observedTargets.add(target)
+    })
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    homeFitObserver = new ResizeObserver(scheduleHomeFitCheck)
+    observeHomeFitTargets()
+  }
+
+  homeFitMutationObserver = new MutationObserver(() => {
+    observeHomeFitTargets()
+    scheduleHomeFitCheck()
+  })
+  homeFitMutationObserver.observe(homeElement, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  })
+  scheduleHomeFitCheck()
+}
 
 useDialogFocus(editorOpen, layoutEditorDialog, () => {
   editorOpen.value = false
@@ -434,10 +544,22 @@ onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
+  window.addEventListener('resize', handleHomeViewportResize, { passive: true })
+  await nextTick()
+  observeHomeFit()
   await initializeHome()
+  await nextTick()
+  scheduleHomeFitCheck()
 })
 onUnmounted(() => {
   weatherRequestSequence += 1
+  homeFitDisposed = true
+  homeFitObserver?.disconnect()
+  homeFitMutationObserver?.disconnect()
+  homeFitChecking = false
+  homeFitCheckRequested = false
+  if (homeFitFrame !== null) window.cancelAnimationFrame(homeFitFrame)
+  window.removeEventListener('resize', handleHomeViewportResize)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
@@ -445,7 +567,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="home-view" :class="[`density-${layout.density}`]">
+  <section
+    ref="homeViewRef"
+    class="home-view"
+    :class="[
+      `density-${layout.density}`,
+      { 'home-fit-compact': homeFitLevel > 0, 'home-fit-dense': homeFitLevel > 1 },
+    ]"
+    :data-home-fit-level="homeFitLevel"
+  >
     <div class="home-toolbar">
       <div class="home-context"><span class="pulse-dot"></span><span>YOUR PERSONAL DIGITAL SPACE</span></div>
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
@@ -457,7 +587,7 @@ onUnmounted(() => {
         :key="widget.id"
         class="home-widget"
         :class="[`widget-${widget.id}`, { 'widget-wide': widget.span === 12 }]"
-        :style="{ gridColumn: `span ${widget.span}` }"
+        :style="{ gridColumn: `span ${getHomeWidgetSpan(widget)}` }"
       >
         <WidgetHost
           :widget="getDashboardWidgetDefinition(widget.id)"
