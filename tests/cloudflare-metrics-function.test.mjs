@@ -136,3 +136,61 @@ test('Cloudflare upstream errors are returned without leaking raw API messages',
   const body = await response.json()
   assert.deepEqual(body, { state: 'error', reason: 'cloudflare_upstream_error' })
 })
+
+
+test('Cloudflare metrics endpoint falls back to the public VITE Supabase bindings', async () => {
+  let authUrl = ''
+  let authApiKey = ''
+  let cloudflareCalled = false
+  const env = {
+    ...baseEnvironment,
+    SUPABASE_URL: undefined,
+    SUPABASE_PUBLISHABLE_KEY: undefined,
+    VITE_SUPABASE_URL: 'https://migrated-project.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'migrated-public-publishable-key',
+  }
+
+  const response = await withMockFetch(async (input, init) => {
+    if (String(input).endsWith('/auth/v1/user')) {
+      authUrl = String(input)
+      authApiKey = new Headers(init.headers).get('apikey') || ''
+      return new Response(JSON.stringify({ id: ownerId }), { status: 200 })
+    }
+
+    cloudflareCalled = true
+    return new Response(JSON.stringify({
+      data: { viewer: { accounts: [{ workersInvocationsAdaptive: [{
+        sum: { requests: 10, errors: 0, subrequests: 2 },
+        quantiles: { cpuTimeP50: 1.1, cpuTimeP99: 2.2 },
+      }] }] } },
+      errors: null,
+    }), { status: 200 })
+  }, () => onRequestGet({ request: makeRequest(), env }))
+
+  assert.equal(response.status, 200)
+  assert.equal(authUrl, 'https://migrated-project.supabase.co/auth/v1/user')
+  assert.equal(authApiKey, 'migrated-public-publishable-key')
+  assert.equal(cloudflareCalled, true)
+})
+
+test('Cloudflare metrics endpoint prefers dedicated Supabase Function bindings over VITE fallbacks', async () => {
+  let authUrl = ''
+  let authApiKey = ''
+  const env = {
+    ...baseEnvironment,
+    VITE_SUPABASE_URL: 'https://stale-frontend-project.supabase.co',
+    VITE_SUPABASE_PUBLISHABLE_KEY: 'stale-public-key',
+  }
+
+  await withMockFetch(async (input, init) => {
+    authUrl = String(input)
+    authApiKey = new Headers(init.headers).get('apikey') || ''
+    return new Response(JSON.stringify({ id: ownerId }), { status: 200 })
+  }, () => onRequestGet({
+    request: makeRequest(),
+    env: { ...env, CLOUDFLARE_API_TOKEN: undefined },
+  }))
+
+  assert.equal(authUrl, 'https://alaxee-test.supabase.co/auth/v1/user')
+  assert.equal(authApiKey, 'test-publishable-key')
+})

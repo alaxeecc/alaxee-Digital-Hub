@@ -6,6 +6,8 @@ import {
 type Environment = {
   SUPABASE_URL?: string
   SUPABASE_PUBLISHABLE_KEY?: string
+  VITE_SUPABASE_URL?: string
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string
   ALAXEE_CLOUDFLARE_OWNER_ID?: string
   CLOUDFLARE_ACCOUNT_ID?: string
   CLOUDFLARE_API_TOKEN?: string
@@ -53,7 +55,17 @@ export async function onRequestGet({ request, env }: PagesFunctionContext): Prom
     return jsonResponse(401, { state: 'error', reason: 'unauthorized' })
   }
 
-  const missingSupabaseBindings = missingBindings(env, [
+  // Prefer dedicated Function bindings. The VITE_* values are public
+  // project URL / Publishable key values and provide a compatibility fallback
+  // for Pages environments that only have the frontend bindings configured.
+  const supabaseBindings = {
+    SUPABASE_URL: isConfigured(env.SUPABASE_URL) ? env.SUPABASE_URL : env.VITE_SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY: isConfigured(env.SUPABASE_PUBLISHABLE_KEY)
+      ? env.SUPABASE_PUBLISHABLE_KEY
+      : env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    ALAXEE_CLOUDFLARE_OWNER_ID: env.ALAXEE_CLOUDFLARE_OWNER_ID,
+  }
+  const missingSupabaseBindings = missingBindings(supabaseBindings, [
     'SUPABASE_URL',
     'SUPABASE_PUBLISHABLE_KEY',
     'ALAXEE_CLOUDFLARE_OWNER_ID',
@@ -68,11 +80,11 @@ export async function onRequestGet({ request, env }: PagesFunctionContext): Prom
 
   let supabaseUser: { id?: string } | null = null
   try {
-    const supabaseBaseUrl = env.SUPABASE_URL!.replace(/\/$/, '')
+    const supabaseBaseUrl = supabaseBindings.SUPABASE_URL!.replace(/\/$/, '')
     const authResponse = await fetch(`${supabaseBaseUrl}/auth/v1/user`, {
       method: 'GET',
       headers: {
-        apikey: env.SUPABASE_PUBLISHABLE_KEY!,
+        apikey: supabaseBindings.SUPABASE_PUBLISHABLE_KEY!,
         Authorization: `Bearer ${accessToken}`,
         Accept: 'application/json',
       },
