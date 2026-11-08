@@ -201,6 +201,7 @@ test('workspace bookmark editor opens and closes without writing data', async ({
 })
 
 test('Workspace overview editor previews visibility, order and width changes without saving', async ({ page }) => {
+  await mockBalancedDashboardLayout(page)
   await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
   const overview = page.locator('.workspace-overview')
   await expect(overview).toBeVisible()
@@ -971,6 +972,17 @@ async function mockBalancedDashboardLayout(page: Page, forceStackedWidgets = fal
                     { id: 'workspace', visible: true, span: 4 },
                   ],
             },
+          },
+          // Keep Workspace overview independent from persistent QA-account preferences.
+          workspaceDashboard: {
+            version: 1,
+            widgets: [
+              { id: 'bookmarks', visible: true, span: 3 },
+              { id: 'pending-todos', visible: true, span: 3 },
+              { id: 'completed-todos', visible: true, span: 3 },
+              { id: 'notes', visible: true, span: 3 },
+              { id: 'cloudflare-analytics', visible: false, span: 6 },
+            ],
           },
         },
       }
