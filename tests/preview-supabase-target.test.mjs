@@ -10,7 +10,7 @@ import {
 } from '../scripts/verify-preview-supabase-target.mjs'
 
 const expectedRef = 'kystcwxlqqzgjbdhdmap'
-const expectedOrigin = `https://${expectedRef}.supabase.co`
+const expectedOrigin = 'https://' + expectedRef + '.supabase.co'
 const expectedSha = 'a'.repeat(40)
 const previewUrl = 'https://8d8d811b.alaxee-start.pages.dev'
 
@@ -32,7 +32,7 @@ test('discovers static, side-effect and dynamic module imports', () => {
     'import "./polyfill.js";',
     'const loadWidget = () => import("../widgets/widget-host.js");',
     'import("https://remote.example/widget.js");',
-  ].join('\\n')
+  ].join('\n')
   assert.deepEqual(
     extractJavaScriptImports(source).sort(),
     ['../widgets/widget-host.js', './polyfill.js', './supabase-client.js', 'https://remote.example/widget.js'].sort(),
@@ -40,8 +40,11 @@ test('discovers static, side-effect and dynamic module imports', () => {
 })
 
 test('does not mistake a hostname prefix for the exact Supabase origin', () => {
-  const spoofed = extractSupabaseOrigins(`const url = "${expectedOrigin}.attacker.example";`)
-  assert.throws(() => assertExpectedSupabaseOrigin(spoofed, expectedRef), /does not contain the approved Supabase host/)
+  const spoofed = extractSupabaseOrigins('const url = "' + expectedOrigin + '.attacker.example";')
+  assert.throws(
+    () => assertExpectedSupabaseOrigin(spoofed, expectedRef),
+    /does not contain the approved Supabase host/,
+  )
 })
 
 test('accepts only the exact approved host and the inert application placeholder', () => {
@@ -63,10 +66,10 @@ test('verifies the build marker and recursively scans same-origin JavaScript mod
   const fetchImpl = async (url, options) => {
     requests.push({ url: String(url), redirect: options.redirect })
     const body = String(url).includes('/assets/index.js')
-      ? `const supabaseUrl = "${expectedOrigin}"; import("./nested.js");`
+      ? 'const supabaseUrl = "' + expectedOrigin + '"; import("./nested.js");'
       : String(url).includes('/assets/nested.js')
-        ? `const placeholder = "https://placeholder.supabase.co";`
-        : `<meta name="alaxee-build-sha" content="${expectedSha}"><script type="module" src="/assets/index.js"></script>`
+        ? 'const placeholder = "https://placeholder.supabase.co";'
+        : '<meta name="alaxee-build-sha" content="' + expectedSha + '"><script type="module" src="/assets/index.js"></script>'
     return { ok: true, url: String(url), text: async () => body }
   }
 
@@ -87,7 +90,7 @@ test('rejects a cross-origin module import before credentials can be injected', 
     url: String(url),
     text: async () => String(url).includes('/assets/index.js')
       ? 'import("https://evil.example/remote.js");'
-      : `<meta name="alaxee-build-sha" content="${expectedSha}"><script type="module" src="/assets/index.js"></script>`,
+      : '<meta name="alaxee-build-sha" content="' + expectedSha + '"><script type="module" src="/assets/index.js"></script>',
   })
   await assert.rejects(
     verifyPreviewSupabaseTarget({ previewUrl, expectedSha, expectedProjectRef: expectedRef, fetchImpl }),
@@ -99,7 +102,7 @@ test('rejects an unexpected final response origin caused by redirect', async () 
   const fetchImpl = async (url) => ({
     ok: true,
     url: String(url).includes('assets/index.js') ? 'https://redirect.attacker.example/assets/index.js' : String(url),
-    text: async () => `<meta name="alaxee-build-sha" content="${expectedSha}"><script type="module" src="/assets/index.js"></script>`,
+    text: async () => '<meta name="alaxee-build-sha" content="' + expectedSha + '"><script type="module" src="/assets/index.js"></script>',
   })
   await assert.rejects(
     verifyPreviewSupabaseTarget({ previewUrl, expectedSha, expectedProjectRef: expectedRef, fetchImpl }),

@@ -32,12 +32,6 @@ jobs:
           node-version: 22.16.0
           cache: npm
 
-      - name: Validate dedicated QA credentials
-        shell: bash
-        run: |
-          test -n "$QA_TEST_EMAIL" || { echo "::error::Missing repository secret QA_TEST_EMAIL"; exit 1; }
-          test -n "$QA_TEST_PASSWORD" || { echo "::error::Missing repository secret QA_TEST_PASSWORD"; exit 1; }
-
       - name: Install project dependencies
         run: npm ci --no-audit --no-fund
 

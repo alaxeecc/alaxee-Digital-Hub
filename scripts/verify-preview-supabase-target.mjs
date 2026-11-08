@@ -1,17 +1,17 @@
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 
-const SUPABASE_ORIGIN_PATTERN = /https:\/\/[a-z0-9-]+\.supabase\.co(?=[:/?#"'\x60\s]|$)/gi
+const SUPABASE_ORIGIN_PATTERN = /https:\/\/[a-z0-9-]+\.supabase\.co(?=[:/?#"'\\x60\s]|$)/gi
 const PLACEHOLDER_SUPABASE_ORIGIN = 'https://placeholder.supabase.co'
 
 function readAttribute(tag, name) {
-  const pattern = new RegExp('\\\\b' + name + '\\\\s*=\\\\s*"([^"]*)"', 'i')
+  const pattern = new RegExp('\\b' + name + '\\s*=\\s*"([^"]*)"', 'i')
   return tag.match(pattern)?.[1] ?? null
 }
 
 export function extractJavaScriptAssets(html) {
   const assets = new Set()
-  for (const match of html.matchAll(/<(script|link)\\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
     const tag = match[0]
     const kind = match[1].toLowerCase()
     const rel = readAttribute(tag, 'rel')
@@ -22,14 +22,14 @@ export function extractJavaScriptAssets(html) {
         ? readAttribute(tag, 'href')
         : null
 
-    if (candidate && /\\.m?js(?:\\?|$)/i.test(candidate)) assets.add(candidate)
+    if (candidate && /\.m?js(?:\?|$)/i.test(candidate)) assets.add(candidate)
   }
   return [...assets]
 }
 
 export function extractJavaScriptImports(source) {
   const imports = new Set()
-  const pattern = /(?:\\bfrom\\s*|\\bimport\\s*(?:\\(\\s*)?)(["'])([^"']+)\\1/g
+  const pattern = /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"']+)\1/g
   for (const match of source.matchAll(pattern)) imports.add(match[2])
   return [...imports]
 }
@@ -48,8 +48,7 @@ export function assertExpectedSupabaseOrigin(origins, expectedProjectRef) {
   const expectedOrigin = 'https://' + expectedProjectRef + '.supabase.co'
   const normalizedOrigins = origins.map((origin) => {
     try {
-      const url = new URL(origin)
-      return url.origin.toLowerCase()
+      return new URL(origin).origin.toLowerCase()
     } catch {
       return String(origin).toLowerCase()
     }
@@ -89,7 +88,7 @@ export async function verifyPreviewSupabaseTarget({
   const preview = new URL(previewUrl)
   if (
     preview.protocol !== 'https:'
-    || !/^[a-f0-9]{8}\\.alaxee-start\\.pages\\.dev$/i.test(preview.hostname)
+    || !/^[a-f0-9]{8}\.alaxee-start\.pages\.dev$/i.test(preview.hostname)
     || preview.username
     || preview.password
     || preview.port
@@ -109,7 +108,7 @@ export async function verifyPreviewSupabaseTarget({
   assertPreviewResponseUrl(response, preview.origin)
 
   const html = await response.text()
-  const markerTag = [...html.matchAll(/<meta\\b[^>]*>/gi)]
+  const markerTag = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .map((match) => match[0])
     .find((tag) => readAttribute(tag, 'name') === 'alaxee-build-sha')
   const actualSha = markerTag ? readAttribute(markerTag, 'content') : null
@@ -128,7 +127,7 @@ export async function verifyPreviewSupabaseTarget({
   while (queue.length > 0) {
     const specifier = queue.shift()
     const assetUrl = new URL(specifier, preview.origin)
-    if (assetUrl.origin !== preview.origin || !/\\.m?js$/i.test(assetUrl.pathname)) {
+    if (assetUrl.origin !== preview.origin || !/\.m?js$/i.test(assetUrl.pathname)) {
       throw new Error('Preview module escaped the immutable deployment origin or is not JavaScript: ' + assetUrl.href)
     }
     if (visited.has(assetUrl.href)) continue
@@ -150,7 +149,7 @@ export async function verifyPreviewSupabaseTarget({
     for (const origin of extractSupabaseOrigins(source)) origins.add(origin)
     for (const imported of extractJavaScriptImports(source)) {
       const resolved = new URL(imported, assetUrl)
-      if (resolved.origin !== preview.origin || !/\\.m?js$/i.test(resolved.pathname)) {
+      if (resolved.origin !== preview.origin || !/\.m?js$/i.test(resolved.pathname)) {
         throw new Error('Preview JavaScript references a non-local module import: ' + imported)
       }
       if (!visited.has(resolved.href)) queue.push(resolved.href)
@@ -180,14 +179,14 @@ async function main() {
   process.stdout.write(
     'Verified immutable Preview ' + result.previewOrigin + ' at ' + result.buildSha
     + '; Supabase host ' + result.supabaseOrigin
-    + '; inspected ' + result.javascriptAssetsInspected + ' JavaScript asset(s).\\n',
+    + '; inspected ' + result.javascriptAssetsInspected + ' JavaScript asset(s).\n',
   )
 }
 
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : null
 if (invokedPath && import.meta.url === pathToFileURL(invokedPath).href) {
   main().catch((error) => {
-    process.stderr.write('::error::' + error.message + '\\n')
+    process.stderr.write('::error::' + error.message + '\n')
     process.exitCode = 1
   })
 }
