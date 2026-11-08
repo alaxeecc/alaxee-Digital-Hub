@@ -4086,3 +4086,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Deletion remains pending:** no Supabase Dashboard login or saved Supabase session is yet confirmed. Do not run browser actions requiring authentication or delete the account before the owner reports that Save profile completed. Exact target identity remains the preflight-verified obsolete QA user; only that UID is in scope.
 - **Next action:** owner opens the displayed setup URL, completes Supabase Dashboard login and clicks Save profile; then run one authenticated browser task to permanently delete only the specified Auth user via Authentication > Users and verify protected accounts.
 - **Safety:** no Auth users, sessions, DB rows, Storage objects, passwords, tokens, GitHub Secrets, RLS, schema, source, PR, Cloudflare settings, Production or DNS changed in this work unit.
+
+
+## 240. Permanently removed the obsolete Singapore QA Auth identity — 2026-11-09 (Asia/Seoul)
+
+- **Canonical refs:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #24 remains Open / Draft / unmerged at `8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`; shared checkpoint branch before this write `docs/v0.4-architecture-foundation@91ec560f847aa7d5cc023683b0010cd8e6a3be13`.
+- **Owner authorization and exact targeting:** owner explicitly confirmed the intended obsolete test identity in the Singapore Supabase project. Its email and Auth UUID were matched against the live preflight before deletion; personal identifiers are not repeated in this checkpoint.
+- **Deletion:** used Supabase Dashboard → Authentication → Users → Delete user. Dashboard confirmed successful hard/permanent deletion (not soft delete).
+- **Post-delete verification:** the target Auth user is absent; its Auth identity and sessions are absent; all cascading user-owned rows in `profiles`, `user_settings`, `public_pages`, `bookmarks`, `todos`, and `notes` are absent. It had zero Storage objects before deletion and still has zero.
+- **Protected identities:** the owner identity and selected sole QA identity remain present. A fresh SQL verification confirmed the owner's profile, settings, public-page, bookmark, todo, note, and Storage-object counts exactly match the pre-delete baseline. The QA identity still has one profile, one settings row, and one default-disabled public-page row.
+- **Platform validation:** PR #24 remains Open / Draft / unmerged, head `8c718bc5f4d361278fc9bab43d4a3a20e0dd2fde`, base `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c). Exact-head CI run `42499037556` and Virtual QA run `42499037486` remain successful; no rerun because this work changed only Supabase user data and this checkpoint, not application source. The existing PR Preview was not redeployed.
+- **Safety:** no other Auth user, password, Session, Storage object, GitHub Secret, source code, Cloudflare setting, Production environment, DNS, schema, or RLS policy was changed. No SQL was used to mutate managed Auth tables.
+- **Next action:** no further account deletion is pending. Preserve the two verified accounts; handle QA credential / GitHub Secret rotation as a separate authorized task if needed.
