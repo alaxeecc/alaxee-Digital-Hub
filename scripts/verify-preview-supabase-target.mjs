@@ -15,9 +15,10 @@ export function extractJavaScriptAssets(html) {
     const tag = match[0]
     const kind = match[1].toLowerCase()
     const rel = readAttribute(tag, 'rel')
-    const candidate = kind === 'script'
+    const type = readAttribute(tag, 'type')
+    const candidate = kind === 'script' && type?.toLowerCase() === 'module'
       ? readAttribute(tag, 'src')
-      : rel?.toLowerCase() === 'modulepreload'
+      : kind === 'link' && rel?.toLowerCase() === 'modulepreload'
         ? readAttribute(tag, 'href')
         : null
 
@@ -57,7 +58,11 @@ export function assertExpectedSupabaseOrigin(origins, expectedProjectRef) {
   )
 
   if (!origins.includes(expectedOrigin)) {
-    throw new Error('Preview bundle does not contain the approved Supabase host: ' + expectedOrigin)
+    const observed = origins.length > 0 ? origins.join(', ') : '(none found)'
+    throw new Error(
+      'Preview bundle does not contain the approved Supabase host: ' + expectedOrigin
+      + '. Observed Supabase host(s): ' + observed,
+    )
   }
   if (unexpected.length > 0) {
     throw new Error('Preview bundle contains unapproved Supabase host(s): ' + unexpected.join(', '))
