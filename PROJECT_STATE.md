@@ -3499,3 +3499,11 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Production qualification:** the Cloudflare Pages check for the exact main merge SHA reports successful deployment and provides the immutable `pages.dev` deployment URL. The check output does not explicitly label the deployment as Production or provide the canonical production-domain build marker. Direct HTTP verification of `https://alaxee-start.pages.dev` was unavailable from this runtime due DNS/network resolution failure. Therefore canonical-domain serving of the exact SHA remains **unverified**; do not overstate this as a separately verified production-domain smoke test.
 - **Safety:** no manual merge, no direct push to `main`, no production configuration/DNS/secret/database/RLS changes, and no workflow reruns.
 - **Next action:** if production-domain certainty is required, verify the canonical Pages domain and its build marker from an environment with network access; otherwise continue from the merged `main` SHA above.
+
+
+## 196. PR #21 production-domain owner acceptance confirmed — 2026-11-08 (Asia/Seoul)
+
+- Owner explicitly confirmed that the canonical site `https://alaxee-start.pages.dev` loads normally and no issues were found; production acceptance is complete based on owner browser verification.
+- This closes the previous checkpoint's outstanding canonical-domain smoke-test item. Keep the distinction: immutable Pages deployment check for main SHA `ff7017d93c178f12e9b94777a13d18b90fc4dd0c` was independently reported successful; canonical-domain runtime behavior was verified by the owner, not by this integration's HTTP probe.
+- PR #21 remains closed/merged. Live `main` remains `ff7017d93c178f12e9b94777a13d18b90fc4dd0c`. No new application code, production configuration, DNS, database/RLS, or workflow changes were made.
+- **Next action:** continue the next ALAXEE Start work item from the merged main SHA; no remaining acceptance action for PR #21.
