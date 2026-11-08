@@ -3425,3 +3425,16 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Blocker:** Virtual QA test step has failed, while report/artifact upload remains in progress. Failure cause and full run conclusion are not yet verified. Exact Preview URL/build marker and browser smoke remain unverified.
 - **Next action:** after the existing Virtual QA run finishes, inspect its final result and failure report once; only if it completed successfully should the exact Preview URL/build marker and browser smoke be verified.
 - **Safety:** no rerun/polling, no main/PR merge, no Production, Cloudflare configuration, DNS, Supabase schema/data/RLS, credentials or user data changes.
+
+
+## 190. PR #21 Virtual QA completed with unrelated visual-contract failures; exact Preview confirmed — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` and shared `PROJECT_STATE.md`. PR #21 remains Open / Draft. Fetched feature commit metadata confirms exact head `7696a1e2f90c04a96c7ec74aa6b092e8d6c015a7`, title `fix: validate locally stored region probe history`.
+- Checked existing Virtual QA run `42457235280` once; Chromium job `128658759136` is now `completed / failure`. Read its job log once and artifact listing once. No rerun or polling.
+- **Exact Preview verified in the job log:** `https://02b9c701.alaxee-start.pages.dev`. The workflow fetched the HTML with cache bypass and confirmed `name="alaxee-build-sha" content="7696a1e2f90c04a96c7ec74aa6b092e8d6c015a7"`; the marker matches the complete requested SHA.
+- Virtual QA failure is in existing visual-contract tests, not in the region-probe page: `e2e/visual-qa.spec.ts:203` expected 4 `.workspace-stat` elements but observed 5; `e2e/visual-qa.spec.ts:375` likewise expected 4 and observed 5. Both tests failed again on retry; the remaining listed browser tests passed. The failing tests concern Workspace overview/card layout, outside the standalone static probe's scope. Do not assume these failures are harmless or alter/delete tests to bypass them.
+- Artifact upload step ran, but GitHub Actions reported storage quota exceeded; artifact listing is empty. The job log itself provides the failure evidence. This is separate from the test failure.
+- Because the user's instruction conditioned the separate browser smoke on Virtual QA passing, no additional browser smoke was run. The exact Preview and marker are verified, but the probe's independent browser smoke remains unverified. Do not present it as fully accepted/ready.
+- CI run `42457235295` previously passed for this same full SHA; not rerun.
+- **Next action:** investigate why the current Virtual QA branch reports 5 Workspace stats while its existing assertions expect 4, using the failure evidence and source comparison; keep PR #21 Draft until required QA is green. Do not change main or rerun workflows without the normal reviewed fix.
+- **Safety:** no main, PR merge, Production, Cloudflare settings, DNS, Supabase schema/data/RLS, credentials or user data changes. No browser smoke or user-facing test link issued.
