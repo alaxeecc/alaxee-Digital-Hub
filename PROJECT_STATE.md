@@ -3327,3 +3327,11 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Not run yet:** no authenticated test was launched, no QA credentials were used, and no Preview backend was contacted. Runtime validation is blocked until the owner-verified isolated Supabase project ref is supplied and the exact Preview SHA is confirmed. Static review only; typecheck/build/Playwright execution remain pending.
 - Canonical main remains `44016ebd7b827f596e9fc2c20aaf185baa000eea`; shared branch parent before this checkpoint was `fdd41160a80ea3ab29db654037c27a93402dc1a5`. PR #19 remains separate and Draft at `72d1a0351b447cc078741c963c8e336f9e3ab80f`. No main, Production, database, schema, RLS, DNS, or user data changes.
 - **Next action:** verify the isolated QA Supabase project ref and configure `QA_EXPECTED_SUPABASE_PROJECT_REF`; then run only `npm run qa:startup-authenticated` against the immutable Preview matching the implementation SHA.
+
+
+## 181. Tightened diagnostic isolation and immutable Preview guard — 2026-11-08 (Asia/Seoul)
+
+- Static adversarial review of the initial harness found that the base Playwright config's default branch-alias URL could be used if the caller omitted `PLAYWRIGHT_BASE_URL`, and the first URL guard accepted non-immutable host labels. Tightened both setup and measurement tests to require an eight-hex immutable Cloudflare Pages Preview host before any login navigation.
+- Tightened the setup network guard to block all Supabase Auth/REST/Storage API paths unless the host is exactly the explicitly approved `<QA_EXPECTED_SUPABASE_PROJECT_REF>.supabase.co`; non-standard/custom hosts are rejected before the request leaves the browser. Removed an unused declaration and added a short event-drain window after each readiness measurement so request-finished aggregates are less likely to omit just-completed events.
+- This is a static code correction only. No test, authentication, QA credential use, Preview browser session or backend request was performed. Current code commit before this correction: `343265e3ddd71b25268d8deb013dd0bb1ca9cd78`.
+- **Next action:** inspect the resulting commit and exact Preview marker, then wait for an owner-verified isolated QA project ref before running the dedicated diagnostic.

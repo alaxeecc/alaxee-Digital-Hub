@@ -4,8 +4,6 @@ import path from 'node:path'
 
 const authFile = path.resolve('playwright/.auth/qa-startup-user.json')
 const sampleCount = 3
-const allowedWidgetIds = new Set(['hero', 'weather', 'search', 'bookmarks', 'workspace'])
-
 type RequestSample = {
   category: string
   resourceType: string
@@ -214,6 +212,7 @@ test('records privacy-safe authenticated Home cold and warm loading milestones',
       await page.goto('/', { waitUntil: 'domcontentloaded' })
       await waitForHomeReadiness(page)
       const coldReadyAt = Date.now() - navigationEpoch
+      await page.waitForTimeout(150)
       const coldMilestones = await collectMilestones(page)
       const coldRequests = [...requestSamples]
       requestSamples.length = 0
@@ -222,6 +221,7 @@ test('records privacy-safe authenticated Home cold and warm loading milestones',
       await page.reload({ waitUntil: 'domcontentloaded' })
       await waitForHomeReadiness(page)
       const warmReadyAt = Date.now() - navigationEpoch
+      await page.waitForTimeout(150)
       const warmMilestones = await collectMilestones(page)
 
       samples.push({

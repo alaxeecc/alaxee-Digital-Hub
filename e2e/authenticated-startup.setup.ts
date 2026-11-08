@@ -11,6 +11,7 @@ test('authenticate only against the explicitly approved isolated Supabase projec
 
   expect(email, 'Set QA_TEST_EMAIL to the dedicated test-only account.').toBeTruthy()
   expect(password, 'Set QA_TEST_PASSWORD to the dedicated test-only account password.').toBeTruthy()
+  expect(process.env.PLAYWRIGHT_BASE_URL, 'Use the immutable eight-hex Cloudflare Preview URL, never the branch alias or Production.').toMatch(/^https:\/\/[a-f0-9]{8}\\.alaxee-start\\.pages\\.dev$/)
   expect(
     expectedProjectRef,
     'Set QA_EXPECTED_SUPABASE_PROJECT_REF to the verified isolated QA Supabase project ref. Login is blocked without it.',
@@ -21,8 +22,11 @@ test('authenticate only against the explicitly approved isolated Supabase projec
 
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
-    if (url.hostname.endsWith('.supabase.co')) {
-      const projectRef = url.hostname.slice(0, -'.supabase.co'.length)
+    const isSupabaseApi = /^\/(auth|rest|storage)\/v1\//.test(url.pathname)
+    if (isSupabaseApi) {
+      const projectRef = url.hostname.endsWith('.supabase.co')
+        ? url.hostname.slice(0, -'.supabase.co'.length)
+        : 'non-standard-host'
       observedProjectRef = projectRef
       if (projectRef !== expectedProjectRef) {
         rejectedProjectRef = projectRef
