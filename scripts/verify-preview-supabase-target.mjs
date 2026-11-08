@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url'
 import path from 'node:path'
 
-const SUPABASE_ORIGIN_PATTERN = /https:\/\/[a-z0-9-]+\.supabase\.co(?=[:/?#"'\\s]|$)/gi
+const SUPABASE_ORIGIN_PATTERN = /https:\/\/[a-z0-9-]+\.supabase\.co(?=[:/?#"' \x60\s]|$)/gi
 const PLACEHOLDER_SUPABASE_ORIGIN = 'https://placeholder.supabase.co'
 
 function readAttribute(tag, name) {
