@@ -1354,6 +1354,16 @@ test('primary Home widgets fill their 12-column row across visual directions and
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await expectHomeWidgetGalleryReady(page)
 
+    // Keep geometry probes independent from entrance transforms and font loading.
+    await page.evaluate(() => document.fonts.ready)
+    await page.addStyleTag({
+      content: '.home-widget.widget-hero, .home-widget.widget-weather { animation: none !important; transition: none !important; }',
+    })
+    const waitForLayoutRefresh = () => page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    }))
+    await waitForLayoutRefresh()
+
     // Stop a late initial preference restore from replacing these visual probes.
     await page.evaluate(() => {
       window.dispatchEvent(new Event('alaxee:appearance-load-superseded'))
@@ -1361,6 +1371,7 @@ test('primary Home widgets fill their 12-column row across visual directions and
 
     for (const preset of ['nebula', 'abyss', 'ember', 'moonlit'] as const) {
       await page.evaluate((id) => { document.documentElement.dataset.visualPreset = id }, preset)
+      await waitForLayoutRefresh()
       const metrics = await page.evaluate(() => {
         const grid = document.querySelector<HTMLElement>('.home-layout-grid')
         const hero = document.querySelector<HTMLElement>('.home-widget.widget-hero')
