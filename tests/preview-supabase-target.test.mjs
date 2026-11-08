@@ -60,11 +60,11 @@ test('discovers static, side-effect and dynamic module imports', () => {
 
 test('ignores import-like text inside strings and comments', () => {
   const source = [
-    \`const warning = "Add \\\`import '@supabase/supabase-js/tracing'\\\` at entry";\`,
-    \`const example = "import('./not-a-real-module.js')";\`,
-    \`// import './line-comment.js'\`,
-    \`/* import('./block-comment.js') */\`,
-  ].join('\n')
+    "const warning = \"Add import '@supabase/supabase-js/tracing' at entry\";",
+    "const example = \"import('./not-a-real-module.js')\";",
+    "// import './line-comment.js'",
+    "/* import('./block-comment.js') */",
+  ].join('\\n')
   assert.deepEqual(extractJavaScriptImports(source), [])
 })
 
