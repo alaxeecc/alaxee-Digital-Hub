@@ -70,12 +70,12 @@ test('fails closed when Preview bundle contains the Sydney production host', () 
   )
 })
 
-test('fails closed when the approved QA host is absent', () => {
+test('fails closed and reports only observed hostnames when the approved QA host is absent', () => {
   assert.throws(
     () => assertExpectedSupabaseOrigin(
       ['https://placeholder.supabase.co'],
       'kystcwxlqqzgjbdhdmap',
     ),
-    /does not contain the approved Supabase host/,
+    /does not contain the approved Supabase host.*Observed Supabase host\(s\): https:\/\/placeholder\.supabase\.co/,
   )
 })
