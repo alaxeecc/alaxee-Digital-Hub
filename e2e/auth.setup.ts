@@ -21,6 +21,7 @@ test('sign in with the dedicated QA account', async ({ page }) => {
         && requestUrl.searchParams.get('grant_type') === 'password'
       ) {
         authRequestFailures.push({
+          hostname: requestUrl.hostname,
           path: requestUrl.pathname,
           errorText: (request.failure()?.errorText ?? 'unknown').slice(0, 120),
         })
