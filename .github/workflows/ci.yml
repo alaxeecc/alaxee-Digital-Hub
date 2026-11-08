@@ -24,6 +24,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.16.0
+      - name: Verify the canonical Supabase migration baseline
+        run: npm run supabase:migrations:check
       - name: Check whether the lockfile is already committed
         id: lockfile
         run: |

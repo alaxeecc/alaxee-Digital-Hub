@@ -1,8 +1,12 @@
+-- Recovered from applied Supabase migration history 20261108082312 (0003_wallpapers_storage).
+-- Keep the 14-digit version in this filename stable.
+-- Supabase Branching provides the transaction boundary; do not add BEGIN/COMMIT.
+
 -- Alaxee Start v1.0：用户自定义壁纸私有存储
--- 在 Supabase Dashboard → SQL Editor 中运行一次。
+-- Applied by the Supabase migration runner; do not execute manually in SQL Editor.
 -- 壁纸仅允许所属账号读取，不会因公开主页开启而变成公开文件。
 
-begin;
+
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -53,5 +57,3 @@ using (
   bucket_id = 'wallpapers'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
-
-commit;

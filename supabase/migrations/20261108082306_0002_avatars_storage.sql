@@ -1,9 +1,13 @@
+-- Recovered from applied Supabase migration history 20261108082306 (0002_avatars_storage).
+-- Keep the 14-digit version in this filename stable.
+-- Supabase Branching provides the transaction boundary; do not add BEGIN/COMMIT.
+
 -- Alaxee Start v0.9.1：私有头像文件存储
--- 在 Supabase Dashboard → SQL Editor 中运行一次。
+-- Applied by the Supabase migration runner; do not execute manually in SQL Editor.
 -- 头像上传到私有 Storage；数据库只保存 storage:avatars/... 文件引用。
 -- 只有本人能读取自己的头像；仅当公开主页已启用时，访客才可以读取对应头像。
 
-begin;
+
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -96,5 +100,3 @@ using (
   bucket_id = 'avatars'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
-
-commit;
