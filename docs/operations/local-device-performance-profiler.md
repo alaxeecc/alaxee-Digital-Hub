@@ -19,7 +19,7 @@ Requirements:
 - Internet access for the first PresentMon download.
 - A one-time Windows elevation approval may be shown for PresentMon's ETW capture.
 
-Set \`ALAXEE_PERF_URL\` to use a different ALAXEE Start deployment. The default target is the project's Pages hostname. The profiler uses a clean temporary Edge profile and does not sign in or write application data.
+Set \`ALAXEE_PERF_URL\` to use a different ALAXEE Start deployment. The default target is the project's Pages hostname. The profiler uses a clean temporary Edge profile and does not sign in or write application data. The retained PresentMon CSV is filtered to that isolated Edge process family; unrelated Edge windows are not included in the report.
 
 ## What it does
 

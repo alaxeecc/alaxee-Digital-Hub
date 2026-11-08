@@ -9,6 +9,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   analyzePresentMonCsv,
+  parsePresentMonCsv,
   renderPerformanceReportHtml,
   serializeRowsAsCsv,
 } from './perf-core.mjs'
@@ -370,6 +371,7 @@ async function main() {
   const report = {
     generatedAt: new Date().toISOString(),
     presentMonVersion: PRESENTMON.version,
+    presentMonAssetSha256: PRESENTMON.sha256,
     device,
     browserVersion: null,
     browserChannel: 'msedge',
@@ -499,7 +501,9 @@ async function main() {
     report.captureValid = report.scenarios.length === SCENARIOS.length && report.scenarios.every((scenario) => scenario.presentMon.captureValid)
     const targetRows = report.scenarios.flatMap((scenario) => scenario.presentMon.frames)
     for (const scenario of report.scenarios) delete scenario.presentMon.frames
-    const files = await writeReport(report, outputDir, rawCsv, targetRows)
+    const edgeFamilyRows = parsePresentMonCsv(rawCsv).rows.filter((row) => targetProcessIds.includes(Number(row.ProcessID)))
+    const edgeFamilyCsv = serializeRowsAsCsv(edgeFamilyRows)
+    const files = await writeReport(report, outputDir, edgeFamilyCsv, targetRows)
     console.log('')
     console.log('ALAXEE Start 本机性能基线报告已生成：')
     console.log(files.html)
