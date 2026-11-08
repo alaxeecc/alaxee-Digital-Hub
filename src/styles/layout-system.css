@@ -2540,3 +2540,239 @@
     margin-bottom: 5px;
   }
 }
+
+/* Desktop Home automatically compacts only when its measured content exceeds
+   the available first-screen height. Saved widget spans and layout profiles
+   are never rewritten; the balanced spans below are a temporary presentation. */
+@media (min-width: 901px) {
+  .home-view.home-fit-compact {
+    padding-top: clamp(4px, .7vh, 8px);
+    padding-bottom: 4px;
+    gap: clamp(6px, .8vh, 9px);
+  }
+
+  .home-view.home-fit-compact .home-toolbar .customize-button {
+    min-height: 30px;
+    padding-block: 6px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid {
+    row-gap: clamp(5px, .65vh, 7px);
+    column-gap: clamp(8px, .8vw, 12px);
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero,
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather,
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather .widget-host > *,
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero .hero-card,
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 84px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero .hero-card {
+    padding: 8px 11px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero .clock-display {
+    font-size: clamp(28px, 2.7vw, 32px);
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero .greeting {
+    font-size: 11px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather .weather-card {
+    padding: 6px 8px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather .weather-main strong {
+    font-size: 22px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-search .search-panel {
+    height: 38px;
+    min-height: 38px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
+    padding: 7px 9px 8px;
+    gap: 6px;
+  }
+
+  .home-view.home-fit-compact .shortcut-widget .section-heading h3,
+  .home-view.home-fit-compact .personal-services-heading h3 {
+    font-size: 12px;
+  }
+
+  .home-view.home-fit-compact .personal-services-block {
+    gap: 4px;
+    padding-bottom: 5px;
+  }
+
+  .home-view.home-fit-compact .personal-service-grid {
+    gap: 5px;
+  }
+
+  .home-view.home-fit-compact .personal-service-card {
+    min-height: 44px;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 5px 7px;
+  }
+
+  .home-view.home-fit-compact .personal-service-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .home-view.home-fit-compact .shortcut-widget .shortcut-grid {
+    gap: 5px;
+  }
+
+  .home-view.home-fit-compact .shortcut-widget .shortcut-card {
+    min-height: 36px;
+    padding: 4px 7px;
+    gap: 5px;
+  }
+
+  .home-view.home-fit-compact .shortcut-widget .shortcut-icon {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+    min-height: 66px;
+    padding: 7px 10px;
+    gap: 8px;
+  }
+
+  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-workspace .workspace-teaser h3 {
+    font-size: 12px;
+  }
+
+  .app-shell-home .home-fit-compact ~ .footer,
+  .app-shell-home > .footer {
+    margin-top: 5px;
+    margin-bottom: 5px;
+  }
+
+  .home-view.home-fit-dense {
+    padding-top: 2px;
+    padding-bottom: 3px;
+    gap: 5px;
+  }
+
+  .home-view.home-fit-dense .home-toolbar .customize-button {
+    min-height: 28px;
+    padding-block: 5px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid {
+    row-gap: 4px;
+    column-gap: 7px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero,
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather,
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather .widget-host > *,
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero .hero-card,
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 72px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero .hero-card {
+    padding: 6px 9px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero .clock-display {
+    font-size: clamp(25px, 2.5vw, 28px);
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero .greeting {
+    font-size: 10px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather .weather-card {
+    padding: 5px 7px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather .weather-main strong {
+    font-size: 20px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-search .search-panel {
+    height: 34px;
+    min-height: 34px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
+    padding: 5px 7px 6px;
+    gap: 4px;
+  }
+
+  .home-view.home-fit-dense .personal-services-block {
+    gap: 3px;
+    padding-bottom: 3px;
+  }
+
+  .home-view.home-fit-dense .personal-service-grid,
+  .home-view.home-fit-dense .shortcut-widget .shortcut-grid {
+    gap: 4px;
+  }
+
+  .home-view.home-fit-dense .personal-service-card {
+    min-height: 36px;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  .home-view.home-fit-dense .personal-service-mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+  }
+
+  .home-view.home-fit-dense .personal-service-status {
+    padding: 3px 5px;
+    font-size: 8px;
+  }
+
+  .home-view.home-fit-dense .shortcut-widget .shortcut-card {
+    min-height: 30px;
+    padding: 3px 6px;
+    gap: 4px;
+  }
+
+  .home-view.home-fit-dense .shortcut-widget .shortcut-icon {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+    border-radius: 7px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+    min-height: 56px;
+    padding: 5px 8px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-workspace .workspace-teaser h3 {
+    font-size: 11px;
+  }
+
+  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-workspace .workspace-teaser p {
+    font-size: 9px;
+  }
+
+  .app-shell-home > .footer {
+    margin-top: 2px;
+    margin-bottom: 2px;
+  }
+}

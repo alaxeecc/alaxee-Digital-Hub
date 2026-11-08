@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowDown, Check, ChevronDown, ChevronUp,
   Eye, EyeOff, GripVertical, SlidersHorizontal, X,
@@ -60,6 +60,60 @@ const layoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const layoutMetadata = ref<Record<string, unknown>>({})
 const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
+const homeViewRef = ref<HTMLElement | null>(null)
+const homeFitLevel = ref(0)
+let homeFitObserver: ResizeObserver | null = null
+let homeFitFrame: number | null = null
+
+const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
+  hero: 7,
+  weather: 5,
+  search: 12,
+  bookmarks: 8,
+  workspace: 4,
+}
+
+function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
+  return homeFitLevel.value > 0
+    ? compactHomeSpans[widget.id] ?? widget.span
+    : widget.span
+}
+
+function scheduleHomeFitCheck() {
+  if (window.innerWidth <= 900 || homeFitFrame !== null) return
+
+  homeFitFrame = window.requestAnimationFrame(() => {
+    homeFitFrame = null
+    const homeElement = homeViewRef.value
+    if (!homeElement || window.innerWidth <= 900) return
+
+    if (homeElement.scrollHeight > homeElement.clientHeight + 1 && homeFitLevel.value < 2) {
+      homeFitLevel.value += 1
+      void nextTick(scheduleHomeFitCheck)
+    }
+  })
+}
+
+function handleHomeViewportResize() {
+  homeFitLevel.value = 0
+  scheduleHomeFitCheck()
+}
+
+function observeHomeFit() {
+  const homeElement = homeViewRef.value
+  if (!homeElement) return
+
+  if (typeof ResizeObserver === 'undefined') {
+    scheduleHomeFitCheck()
+    return
+  }
+
+  homeFitObserver = new ResizeObserver(scheduleHomeFitCheck)
+  homeFitObserver.observe(homeElement)
+  const grid = homeElement.querySelector<HTMLElement>('.home-layout-grid')
+  if (grid) homeFitObserver.observe(grid)
+  scheduleHomeFitCheck()
+}
 
 useDialogFocus(editorOpen, layoutEditorDialog, () => {
   editorOpen.value = false
@@ -434,10 +488,18 @@ onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
+  window.addEventListener('resize', handleHomeViewportResize, { passive: true })
+  await nextTick()
+  observeHomeFit()
   await initializeHome()
+  await nextTick()
+  scheduleHomeFitCheck()
 })
 onUnmounted(() => {
   weatherRequestSequence += 1
+  homeFitObserver?.disconnect()
+  if (homeFitFrame !== null) window.cancelAnimationFrame(homeFitFrame)
+  window.removeEventListener('resize', handleHomeViewportResize)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
@@ -445,7 +507,15 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="home-view" :class="[`density-${layout.density}`]">
+  <section
+    ref="homeViewRef"
+    class="home-view"
+    :class="[
+      `density-${layout.density}`,
+      { 'home-fit-compact': homeFitLevel > 0, 'home-fit-dense': homeFitLevel > 1 },
+    ]"
+    :data-home-fit-level="homeFitLevel"
+  >
     <div class="home-toolbar">
       <div class="home-context"><span class="pulse-dot"></span><span>YOUR PERSONAL DIGITAL SPACE</span></div>
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
@@ -457,7 +527,7 @@ onUnmounted(() => {
         :key="widget.id"
         class="home-widget"
         :class="[`widget-${widget.id}`, { 'widget-wide': widget.span === 12 }]"
-        :style="{ gridColumn: `span ${widget.span}` }"
+        :style="{ gridColumn: `span ${getHomeWidgetSpan(widget)}` }"
       >
         <WidgetHost
           :widget="getDashboardWidgetDefinition(widget.id)"
