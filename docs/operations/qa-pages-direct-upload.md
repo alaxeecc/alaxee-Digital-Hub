@@ -16,9 +16,18 @@ Create a new Direct Upload Cloudflare Pages project named alaxee-start-qa:
 
 The workflow does not create a Pages project. Before upload it reads the named project and fails unless it already exists, is Direct Upload (no Git source), and has production_branch=main. It deploys only to qa-pr-<pull-request-number> and independently checks that Cloudflare reports the deployment as preview for the exact full commit SHA.
 
+## GitHub plan prerequisite
+
+The repository is private. GitHub's current plan rules distinguish environment secrets from approval protection:
+
+- Private-repository Environments, Environment secrets, and Environment variables require GitHub Pro, GitHub Team, or GitHub Enterprise.
+- Required-reviewer protection for a private repository is not available on Free, Pro, or Team; it requires GitHub Enterprise. Do not assume the workflow's Environment reference creates an approval gate.
+- On a plan without private Environment support, the Environment secret/variable will not be available. Do not work around this by moving the Pages token into a repository secret.
+- On Pro/Team without Enterprise, environment-scoped credentials can be used, but deployment is not reviewer-gated. Keep the deploy job disabled until the owner explicitly accepts that risk or an alternative protected deployment mechanism is approved.
+
 ## GitHub Actions configuration
 
-Create a GitHub Environment named alaxee-start-qa-pages and configure at least one required reviewer. The Cloudflare Pages deployment token must be an Environment secret, not a repository secret:
+Create a GitHub Environment named alaxee-start-qa-pages. On GitHub Enterprise, configure at least one required reviewer and prevent self-review. On Pro/Team, configure any available environment branch restrictions, but do not describe them as an approval gate. The Cloudflare Pages deployment token must be an Environment secret, not a repository secret:
 
 - Secret: CLOUDFLARE_QA_PAGES_TOKEN.
 - Permission: Cloudflare Pages → Edit (Pages Write) on the ALAXEE Cloudflare account only.
