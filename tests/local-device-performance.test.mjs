@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   analyzePresentMonCsv,
   parsePresentMonCsv,
@@ -7,6 +8,19 @@ import {
   renderPerformanceReportHtml,
   serializeRowsAsCsv,
 } from '../scripts/performance/perf-core.mjs'
+
+
+const windowsInventoryScript = readFileSync(
+  new URL('../scripts/performance/windows-device-inventory.ps1', import.meta.url),
+  'utf8',
+)
+
+test('Windows display inventory references both Forms and Drawing assemblies', () => {
+  assert.match(
+    windowsInventoryScript,
+    /-ReferencedAssemblies\s+@\(\s*'System\.Windows\.Forms\.dll'\s*,\s*'System\.Drawing\.dll'\s*\)/,
+  )
+})
 
 const sampleCsv = [
   'Application,ProcessID,CPUStartQPCTime,DisplayedTime,MsBetweenDisplayChange,MsCPUBusy,MsGPUBusy,DisplayLatency,PresentMode,SwapChainAddress,VidPnSourceId',

@@ -65,7 +65,7 @@ public static class AlaxeeDisplayInventory {
     }
 }
 '@
-Add-Type -TypeDefinition $displaySource -ReferencedAssemblies 'System.Windows.Forms.dll'
+Add-Type -TypeDefinition $displaySource -ReferencedAssemblies @('System.Windows.Forms.dll', 'System.Drawing.dll')
 
 $os = Get-CimInstance Win32_OperatingSystem | Select-Object -First 1 Caption, Version, BuildNumber, OSArchitecture
 $gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
