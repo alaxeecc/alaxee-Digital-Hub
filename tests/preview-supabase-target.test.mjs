@@ -190,3 +190,62 @@ test('accepts only the expected public Publishable key and returns its fingerpri
     /unexpected Publishable key/,
   )
 })
+
+
+test('verifies the immutable Preview SHA, Singapore host, key and diagnostics together', async () => {
+  const key = 'sb_publishable_expected_123'
+  const fetchImpl = async (url) => ({
+    ok: true,
+    url: String(url),
+    text: async () => String(url).includes('/assets/index.js')
+      ? 'const supabaseUrl = "' + expectedOrigin + '"; const publishableKey = "' + key + '";'
+      : [
+        '<meta name="alaxee-build-sha" content="' + expectedSha + '">',
+        '<meta name="alaxee-supabase-preview-key-status" content="match">',
+        '<meta name="alaxee-supabase-preview-hostname" content="' + new URL(expectedOrigin).hostname + '">',
+        '<script type="module" src="/assets/index.js"></script>',
+      ].join(''),
+  })
+
+  const result = await verifyPreviewSupabaseTarget({
+    previewUrl: pagesPreviewUrl,
+    expectedSha,
+    expectedProjectRef: expectedRef,
+    expectedPublishableKey: key,
+    requirePreviewDiagnostics: true,
+    fetchImpl,
+  })
+
+  assert.equal(result.buildSha, expectedSha)
+  assert.equal(result.supabaseOrigin, expectedOrigin)
+  assert.equal(result.javascriptAssetsInspected, 1)
+  assert.match(result.keyFingerprint, /^[0-9a-f]{64}$/)
+})
+
+test('rejects immutable Preview diagnostic metadata that points to another project', async () => {
+  const key = 'sb_publishable_expected_123'
+  const fetchImpl = async (url) => ({
+    ok: true,
+    url: String(url),
+    text: async () => String(url).includes('/assets/index.js')
+      ? 'const supabaseUrl = "' + expectedOrigin + '"; const publishableKey = "' + key + '";'
+      : [
+        '<meta name="alaxee-build-sha" content="' + expectedSha + '">',
+        '<meta name="alaxee-supabase-preview-key-status" content="match">',
+        '<meta name="alaxee-supabase-preview-hostname" content="xcvxpallbauhpgigyxeh.supabase.co">',
+        '<script type="module" src="/assets/index.js"></script>',
+      ].join(''),
+  })
+
+  await assert.rejects(
+    verifyPreviewSupabaseTarget({
+      previewUrl: pagesPreviewUrl,
+      expectedSha,
+      expectedProjectRef: expectedRef,
+      expectedPublishableKey: key,
+      requirePreviewDiagnostics: true,
+      fetchImpl,
+    }),
+    /diagnostic metadata does not match/,
+  )
+})
