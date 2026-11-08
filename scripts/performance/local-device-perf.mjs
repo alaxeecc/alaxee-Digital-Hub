@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url'
 import {
   analyzePresentMonCsv,
   parsePresentMonCsv,
+  qpcTicksFromHrtime,
+  qpcTicksToMilliseconds,
   renderPerformanceReportHtml,
   serializeRowsAsCsv,
 } from './perf-core.mjs'
@@ -31,7 +33,6 @@ const SCENARIOS = [
 const SCENARIO_DURATION_MS = 6500
 const CAPTURE_DURATION_SECONDS = 42
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const qpcMilliseconds = () => Number(process.hrtime.bigint()) / 1_000_000
 
 function powershellPath() {
   const root = process.env.SystemRoot || 'C:\\Windows'
@@ -101,7 +102,7 @@ function spawnElevatedPresentMon(exePath, csvPath, pidFile, sessionName) {
     '--timed', String(CAPTURE_DURATION_SECONDS),
     '--terminate_after_timed',
     '--write_display_metadata',
-    '--qpc_time_ms',
+    '--qpc_time',
     '--v2_metrics',
     '--session_name', sessionName,
     '--no_console_stats',
@@ -223,13 +224,13 @@ function metricDelta(before, after) {
   return output
 }
 
-async function runScenario(page, cdp, scenario, durationMs, wallpaperDataUrl) {
+async function runScenario(page, cdp, scenario, durationMs, wallpaperDataUrl, qpcFrequencyHz) {
   await page.evaluate(() => {
     const state = window.__ALAXEE_PERF__
     if (state) { state.loaf.length = 0; state.longTasks.length = 0 }
   })
   const beforeCdp = await readCdpMetrics(cdp)
-  const startQpcMs = qpcMilliseconds()
+  const startQpcTicks = qpcTicksFromHrtime(process.hrtime.bigint(), qpcFrequencyHz)
   if (scenario === 'Aurora idle') {
     await wait(durationMs)
   } else if (scenario === 'Home full widgets') {
@@ -271,7 +272,7 @@ async function runScenario(page, cdp, scenario, durationMs, wallpaperDataUrl) {
     }
   }
 
-  const endQpcMs = qpcMilliseconds()
+  const endQpcTicks = qpcTicksFromHrtime(process.hrtime.bigint(), qpcFrequencyHz)
   const browserMetrics = await page.evaluate(() => {
     const state = window.__ALAXEE_PERF__ || { loaf: [], longTasks: [], loafSupported: false }
     const loaf = state.loaf
@@ -328,9 +329,9 @@ async function runScenario(page, cdp, scenario, durationMs, wallpaperDataUrl) {
   const afterCdp = await readCdpMetrics(cdp)
   return {
     name: scenario,
-    startQpcMs,
-    endQpcMs,
-    durationMs: endQpcMs - startQpcMs,
+    startQpcTicks: startQpcTicks.toString(),
+    endQpcTicks: endQpcTicks.toString(),
+    durationMs: qpcTicksToMilliseconds(endQpcTicks - startQpcTicks, qpcFrequencyHz),
     browser: browserMetrics,
     cdpDelta: metricDelta(beforeCdp, afterCdp),
   }
@@ -355,6 +356,10 @@ async function main() {
   const device = await runPowerShell('windows-device-inventory.ps1')
   if (!device.displays?.length) throw new Error('Windows did not return any active display devices.')
   const selectedDisplay = device.recommendedDisplay
+  const qpcFrequencyHz = Number(device.qpcClock?.frequencyHz)
+  if (!device.qpcClock?.isHighResolution || !Number.isSafeInteger(qpcFrequencyHz) || qpcFrequencyHz <= 0) {
+    throw new Error('Windows did not expose a valid high-resolution QueryPerformanceCounter frequency.')
+  }
   const warnings = []
   if (!selectedDisplay?.refreshRateHz) warnings.push('无法读取目标显示器当前刷新率；已选择 Windows 返回的第一个活动屏幕。')
   if (!device.gpus?.length) warnings.push('Windows CIM did not return GPU adapter details.')
@@ -375,7 +380,8 @@ async function main() {
     device,
     browserVersion: null,
     browserChannel: 'msedge',
-    captureClock: 'Windows QueryPerformanceCounter converted to milliseconds (Node process.hrtime)',
+    captureClock: 'Raw Windows QueryPerformanceCounter ticks; Node/libuv process.hrtime and PresentMon --qpc_time share this clock domain.',
+    qpcFrequencyHz,
     scenarios: [],
     warnings,
     captureValid: false,
@@ -478,7 +484,7 @@ async function main() {
 
     for (const scenario of SCENARIOS) {
       console.log('正在测量：' + scenario.name + '…')
-      const result = await runScenario(page, cdp, scenario.name, SCENARIO_DURATION_MS, wallpaper.dataUrl)
+      const result = await runScenario(page, cdp, scenario.name, SCENARIO_DURATION_MS, wallpaper.dataUrl, qpcFrequencyHz)
       result.description = scenario.description
       report.scenarios.push(result)
     }
@@ -493,9 +499,13 @@ async function main() {
     rawCsv = await readFile(csvPath, 'utf8').catch(() => '')
     if (!rawCsv) warnings.push('PresentMon did not produce a CSV file.')
     for (const scenario of report.scenarios) {
-      scenario.presentMon = analyzePresentMonCsv(rawCsv, targetProcessIds, scenario.startQpcMs, scenario.endQpcMs)
-      delete scenario.startQpcMs
-      delete scenario.endQpcMs
+      scenario.presentMon = analyzePresentMonCsv(
+        rawCsv,
+        targetProcessIds,
+        scenario.startQpcTicks,
+        scenario.endQpcTicks,
+        { qpcFrequencyHz },
+      )
     }
     report.targetEdgeProcessIds = targetProcessIds
     report.captureValid = report.scenarios.length === SCENARIOS.length && report.scenarios.every((scenario) => scenario.presentMon.captureValid)

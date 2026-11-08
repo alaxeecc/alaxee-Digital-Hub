@@ -90,4 +90,9 @@ if ($recommended) {
     gpus = $gpus
     displays = $displays
     recommendedDisplay = $recommended
+    qpcClock = [PSCustomObject]@{
+        source = 'System.Diagnostics.Stopwatch / Windows QueryPerformanceCounter'
+        isHighResolution = [System.Diagnostics.Stopwatch]::IsHighResolution
+        frequencyHz = [System.Diagnostics.Stopwatch]::Frequency
+    }
 } | ConvertTo-Json -Depth 6 -Compress

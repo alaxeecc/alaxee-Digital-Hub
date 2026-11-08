@@ -35,11 +35,15 @@ The wallpaper transition scenario uses a deterministic local 1920×1080 WebP fix
 
 ## Capture validity — no synthetic FPS
 
-PresentMon is launched for \`msedge.exe\`, then its records are restricted to the child-process family of the unique temporary Edge profile and to each scenario's Windows QPC time interval. A scenario is valid only when the CSV includes the required process/time/display columns and at least 10 displayed frames with valid \`MsBetweenDisplayChange\` samples.
+PresentMon is launched for \`msedge.exe\`, then its records are restricted to the child-process family of the unique temporary Edge profile and to each scenario's Windows QPC tick interval. The runner uses PresentMon's raw \`--qpc_time\` / \`CPUStartQPC\` values, not trace-relative millisecond timestamps. Node's Windows \`process.hrtime.bigint()\` is backed by libuv's \`QueryPerformanceCounter\` clock; Windows \`Stopwatch.Frequency\` supplies the counter frequency, so scenario boundaries and PresentMon frame starts are compared in the same counter domain. The QPC frequency and exact start/end ticks are retained in \`metrics.json\` for audit.
+
+PresentMon 2.6.0's v2 CSV schema includes \`FrameTime\`, \`CPUBusy\`, \`GPUBusy\`, \`DisplayLatency\` and \`DisplayedTime\`; it does not emit the legacy \`MsBetweenDisplayChange\` column in this output mode. The profiler normalizes v2 \`DisplayedTime\` as the actual duration a frame was displayed. Legacy CSVs that do include \`MsBetweenDisplayChange\` use that direct display interval. A legacy \`CPUStartQPCTime\` value is relative to the ETW trace start and is accepted only when an exact trace-start QPC origin is available; it is never compared directly to system-uptime QPC ticks.
+
+A scenario is valid only when the CSV contains process, timestamp, swap-chain, present-mode, display-source and displayed-time/interval evidence, and at least 10 displayed Edge frames have complete \`SwapChainAddress\`, \`PresentMode\` and \`VidPnSourceId\` attribution together. Scenario windows are start-inclusive and end-exclusive to prevent a frame from appearing in adjacent scenarios.
 
 If Edge cannot be attributed, the CSV lacks displayed-time evidence, the process requires denied elevation, or the capture yields too few frames, the report says **capture invalid**. It does not substitute \`requestAnimationFrame\`, monitor refresh rate, browser timer cadence, or a guessed FPS value. Exit code 2 means the report was generated but one or more PresentMon scenario captures failed validity checks.
 
-The display-cadence estimate is calculated from the median \`MsBetweenDisplayChange\`; it is not the monitor's advertised refresh rate or a universal smoothness score. No absolute performance thresholds are applied during the first run.
+The display-cadence estimate is calculated from the median normalized display interval. Its source is shown per scenario as either \`MsBetweenDisplayChange\` (legacy schema) or \`DisplayedTime\` (PresentMon v2 schema). It is not the monitor's advertised refresh rate or a universal smoothness score. No absolute performance thresholds are applied during the first run.
 
 ## Metrics and interpretation
 
@@ -52,7 +56,7 @@ The browser instrumentation and Windows display/presentation trace are separate 
 
 ## Trust and privacy
 
-PresentMon comes from the official GameTechDev GitHub release. Pinned version: 2.6.0. Release asset SHA-256: \`b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af\`. See [the official release](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.0) and [console application reference](https://github.com/GameTechDev/PresentMon/blob/v2.6.0/README-ConsoleApplication.md). Its release executable is cached per-user and never committed to the repository.
+PresentMon comes from the official GameTechDev GitHub release. Pinned version: 2.6.0. Release asset SHA-256: \`b2a706bc6ad475749e3b7e3409263aa1e6906d45bdcf993f6dbc0f660188f1af\`. See [the official release](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.0), [console application reference](https://github.com/GameTechDev/PresentMon/blob/v2.6.0/README-ConsoleApplication.md), [PresentMon 2.6.0 CSV writer](https://github.com/GameTechDev/PresentMon/blob/v2.6.0/PresentMon/CsvOutput.cpp), and [Node 22.16/libuv Windows high-resolution clock implementation](https://github.com/nodejs/node/blob/v22.16.0/deps/uv/src/win/util.c). Its release executable is cached per-user and never committed to the repository.
 
 Capture is local. Reports may contain device, driver, display, Edge-process and timing information; they are written only under the current Windows user's Local AppData folder. Review the report before sharing it.
 
