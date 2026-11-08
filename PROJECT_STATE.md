@@ -4373,3 +4373,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Pending cleanup:** remind the owner to revoke the temporary Cloudflare Pages Edit token now that Preview configuration and QA are complete. Do not confuse it with the separate runtime Analytics token `CLOUDFLARE_API_TOKEN`.
 - **Next action:** owner revokes the temporary Pages Edit token. Keep PR #26 Draft; no merge or Production change is authorized by this checkpoint.
 - **Safety:** no PR #26 source, `main`, Production variables, DNS, Supabase database/Auth data/RLS, or GitHub secrets were changed during final QA verification or this checkpoint.
+
+
+## 265. PR #26 authenticated Virtual QA complete; Pages Edit token owner-reported revoked — 2026-11-09 (America/Los_Angeles)
+
+- **Last checked:** re-read root `AGENTS.md` and this state file; verified `main`, the shared branch, PR #26, exact-SHA check runs and PR-triggered workflow runs. The completed QA result is recorded against the exact PR head SHA.
+- **Canonical state:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #26 remains Open / Draft / unmerged; feature branch `fix/supabase-migration-baseline-retry@735005320461471b92e84b50787dafb56c9f3c90`. Shared branch before this checkpoint: `docs/v0.4-architecture-foundation@7658b2e16d4e4dcd718e73d1b7d2fad0b00fc091`.
+- **Virtual QA:** run `42520825576`, job `128883365099`, completed **success** for the exact feature SHA. The recorded decoded log result is **63 passed (4.3m)**; all 12 job steps succeeded, including authenticated Chromium QA and QA artifact upload.
+- **CI:** run `42520825581`, completed **success** for the same SHA.
+- **Cloudflare Preview:** check `128880667788`, completed **success**; immutable deployment `https://83a9addf.alaxee-start.pages.dev`, deployment UUID `83a9addf-3400-4760-82b1-3804061fd0f1`. The deployment's HTML markers were independently verified: full build SHA matches, key status is `match`, hostname is `kystcwxlqqzgjbdhdmap.supabase.co`.
+- **Temporary credential cleanup:** owner reports that the temporary Pages Edit token has been revoked. This is recorded as owner-reported, not independently inspected. It is distinct from the Preview runtime Analytics secret `CLOUDFLARE_API_TOKEN`; no claim is made that the latter was changed.
+- **Next action:** continue PR #26's remaining source/visual review while keeping it Draft. Do not mark Ready, merge, or change Production without explicit authorization.
+- **Safety:** no PR source, `main`, Production settings, DNS, Supabase database/Auth data/RLS, or GitHub Actions Secrets were changed in this verification unit.
