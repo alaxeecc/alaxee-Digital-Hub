@@ -5,8 +5,8 @@ const SUPABASE_HOST_PATTERN = /https:\/\/[a-z0-9-]+\.supabase\.co/gi
 const PLACEHOLDER_SUPABASE_ORIGIN = 'https://placeholder.supabase.co'
 
 function readAttribute(tag, name) {
-  const pattern = new RegExp('\\b' + name + '\\s*=\\s*(["\\'])(.*?)\\1', 'i')
-  return tag.match(pattern)?.[2] ?? null
+  const pattern = new RegExp("\\b" + name + "\\s*=\\s*\"([^\"]*)\"", "i")
+  return tag.match(pattern)?.[1] ?? null
 }
 
 export function extractJavaScriptAssets(html) {
