@@ -3451,3 +3451,14 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Blockers / unverified:** fix has not yet been executed in a local browser or verified by a new Virtual QA run. Exact Preview for the new SHA and new QA outcome are pending. The earlier Preview for the old SHA `7696a1e2f90c04a96c7ec74aa6b092e8d6c015a7` was `https://02b9c701.alaxee-start.pages.dev` with a matching build marker, but that Preview is not evidence for the new SHA.
 - **Next action:** when authorized, inspect the new SHA's existing CI/Virtual QA results once and confirm the new Preview marker; do not reuse the old SHA's results.
 - **Safety:** PR remains Draft; no main changes, merge, Production, Cloudflare configuration, DNS, Supabase schema/data/RLS, secrets, or QA-account persistence changes.
+
+## 192. PR #21 fixture-fix CI passed; Virtual QA still running — 2026-11-08 (Asia/Seoul)
+
+- Re-read root `AGENTS.md` and shared `PROJECT_STATE.md`. Live PR #21 remains Open / Draft, base `main@44016ebd7b827f596e9fc2c20aaf185baa000eea`, head branch `feat/region-latency-probe` at exact SHA `24c3a92d94175fd28d600379ee7e08c35d69dd14`.
+- Queried existing PR-triggered runs for that exact SHA once. CI run `42458284346` completed successfully; Chromium Virtual QA run `42458284149` remains `in_progress`. Both run metadata records explicitly report `head_sha=24c3a92d94175fd28d600379ee7e08c35d69dd14`.
+- Checked the CI job once: job `verify` completed successfully, including dependency installation, automated unit tests, type check and production build.
+- Checked the Virtual QA job once: Chromium job remains `in_progress`. Steps through resolving the exact Cloudflare Pages Preview URL and waiting for it to match the commit completed successfully. Current active step is `Run Virtual QA`; report/artifact upload and cleanup steps remain pending. No logs or artifacts were fetched, no rerun and no polling.
+- Cloudflare Pages deployment bot reported successful Preview deployment for short commit `24c3a92`: `https://5e763965.alaxee-start.pages.dev`. The PR comment ties the deployment to that short SHA, but the full HTML `alaxee-build-sha` marker has not yet been independently inspected. Do not reuse the old SHA's Preview URL or claim full-marker verification.
+- **Blockers / unverified:** Virtual QA final conclusion and full Preview build marker remain pending; browser smoke of the standalone probe remains unverified. PR remains Draft. Main remains unchanged.
+- **Next action:** on the next project turn, check the existing Virtual QA run `42458284149` once; if complete, inspect its final result and the exact Preview build marker once. Do not rerun or poll.
+- **Safety:** no merge, main change, Production deployment/configuration, DNS, Supabase schema/data/RLS, credentials, or QA-account persisted settings changed.
