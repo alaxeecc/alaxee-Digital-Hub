@@ -4361,3 +4361,15 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Pending cleanup:** keep the short-lived Cloudflare Pages Edit token active until the new Preview's authenticated Virtual QA final result is verified. After success (or after recording a definitive failure and no further Preview writes being needed), remind the owner to revoke it. No token value was stored or exposed.
 - **Safety:** `main`, Production settings, DNS, Supabase database/Auth data/RLS and PR source were not changed in this unit. PR #26 remains Draft; do not merge or change Production.
 
+
+
+## 264. PR #26 repaired Preview Virtual QA passed — 2026-11-09 (America/Los_Angeles)
+
+- **Last checked:** final read of Virtual QA run `42520825576`, job `128883365099`, including the job's decoded logs; PR #26 and canonical refs rechecked. The exact target SHA is `735005320461471b92e84b50787dafb56c9f3c90`.
+- **Canonical state:** `main@ff7017d93c178f12e9b94777a13d18b90fc4dd0c`; PR #26 remains Open / Draft / unmerged, branch `fix/supabase-migration-baseline-retry`, head `735005320461471b92e84b50787dafb56c9f3c90`.
+- **Preview:** Cloudflare deployment check `128880667788` succeeded for that exact SHA; immutable URL [https://83a9addf.alaxee-start.pages.dev](https://83a9addf.alaxee-start.pages.dev). The QA job resolved and tested this URL, confirmed the exact build SHA and Singapore Supabase hostname, and passed the deployed HTML plus complete JavaScript module graph scans.
+- **Virtual QA:** run `42520825576`, job `128883365099`, completed **success**. Decoded logs confirm `Running 63 tests using 1 worker` and `63 passed (4.3m)`. All 12 job steps succeeded, including authenticated Chromium QA and upload of browser QA report, screenshots and traces.
+- **CI:** run `42520825581` remains success for the same feature SHA.
+- **Pending cleanup:** remind the owner to revoke the temporary Cloudflare Pages Edit token now that Preview configuration and QA are complete. Do not confuse it with the separate runtime Analytics token `CLOUDFLARE_API_TOKEN`.
+- **Next action:** owner revokes the temporary Pages Edit token. Keep PR #26 Draft; no merge or Production change is authorized by this checkpoint.
+- **Safety:** no PR #26 source, `main`, Production variables, DNS, Supabase database/Auth data/RLS, or GitHub secrets were changed during final QA verification or this checkpoint.
