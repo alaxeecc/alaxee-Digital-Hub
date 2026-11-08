@@ -20,8 +20,6 @@ jobs:
     timeout-minutes: 30
     env:
       CI: 'true'
-      QA_TEST_EMAIL: ${{ secrets.QA_TEST_EMAIL }}
-      QA_TEST_PASSWORD: ${{ secrets.QA_TEST_PASSWORD }}
       EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       GITHUB_TOKEN: ${{ github.token }}
     steps:
@@ -33,12 +31,6 @@ jobs:
         with:
           node-version: 22.16.0
           cache: npm
-
-      - name: Validate dedicated QA credentials
-        shell: bash
-        run: |
-          test -n "$QA_TEST_EMAIL" || { echo "::error::Missing repository secret QA_TEST_EMAIL"; exit 1; }
-          test -n "$QA_TEST_PASSWORD" || { echo "::error::Missing repository secret QA_TEST_PASSWORD"; exit 1; }
 
       - name: Install project dependencies
         run: npm ci --no-audit --no-fund
@@ -100,8 +92,20 @@ jobs:
           echo "::error::Cloudflare Pages preview never matched expected commit $expected_sha."
           exit 1
 
-      - name: Run Virtual QA
-        run: npm run qa:e2e
+      - name: Verify compiled Preview Supabase project before exposing credentials
+        env:
+          QA_EXPECTED_SUPABASE_PROJECT_REF: kystcwxlqqzgjbdhdmap
+        run: node scripts/verify-preview-supabase-target.mjs
+
+      - name: Validate dedicated QA credentials and run Virtual QA
+        env:
+          QA_TEST_EMAIL: ${{ secrets.QA_TEST_EMAIL }}
+          QA_TEST_PASSWORD: ${{ secrets.QA_TEST_PASSWORD }}
+        shell: bash
+        run: |
+          test -n "$QA_TEST_EMAIL" || { echo "::error::Missing repository secret QA_TEST_EMAIL"; exit 1; }
+          test -n "$QA_TEST_PASSWORD" || { echo "::error::Missing repository secret QA_TEST_PASSWORD"; exit 1; }
+          npm run qa:e2e
 
       - name: Upload browser QA report, screenshots, and traces
         if: always()
