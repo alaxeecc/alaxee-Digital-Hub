@@ -12,6 +12,7 @@ Create a new Direct Upload Cloudflare Pages project named alaxee-start-qa:
 - Do not add DNS records.
 - Do not create or configure any Production Supabase environment.
 - The workflow uploads only the static Vite dist directory. It intentionally excludes the repository's functions/ directory and the existing Cloudflare Analytics runtime token.
+- Consequently, the QA project does not expose /api/cloudflare/metrics. Cloudflare Workers Analytics is outside this QA target; this Preview validates the application UI and direct browser connections to Singapore Supabase.
 
 The workflow does not create a Pages project. Before upload it reads the named project and fails unless it already exists, is Direct Upload (no Git source), and has production_branch=main. It deploys only to qa-pr-<pull-request-number> and independently checks that Cloudflare reports the deployment as preview for the exact full commit SHA.
 
