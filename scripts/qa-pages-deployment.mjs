@@ -138,7 +138,10 @@ function runWranglerDeploy(distDirectory, { projectName, branch, sha }) {
   ]
   const result = spawnSync('npx', args, {
     cwd: path.dirname(distDirectory),
-    env: process.env,
+    env: {
+      ...process.env,
+      CLOUDFLARE_API_TOKEN: process.env.CLOUDFLARE_QA_PAGES_TOKEN,
+    },
     stdio: 'inherit',
     shell: false,
   })
