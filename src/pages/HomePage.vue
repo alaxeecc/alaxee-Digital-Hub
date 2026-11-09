@@ -22,6 +22,8 @@ import {
   createWorkspacePreferences, normalizeWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, rankBookmarks, selectFocusTodos,
   WORKSPACE_PREFERENCES_GUEST_KEY, type FocusTodo, type WorkspacePreferences,
 } from '../lib/workspace-preferences'
+import AlaxeeEnvironment from '../components/AlaxeeEnvironment.vue'
+import { getTimePhase, setTimePhase, type TimePhase } from '../lib/theme'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string; is_public: boolean }
 type PersonalServiceLink = {
@@ -48,6 +50,7 @@ const weatherInput = ref('')
 const weather = ref<WeatherSnapshot | null>(null)
 const weatherBusy = ref(false)
 const weatherError = ref('')
+const environmentPhase = ref<TimePhase>(getTimePhase())
 let weatherRequestSequence = 0
 const editorOpen = ref(false)
 const layoutEditorDialog = ref<HTMLElement | null>(null)
@@ -573,6 +576,9 @@ onMounted(async () => {
   await initializeHome()
   await nextTick()
   scheduleHomeFitCheck()
+
+  // Initialize time phase
+  environmentPhase.value = getTimePhase()
 })
 onUnmounted(() => {
   weatherRequestSequence += 1
@@ -590,6 +596,7 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <AlaxeeEnvironment :time-phase="environmentPhase" />
   <section
     ref="homeViewRef"
     class="home-view"
