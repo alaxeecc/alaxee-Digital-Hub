@@ -230,7 +230,7 @@ ALAXEE 的产品体验蓝图是「Living Personal Digital Space」——一个�
 **技术实现路线**：
 
 - 阶段一：静态创意 → 可交互原型（CSS 动画 + Pointer Spotlight 升级）
-- 阶段二：轻量级粒子系统（canvas <10KB）
+- 阶段二：轻量级粒子系统（纯 Canvas API，<2KB gzipped）
 - 阶段三：模块共生系统（天气/时间/书签联动）
 - 阶段四：未来生态（移动端/智能家居/PWA）
 
