@@ -1,182 +1,88 @@
-# ALAXEE VPS Monitor — Product and Implementation Blueprint
+# ALAXEE VPS Monitor — Product Requirement Brief
 
-> Version: 0.1  
-> Status: Planned — discovery required; no VPS or Production changes authorized  
-> Product surface: ALAXEE Start → Workspace / Personal Center overview
+> Version: 0.2  
+> Status: Planned — product direction defined; technical discovery and implementation delegated to the local AI agent  
+> Product surface: ALAXEE Start → Workspace / Personal Center
 
-## 1. Product goal
+## 1. What the owner wants
 
-Provide one compact, glanceable VPS status card for the owner's existing server and its two proxy nodes. The card is a practical personal-infrastructure monitor, not a general-purpose server administration panel.
+Add a useful VPS status card to the ALAXEE Start Personal Center. The owner wants to glance at the card and immediately understand whether the VPS and its two proxy nodes are healthy, how much traffic remains, and how well the connection performs.
 
-The first screen must answer:
+This is a product requirement, not a prescribed technical design. The local AI coding agent is responsible for investigating the real environment, choosing the appropriate tools and architecture, and completing the implementation.
 
-1. How much monthly traffic remains, and when does the quota reset?
-2. Are the two nodes reachable, and what is the measured latency for each?
-3. What were the latest download and upload speed-test results?
-4. Are CPU and memory usage within a normal range?
+## 2. What must be visible without opening details
 
-The card itself must show these primary values. A detail view is optional and secondary; it may contain traffic history, disk usage, uptime, recent tests and incidents. Do not make the owner open a detail page just to see latency or remaining traffic.
+The card's first screen should prioritize:
 
-## 2. Card information hierarchy
+1. **Remaining traffic** — used amount, remaining amount, total quota and reset date, where the source makes those values available and reliable.
+2. **Two node statuses** — show Node 01 and Node 02 separately, including each node's connection state and latency when it can be measured correctly.
+3. **Download and upload speed** — show the latest useful measurement in a way that reflects the owner's real usage path as closely as technically possible. Make clear whether it is a recent test or a live transfer rate.
+4. **Server resource use** — CPU and memory percentage, displayed simply.
 
-### Always visible on the card
+Do not hide these primary metrics behind a detail page. The card itself is the main monitoring experience.
 
-| Priority | Metric | Required presentation |
-|---|---|---|
-| 1 | Traffic remaining | Remaining / total, usage progress, reset date, data source and freshness |
-| 2 | Node 01 and Node 02 | Separate online/unknown/offline state and separate latency in ms |
-| 3 | Download and upload | Latest valid user-triggered speed-test result, with test time |
-| 4 | CPU and memory | Current percentage and a compact visual indicator |
+## 3. Optional details
 
-The card should remain readable at desktop and mobile widths. Use the existing ALAXEE visual system and restrained interaction language; do not add dashboard chrome, dense server terminology or decorative charts to the card.
+A detail view may provide useful supplementary information such as traffic history, disk usage, uptime, recent speed tests or recent service incidents. These details are secondary and should be included only when they add practical value.
 
-### Optional detail content
+Do not turn the feature into a professional server-administration console. Raw process lists, kernel details, low-level counters and specialist metrics are not product goals.
 
-- Daily/monthly traffic history.
-- Disk capacity and usage.
-- Server uptime and last collector contact.
-- Recent speed-test records.
-- Recent confirmed outages or warning events.
-- Collector and data-source diagnostics written in plain language.
+## 4. Product quality requirements
 
-Do not add process lists, kernel details, raw logs, port inventories or other information that does not help the owner make a practical decision.
+- **Accurate:** every value must come from a real, identifiable source. Do not use sample or fabricated values as live data.
+- **Understandable:** use clear labels, familiar units and concise Chinese descriptions. Explain unusual or unavailable metrics in plain language.
+- **Honest about freshness:** indicate when information was last updated; distinguish current values from the most recent test.
+- **Honest about uncertainty:** distinguish healthy, warning, offline, unknown, stale and unavailable states. Missing data must not be presented as healthy.
+- **Useful at a glance:** keep the primary values visible, visually prioritized and readable on desktop and mobile.
+- **Lightweight:** avoid unnecessary server load, continuous bandwidth tests, excessive polling and gratuitous dependencies.
+- **Reliable:** loss of monitoring must not interrupt or weaken the existing proxy service.
+- **Maintainable:** prefer a solution that is simple to operate and troubleshoot over one that merely looks comprehensive.
 
-## 3. Data semantics and source-of-truth rules
+## 5. Decision authority for the local AI agent
 
-### Traffic quota
+The owner defines the desired outcome and user-facing requirements. The local AI agent owns technical discovery and implementation decisions.
 
-1. Prefer the VPS provider's official account/API data for plan quota, billed usage and reset date.
-2. If no usable provider API exists, inspect the provider's billing rules before deriving any remaining amount from local counters.
-3. A local interface counter (for example, vnStat) may be shown as locally measured traffic, but it is not automatically equivalent to provider-billed traffic. Billing direction, ingress/egress rules, IPv4/IPv6 accounting, rounding, included traffic and reset boundaries must be verified.
-4. If the total quota or reset date is unknown, show that field as unavailable. Never invent a remaining quota or reset date.
-5. Display the source and last-update time; distinguish provider-confirmed values from local estimates.
+The agent must independently:
 
-### Node status and latency
+1. Inspect the current ALAXEE Start code, architecture, authentication and deployment boundaries, together with the actual VPS, provider, operating system, proxy setup and available service interfaces.
+2. Research current, maintained tools and feasible approaches. Consider reusing an existing suitable solution before writing new monitoring software, but do not assume any particular product or technology is required.
+3. Compare realistic options against accuracy, security, resource use, operational complexity, compatibility, maintenance burden and cost.
+4. Choose and explain the best-fitting approach based on evidence. Do not ask the owner to choose between technologies or make low-level architecture decisions that the agent can resolve.
+5. Implement the feature in coherent, verifiable work units, perform the necessary checks, fix issues and present a working result.
+6. Report limitations honestly. If a requested metric cannot be measured reliably, explain why and provide the closest truthful alternative rather than inventing data.
 
-- Keep the two configured nodes separate; do not show only an average.
-- Prefer a lightweight client-side probe to a deliberately exposed, read-only health endpoint if the actual node topology supports it.
-- A browser HTTP response-time measurement is not ICMP ping. Label the measurement accurately (for example, HTTP response latency).
-- A server-side probe from Cloudflare or from the VPS does not represent the owner's device-to-node path. Never label it as the owner's connection latency.
-- If a trustworthy client-side measurement cannot be implemented safely, show reachability/status separately and mark latency unavailable rather than fabricating it.
-- unknown, stale, and offline are distinct states. A missing or timed-out data source must not automatically be reported as healthy or offline without the defined confirmation policy.
+The agent may make ordinary reversible implementation decisions autonomously. It must pause for the owner's approval when a step would introduce a paid or recurring service, materially interrupt the existing proxy service, change production infrastructure, alter firewall or DNS settings, modify production data/schema/RLS/permissions, expose a new public management surface, or perform an irreversible operation. It must not request passwords, private keys or secret tokens in chat.
 
-### Download and upload speed
+## 6. Safety and preservation requirements
 
-- Speed testing is user-triggered or explicitly requested; do not run high-frequency or silent continuous tests.
-- The test must measure the owner's actual browser/network path intended for use, not merely the VPS server's outbound bandwidth.
-- Use a controlled endpoint and a bounded test size. Explain the expected data consumption before a test starts.
-- Show the latest successful result and its timestamp. Keep it distinct from live interface throughput.
-- Do not run a test while another test is active; apply timeout, cancellation and result validation.
+These are outcome constraints, not an instruction to use a particular architecture or vendor:
 
-### Server resources
+- Preserve the existing VPS proxy nodes and their working configuration.
+- Do not expose SSH credentials, provider credentials or monitoring secrets in browser code, client storage, source control or user-visible output.
+- Do not weaken authentication, account isolation or existing access controls to make the card work.
+- Do not open management ports or expose administrative interfaces unless a separately reviewed design and explicit approval establish that it is necessary.
+- Do not change the VPS, production services, DNS, firewall, database schema, RLS or paid plans without the approval described above.
+- Keep monitoring failures isolated from the proxy service and from unrelated Start functions.
 
-- Collect CPU, memory and disk with a lightweight, read-only method on the VPS.
-- CPU and memory belong on the first-screen card. Disk can remain in details unless a low-space warning is active.
-- Report collection time and collector health. Avoid exposing process names or sensitive host metadata.
+The agent is free to select the appropriate collection, API, storage, monitoring product or integration method after investigation. Any selected approach must satisfy the requirements above.
 
-## 4. Technical architecture
+## 7. Completion criteria
 
-### Data path
+The feature is ready for owner review when:
 
-Use an outbound-only collector on the VPS:
+- The Personal Center contains the VPS card.
+- Remaining traffic, both node statuses/latencies, latest download/upload measurements, CPU and memory are visible directly on the card whenever reliable data is available.
+- Values are traceable to real data sources and show appropriate update/test times.
+- Unknown or unavailable values are clearly identified; no metrics are fabricated.
+- The card remains understandable and usable at desktop and mobile sizes.
+- Existing proxy service and unrelated Start functionality remain unaffected.
+- Relevant tests and deployment checks pass for the exact code revision.
+- The agent provides a concise report of the chosen approach, why it was selected, what was implemented, the evidence from verification, and any remaining limitations.
 
-1. A lightweight collector reads approved system counters and service-health signals locally.
-2. It sends a small, schema-versioned snapshot over outbound HTTPS to an authenticated ingestion endpoint.
-3. The server-side endpoint validates the device identity, request signature, timestamp, replay window, payload schema and rate limit.
-4. The endpoint stores only the required metrics in owner-scoped storage.
-5. Start's authenticated read endpoint checks the signed-in Supabase user and returns a bounded, normalized response for the card.
+## 8. Explicit non-goals
 
-The browser must never connect directly to SSH, a database, a privileged VPS management endpoint or a monitoring secret. Do not require a new public Prometheus/Beszel administration port. Do not store SSH keys, provider credentials or collector secrets in browser code, local storage, VITE_* variables or repository files.
-
-### Collector choice
-
-Do not select or install a monitoring package before discovery. Evaluate the smallest maintainable option against the actual VPS OS and current proxy deployment. An existing lightweight monitor (for example, Beszel) or a narrowly scoped collector may be used only if it meets the data, resource, security and maintenance requirements.
-
-The collector must not change proxy configuration, restart the proxy service, modify firewall rules or expose a management UI as a side effect.
-
-### Start integration
-
-- Product placement: Workspace / Personal Center overview.
-- Implement as a first-party, code-owned feature component/service within the existing Workspace architecture.
-- Current Workspace overview summary cards render directly in WorkspacePage.vue. Keep this integration on that page's established render path unless a separate architectural need is proven. Do not migrate all Workspace summary cards into WidgetHost merely to add VPS Monitor.
-- Keep VPS collection, API contracts, normalization and display presentation within a focused feature boundary; do not put VPS-specific logic into the generic widget host.
-- Reuse the existing authenticated server-side API pattern used by the Cloudflare Pages Functions integration, while keeping VPS credentials separate from Cloudflare Analytics credentials.
-- Do not use Cloudflare Workers Analytics request counts as VPS billing or quota data.
-- Do not write transient telemetry into user_settings.layout. Layout preferences and monitoring data have different lifecycles.
-
-### Persistence
-
-A small history is useful for traffic and latency trends, but storage must be selected after verifying retention, query volume, privacy and account isolation. Reuse Supabase only if the required table/RLS design is justified and reviewed. Any new schema or RLS work requires a separate migration plan, account-isolation tests, rollback notes and explicit authorization before production changes.
-
-Do not add a new database table merely to store every fast-changing sample. Aggregate or retain only the minimum history that supports the product.
-
-## 5. Delivery sequence and placement in the ALAXEE Start roadmap
-
-VPS Monitor is a practical Workspace integration track. It is not a prerequisite for the visual roadmap (Liquid Motion, particles or module symbiosis), and those visual projects do not need to finish before this feature can begin.
-
-### Phase 0 — Blueprint and read-only discovery (planning stage)
-
-- Confirm whether the two nodes belong to one VPS or separate servers.
-- Identify the VPS provider, OS, plan quota, billing direction, quota reset boundary and available official API.
-- Identify the proxy service and how each node can be checked without exposing management interfaces.
-- Determine whether a safe client-side health endpoint is possible.
-- Determine how a browser-based speed test can measure the actual path through the intended proxy and bound its data consumption.
-- Record the current firewall, public ports and deployment constraints before proposing any change.
-
-**Exit:** data-source matrix, topology diagram and list of unavailable/uncertain metrics. No package installation, firewall edit, DNS change, service restart, database change or Production change in this phase.
-
-### Phase 1 — Data-source proof
-
-- Compare provider-reported quota with local interface counters.
-- Verify reset date, traffic direction and units.
-- Prove that Node 01 and Node 02 can be distinguished.
-- Prove what latency measurement actually represents.
-- Prove the speed test follows the owner's real browser/network path.
-- Define resource sample interval, freshness limit and failure semantics.
-
-**Exit:** every first-screen metric has a named source, unit, update interval, freshness policy and explicit unavailable state.
-
-### Phase 2 — Collector and secure ingestion (Preview-first)
-
-- Implement or configure the smallest outbound-only collector.
-- Add a signed ingestion API and authenticated read API.
-- Add bounded payload validation, replay protection, rate limits, timeouts and owner/device authorization.
-- Add storage only after the data contract and retention strategy are approved.
-- Keep all testing on non-production infrastructure and Preview.
-
-**Exit:** real metrics arrive in Preview; unauthorized, stale, malformed and replayed requests fail safely; existing proxy traffic continues unaffected.
-
-### Phase 3 — First-screen card
-
-- Add the VPS Monitor card to the Workspace / Personal Center overview.
-- Show traffic remaining, both node states/latencies, latest download/upload test results, CPU and memory without opening details.
-- Add clear source and freshness labels, loading/unknown/stale/error states and a manual refresh action.
-- Keep speed testing explicitly user-triggered and show estimated data consumption before starting.
-
-**Exit:** desktop/mobile card is readable; data values match their underlying sources; no mock values are presented as live data.
-
-### Phase 4 — Optional details and alerts
-
-Only after the first-screen card is reliable, consider traffic history, latency trends, disk usage, uptime, incident history and threshold notifications. Add only details that are demonstrably useful; do not turn the feature into an operations console.
-
-## 6. Acceptance criteria
-
-- The card directly shows monthly traffic remaining, both node states and their separately measured latency, latest download/upload results, CPU and memory.
-- Traffic figures state whether they are provider-confirmed or locally measured; quota and reset are never guessed.
-- Latency labels identify the measurement path and never confuse server-side probing with the owner's device-to-node path.
-- Speed tests are bounded and user-triggered, with expected data consumption disclosed.
-- unknown, stale, offline, error and healthy states have distinct meanings.
-- No secret is exposed to the browser or committed to the repository.
-- Collector communication is outbound-only unless a separately reviewed design proves otherwise.
-- No proxy service interruption, firewall/DNS change, production configuration change, database/RLS change or paid service is introduced without the relevant approval.
-- Existing Workspace cards, layouts, user preferences and account isolation remain intact.
-- CI, typecheck, build, relevant Virtual QA and exact-SHA Preview validation pass before the feature is considered ready. Visual review includes desktop and mobile.
-
-## 7. Explicit non-goals
-
-- A general-purpose hosting control panel.
-- SSH terminal, process manager, firewall editor or service installer UI.
-- Continuous bandwidth benchmarking.
-- Raw system telemetry or specialist metrics that do not support an owner decision.
-- A second independent monitoring SaaS dashboard.
-- Any assumption that provider traffic accounting equals local interface counters.
+- A general-purpose VPS control panel.
+- SSH terminal, process manager, firewall editor or server administration interface.
+- Continuous speed benchmarking.
+- Professional telemetry dashboards that the owner does not need.
+- Building a custom monitoring stack merely for the sake of owning the implementation.
