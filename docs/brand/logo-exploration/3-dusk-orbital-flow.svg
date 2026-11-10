@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="360" height="360" role="img" aria-label="ALAXEE Concept 3 — 暮光 dusk orbital ring flow with ripple">
+  <title>3 · 暮光 dusk — 轨道环流 Orbital Ring Flow</title>
+  <desc>曦光语义：暮光暖紫过渡。X 形态：两条 45 度轨道椭圆交叉形成可辨 X。动态：旋转 + 涟漪环外扩。</desc>
+  <defs>
+    <linearGradient id="duskA" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFD88A"/>
+      <stop offset="1" stop-color="#9575CD"/>
+    </linearGradient>
+    <linearGradient id="duskB" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#FFB74D"/>
+      <stop offset="1" stop-color="#8AE8FF"/>
+    </linearGradient>
+    <radialGradient id="duskCore" cx="0.5" cy="0.5" r="0.5">
+      <stop stop-color="#FFF8E9"/>
+      <stop offset="0.5" stop-color="#FFC47A"/>
+      <stop offset="1" stop-color="#9575CD"/>
+    </radialGradient>
+    <filter id="softDusk" x="-120%" y="-120%" width="340%" height="340%">
+      <feGaussianBlur stdDeviation="1.5"/>
+    </filter>
+  </defs>
+  <!-- ripple rings (expand + fade) -->
+  <g filter="url(#softDusk)">
+    <circle cx="100" cy="100" r="30" fill="none" stroke="url(#duskA)" stroke-width="1.4">
+      <animate attributeName="r" values="26;64;26" dur="5.6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.6;0;0.6" dur="5.6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <!-- two 45deg orbit ellipses crossing into a readable X -->
+  <g fill="none" stroke-linecap="round" filter="url(#softDusk)">
+    <ellipse cx="100" cy="100" rx="52" ry="20" transform="rotate(-45 100 100)" stroke="url(#duskA)" stroke-width="2.6">
+      <animateTransform attributeName="transform" type="rotate" from="-45 100 100" to="315 100 100" dur="24s" repeatCount="indefinite"/>
+    </ellipse>
+    <ellipse cx="100" cy="100" rx="52" ry="20" transform="rotate(45 100 100)" stroke="url(#duskB)" stroke-width="2.6">
+      <animateTransform attributeName="transform" from="45 100 100" to="-315 100 100" dur="22s" repeatCount="indefinite"/>
+    </ellipse>
+  </g>
+  <!-- core -->
+  <circle cx="100" cy="100" r="7" fill="url(#duskCore)">
+    <animate attributeName="r" values="6.5;8.5;6.5" dur="3.6s" repeatCount="indefinite"/>
+  </circle>
+</svg>

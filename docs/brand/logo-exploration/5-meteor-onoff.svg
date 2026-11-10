@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="360" height="225" role="img" aria-label="ALAXEE Concept 5 — Meteor optional layer, on and off comparison">
+  <title>5 · 流星 Meteor 可选层 on/off 对照</title>
+  <desc>流星为可选层：默认关闭，仅在开启时渲染。左侧关，右侧开。</desc>
+  <!-- OFF side (meteor hidden) -->
+  <rect x="8" y="8" width="150" height="184" rx="14" fill="#1b1b2f" stroke="#33334d"/>
+  <circle cx="83" cy="100" r="30" fill="#FFF8E9" opacity="0.9">
+    <animate attributeName="r" values="28;34;28" dur="4s" repeatCount="indefinite"/>
+  </circle>
+  <text x="83" y="192" fill="#8a8ab0" font-family="sans-serif" font-size="12" text-anchor="middle">Meteor OFF</text>
+  <!-- ON side (meteor present) -->
+  <rect x="162" y="8" width="150" height="184" rx="14" fill="#1b1b2f" stroke="#33334d"/>
+  <circle cx="237" cy="100" r="30" fill="#FFF8E9" opacity="0.9">
+    <animate attributeName="r" values="28;34;28" dur="4s" repeatCount="indefinite"/>
+  </circle>
+  <!-- optional meteor layer -->
+  <line x1="180" y1="34" x2="256" y2="60" stroke="#FFD88A" stroke-width="2.4" stroke-linecap="round">
+    <animate attributeName="opacity" values="1;0;1" dur="2.2s" repeatCount="indefinite"/>
+    <animateTransform attributeName="transform" type="translate" values="0,0" dur="2.2s" repeatCount="indefinite"/>
+  </line>
+  <circle cx="256" cy="60" r="3" fill="#FFFFFF"/>
+  <text x="237" y="192" fill="#8a8ab0" font-family="sans-serif" font-size="12" text-anchor="middle">Meteor ON</text>
+</svg>

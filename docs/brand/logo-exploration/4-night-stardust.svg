@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="360" height="360" role="img" aria-label="ALAXEE Concept 4 — 星夜 night star-dust with random twinkle and slow rotation">
+  <title>4 · 星夜 night — 星尘随机闪烁 Slow Twinkling Stardust</title>
+  <desc>曦光语义：星尘中带出曦光。X 形态：星尘粒子沿两条交叉弧线排布成可辨 X。动态：随机闪烁 + 缓慢旋转。</desc>
+  <defs>
+    <radialGradient id="starCore" cx="0.5" cy="0.5" r="0.5">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.5" stop-color="#8AE8FF"/>
+      <stop offset="1" stop-color="#8AE8FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warmStar" cx="0.5" cy="0.5" r="0.5">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="0.5" stop-color="#FFD88A"/>
+      <stop offset="1" stop-color="#FFD88A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softNight" x="-120%" y="-120%" width="340%" height="340%">
+      <feGaussianBlur stdDeviation="1"/>
+    </filter>
+  </defs>
+  <g filter="url(#softNight)">
+    <!-- upward arm of X: stars -->
+    <g>
+      <circle cx="72" cy="152" r="5" fill="url(#starCore)"><animate attributeName="opacity" values="0.5;1;0.5" dur="2.4s" repeatCount="indefinite"/><animate attributeName="r" values="4.5;6.2;4.5" dur="2.4s" repeatCount="indefinite"/></circle>
+      <circle cx="96" cy="128" r="5" fill="url(#warmStar)"><animate attributeName="opacity" values="1;0.4;1" dur="3.1s" repeatCount="indefinite"/><animate attributeName="r" values="4.2;6;4.2" dur="3.1s" repeatCount="indefinite"/></circle>
+      <circle cx="120" cy="104" r="5" fill="url(#starCore)"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.8s" repeatCount="indefinite"/><animate attributeName="r" values="4;6;4" dur="2.8s" repeatCount="indefinite"/></circle>
+    </g>
+    <!-- downward arm of X: stars -->
+    <g>
+      <circle cx="128" cy="148" r="5" fill="url(#warmStar)"><animate attributeName="opacity" values="1;0.4;1" dur="3.3s" repeatCount="indefinite"/><animate attributeName="r" values="4;5.8;4" dur="3.3s" repeatCount="indefinite"/></circle>
+      <circle cx="104" cy="124" r="5" fill="url(#starCore)"><animate attributeName="opacity" values="0.5;0.95;0.5" dur="2.6s" repeatCount="indefinite"/><animate attributeName="r" values="4.2;6;4.2" dur="2.6s" repeatCount="indefinite"/></circle>
+      <circle cx="80" cy="100" r="5" fill="url(#warmStar)"><animate attributeName="opacity" values="0.6;1;0.6" dur="3s" repeatCount="indefinite"/><animate attributeName="r" values="4;5.6;4" dur="3s" repeatCount="indefinite"/></circle>
+    </g>
+    <!-- core highlight -->
+    <circle cx="104" cy="104" r="4.5" fill="#FFFFFF"/>
+    <circle cx="104" cy="104" r="10" fill="url(#starCore)"><animate attributeName="opacity" values="0.8;1;0.8" dur="2.8s" repeatCount="indefinite"/></circle>
+  </g>
+</svg>

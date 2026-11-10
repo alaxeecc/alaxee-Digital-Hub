@@ -1809,3 +1809,17 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 ### Safety
 - Merge authorization: explicitly granted by the owner in this conversation; merge only PR #1 at the reviewed head after required checks pass.
 - Do not change DNS, Supabase database/schema/RLS, or legacy `alaxee.cc`.
+
+---
+## 47. Brand/experience blueprints alignment + Logo redesign — 2026-11-10 (Asia/Singapore)
+
+- **Last checked:** 2026-11-10 (Asia/Singapore); branch `feat/alaxee-experience-prototype` at `9690846`.
+- **Goal:** Align brand/experience blueprints with current implementation; execute Logo redesign (Phase 0–4) on user-approved direction.
+- **Canonical state:** default branch `main` at `9e7d69e8721445f06e7717c4631957648ba12787`.
+- **Branch:** `feat/alaxee-experience-prototype` (non-production, task-authorized); head `9690846`; origin remote confirmed.
+- **Completed:** Re-research report v1.2 locked in `AXIS品牌视觉设计重新研究：分析报告与重新设计方案.md` (created this session). 5 theme variables + 4-phase dynamic alignment approved by owner. Owner added hard constraints: (1) Logo must retain 曦 + X association (meaning + form); (2) UI = semi-transparent, no material limit, soft/elastic, water-drop liquid; each module has module-specific interactive dynamic.
+- **Validation:** Phase 0 report written (documentation only, no source change). CI/QA for this branch unchanged at `9690846`; no new code committed this unit.
+- **Failures/blockers:** None. Owner granted execution (Act mode).
+- **Next action:** Phase 1 — draft 5–8 4-phase Logo form variations honoring 曦 + X in a new `docs/brand/logo-exploration/` folder (do NOT touch `src/assets/images/`), plus a comparison page and meteor on/off control group.
+- **Safety boundary:** Do NOT edit `src/assets/images/`; do not merge/deploy/Publish or change production/DNS/DB/RLS without explicit authorization; obey Liquid Motion safety valve (no new runtime deps, no persistent rAF, reduce-motion priority); meteor stays a toggleable optional layer.
+- **Deliverables written this session:** `AXIS品牌视觉设计重新研究：分析报告与重新设计方案.md` (Phase 0); this checkpoint.
