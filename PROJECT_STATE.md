@@ -4556,3 +4556,34 @@ Check Virtual QA once for exact PR head `b2c84ded063c7ae11d48ac13eb2a8329d1fe36c
 
 ### Safety
 Keep PR #27 open / Draft / unmerged. No `main` push, merge, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+
+## 278. Make blueprint revisions trigger implementation alignment — 2026-11-10 (America/Los_Angeles)
+
+### Completed
+- Updated `docs/engineering/agent-operating-standard.md` to v1.1 with Section 11, “Blueprint change impact and implementation alignment”.
+- Added a mandatory root-level trigger in `AGENTS.md` linking to AOS §11.
+- The workflow requires agents to:
+  1. Resolve and read the authoritative blueprint revision / branch / commit, without assuming `main` is newest.
+  2. Compare only the blueprint delta and distinguish mandatory rules from examples and open exploration.
+  3. Map changed requirements to actual, existing and in-progress implementation surfaces with evidence.
+  4. Correct every confirmed mismatch within authorized scope, while preserving compliant and uncommitted work.
+  5. Run targeted verification and report aligned / mismatch / not applicable / unknown / pending separately.
+- It explicitly prohibits discarding or regenerating ongoing work because a blueprint changed. It also avoids claiming cross-repository alignment for repositories not actually inspected.
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Shared checkpoint branch: `docs/v0.4-architecture-foundation`.
+- Workflow source commit immediately before this checkpoint: `e3898c8034608d72d59350cdbd8202483595dea4`.
+- Brand blueprint remains v1.2 on PR [#27](https://github.com/alaxee99/Alaxee-start/pull/27), branch `feat/alaxee-experience-prototype`, head `b2c84ded063c7ae11d48ac13eb2a8329d1fe36c1`.
+
+### Validation
+- Read-back confirmed AOS §11 exists and the root `AGENTS.md` explicitly triggers it for blueprint changes.
+- This work unit changes operating documentation only; no application code, UI, Proxy behavior, Production, DNS, Supabase schema/data or RLS changed.
+- The earlier PR #27 CI / QA results remain tied to their recorded SHA and are unrelated to this workflow documentation update.
+
+### Next action
+Ask the local coding agent to refresh the latest workflow docs and run AOS §11 against the in-progress design / implementation using the current brand blueprint v1.2.
+
+### Safety
+Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
