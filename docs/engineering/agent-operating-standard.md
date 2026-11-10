@@ -1,6 +1,6 @@
 # ALAXEE Start — Agent Operating Standard (AOS-1)
 
-> Status: v1.0 — execution contract for all agents.
+> Status: v1.1 — execution contract for all agents.
 > Relation: implements the "Design Proposal, Adversarial Review and Evidence Validation" rule written into the repository-root `AGENTS.md`. This file is the **how**; `AGENTS.md` states the **that**. Do not duplicate rules here that already exist verbatim in `AGENTS.md`; link instead.
 
 The intent of this standard is to prevent two failure modes observed in this repository: (a) an agent proving only why its plan is good, and (b) long multi-step turns that disconnect before delivering and force the owner to re-type context. Every rule below has a **trigger** (when it applies) and a **verification** (how it is checked).
@@ -110,6 +110,64 @@ Check the current `PROJECT_STATE.md` and `git status` before re-inspecting. If t
 - Never merge a PR, change `main`, deploy Production, change DNS, alter production data/RLS, or touch `alaxee.cc` without explicit owner authorization.
 
 **Verification:** a publication that succeeds locally but has not been reported with exact branch, full SHA, changed paths, and commands is incomplete. A local success is not remote review.
+
+## 11. Blueprint change impact and implementation alignment
+
+**Trigger:** any product, brand, visual, interaction, experience or architecture blueprint is created or changed; or an implementation task touches an area governed by such a blueprint. This includes a blueprint changing while an agent is already working.
+
+**Goal:** after a blueprint revision, bring every affected implementation surface in the authorized project scope into alignment. Do not blindly restart the project, rewrite compliant areas, or treat a small revision as permission for a broad redesign.
+
+### Required procedure
+
+1. **Resolve the authoritative blueprint first.**
+   - Read the applicable `AGENTS.md` and `PROJECT_STATE.md`; identify the blueprint path, version, owning repository, authoritative branch / PR and exact commit.
+   - Do not assume `main` contains the newest approved direction. A documented Draft PR or designated design branch can be the current source of truth while it remains under review.
+   - Check `git status --short` before syncing anything. If the working tree is dirty, preserve it. Fetching a remote ref for reading is permitted; do not use `pull`, branch switching, reset, rebase, stash or merge just to read a blueprint.
+   - When the current checkout is stale, fetch the exact authoritative ref without changing the working tree, then read it from that ref (for example, `git fetch origin refs/heads/<branch>:refs/remotes/origin/<branch>` followed by `git show origin/<branch>:<blueprint-path>`). Record the exact version / commit read. If the authoritative revision cannot be retrieved, mark it `UNVERIFIED` and do not continue implementation based on stale assumptions.
+
+2. **Compare only the revision delta.**
+   - Compare the previous blueprint revision with the authoritative latest revision. Extract what was added, removed, strengthened, relaxed or clarified.
+   - Separate explicit requirements and prohibitions from preferences, examples and open exploration. Words such as “for example”, “may”, “explore” or “not limited to” do not create mandatory implementation requirements.
+   - Preserve deliberate openness. Do not invent details to fill in what the blueprint intentionally leaves undecided. Do not expand a rule beyond its stated scope (for example, a product-interface material preference does not automatically become a Logo-element requirement).
+
+3. **Map the delta to the existing project before editing.**
+   - Use targeted source searches and inspect the real components, styles, tokens, assets, interactions, states and relevant tests/docs that the changed requirements can affect.
+   - Create a compact impact table:
+
+     | Blueprint change | Existing implementation surface | Evidence / current behavior | Status | Required action |
+     |---|---|---|---|---|
+     | Exact changed requirement | File / component / asset | Source-backed description | Aligned / Mismatch / Not applicable / Unknown | Keep / Modify / Investigate |
+
+   - Check every plausible affected surface within the authorized scope, including already-implemented and in-progress work. An item may be marked “Aligned” only with source evidence. Do not claim an uninspected repository or product is aligned.
+
+4. **Align all confirmed mismatches in scope.**
+   - Modify every confirmed mismatch caused by the blueprint revision, not just the newest file or the most visible example.
+   - Keep already-compliant implementation unchanged. Make the smallest coherent changes needed to satisfy the new direction; do not add unrequested features, speculative effects or extra design constraints.
+   - For work already in progress, retain all changes that remain compatible. Reconcile overlapping edits carefully; never discard, overwrite, reset or regenerate the agent's existing work merely because the blueprint changed.
+   - If local uncommitted work conflicts with a required alignment and cannot be reconciled safely, stop only that conflicting edit, preserve the work and report the exact conflict. Do not silently choose which user's work to discard.
+   - If the blueprint governs multiple repositories, inspect and align all repositories explicitly included in the task scope. For repositories not available in the current workspace, record them as pending alignment with the exact affected areas; never imply that a cross-repository review or change was completed when it was not.
+
+5. **Verify against the revised requirements.**
+   - Add or update only the relevant regression checks. For visual / interaction changes, perform the appropriate browser and viewport review; source edits alone do not prove visual alignment.
+   - Revisit each impact-table row and report its final status. Keep “Unknown”, “Not verified” and “Pending in another repository” distinct from “Aligned”.
+   - Run checks appropriate to the changed surfaces and exact commit. Do not reuse results from a different SHA.
+
+### When a blueprint changes during an active task
+
+Pause further work that depends on the changed direction long enough to refresh the authoritative blueprint and perform steps 2–4. Do not abandon the active task or discard existing design/code. Continue from the current working state after reconciling the delta. Preserve compatible work and revise only the affected, non-compliant parts.
+
+### Required completion note
+
+At the end of the alignment pass, record:
+- Blueprint path, version and exact authoritative commit;
+- The revision delta reviewed;
+- Affected surfaces checked and the confirmed mismatches corrected;
+- Items still unknown / not applicable / pending in another repository;
+- Relevant verification results and exact SHA.
+
+**Verification:** a blueprint change is not considered propagated merely because the agent re-read the document. It is propagated only after an evidence-based impact map is completed and every confirmed mismatch in the authorized scope is either corrected or explicitly recorded as blocked / pending.
+
+---
 
 ## Responsibility boundary with local-ai-reliability.md
 
