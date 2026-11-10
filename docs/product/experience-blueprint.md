@@ -199,7 +199,7 @@ ALAXEE Start 将在 Workspace / 个人中心概览提供一张原生 VPS 状态�
 
 ### 5.5 实用能力路线：VPS Monitor
 
-VPS Monitor 是 Workspace / 个人中心的优先实用集成，独立于视觉动效阶段推进。它应排在 Widget Runtime 合同与状态语义、Workspace 布局兼容性和持久化基础得到验证之后，作为下一批个人服务集成实施；对应架构入口见 [Widget Runtime 设计与迁移计划 §12 Step 7](../architecture/widget-runtime-design.md)。实施前先完成 VPS 拓扑、服务商计费规则、数据来源和安全采集方式的只读调查，不以安装监控软件或修改服务器作为规划阶段的默认动作。
+VPS Monitor 是 Workspace / 个人中心的优先实用集成，独立于视觉动效阶段推进。它应排在 Widget Runtime 合同与状态语义、Workspace 布局兼容性和持久化基础得到验证之后，作为下一批个人服务集成实施。产品需求见 [VPS Monitor 产品需求书](./vps-monitor-blueprint.md)。需求书只定义用户要看到的结果、质量标准和安全边界；本地 AI 开发代理负责检查实际 VPS 与 Start 环境、研究当前成熟方案、自主选择技术路线并完成实现，不得把文档中的示例当成指定技术栈或预设架构。
 
 ---
 
