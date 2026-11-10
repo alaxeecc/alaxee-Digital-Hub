@@ -4502,3 +4502,29 @@ Keep PR #14 Draft and unmerged. No merge, `main`, Production, DNS, Supabase data
 - **Safety:** both PRs remain Draft and unmerged; Start main remains unchanged. No GitHub repositories were deleted or made public; no app runtime code, Production service, DNS, database/schema, RLS, Cloudflare Production config, secrets or personal service data changed.
 - **Next action:** owner installs the newest Edge Motion ZIP and evaluates its Chinese-first popup and real webpage motion. Then continue Stage 0 verification and the first read-only/static Ecosystem Catalog UI scope; resolve the already-recorded Start prototype TypeScript failures in a separate implementation task rather than weakening checks.
 
+
+
+## 276. Establish cross-product ALAXEE interaction language — 2026-11-10 (Asia/Seoul)
+
+### Completed
+- Updated `docs/product/experience-blueprint.md` on PR #27 feature branch `feat/alaxee-experience-prototype`.
+- Commit: [`a7f943cf4a27c90f140dfd834789b071d4ede21a`](https://github.com/alaxee99/Alaxee-start/commit/a7f943cf4a27c90f140dfd834789b071d4ede21a), message: `docs: define ALAXEE cross-product interaction language`.
+- Added Section 6.4, extending the existing Liquid Motion proposal into a shared standard for ALAXEE Start, Alaxee Proxy, Alaxee SteamHub and Edge Motion.
+- The standard unifies interaction grammar (rounded geometry, immediate feedback, restrained spring motion, consistent easing, accessible focus/state feedback) without forcing identical product layouts, colors, densities or platform behavior.
+- Added product-specific boundaries: Proxy route-state semantics and local-only security remain intact; SteamHub remains reading/translation-first; Edge Motion affects webpage content only; Start retains its Aurora baseline and workspace/Home constraints.
+- Logo replacement is defined as an asset-level change; business-state icons must retain their semantic distinction.
+- No application source, runtime, dependencies, permissions, routing, authentication, data or production configuration changed.
+
+### Canonical state
+- ALAXEE Start `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Shared checkpoint branch before this entry: `docs/v0.4-architecture-foundation@4df3c55ec6879281bcfcfd839c2354f4dca032fe`.
+- PR [#27](https://github.com/alaxee99/Alaxee-start/pull/27): Open / Draft / unmerged; branch `feat/alaxee-experience-prototype@a7f943cf4a27c90f140dfd834789b071d4ede21a`; base `main`.
+- Exact-head CI/Preview/Virtual QA for the new documentation commit have not yet been verified. The prior head `79ebe03d1eeed749ad83a4dd6adabcb3f4cbc236` had a recorded TypeScript/build failure in existing experience-prototype source; do not attribute that failure to this Markdown-only change or claim the new head is validated.
+- Related Proxy context: main `9051cf831536adf19738a4da20f51b7063d30819`; PR [#6](https://github.com/alaxee99/Alaxee-proxy/pull/6) remains Open / Draft, branch `feat/unified-account-login@a95eb0900cb80b17b948bc75672096f12948e22d`. This work unit only inspected its UI and scope; no Proxy files were changed.
+- Related Edge Motion context: icon/Playground feature branch last verified at `6a55e5507e37ab28f6e54c72205acc5c60cd66b1`; its exact-head GitHub Actions checks passed.
+
+### Next action — exactly one
+Apply a bounded ALAXEE interaction-style polish to the Proxy popup and full settings surface, without changing proxy routing, local rule semantics, authentication or permissions; then verify the exact PR head and leave visual sign-off to the owner.
+
+### Safety
+PR #27 remains Draft and unmerged. No push to `main`, merge, Preview/Production configuration, DNS, Supabase schema/data/RLS, credentials or browser/network settings changed.
