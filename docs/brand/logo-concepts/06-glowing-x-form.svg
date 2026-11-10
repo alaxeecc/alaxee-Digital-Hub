@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="480" height="480" role="img" aria-label="ALAXEE Concept 06 — Glowing X Form">
+  <title>06 · 光晕 X Glowing X Form</title>
+  <defs>
+    <linearGradient id="beam06" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFD88A" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#FFD88A" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#69DDF2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beam06b" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#9575CD" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#D99CFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#8AE8FF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft06" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="2.1"/>
+    </filter>
+    <radialGradient id="core06" cx="0.5" cy="0.5" r="0.5">
+      <stop stop-color="#FFF8E9"/>
+      <stop offset="0.6" stop-color="#FFD88A" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#FFD88A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- four soft tapered light beams forming a glow X, no hard edges -->
+  <g filter="url(#soft06)">
+    <path d="M24 24 L31 10 L29 10 Z M24 24 L10 31 L10 29 Z" fill="url(#beam06)"/>
+    <path d="M24 24 L17 10 L19 10 Z M24 24 L38 31 L38 29 Z" fill="url(#beam06b)"/>
+    <path d="M24 24 L31 38 L29 38 Z M24 24 L10 17 L10 19 Z" fill="url(#beam06)"/>
+    <path d="M24 24 L17 38 L19 38 Z M24 24 L38 17 L38 19 Z" fill="url(#beam06b)"/>
+  </g>
+  <circle cx="24" cy="24" r="8" fill="url(#core06)">
+    <animate attributeName="r" values="7;9;7" dur="3.8s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.85;1;0.85" dur="3.8s" repeatCount="indefinite"/>
+  </circle>
+</svg>
