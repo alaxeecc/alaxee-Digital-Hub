@@ -153,6 +153,13 @@ ALAXEE Start 将作为所有由 ALAXEE 自主设计、编写并维护的产品�
 - 默认私有可见；公开展示必须显式审核项目归属、部署状态、截图、隐私和安装来源。
 
 详细方案、准入规则、当前自研项目清单、集成等级和实施路线见 [ALAXEE 生态目录蓝图](./ecosystem-catalog-blueprint.md)。
+
+### 4.4 VPS 运行状态中心（VPS Monitor）
+
+ALAXEE Start 将在 Workspace / 个人中心概览提供一张原生 VPS 状态卡片，直接展示套餐剩余流量、两个节点各自的在线状态与延迟、最近一次下载/上传测速结果，以及 CPU 和内存占用。卡片承担日常查看任务；详情内容仅作补充，不把关键指标藏在二级页面。
+
+该能力属于个人基础设施集成，不是通用服务器运维面板，也不依赖视觉动效路线完成。所有数值必须带有明确来源与更新时间；服务商账单流量、服务器本地计数、服务器侧探测和用户设备侧实际连接表现必须严格区分。详细产品范围、数据语义、安全边界、阶段与验收要求见 [VPS Monitor 产品与实施蓝图](./vps-monitor-blueprint.md)。
+
 ---
 
 ## 5. 技术实现路线（Implementation Roadmap）
@@ -189,6 +196,10 @@ ALAXEE Start 将作为所有由 ALAXEE 自主设计、编写并维护的产品�
 | **移动端轻生态** | 移动端「手势」操作 + 精简模块 | `src/pages/MobilePage.vue` |
 | **PWA 集成** | 书签模块支持 PWA 集成 | `src/modules/core/bookmarks/PwaWidget.vue` |
 | **智能家居** | 集成 HomeKit / MQTT | `src/integrations/smart-home.ts` |
+
+### 5.5 实用能力路线：VPS Monitor
+
+VPS Monitor 是 Workspace / 个人中心的优先实用集成，独立于视觉动效阶段推进。它应排在 Widget Runtime 合同与状态语义、Workspace 布局兼容性和持久化基础得到验证之后，作为下一批个人服务集成实施；对应架构入口见 [Widget Runtime 设计与迁移计划 §12 Step 7](../architecture/widget-runtime-design.md)。实施前先完成 VPS 拓扑、服务商计费规则、数据来源和安全采集方式的只读调查，不以安装监控软件或修改服务器作为规划阶段的默认动作。
 
 ---
 
