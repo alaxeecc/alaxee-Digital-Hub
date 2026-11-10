@@ -4528,3 +4528,31 @@ Apply a bounded ALAXEE interaction-style polish to the Proxy popup and full sett
 
 ### Safety
 PR #27 remains Draft and unmerged. No push to `main`, merge, Preview/Production configuration, DNS, Supabase schema/data/RLS, credentials or browser/network settings changed.
+
+
+## 277. Refine original ALAXEE logo elements and keep time-of-day motion open — 2026-11-10 (Asia/Seoul)
+
+### Verified state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- PR [#27](https://github.com/alaxee99/Alaxee-start/pull/27): Open / Draft / unmerged; feature branch `feat/alaxee-experience-prototype`; latest verified head `b2c84ded063c7ae11d48ac13eb2a8329d1fe36c1`; base is `main`.
+- The shared checkpoint remains maintained on `docs/v0.4-architecture-foundation` per repository rules.
+
+### Owner clarification and blueprint revision
+- Revised `docs/brand/brand-identity-blueprint.md` to v1.2.
+- The Logo element vocabulary is now explicitly limited to the original concepts: X / XEE core, 曦光, 星光 / 星芒, surrounding/orbiting trajectory, and particle halo. The orbiting trajectory is explicitly retained.
+- The former two-intersecting-straight-lines X drawing is retired. The document now distinguishes original elements from their not-yet-decided final shape; it does not add new Logo shape or effect categories.
+- Product-wide visual direction remains: rounded forms, varied translucent treatments (not glassmorphism-only), jelly-like softness, droplet qualities, elasticity and fluidity. These interface qualities are explicitly not an instruction to add new Logo elements.
+- The four required time states remain Dawn, Noon, Twilight and Starry Night. Each must have its own independent dynamic expression. Concrete effects, colors, materials, motion forms, timing and transitions are deliberately left unspecified. The only timing principle retained is to avoid transitions that drag on so long that they weaken the sense of motion.
+- Updated PR #27 description to match these decisions.
+- `PROJECT_STATE.md` remains centralized on this shared integration branch; the feature branch contains only its feature document changes.
+
+### Scope and validation
+- Read-back confirmed blueprint v1.2, all original Logo elements, no new Logo shape/effect examples, four named time states, and no prescribed time-of-day effects.
+- Compare from PR #27's previous design checkpoint shows the feature diff is limited to `docs/brand/brand-identity-blueprint.md`; no Logo component, Proxy code, runtime UI, Production configuration, DNS or database/RLS changes.
+- Exact PR-head CI run #460 / `42734550252` for `b2c84ded063c7ae11d48ac13eb2a8329d1fe36c1`: unit tests passed; TypeScript check / production build failed. Virtual QA run #348 / `42734550256` was still in progress at the single status check. No exact-head Preview success was verified.
+
+### Next action
+Check Virtual QA once for exact PR head `b2c84ded063c7ae11d48ac13eb2a8329d1fe36c1`; investigate the CI typecheck failure separately only if it blocks future visual work. Keep PR #27 Draft pending owner review of the logo's new visual form.
+
+### Safety
+Keep PR #27 open / Draft / unmerged. No `main` push, merge, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
