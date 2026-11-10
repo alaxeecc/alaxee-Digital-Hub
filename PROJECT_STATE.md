@@ -1842,3 +1842,25 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 - **Next action:** **Phase 4** — verify. Confirm the four forms render and crossfade in the running app / Preview (owner visual review), and re-run CI + Virtual QA for exact head `18b8544`. NOTE (2026-11-10): GitHub API for this repo is returning 404/403 with a *rename hint* — the repository has been renamed on GitHub and the local `git` remote still points at the old path (`alaxee99/Alaxee-start`), so `git ls-remote` works but the API does not. Resolve the new repo path first, then check CI/VQA/Preview.
 - **Safety boundary:** Do NOT merge/deploy/Publish or change production/DNS/DB/RLS without explicit authorization; obey Liquid Motion safety valve (no new runtime deps, no persistent rAF, reduce-motion priority); meteor stays a toggleable optional layer. Do NOT fix the pre-existing type errors unless separately authorized. The six untracked logo-concepts SVGs remain intentionally out of scope.
 - **Deliverables this unit:** `src/components/AlaxeeLogo.vue` (morph script + crossfade), `src/lib/theme.ts` (`setMorphProgress`), `docs/brand/logo-concepts/` (four Phase 3 SVGs).
+
+
+## 69. Cline Agent 能力增强体系 — Phase 3 (diagnostic scripts) — 2026-11-10 (Asia/Singapore)
+
+- **Last checked:** 2026-11-10 (Asia/Singapore); branch `feat/alaxee-experience-prototype` (at `35f0111` after this push).
+- **Goal:** Build a long-term Cline capability-enhancement system across 7 phases (environment audit → rules → diagnostic scripts → skills → workflows → self-audit → verification), executed autonomously without per-command instructions.
+- **Canonical state:** default branch `main` at `9e7d69e8721445f06e7717c4631957648ba12787` (unchanged).
+- **Branch:** `feat/alaxee-experience-prototype` (non-production, task-authorized). Pushed `dbdd315..35f0111`.
+- **Completed — and pushed:**
+  - `scripts/` directory created at repository root.
+  - `scripts/EnvironmentDoctor.ps1` (verified, exit 0): detects OS, pwsh, node, npm, git, gh versions, PATH, and key environment variables. Includes a Windows `.cmd`/`.exe` shim resolver so `npm` (a `.cmd` shim) is reported correctly — this caught a real false-negative during development. Supports `-Json` output.
+  - `scripts/ProjectDoctor.ps1` (verified, exit 0): detects project type, package manager, lockfiles, Node engine constraints, all `scripts` from `package.json` (build/dev/preview/qa:e2e/qa:report/test/typecheck), CI workflow files (ci.yml, opencode-cloud-agent.yml, virtual-qa.yml), deploy-platform hints (supabase), and live Git branch/HEAD SHA/uncommitted count. Supports `-Json` and `-Target` options.
+  - `scripts/verify-doctors.ps1` (verified, exit 0): driver that runs both doctor scripts and asserts exit code 0.
+- **Validation:**
+  - Both scripts run clean under `pwsh -NoProfile -File ...` with `2>$null` (exit 0). Both `-Json` modes emit valid JSON.
+  - Real findings from the scripts: Node v26.13.0, npm v11.20.0, git 2.56.0.windows.4, gh 2.103.3; project is `npm/node` with `package-lock.json`; CI workflows `ci.yml`, `opencode-cloud-agent.yml`, `virtual-qa.yml`; deploy hint `supabase`.
+  - `git diff --check` clean on the staged commit.
+- **Failures/blockers:** None new. Pre-existing 16 build type errors remain unresolved (unrelated to this unit, out of scope, not authorized to fix).
+- **Next action:** **Phase 4** — assess Project Discovery / Windows Engineering / Frontend Design skills (source, dependencies, trigger conditions).
+- **Safety boundary:** scripts are read-only (no system or project state modified); no `main`, Production, DNS, DB/RLS, or `alaxee.cc` changes.
+- **Deliverables this unit:** `scripts/EnvironmentDoctor.ps1`, `scripts/ProjectDoctor.ps1`, `scripts/verify-doctors.ps1`.
+
