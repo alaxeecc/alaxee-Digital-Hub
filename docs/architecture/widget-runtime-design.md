@@ -295,9 +295,15 @@ This step is the **Workspace layout-template work** and is **separate from** the
 
 Adapt the existing layout profiles to the shared span domain `3 | 4 | 6 | 8 | 12`. Verify all templates, saved order, visibility, density and span values before adding new widget types. Verify span `3` is not mapped to span `4`, and that unknown widget IDs are preserved. Apply the read/write rules in §8 (migration to `balanced`, code-owned defaults for other templates, Analytics hidden by default, merge-based writes).
 
-### Step 7 — First real integration
+### Step 7 — Priority practical integration: VPS Monitor (planned)
 
-Only after the runtime is proven should we select a first new integration such as GitHub Actions status or Cloudflare usage. Choose based on API stability, credential needs, practical value and how clearly it validates the contract.
+VPS Monitor is the prioritized personal-infrastructure integration for the Workspace / Personal Center overview. It should begin only after the Widget Runtime contracts/status semantics and Workspace layout compatibility/persistence foundations required by this plan are verified. It is a Workspace feature integration, not a reason to migrate all existing Workspace summary cards into WidgetHost: those cards currently render directly in WorkspacePage.vue and must retain that path unless a separate architectural need is proven.
+
+Before implementation, follow docs/product/vps-monitor-blueprint.md Phase 0 and Phase 1. Confirm VPS topology, provider quota/reset rules, trustworthy per-node checks, the actual client-side measurement path, and whether a safe outbound-only collector can supply the required metrics. Do not infer provider-billed remaining traffic from local counters, and do not label a server-side probe as the owner's device-to-node latency.
+
+Implement in bounded phases: data-source proof; lightweight outbound-only collection and authenticated ingestion/read APIs; the direct-rendered Workspace card; then optional history/alerts. Keep VPS-specific collection and business logic outside the generic WidgetHost. Keep credentials server-side, use Preview-first validation, and do not change the VPS firewall, DNS, proxy configuration, Production, database or RLS without explicit authorization.
+
+The existing Cloudflare Workers Analytics card remains a separate traffic/runtime analytics integration and must not be treated as VPS provider billing or quota data. Other integrations (for example GitHub workflow status) remain later candidates rather than prerequisites for VPS Monitor.
 
 ### Tests and acceptance (required before merge)
 
