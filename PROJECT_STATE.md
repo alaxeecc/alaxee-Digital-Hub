@@ -1938,6 +1938,17 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
   | 7 Final report | ✅ Done | System complete; no Claude Code needed |
 - **Claude Code dependency:** NONE. Windows Engineering is built into Claude Code but Cline has equivalent native Windows tooling. Frontend Design is Claude Code-only but unneeded after uninstall.
 - **Enhancement tier:** B (enhanced) — no MCP configured; Supabase/Cloudflare MCP reserved as future todo.
-- **Next action:** None required for the capability system. Future optional work: configure Supabase/Cloudflare MCP when a concrete need arises.
+- **Next action:** None required for the capability system. Future optional work: configure Cloudflare MCP when a concrete need arises.
 - **Safety boundary:** all phases read-only or local-config only; no `main`, Production, DNS, DB/RLS, or `alaxee.cc` changes.
+
+## 73. Cline Agent 能力增强体系 — MCP configuration (supabase active) — 2026-11-10 (Asia/Singapore)
+
+- **Goal:** Implement the Phase 6 enhancement tier B — configure Supabase MCP (direct DB access).
+- **Completed:**
+  - Supabase MCP connection **active** (`SUPABASE_*` tools ready: read-only queries, schema inspection, table listing, TypeScript type generation, project logs).
+  - Commit `21d9b31` on `feat/alaxee-experience-prototype` (pushed, up-to-date).
+- **Deferred:**
+  - **Cloudflare MCP** — not configured (matches Phase 6 decision; CI/Preview covers deployment today). Future todo when a concrete need arises.
+- **Next action:** Optional — verify Supabase MCP with a read-only query when a DB task arises, or proceed to new feature work.
+- **Safety boundary:** no `main`, Production, DNS, DB writes, or `alaxee.cc` changes. Read-only DB access only.
 
