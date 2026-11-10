@@ -23,7 +23,7 @@ import {
   WORKSPACE_PREFERENCES_GUEST_KEY, type FocusTodo, type WorkspacePreferences,
 } from '../lib/workspace-preferences'
 import AlaxeeEnvironment from '../components/AlaxeeEnvironment.vue'
-import { getTimePhase, setTimePhase, type TimePhase } from '../lib/theme'
+import { getTimePhase, type TimePhase } from '../lib/theme'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string; is_public: boolean }
 type PersonalServiceLink = {

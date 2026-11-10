@@ -58,7 +58,7 @@ export class ParticleSystem {
 
   initParticles(): void {
     this.particles = [];
-    const { particleCount, particleColors } = this.options;
+    const { particleCount } = this.options;
 
     for (let i = 0; i < particleCount; i++) {
       this.particles.push(this.createParticle());
@@ -127,7 +127,7 @@ export class ParticleSystem {
 
   draw(): void {
     const ctx = this.ctx;
-    const { backgroundColor, particleColors } = this.options;
+    const { backgroundColor } = this.options;
 
     // Clear canvas
     ctx.clearRect(0, 0, this.width, this.height);
@@ -175,7 +175,8 @@ export class ParticleSystem {
   }
 
   // Pointer interaction: ripple effect
-  ripple(x: number, y: number, radius: number = 50, count: number = 20): void {
+  ripple(x: number, y: number): void {
+    const count = 20;
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count;
       const speed = Math.random() * 3 + 1;

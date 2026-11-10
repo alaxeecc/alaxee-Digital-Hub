@@ -17,6 +17,8 @@ interface PathOptions {
   trailWidth?: number;
 }
 
+export type PathGeneratorOptions = PathOptions;
+
 export class PathGenerator {
   private points: Point[] = [];
   private options: Required<PathOptions>;
@@ -62,8 +64,9 @@ export class PathGenerator {
 
   // Interpolate points using quadratic Bezier curves
   private interpolatePoints(): Point[] {
-    const { points, smoothing } = this.options;
+    const { points, options } = this;
     if (points.length < 3) return points;
+    const smoothing = options.smoothing;
 
     const result: Point[] = [];
     let current = points[0];

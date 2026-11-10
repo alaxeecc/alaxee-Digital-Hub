@@ -3,10 +3,10 @@
  * 兼容原有CSS Pointer Spotlight，新增JS层交互特效
  */
 
-import type { PathGenerator } from './path-generator';
-import type { ParticleSystem } from './particle-system';
+import { PathGenerator } from './path-generator';
+import { ParticleSystem } from './particle-system';
 
-interface PointerTrailOptions {
+export interface PointerTrailOptions {
   enabled?: boolean;
   trailColor?: string;
   trailWidth?: number;
@@ -101,7 +101,7 @@ export class PointerTrail {
     this.container.addEventListener('pointerleave', () => this.handlePointerLeave());
     this.container.addEventListener('pointermove', (e) => this.handlePointerMove(e));
     this.container.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
-    this.container.addEventListener('pointerup', (e) => this.handlePointerUp(e));
+    this.container.addEventListener('pointerup', () => this.handlePointerUp());
 
     // Start animation
     this.particleSystem.start();
@@ -156,11 +156,11 @@ export class PointerTrail {
 
     // Ripple effect on click
     if (this.particleSystem) {
-      this.particleSystem.ripple(e.clientX, e.clientY, this.options.rippleRadius, 20);
+      this.particleSystem.ripple(e.clientX, e.clientY);
     }
   }
 
-  private handlePointerUp(e: PointerEvent): void {
+  private handlePointerUp(): void {
     // Optional: extra particle burst on release
   }
 

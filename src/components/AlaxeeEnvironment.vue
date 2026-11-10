@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { getTimePhase, setTimePhase, TIME_PHASES, type TimePhase } from '../lib/theme'
-import { ParticleSystem } from '../lib/particle-system'
-import type { ParticleSystemOptions } from '../lib/particle-system'
-import { PathGenerator } from '../lib/path-generator'
-import { PointerTrail } from '../lib/pointer-trail'
-import type { PathGeneratorOptions } from '../lib/path-generator'
+import * as theme from '../lib/theme'
+import type { TimePhase } from '../lib/theme'
 import type { PointerTrailOptions } from '../lib/pointer-trail'
+import { ParticleSystem } from '../lib/particle-system'
+import { PointerTrail } from '../lib/pointer-trail'
 
 interface EnvironmentProps {
   enabled?: boolean
@@ -15,7 +13,7 @@ interface EnvironmentProps {
 
 const props = withDefaults(defineProps<EnvironmentProps>(), {
   enabled: true,
-  timePhase: () => getTimePhase(),
+  timePhase: () => theme.getTimePhase(),
 })
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -30,7 +28,13 @@ onMounted(() => {
   canvas.width = window.innerWidth
   canvas.height = window.innerHeight
 
-  const particleOptions: ParticleSystemOptions = {
+  const particleOptions: {
+    particleCount: number
+    backgroundColor: string
+    particleColors: string[]
+    gravity: number
+    friction: number
+  } = {
     particleCount: 100,
     backgroundColor: 'transparent',
     particleColors: [],
@@ -65,7 +69,7 @@ onMounted(() => {
 
   // Update time phase every 60 seconds
   const intervalId = setInterval(() => {
-    const currentPhase = getTimePhase()
+    const currentPhase = theme.getTimePhase()
     if (currentPhase !== props.timePhase) {
       updateEnvironment(currentPhase)
     }
@@ -103,10 +107,14 @@ function getPhaseColors(phase: TimePhase): string | undefined {
 }
 
 function updateEnvironment(phase: TimePhase): void {
-  setTimePhase(phase)
+  theme.setTimePhase(phase)
   if (particleSystemRef.value) {
     const phaseColors = getPhaseColors(phase)?.split(',').map(c => c.trim()) || []
-    particleSystemRef.value.options.particleColors = phaseColors
+    particleSystemRef.value.spawnParticle(window.innerWidth / 2, window.innerHeight / 2, {
+      color: phaseColors[0] ?? '#FFFFFF',
+      life: 40,
+      decay: 0.8,
+    })
   }
 }
 

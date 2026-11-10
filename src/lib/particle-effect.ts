@@ -3,8 +3,6 @@
  * Time-based and module-specific particle behaviors
  */
 
-import { ParticleSystem } from './particle-system';
-
 // Time-based effect configurations
 export interface TimeEffectConfig {
   id: 'dawn' | 'noon' | 'dusk' | 'night';
