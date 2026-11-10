@@ -4587,3 +4587,33 @@ Ask the local coding agent to refresh the latest workflow docs and run AOS §11 
 
 ### Safety
 Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+## 279. VPS Monitor is an outcome brief; technical decisions delegated to local AI — 2026-11-10 (America/Los_Angeles)
+
+### Owner decision
+- The owner defines the product outcome and user-facing requirements; the local AI coding agent is responsible for environment discovery, technical research, architecture/tool selection and implementation.
+- Do not make the owner choose monitoring software, collector, API, storage, protocol or deployment topology when the agent can investigate and decide from evidence.
+- Ask for approval only for paid/recurring services, production or irreversible changes, material proxy interruption, or changes to firewall/DNS/database/schema/RLS/permissions/security boundaries.
+
+### VPS Monitor product requirement
+- Add a native card to ALAXEE Start → Workspace / Personal Center.
+- The card itself must show: remaining monthly traffic (where reliable), the two nodes separately with status and latency, latest useful download/upload measurements, and CPU/memory use.
+- Optional details may show traffic history, disk, uptime and incidents; do not build a professional server-administration console.
+- Values must be real, understandable, timestamped and honest about source/freshness/uncertainty. Never fabricate data or conflate provider-billed quota, local counters, server-side probes and the owner's actual client path.
+- Preserve the existing proxy service and Start functionality. Security boundaries in AGENTS.md remain mandatory.
+
+### Documentation / handoff
+- Product requirement brief: docs/product/vps-monitor-blueprint.md, version 0.2, commit 7e47abb69ab3373c0663ed779612b51515d564f2.
+- Product roadmap placement: Section 4.4 and 5.5 in docs/product/experience-blueprint.md, commit 57686942bb159612ee9e5292325d0359dc08c091.
+- Widget Runtime roadmap: Step 7 identifies VPS Monitor as the next priority practical Workspace integration after the relevant runtime/status and Workspace persistence foundations; it explicitly delegates the technical route to the local agent. Commit 45ed4e1b00fddf06d57b0012bde9763c32529ab1.
+- PR #27 remains Open / Draft / unmerged; branch feat/alaxee-experience-prototype, exact head 45ed4e1b00fddf06d57b0012bde9763c32529ab1, base main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6.
+- Exact-head status/workflow lookup for this documentation SHA returned no CI statuses or PR workflow runs in the connected GitHub snapshot. Do not claim CI, Virtual QA or Preview success; this was a documentation-only change and no application tests were run.
+
+### Local AI next action
+- Before VPS implementation, re-read AGENTS.md, this checkpoint, the product requirement brief, current experience blueprint and Widget Runtime plan at their authoritative refs.
+- In Plan mode, inspect the real VPS/provider/OS/proxy setup and current Start implementation; research maintained options, compare them on accuracy, security, load, cost and maintenance, and select the best-fit approach. Do not ask the owner to choose technologies.
+- Present the evidence-backed decision and risks, then proceed in Act mode with implementation and relevant verification. Keep the work on an authorized non-production branch/Draft PR. Stop only where AGENTS.md requires owner approval (cost, Production, irreversible operations, material outage or privileged configuration changes).
+
+### Safety / scope
+- Documentation only. No VPS package was installed, no proxy process/configuration changed, and no firewall, DNS, Production, database, schema, RLS, secret or paid service was touched.
+- PR #27 remains Draft and unmerged; no push to main, merge or Production change was made.
