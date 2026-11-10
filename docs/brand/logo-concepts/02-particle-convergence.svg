@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="480" height="480" role="img" aria-label="ALAXEE Concept 02 — Particle Convergence">
+  <title>02 · 粒子汇聚 Particle Convergence</title>
+  <defs>
+    <radialGradient id="core02" cx="0.5" cy="0.5" r="0.5">
+      <stop stop-color="#FFF8E9"/>
+      <stop offset="0.4" stop-color="#FFD88A"/>
+      <stop offset="1" stop-color="#D99CFF"/>
+    </radialGradient>
+    <linearGradient id="arm02" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#69DDF2"/>
+      <stop offset="1" stop-color="#D99CFF"/>
+    </linearGradient>
+    <filter id="glow02" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="1.1" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- four diagonal arms of particles converging to the core (all curved trails) -->
+  <g fill="none" stroke="url(#arm02)" stroke-linecap="round" opacity="0.85">
+    <path d="M7 9 C14 13 19 18 22.2 21.6" stroke-width="2.4"/>
+    <path d="M41 9 C34 13 29 18 25.8 21.6" stroke-width="2.4"/>
+    <path d="M7 39 C14 35 19 30 22.2 26.4" stroke-width="2.4"/>
+    <path d="M41 39 C34 35 29 30 25.8 26.4" stroke-width="2.4"/>
+  </g>
+  <!-- particle dots, growing toward the core -->
+  <g filter="url(#glow02)">
+    <circle cx="9.6" cy="11.6" r="1.1" fill="#69DDF2"/>
+    <circle cx="14.6" cy="15.6" r="1.4" fill="#8FC9F2"/>
+    <circle cx="19.4" cy="19.8" r="1.7" fill="#B79CF2"/>
+    <circle cx="38.4" cy="11.6" r="1.1" fill="#69DDF2"/>
+    <circle cx="33.4" cy="15.6" r="1.4" fill="#8FC9F2"/>
+    <circle cx="28.6" cy="19.8" r="1.7" fill="#B79CF2"/>
+    <circle cx="9.6" cy="36.4" r="1.1" fill="#FFD88A"/>
+    <circle cx="14.6" cy="32.4" r="1.4" fill="#F2C98C"/>
+    <circle cx="19.4" cy="28.2" r="1.7" fill="#F2B08C"/>
+    <circle cx="38.4" cy="36.4" r="1.1" fill="#FFD88A"/>
+    <circle cx="33.4" cy="32.4" r="1.4" fill="#F2C98C"/>
+    <circle cx="28.6" cy="28.2" r="1.7" fill="#F2B08C"/>
+    <!-- converging core -->
+    <circle cx="24" cy="24" r="3.4" fill="url(#core02)">
+      <animate attributeName="r" values="3;3.8;3" dur="3.2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+</svg>
