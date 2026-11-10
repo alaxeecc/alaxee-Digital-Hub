@@ -1,6 +1,6 @@
 # Logo Exploration · Phase 1
 
-AXAXEE Start Logo 形态探索（Phase 1）。与设计文档 `AXIS品牌视觉设计重新研究：分析报告与重新设计方案.md` 对齐。
+ALAXEE Start Logo 形态探索（Phase 1）。与设计文档 `ALAXEE品牌视觉设计重新研究：分析报告与重新设计方案.md` 对齐。
 
 ## 文件
 | 文件 | 内容 |

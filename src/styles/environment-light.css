@@ -15,6 +15,16 @@
   --particle-base-color: rgba(255, 154, 158, 0.8);
   
   /* 背景光晕 */
+   /* Logo/体验蓝图 运行时主题变量（Phase 2）：取值在 theme.ts 的 setTimePhase() 按 4 时段写入；此处为安全基线
+      --ambient 环境光强度(>1提亮) · --motion-rhythm 动效节律(1正常,0关闭配合prefers-reduced-motion) · --ambient-glow 模块光晕强度 · --liquid-opacity 水滴液态透明度(0-1) · --elastic-bounce 弹性回弹强度(0-1) */
+   --ambient: 1;
+   --motion-rhythm: 1;
+   --ambient-glow: 0.3;
+   --liquid-opacity: 0.82;
+   --elastic-bounce: 0.92;
+   /* 背景光晕 */
+   --bg-halo-gradient: radial-gradient(circle at 50% 50%, rgba(255, 248, 220, 0.4) 0%, transparent 60%);
+}
   --bg-halo-gradient: radial-gradient(circle at 50% 50%, rgba(255, 248, 220, 0.4) 0%, transparent 60%);
 }
 

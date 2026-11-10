@@ -106,6 +106,52 @@ export function setTimePhase(phase: TimePhase): void {
     root.style.setProperty('--time-phase-gradient', 'linear-gradient(135deg, #000000, #191970)')
     root.style.setProperty('--time-phase-particle-colors', '#FFFFE0, #FFFFFF, #E0FFFF, #D3D3D3, #F0F8FF')
   }
+
+  // 5 runtime theme variables for the Logo/experience blueprints.
+  // Color values reuse the --time-phase-* baseline above; semantic runtime
+  // variables (ambient / motion-rhythm) are layered on top of the baseline.
+  // Honor the Liquid Motion safety valve: all motion is governed by the
+  // prefers-reduced-motion valve, so reduce-motion only needs to scale motion
+  // rhythm; colors are static and applied unconditionally.
+  let ambient = 1
+  let motionRhythm = 1
+  let ambientGlow = 0.3
+  let liquidOpacity = 0.82
+  let elasticBounce = 0.92
+
+  if (phase === 'dawn') {
+    ambient = 1.05
+    ambientGlow = 0.34
+    liquidOpacity = 0.86
+    elasticBounce = 0.9
+  } else if (phase === 'noon') {
+    ambient = 1.15
+    ambientGlow = 0.28
+    liquidOpacity = 0.78
+    elasticBounce = 0.88
+  } else if (phase === 'dusk') {
+    ambient = 0.95
+    ambientGlow = 0.36
+    liquidOpacity = 0.84
+    elasticBounce = 0.94
+  } else {
+    ambient = 0.85
+    ambientGlow = 0.32
+    liquidOpacity = 0.9
+    elasticBounce = 0.96
+  }
+
+  // Motion rhythm is gated by the reduce-motion valve so a user who opts out
+  // of motion keeps the variables but gets no visible motion.
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    motionRhythm = 0
+  }
+
+  root.style.setProperty('--ambient', `${ambient}`)
+  root.style.setProperty('--motion-rhythm', `${motionRhythm}`)
+  root.style.setProperty('--ambient-glow', `${ambientGlow}`)
+  root.style.setProperty('--liquid-opacity', `${liquidOpacity}`)
+  root.style.setProperty('--elastic-bounce', `${elasticBounce}`)
 }
 
 export function applyVisualPreferences(preferences: VisualPreferences, wallpaperUrl?: string | null, preserveCurrentWallpaper = false): void {
