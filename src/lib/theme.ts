@@ -154,6 +154,15 @@ export function setTimePhase(phase: TimePhase): void {
   root.style.setProperty('--elastic-bounce', `${elasticBounce}`)
 }
 
+// Morph crossfade progress (0–1) shared with the phased logo component.
+// Written by AlaxeeLogo at each time-phase transition; consumed as the
+// `--morph-progress` custom property so CSS can drive the crossfade.
+export function setMorphProgress(value: number): void {
+  if (typeof document === 'undefined') return
+  const clamped = Math.min(1, Math.max(0, value))
+  document.documentElement.style.setProperty('--morph-progress', `${clamped}`)
+}
+
 export function applyVisualPreferences(preferences: VisualPreferences, wallpaperUrl?: string | null, preserveCurrentWallpaper = false): void {
   const root = document.documentElement
   root.dataset.visualPreset = preferences.preset
