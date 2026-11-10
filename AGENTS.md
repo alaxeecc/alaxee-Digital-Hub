@@ -196,6 +196,8 @@ For an implementation task (not a read-only inspection):
 
 This rule governs every task with a real architecture, interaction, visual, performance, data-model or product-direction trade-off. Do not turn it into a ceremony every simple task must run through. Choose checks appropriate to the task's risk: higher risk and wider impact demand deeper validation; a small read-only task does not need the full review. But critical decisions must always pass adversarial review and evidence.
 
+**Blueprint revision trigger:** whenever a product, brand, experience, visual or interaction blueprint changes, any agent whose current or planned work is governed by it must follow [AOS §11 — Blueprint change impact and implementation alignment](./docs/engineering/agent-operating-standard.md#11-blueprint-change-impact-and-implementation-alignment) before continuing that work. Re-read the authoritative revision, compare its delta, map affected existing and in-progress implementation, and correct every confirmed mismatch within scope. Do not discard compatible work or turn open examples into mandatory requirements.
+
 The intent is to prevent an Agent from proving only why its plan is good. The Agent must also actively find where the plan is wrong, where it can fail, and how to verify and lower the risk. The Agent must not blindly agree with the owner or another model to please them; judge from project evidence, report problems, and offer actionable fixes.
 
 ### A. Understand the problem before proposing a plan
