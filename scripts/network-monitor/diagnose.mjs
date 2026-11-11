@@ -49,7 +49,7 @@ async function discoverCoreProcesses() {
   if (process.platform !== 'win32') throw new Error('This diagnostic is for Windows and Clash Party.')
   const powershell = `${process.env.SystemRoot || 'C:\\Windows'}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`
   const result = await execFileAsync(powershell, [
-    '-NoLogo', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', PIPE_DISCOVERY_SCRIPT,
+    '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', PIPE_DISCOVERY_SCRIPT,
   ], { windowsHide: true, timeout: 10000, maxBuffer: 1024 * 1024 })
   const parsed = JSON.parse(result.stdout.trim() || '[]')
   const items = Array.isArray(parsed) ? parsed : [parsed]
