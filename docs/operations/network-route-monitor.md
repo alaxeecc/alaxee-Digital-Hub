@@ -37,9 +37,13 @@ It reports sanitized core version, Smart group counts, VLESS node counts, and se
 
 ## Next implementation gate
 
-Active throughput testing is enabled only after a read-only report proves that an existing selectable group contains both the Cloudflare Smart group and the VPS VLESS route. If not, the implementation must report the missing topology and stop rather than changing subscription/profile configuration or inventing a route.
+A dual-route comparison is permitted only when the existing selector exposes both the Cloudflare Smart group and a direct VLESS choice whose underlying VLESS leaf nodes are distinct from every VLESS leaf inside Smart. Counting two selector entries is not enough: the same VLESS node may be reachable through both entries.
 
-When enabled, the initial MVP uses an explicit user-triggered, short HTTPS range download against one identical Hugging Face target for each route. It checks active connections before starting, records the original selection, switches only the existing selector for the test, and restores the original selection in a `finally` path. It does not run while other active downloads/connections are detected. No automatic background downloading in the MVP.
+The owner's Windows diagnostic on 2026-11-13 confirmed one loaded VLESS leaf. The Smart group references that same leaf, and the selector also exposes the VLESS node directly. This is one underlying route with two selection paths, not two independent routes. The topology result must therefore report single-route mode and must not display two speed samples or choose a winner.
+
+The next measurement unit may measure only the currently selected route, without switching any selector. It must use the existing local Mihomo proxy listener and one fixed HTTPS download target, be user-triggered, avoid background traffic, and return a measured Mbps value with a timestamp. It must not claim Cloudflare-vs-VPS comparison. A later dual-route test may be added only after genuinely distinct backend leaves are present and route switching/restoration has been independently validated.
+
+When distinct routes are available, the dual-route test uses one identical target and payload size for each route, sequential sampling, and a finally-path restore of the original selector. It must not run while user downloads are active. No automatic background downloading in the MVP.
 
 ## UI and data
 

@@ -56,3 +56,61 @@ test('redacts IPs, hostnames and credential-like fragments from individual node 
   assert.doesNotMatch(value, /204\.152\.208\.245|private\.example|abc123/)
   assert.match(value, /\[redacted\]/)
 })
+
+
+test('does not count the same VLESS leaf as both Smart and an independent VPS route', () => {
+  const payload = { proxies: {
+    'Cloudflare Smart Group': {
+      type: 'Smart',
+      all: ['VPS VLESS'],
+      now: 'VPS VLESS',
+    },
+    'VPS VLESS': { type: 'VLESS' },
+    'Main Route': {
+      type: 'Selector',
+      all: ['Cloudflare Smart Group', 'VPS VLESS', 'VPS Selector'],
+      now: 'VPS VLESS',
+    },
+    'VPS Selector': {
+      type: 'Selector',
+      all: ['VPS VLESS', 'DIRECT'],
+      now: 'VPS VLESS',
+    },
+    DIRECT: { type: 'Direct' },
+  } }
+
+  const topology = summarizeProxyTopology(payload)
+  assert.equal(topology.comparisonReady, false)
+  assert.equal(topology.vlessNodeCount, 1)
+  assert.equal(topology.smartMemberVlessNodeCount, 1)
+  assert.equal(topology.independentVlessNodeCount, 0)
+  assert.equal(topology.routeSelectors[0].smartChoicesCount, 1)
+  assert.equal(topology.routeSelectors[0].vlessChoicesCount, 0)
+  assert.equal(topology.routeSelectors[0].sharedVlessChoicesCount, 1)
+  assert.equal(topology.routeSelectors[0].currentSelectionKind, 'vless-shared-with-smart')
+  assert.equal(topology.routeSelectors[1].sharedVlessChoicesCount, 1)
+  assert.match(topology.note, /同一底层 VLESS 节点/)
+  assert.equal(JSON.stringify(topology).includes('VPS VLESS'), false)
+})
+
+test('keeps comparison ready when Smart and VPS routes use distinct VLESS leaves', () => {
+  const payload = { proxies: {
+    'Cloudflare Smart Group': { type: 'Smart', all: ['CF-1', 'CF-2'], now: 'CF-1' },
+    'CF-1': { type: 'VLESS' },
+    'CF-2': { type: 'VLESS' },
+    'VPS VLESS': { type: 'VLESS' },
+    'Main Route': {
+      type: 'Selector',
+      all: ['Cloudflare Smart Group', 'VPS VLESS'],
+      now: 'Cloudflare Smart Group',
+    },
+  } }
+
+  const topology = summarizeProxyTopology(payload)
+  assert.equal(topology.comparisonReady, true)
+  assert.equal(topology.vlessNodeCount, 3)
+  assert.equal(topology.smartMemberVlessNodeCount, 2)
+  assert.equal(topology.independentVlessNodeCount, 1)
+  assert.equal(topology.comparisonSelectors[0].smartChoicesCount, 1)
+  assert.equal(topology.comparisonSelectors[0].vlessChoicesCount, 1)
+})
