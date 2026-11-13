@@ -5027,3 +5027,18 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 stays Draft / unmerged. Do not activate or refresh the inactive profile, switch selectors, modify routing, or run throughput tests.
+
+
+## 297. Confirm EdgeTunnel Flow YAML format — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- The corrected local-only probe succeeded against the saved `edgetunnel` cache (771,825 bytes): 99 proxy sequence entries, all 99 contain a `type` field, all 99 are allowlisted `VLESS`, zero unknown types.
+- All type fields are in YAML Flow Map form (`- { ... }`) at indentation 2; the previous parser only counted block-style `type:` entries at indentation 4. This explains the empty type map and `vlessCount=0` from the prior inventory without implying missing nodes.
+- The prior failed probe is superseded. Its zero-byte output remains invalid and is not used.
+- No profile activation/switch, subscription fetch/refresh, runtime config modification or speed test occurred.
+
+### Next action
+- Update `summarizeStoredProfileYaml` to count top-level `type` keys in single-line flow-map sequence entries as well as existing block mappings. Add regression coverage for mixed flow/block proxy and group entries while preserving the current redaction and bounded-file behavior. Keep PR #28 Draft and unmerged.
+
+### Safety
+- Inactive EdgeTunnel profile remains unactivated. Do not refresh providers, change selectors/routing or run throughput tests until route identity and independent runtime topology are established.
