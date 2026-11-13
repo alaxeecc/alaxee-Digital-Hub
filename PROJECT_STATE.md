@@ -5627,3 +5627,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - PR #29 remains Open / Draft, head `5849891df1590fdfe272b37d97c40b33ded12b22`, base `feat/home-network-route-monitor`; it preserves the V5 single-SVG visual source and reads direction-specific fields. Main remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
 - Next action: inspect the exact-SHA CI / Chromium QA / Preview results once they complete; fix only evidence-backed failures. Do not update the Windows local Agent until all required validation passes.
 - Safety: do not merge either Draft PR, push main, deploy Production, install/start Windows Agent, or modify system proxy/TUN/DNS/routes, Mihomo configuration, permissions, RLS or database state.
+
+
+## 328. Add local system telemetry to V5 vertical monitor — 2026-11-14 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-14 (America/Los_Angeles).
+- Main remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; no main push, merge or Production deployment.
+- PR #29 remains Open / Draft. Branch `feat/vertical-monitor-dashboard`, current head `0f1198fa831b02cfa0999d3b9cfd0a570e6db0f3`, base `feat/home-network-route-monitor`. New commit adds:
+  - `apps/vertical-monitor/system-metrics.mjs`: local CPU usage from OS counter deltas, RAM from OS memory counters, GPU load from Windows GPU Engine counters or existing LibreHardwareMonitor WMI sensor, temperatures/VRAM only when an existing local sensor reports them.
+  - `apps/vertical-monitor/server.mjs`: loopback-only `GET /api/system`.
+  - `apps/vertical-monitor/app.js`: reads finite values into existing SVG nodes; unknown sensor values display an em dash; wall layout and SVG coordinates are unchanged.
+  - `apps/vertical-monitor/README.md`: documents sources, limitations and local-only behavior.
+  - `tests/vertical-monitor-system-metrics.test.mjs`: root-level unit tests so current root `npm test` glob includes them.
+- System data is local-only. The server binds to `127.0.0.1:5173`; no extra npm runtime dependencies. No LibreHardwareMonitor install/start, admin elevation or Windows startup entry is performed. Weather remains explicitly unconnected. VRAM total remains unknown unless an explicit sensor supplies it.
+- Local unit test suite for the telemetry calculations: 5/5 passed using the corresponding local module. Exact new remote PR #29 SHA has no CI/Virtual QA workflow runs or check-runs in the latest snapshot because the stacked PR base does not match the repository workflow trigger filter. Windows WMI/GPU counter and visual rendering are unverified on owner hardware.
+- PR #28 remains Open / Draft at `5165c782a3fd784a5b8a807d8e3211b6f4fe690f`. Exact-SHA CI run `43488956018` passed; Cloudflare Preview passed (`https://241f7fe4.alaxee-start.pages.dev`). Chromium QA run `43488955979` failed 2 of 63 tests (61 passed):
+  - Home first-screen fit: main scroll height 811 vs allowed 795 (16 px overflow).
+  - Stacked Home custom layout: 37 px internal overflow vs allowed 1 px.
+  - Browser tests executed; artifact upload separately hit GitHub Actions artifact storage quota. This is a Home layout regression, not attributed to NIC telemetry. PR #28 description updated with exact evidence.
+- PR #29 description updated with system data source and verification limitations. Its current head does not yet contain the new PR #28 telemetry commit as an ancestor; it remains stacked and should be synchronized after PR #28's Home layout QA blocker is fixed.
+- Next action: investigate and fix the two Home auto-fit overflow failures in PR #28 without weakening assertions or removing existing Home widgets; rerun exact-SHA CI/Virtual QA/Preview, then synchronize PR #29 with its updated base. Do not install/restart the Windows Agent until required checks pass.
+- Safety: keep both PRs Draft. No main push, merge, Production deploy, TURZX USB takeover, system proxy/TUN/DNS/routes, Mihomo changes, permissions, RLS or database changes.
