@@ -5277,3 +5277,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - Authorization is limited to one reversible profile activation and restoration for runtime inspection. No subscription refresh (manual), mass health checks, selector/rule changes, speed tests, persistent setting changes, database/schema/RLS, Production, DNS or legacy-site changes. PR #28 remains Draft / unmerged.
 
+
+## 310. Read active EdgeTunnel runtime topology — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- Owner activated the saved `edgetunnel` profile and ran the read-only diagnostic at exact feature SHA `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`.
+- Runtime reports 99 VLESS nodes, 2 Smart groups (99 members each), 9 compatible providers, 723 provider records and 699 leaf nodes. Provider records contain duplicated/nested strategy entries; these counts are not unique independent routes.
+- Both Smart weight endpoints returned empty arrays. Across the two groups, all 198 member ownership mappings were ambiguous; no unique provider ownership was established.
+- Six runtime Selectors were detected; none exposed an independent VLESS comparison route. `comparisonReady=false`. No latency or throughput test was run.
+- The profile inventory reported current profile index `profile-02`, corresponding to the previously identified saved `edgetunnel` profile. Restoration to `Alaxee VPS` has not yet been confirmed; stop further runtime work until owner confirms restoration.
+- Diagnostic reported `read_only_success`, `speedTestPerformed=false`, `secretValuesEmitted=false` and `configModified=false`.
+
+### Validation
+- Feature branch `feat/home-network-route-monitor` head remains `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-SHA CI [43364204834](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204834) and Virtual QA [43364204555](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204555) remain successful (232 unit tests, 63 Playwright tests). Preview [https://b6ba68c1.alaxee-start.pages.dev](https://b6ba68c1.alaxee-start.pages.dev) matches the full SHA.
+- Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- Owner restores `Alaxee VPS` in Clash Party Profiles and confirms it is current and connectivity is restored. Do not run another diagnostic or attempt further EdgeTunnel activation until restoration is confirmed. After restoration, investigate the identity/ownership ambiguity without changing profile data or starting speed tests.
+
+### Safety
+- Temporary EdgeTunnel activation was limited to live read-only inventory. No manual subscription refresh, selector/rule change, mass health check, speed test, Production, DNS, database/schema/RLS or legacy-site change. PR #28 stays Draft / unmerged.
+
