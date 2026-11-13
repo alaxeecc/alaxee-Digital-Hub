@@ -5219,3 +5219,24 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing changes, active speed/throughput test, local service installation, cloud resources, database/schema/RLS, Production, DNS or legacy-site change.
 
+## 307. Validate anonymous EdgeTunnel route-rule targets — 2026-11-13 (America/Los_Angeles)
+
+### Validation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), exact head `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR remains Open / Draft / unmerged.
+- Exact-SHA CI [43364204834](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204834) succeeded: 232 tests passed, 0 failed; TypeScript/typecheck and Vite production build succeeded.
+- Exact-SHA Virtual QA [43364204555](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204555) succeeded: 63 Playwright tests passed.
+- Immutable Cloudflare Preview [https://b6ba68c1.alaxee-start.pages.dev](https://b6ba68c1.alaxee-start.pages.dev) was resolved and the QA log confirmed the full build marker equals `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`.
+- QA artifact upload could not retain screenshots/report because GitHub Actions artifact storage quota was exhausted; the Virtual QA job itself succeeded. No screenshot-based manual review is claimed.
+- Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Implementation
+- The local-only cached profile parser now counts rule entries, correlates routing-rule targets to groups, returns per-group rule target counts and MATCH/FINAL default-target counts, and flags duplicate group target ambiguity. Rule text/targets are discarded; returned fields contain counts and synthetic group IDs only.
+- Regression coverage includes MATCH, RULE-SET, DOMAIN, nested logical AND rule arguments and redaction.
+- Changed paths: `scripts/network-monitor/profile-inventory.mjs`, `tests/network-monitor-profile-inventory.test.mjs`, `docs/operations/network-route-monitor.md`.
+
+### Next action
+- Owner fast-forwards Windows from `3b3e17d1fa4e484e685ac401bafb657f71185536` to exact `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`, preserves untracked local files, and runs one local-only diagnostic to inspect EdgeTunnel's per-group rule references and MATCH/FINAL target. Do not activate/refresh the profile or run speed tests.
+
+### Safety
+- PR #28 stays Draft / unmerged. EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing changes, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
