@@ -1,7 +1,59 @@
 [CmdletBinding()]
-param()
+param(
+  [switch]$InstallAutostart,
+  [switch]$UninstallAutostart
+)
 
 $ErrorActionPreference = 'Stop'
+$taskName = 'ALAXEE Network Monitor'
+
+if ($InstallAutostart -and $UninstallAutostart) {
+  throw 'Choose only one of -InstallAutostart or -UninstallAutostart.'
+}
+
+if ($UninstallAutostart) {
+  $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+  if ($task) {
+    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false
+    Write-Output 'ALAXEE_NETWORK_MONITOR_AUTOSTART_REMOVED'
+  } else {
+    Write-Output 'ALAXEE_NETWORK_MONITOR_AUTOSTART_NOT_INSTALLED'
+  }
+  Write-Output 'The currently running Agent is not stopped by removing its login task.'
+  return
+}
+
+if ($InstallAutostart) {
+  $pwshPath = Join-Path $PSHOME 'pwsh.exe'
+  if (-not (Test-Path -LiteralPath $pwshPath -PathType Leaf)) {
+    throw 'Run this option from PowerShell 7 (pwsh.exe).'
+  }
+  $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+  $workspaceRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+  $arguments = '-NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f $PSCommandPath
+  $action = New-ScheduledTaskAction -Execute $pwshPath -Argument $arguments -WorkingDirectory $workspaceRoot
+  $trigger = New-ScheduledTaskTrigger -AtLogOn -User $identity
+  $principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Limited
+  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -Hidden
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description 'Starts the loopback-only ALAXEE Network Monitor companion in the current user session.' -Force | Out-Null
+  Start-ScheduledTask -TaskName $taskName
+
+  $ready = $false
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    Start-Sleep -Milliseconds 300
+    try {
+      $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17438/v1/health' -TimeoutSec 2
+      if ($response.state -eq 'ready') { $ready = $true; break }
+    } catch {}
+  }
+  if (-not $ready) {
+    throw 'The hidden logon task was registered but the Agent did not become ready. Inspect %LOCALAPPDATA%\ALAXEE\NetworkMonitor\agent.stderr.log.'
+  }
+  Write-Output 'ALAXEE_NETWORK_MONITOR_AUTOSTART_INSTALLED'
+  Write-Output 'Trigger: current Windows user logon; hidden; standard-user privileges.'
+  Write-Output 'The Agent remains idle until an ALAXEE Start page opens a monitoring session.'
+  return
+}
 $agentScript = Join-Path $PSScriptRoot 'agent.mjs'
 $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue
 if (-not $node) { throw 'Node.js 22.12+ is required. Install or repair Node.js before starting the local monitor.' }
@@ -74,4 +126,5 @@ if (-not $ready) {
 
 Write-Output 'ALAXEE_NETWORK_MONITOR_STARTED'
 Write-Output ("PID: {0}" -f $process.Id)
-Write-Output 'Home can now connect to http://127.0.0.1:17438. No Windows service or scheduled task was installed.'
+Write-Output 'Home can now connect to http://127.0.0.1:17438.'
+Write-Output 'No Windows service was installed. Use -InstallAutostart to register hidden current-user logon startup.'
