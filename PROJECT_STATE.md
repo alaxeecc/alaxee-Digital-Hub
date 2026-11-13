@@ -5565,3 +5565,21 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - Next action: fix the fit measurement to include the available `.main-content` content area (including Footer), and substantially compact only the monitor's desktop dense presentation while retaining the recommendation, both route labels, download metrics and HTTPS TTFB. Keep mobile/tablet layout readable.
 - Owner-device Agent update remains blocked until exact-SHA Virtual QA passes. No Windows worktree update/restart occurred.
 - Safety: PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, change database/schema/RLS, DNS, system proxy, TUN/routes, or stop/kill Mihomo Core processes.
+
+
+## 324. Compress route monitor in Home dense-fit mode — 2026-11-13 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-13 (America/Los_Angeles).
+- Goal: Reduce the route monitor's vertical footprint at Home's most constrained desktop density while keeping the current recommendation and both route measurements visible.
+- Canonical state: `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), branch `feat/home-network-route-monitor`, latest head `ddff92f6601257b5ece5896189c4e79e3e637672`, Open / Draft / unmerged.
+- Completed on the feature branch:
+  - Updated only `src/styles/layout-system.css` in commit [ddff92f](https://github.com/alaxee99/Alaxee-start/commit/ddff92f6601257b5ece5896189c4e79e3e637672).
+  - Dense mode now positions the title/control row compactly, keeps the recommendation as a single-line priority result, and places each route's name, download speed and HTTPS TTFB in a short horizontal metric row.
+  - Sample-age and explanatory metadata are suppressed only in dense mode; both route values and the recommendation remain visible. The live traffic/error notice remains, while the static measurement-footnote is omitted in this tight layout. Normal desktop, compact desktop and mobile rules are unchanged.
+  - No Home auto-fit measurement changes were included in this work unit.
+- Validation:
+  - The immediately preceding SHA `3fca4a5ad6e6589760069850faccee7b98716e73` had CI and Preview success but Virtual QA failed 61/63 on two first-screen overflow assertions. Those results do not apply to the new CSS SHA.
+  - At the first status snapshot for `ddff92f6601257b5ece5896189c4e79e3e637672`, no check runs had appeared yet. Fresh CI, Preview and Virtual QA remain pending / unverified.
+- Next action: inspect the new exact-SHA validation once. If Virtual QA passes the Home dense-fit cases, proceed to the separate Home available-height measurement fix only if its independent viewport coverage still shows a failure; do not install on Windows until all exact-SHA gates pass.
+- Safety: PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, modify database/schema/RLS, DNS, system proxy, TUN/routes, or stop/kill Mihomo Core processes.
