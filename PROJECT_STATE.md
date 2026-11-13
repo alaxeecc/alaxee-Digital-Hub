@@ -5397,3 +5397,27 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - No merge, main push, Production deployment, database/schema/RLS, DNS, system proxy/DNS/routes/TUN, or persistent Windows service/task change. Metrics remain local-only.
+
+## 316. Resolve stale Mihomo IPC candidates in local monitor startup — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- Owner started the local companion successfully on Windows; launcher reported PID `26584` and local `/v1/health` returned `ready`.
+- Browser origin allowlist was the reason the first immutable Preview URL returned HTTP 403. The owner then opened the allowed branch Preview; Home reached the local companion but Sidecar session start returned `active_mihomo_core_not_unique`.
+- Source inspection found the startup guard counted all discovered `mihomo-smart.exe` IPC candidate records. The discovery routine may produce stale IPC pipe candidates from Portable logs; those are not proof of distinct live Core processes.
+
+### Implementation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), new head `14aa5ffe53a62a5a77ae9ee3fe135c4e0e6c943e`.
+- Startup now performs a read-only Mihomo `GET /version` over each discovered Smart Core named pipe, discards non-responsive/stale candidates, deduplicates responsive candidates by Windows PID, and prefers direct process-argument pipe metadata over log fallback when several responsive candidates map to the same PID.
+- The guard still refuses startup if more than one distinct live Smart Core PID is responsive; it also reports a separate safe error when no live Smart Core can be verified.
+- Added pure helper regression tests for duplicate PID selection and genuine multi-Core rejection.
+
+### Validation
+- No exact-SHA CI, Cloudflare Preview or Virtual QA result is available for `14aa5ffe53a62a5a77ae9ee3fe135c4e0e6c943e` yet.
+- Prior exact SHA `04f8deb2dfe8c34fd509ee96a41362219b7ae5eb` passed CI, Cloudflare Preview and 63/63 Playwright tests; those results do not apply to this new commit.
+- Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- Verify exact-SHA CI, Cloudflare Pages Preview and Virtual QA for `14aa5ffe53a62a5a77ae9ee3fe135c4e0e6c943e`. After passing, update the owner's detached Windows worktree and restart the agent to test live Core selection.
+
+### Safety
+- Existing local agent remains running under owner PID `26584`; this code change has not altered the owner's running process. No Profile switch, subscription refresh, selector change, main Core stop/restart, TUN/system proxy/DNS/route change, Windows service/task installation, merge, main push, Production, database/schema/RLS or DNS change.
