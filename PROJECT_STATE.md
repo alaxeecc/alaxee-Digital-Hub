@@ -5412,12 +5412,15 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - Added pure helper regression tests for duplicate PID selection and genuine multi-Core rejection.
 
 ### Validation
-- No exact-SHA CI, Cloudflare Preview or Virtual QA result is available for `14aa5ffe53a62a5a77ae9ee3fe135c4e0e6c943e` yet.
-- Prior exact SHA `04f8deb2dfe8c34fd509ee96a41362219b7ae5eb` passed CI, Cloudflare Preview and 63/63 Playwright tests; those results do not apply to this new commit.
-- Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact feature SHA `14aa5ffe53a62a5a77ae9ee3fe135c4e0e6c943e` passed CI run #507 and Virtual QA run #395.
+- CI: 243/243 unit tests passed, including both new Smart Core PID selection/fail-closed regression tests; `vue-tsc -b` typecheck and Vite production build passed.
+- Cloudflare Pages Preview deployed successfully for this exact SHA: immutable `https://2d47aad5.alaxee-start.pages.dev`; stable branch preview `https://feat-home-network-route-moni.alaxee-start.pages.dev`.
+- Virtual QA confirmed exact Preview commit matching and completed 63/63 Chromium Playwright tests.
+- Non-blocking artifact issue: GitHub Actions artifact upload was rejected because repository Actions storage quota was exhausted; the QA job still completed with success, but its report/screenshots/traces were not retained.
+- PR #28 remains Open + Draft, not merged. Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
 
 ### Next action
-- Verify exact-SHA CI, Cloudflare Pages Preview and Virtual QA for `14aa5ffe53a62a5a77ae9ee3fe135c4e0e6c943e`. After passing, update the owner's detached Windows worktree and restart the agent to test live Core selection.
+- Update the owner's detached Windows worktree to exact SHA `14aa5ffe53a62a5a77ae9ee3fe135c4e0e6c943e`, gracefully restart only the ALAXEE companion, and confirm that the unique live Mihomo Smart Core can be selected. This remains a user-device integration check, not yet verified by CI/Preview.
 
 ### Safety
 - Existing local agent remains running under owner PID `26584`; this code change has not altered the owner's running process. No Profile switch, subscription refresh, selector change, main Core stop/restart, TUN/system proxy/DNS/route change, Windows service/task installation, merge, main push, Production, database/schema/RLS or DNS change.
