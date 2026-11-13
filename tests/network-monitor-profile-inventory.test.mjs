@@ -76,6 +76,68 @@ proxy-groups:
   )
 })
 
+test('summarizes anonymous proxy-group types and references for block and flow YAML', () => {
+  const summary = summarizeStoredProfileYaml(`proxies:
+  - { name: secret-node-a, type: vless }
+proxy-groups:
+  - name: secret-selector
+    type: select
+    proxies:
+      - secret-node-a
+      - DIRECT
+    use:
+      - secret-provider
+  - name: secret-url-test
+    type: url-test
+    proxies: [secret-node-a, "secret,node-b"]
+    filter: "secret-regex"
+  - { name: secret-smart, type: smart, proxies: [secret-node-a, "secret,node-b"], use: [secret-provider-b], include-all: true, tls: { type: nested-only } }
+`)
+
+  assert.equal(summary.proxyGroupCount, 3)
+  assert.equal(summary.smartGroupCount, 1)
+  assert.deepEqual(summary.proxyGroupTypeCounts, {
+    Selector: 1,
+    URLTest: 1,
+    Smart: 1,
+  })
+  assert.deepEqual(summary.proxyGroupDetails, [
+    {
+      group: 'group-01',
+      type: 'Selector',
+      proxyReferenceCount: 2,
+      providerReferenceCount: 1,
+      includeAll: false,
+      includeAllProxies: false,
+      includeAllProviders: false,
+      hasFilter: false,
+    },
+    {
+      group: 'group-02',
+      type: 'URLTest',
+      proxyReferenceCount: 2,
+      providerReferenceCount: 0,
+      includeAll: false,
+      includeAllProxies: false,
+      includeAllProviders: false,
+      hasFilter: true,
+    },
+    {
+      group: 'group-03',
+      type: 'Smart',
+      proxyReferenceCount: 2,
+      providerReferenceCount: 1,
+      includeAll: true,
+      includeAllProxies: false,
+      includeAllProviders: false,
+      hasFilter: false,
+    },
+  ])
+
+  const serialized = JSON.stringify(summary)
+  assert.doesNotMatch(serialized, /secret-selector|secret-url-test|secret-smart|secret-node|secret-provider|secret-regex|nested-only|DIRECT/)
+})
+
 test('does not attempt to parse Age-encrypted profile payloads', () => {
   assert.deepEqual(summarizeStoredProfileYaml('-----BEGIN AGE ENCRYPTED FILE-----\nsecret payload'), {
     state: 'age_encrypted',

@@ -216,6 +216,162 @@ function tallyTypes(lines, knownTypes, indentation = 4) {
   return counts
 }
 
+function flowMapProperties(body) {
+  const properties = new Map()
+
+  for (const entry of splitFlowMapEntries(body)) {
+    const match = entry.match(/^\s*(?:"((?:\\.|[^"\\])*)"|'((?:''|[^'])*)'|([A-Za-z0-9_-]+))\s*:\s*(.*?)\s*$/)
+    if (!match) continue
+    const key = match[1] ?? match[2]?.replace(/''/g, "'") ?? match[3]
+    properties.set(key, match[4])
+  }
+
+  return properties
+}
+
+function flowSequenceItemCount(rawValue) {
+  const value = String(rawValue ?? '').trim()
+  if (!value || /^(?:null|~)$/i.test(value) || value === '[]') return 0
+
+  if (value.startsWith('[') && value.endsWith(']')) {
+    const body = value.slice(1, -1).trim()
+    if (!body) return 0
+    return splitFlowMapEntries(body).filter((entry) => entry.trim()).length
+  }
+
+  return 1
+}
+
+function countGroupPropertyReference(value) {
+  return flowSequenceItemCount(value)
+}
+
+function createGroupSummary(index) {
+  return {
+    group: 'group-' + String(index).padStart(2, '0'),
+    type: 'Other',
+    proxyReferenceCount: 0,
+    providerReferenceCount: 0,
+    includeAll: false,
+    includeAllProxies: false,
+    includeAllProviders: false,
+    hasFilter: false,
+  }
+}
+
+function applyGroupFlowProperties(group, body) {
+  const properties = flowMapProperties(body)
+  const type = properties.get('type')
+  if (type !== undefined) {
+    const normalized = parseYamlScalar(type).toLowerCase()
+    group.type = KNOWN_GROUP_TYPES.get(normalized) ?? 'Other'
+  }
+
+  if (properties.has('proxies')) {
+    group.proxyReferenceCount = countGroupPropertyReference(properties.get('proxies'))
+  }
+  if (properties.has('use')) {
+    group.providerReferenceCount = countGroupPropertyReference(properties.get('use'))
+  }
+
+  group.includeAll = parseYamlScalar(properties.get('include-all')).toLowerCase() === 'true'
+  group.includeAllProxies = parseYamlScalar(properties.get('include-all-proxies')).toLowerCase() === 'true'
+  group.includeAllProviders = parseYamlScalar(properties.get('include-all-providers')).toLowerCase() === 'true'
+  group.hasFilter = properties.has('filter')
+}
+
+function summarizeProxyGroups(lines) {
+  const groups = []
+  let current = null
+  let listTarget = null
+
+  const finishCurrent = () => {
+    if (!current) return
+    groups.push(current)
+    current = null
+    listTarget = null
+  }
+
+  for (const line of lines) {
+    const start = line.match(/^ {2}-\s*(.*)$/)
+    if (start) {
+      finishCurrent()
+      const index = groups.length + 1
+      const rest = start[1].trim()
+
+      if (rest.startsWith('{')) {
+        const group = createGroupSummary(index)
+        applyGroupFlowProperties(group, rest.slice(1))
+        groups.push(group)
+        continue
+      }
+
+      current = createGroupSummary(index)
+      const inlineProperty = rest.match(/^(?:"([^"]+)"|'((?:''|[^'])*)'|([A-Za-z0-9_-]+)):\s*(.*)$/)
+      if (inlineProperty) {
+        const key = inlineProperty[1] ?? inlineProperty[2]?.replace(/''/g, "'") ?? inlineProperty[3]
+        const value = inlineProperty[4]
+        if (key === 'type') {
+          current.type = KNOWN_GROUP_TYPES.get(parseYamlScalar(value).toLowerCase()) ?? 'Other'
+        } else if (key === 'proxies') {
+          current.proxyReferenceCount = countGroupPropertyReference(value)
+          if (!value.trim()) listTarget = 'proxies'
+        } else if (key === 'use') {
+          current.providerReferenceCount = countGroupPropertyReference(value)
+          if (!value.trim()) listTarget = 'use'
+        }
+      }
+      continue
+    }
+
+    if (!current) continue
+    if (!line.trim() || /^\s*#/.test(line)) continue
+
+    const property = line.match(/^ {4}(?:"([^"]+)"|'((?:''|[^'])*)'|([A-Za-z0-9_-]+)):\s*(.*)$/)
+    if (property) {
+      const key = property[1] ?? property[2]?.replace(/''/g, "'") ?? property[3]
+      const value = property[4]
+      listTarget = null
+
+      if (key === 'type') {
+        current.type = KNOWN_GROUP_TYPES.get(parseYamlScalar(value).toLowerCase()) ?? 'Other'
+      } else if (key === 'proxies') {
+        current.proxyReferenceCount = countGroupPropertyReference(value)
+        if (!value.trim()) listTarget = 'proxies'
+      } else if (key === 'use') {
+        current.providerReferenceCount = countGroupPropertyReference(value)
+        if (!value.trim()) listTarget = 'use'
+      } else if (key === 'include-all') {
+        current.includeAll = parseYamlScalar(value).toLowerCase() === 'true'
+      } else if (key === 'include-all-proxies') {
+        current.includeAllProxies = parseYamlScalar(value).toLowerCase() === 'true'
+      } else if (key === 'include-all-providers') {
+        current.includeAllProviders = parseYamlScalar(value).toLowerCase() === 'true'
+      } else if (key === 'filter') {
+        current.hasFilter = Boolean(value.trim())
+      }
+      continue
+    }
+
+    if (listTarget && /^ {6}-\s*/.test(line)) {
+      if (listTarget === 'proxies') current.proxyReferenceCount += 1
+      if (listTarget === 'use') current.providerReferenceCount += 1
+      continue
+    }
+
+    if (/^ {0,3}\S/.test(line)) listTarget = null
+  }
+
+  finishCurrent()
+
+  const typeCounts = {}
+  for (const group of groups) {
+    typeCounts[group.type] = (typeCounts[group.type] ?? 0) + 1
+  }
+
+  return { groups, typeCounts }
+}
+
 function countProviderDefinitions(lines) {
   return lines.filter((line) =>
     /^ {2}(?:"[^"]+"|'[^']+'|[^#\s][^:]*):\s*(?:#.*|\{.*\})?$/.test(line)
@@ -244,8 +400,7 @@ export function summarizeStoredProfileYaml(content) {
   const groupLines = groups?.lines ?? []
   const proxyTypes = tallyTypes(proxyLines, KNOWN_PROXY_TYPES)
   const providerTypes = tallyTypes(providerLines, KNOWN_PROVIDER_TYPES)
-  const groupTypes = tallyTypes(groupLines, KNOWN_GROUP_TYPES)
-  const groupEntries = groupLines.filter((line) => /^ {2}-\s/.test(line)).length
+  const groupSummary = summarizeProxyGroups(groupLines)
 
   return {
     state: 'readable',
@@ -254,8 +409,10 @@ export function summarizeStoredProfileYaml(content) {
     proxyTypeCounts: proxyTypes,
     proxyProviderDefinitionCount: countProviderDefinitions(providerLines),
     proxyProviderTypeCounts: providerTypes,
-    proxyGroupCount: groupEntries,
-    smartGroupCount: groupTypes.Smart ?? 0,
+    proxyGroupCount: groupSummary.groups.length,
+    smartGroupCount: groupSummary.typeCounts.Smart ?? 0,
+    proxyGroupTypeCounts: groupSummary.typeCounts,
+    proxyGroupDetails: groupSummary.groups,
   }
 }
 
@@ -355,6 +512,8 @@ export async function inspectPortableProfileStore(dataDir) {
         proxyProviderTypeCounts: structure.proxyProviderTypeCounts,
         proxyGroupCount: structure.proxyGroupCount,
         smartGroupCount: structure.smartGroupCount,
+        proxyGroupTypeCounts: structure.proxyGroupTypeCounts,
+        proxyGroupDetails: structure.proxyGroupDetails,
       } : {}),
     })
   }
