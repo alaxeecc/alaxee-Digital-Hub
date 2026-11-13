@@ -77,7 +77,7 @@ proxy-groups:
 })
 
 test('summarizes anonymous proxy-group types and references for block and flow YAML', () => {
-  const summary = summarizeStoredProfileYaml(\`proxies:
+  const summary = summarizeStoredProfileYaml(`proxies:
   - { name: secret-node-a, type: vless }
 proxy-groups:
   - name: secret-selector
@@ -92,7 +92,7 @@ proxy-groups:
     proxies: [secret-node-a, "secret,node-b"]
     filter: "secret-regex"
   - { name: secret-smart, type: smart, proxies: [secret-node-a, "secret,node-b"], use: [secret-provider-b], include-all: true, tls: { type: nested-only } }
-\`)
+`)
 
   assert.equal(summary.proxyGroupCount, 3)
   assert.equal(summary.smartGroupCount, 1)
