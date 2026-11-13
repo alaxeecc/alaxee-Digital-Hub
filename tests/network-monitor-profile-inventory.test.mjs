@@ -117,6 +117,9 @@ proxy-groups:
       ambiguousReferenceCount: 0,
       unresolvedReferenceCount: 0,
       groupReferences: [],
+      ruleReferenceCount: 0,
+      defaultRuleReferenceCount: 0,
+      ambiguousRuleReferenceCount: 0,
     },
     {
       group: 'group-02',
@@ -133,6 +136,9 @@ proxy-groups:
       ambiguousReferenceCount: 0,
       unresolvedReferenceCount: 1,
       groupReferences: [],
+      ruleReferenceCount: 0,
+      defaultRuleReferenceCount: 0,
+      ambiguousRuleReferenceCount: 0,
     },
     {
       group: 'group-03',
@@ -149,6 +155,9 @@ proxy-groups:
       ambiguousReferenceCount: 0,
       unresolvedReferenceCount: 1,
       groupReferences: [],
+      ruleReferenceCount: 0,
+      defaultRuleReferenceCount: 0,
+      ambiguousRuleReferenceCount: 0,
     },
   ])
 
@@ -160,7 +169,7 @@ proxy-groups:
 })
 
 test('correlates anonymous proxy-group links to cached proxy and group entries', () => {
-  const summary = summarizeStoredProfileYaml('proxies:\n  - { name: secret-node-a, type: vless }\n  - name: secret-node-b\n    type: vmess\n  - { name: secret-duplicate-node, type: trojan }\n  - { name: secret-duplicate-node, type: trojan }\nproxy-groups:\n  - name: secret-root\n    type: select\n    proxies: [secret-node-a, secret-auto, DIRECT, secret-missing, secret-duplicate-node]\n  - name: secret-auto\n    type: url-test\n    proxies:\n      - secret-node-a\n      - secret-node-b\n  - { name: secret-leaf, type: fallback, proxies: [secret-node-b] }\n')
+  const summary = summarizeStoredProfileYaml('proxies:\n  - { name: secret-node-a, type: vless }\n  - name: secret-node-b\n    type: vmess\n  - { name: secret-duplicate-node, type: trojan }\n  - { name: secret-duplicate-node, type: trojan }\nproxy-groups:\n  - name: secret-root\n    type: select\n    proxies: [secret-node-a, secret-auto, DIRECT, secret-missing, secret-duplicate-node]\n  - name: secret-auto\n    type: url-test\n    proxies:\n      - secret-node-a\n      - secret-node-b\n  - { name: secret-leaf, type: fallback, proxies: [secret-node-b] }\nrules:\n  - MATCH,secret-root\n  - RULE-SET,secret-rule-set,secret-auto,no-resolve\n  - DOMAIN,example.invalid,secret-leaf\n  - AND,((DOMAIN,example.invalid),(NETWORK,UDP)),secret-root\n')
 
   assert.deepEqual(summary.proxyGroupDetails, [
     {
@@ -178,6 +187,9 @@ test('correlates anonymous proxy-group links to cached proxy and group entries',
       ambiguousReferenceCount: 1,
       unresolvedReferenceCount: 1,
       groupReferences: ['group-02'],
+      ruleReferenceCount: 2,
+      defaultRuleReferenceCount: 1,
+      ambiguousRuleReferenceCount: 0,
     },
     {
       group: 'group-02',
@@ -194,6 +206,9 @@ test('correlates anonymous proxy-group links to cached proxy and group entries',
       ambiguousReferenceCount: 0,
       unresolvedReferenceCount: 0,
       groupReferences: [],
+      ruleReferenceCount: 1,
+      defaultRuleReferenceCount: 0,
+      ambiguousRuleReferenceCount: 0,
     },
     {
       group: 'group-03',
@@ -210,8 +225,17 @@ test('correlates anonymous proxy-group links to cached proxy and group entries',
       ambiguousReferenceCount: 0,
       unresolvedReferenceCount: 0,
       groupReferences: [],
+      ruleReferenceCount: 1,
+      defaultRuleReferenceCount: 0,
+      ambiguousRuleReferenceCount: 0,
     },
   ])
+
+  assert.deepEqual(summary.proxyGroupRuleSummary, {
+    ruleCount: 4,
+    groupTargetReferenceCount: 4,
+    ambiguousGroupTargetCount: 0,
+  })
 
   assert.doesNotMatch(
     JSON.stringify(summary),

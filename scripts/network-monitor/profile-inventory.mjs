@@ -343,6 +343,106 @@ function applyGroupFlowProperties(group, body) {
   group.hasFilter = properties.has('filter')
 }
 
+function splitRuleArguments(value) {
+  const fields = []
+  let start = 0
+  let parenthesesDepth = 0
+  let bracketDepth = 0
+  let braceDepth = 0
+  let quote = ''
+
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index]
+    const next = value[index + 1]
+
+    if (quote === '"') {
+      if (character === '\\') index += 1
+      else if (character === '"') quote = ''
+      continue
+    }
+
+    if (quote === "'") {
+      if (character === "'" && next === "'") index += 1
+      else if (character === "'") quote = ''
+      continue
+    }
+
+    if (character === '"' || character === "'") {
+      quote = character
+      continue
+    }
+    if (character === '(') parenthesesDepth += 1
+    else if (character === ')') parenthesesDepth = Math.max(0, parenthesesDepth - 1)
+    else if (character === '[') bracketDepth += 1
+    else if (character === ']') bracketDepth = Math.max(0, bracketDepth - 1)
+    else if (character === '{') braceDepth += 1
+    else if (character === '}') braceDepth = Math.max(0, braceDepth - 1)
+    else if (
+      character === ',' &&
+      parenthesesDepth === 0 &&
+      bracketDepth === 0 &&
+      braceDepth === 0
+    ) {
+      fields.push(value.slice(start, index).trim())
+      start = index + 1
+    }
+  }
+
+  fields.push(value.slice(start).trim())
+  return fields
+}
+
+function summarizeGroupRuleTargets(lines, groups) {
+  const nameIndexes = new Map()
+  const counts = groups.map(() => ({
+    ruleReferenceCount: 0,
+    defaultRuleReferenceCount: 0,
+    ambiguousRuleReferenceCount: 0,
+  }))
+
+  for (const [index, group] of groups.entries()) {
+    if (!group.sourceName) continue
+    const indexes = nameIndexes.get(group.sourceName) ?? []
+    indexes.push(index)
+    nameIndexes.set(group.sourceName, indexes)
+  }
+
+  let ruleCount = 0
+  let groupTargetReferenceCount = 0
+  let ambiguousGroupTargetCount = 0
+
+  for (const line of lines) {
+    const entry = line.match(/^ {2}-\s*(.*)$/)
+    if (!entry) continue
+
+    ruleCount += 1
+    const rawRule = parseYamlScalar(entry[1])
+    const fields = splitRuleArguments(rawRule)
+    const type = String(fields[0] ?? '').trim().toUpperCase()
+    const targetIndex = type === 'MATCH' || type === 'FINAL' ? 1 : 2
+    const target = parseYamlScalar(fields[targetIndex] ?? '')
+    if (!target) continue
+
+    const indexes = nameIndexes.get(target) ?? []
+    if (indexes.length === 1) {
+      const index = indexes[0]
+      counts[index].ruleReferenceCount += 1
+      if (type === 'MATCH' || type === 'FINAL') {
+        counts[index].defaultRuleReferenceCount += 1
+      }
+      groupTargetReferenceCount += 1
+    } else if (indexes.length > 1) {
+      for (const index of indexes) counts[index].ambiguousRuleReferenceCount += 1
+      ambiguousGroupTargetCount += 1
+    }
+  }
+
+  return {
+    counts,
+    summary: { ruleCount, groupTargetReferenceCount, ambiguousGroupTargetCount },
+  }
+}
+
 function correlateGroupReferences(groups, proxyNames) {
   const proxyNameCounts = new Map()
   const groupNameIndexes = new Map()
@@ -403,7 +503,7 @@ function correlateGroupReferences(groups, proxyNames) {
   })
 }
 
-function summarizeProxyGroups(lines, proxyLines) {
+function summarizeProxyGroups(lines, proxyLines, ruleLines) {
   const groups = []
   let current = null
   let listTarget = null
@@ -502,9 +602,14 @@ function summarizeProxyGroups(lines, proxyLines) {
     typeCounts[group.type] = (typeCounts[group.type] ?? 0) + 1
   }
 
+  const ruleTargets = summarizeGroupRuleTargets(ruleLines, groups)
+  const correlatedGroups = correlateGroupReferences(groups, collectProxyNames(proxyLines))
+    .map((group, index) => ({ ...group, ...ruleTargets.counts[index] }))
+
   return {
-    groups: correlateGroupReferences(groups, collectProxyNames(proxyLines)),
+    groups: correlatedGroups,
     typeCounts,
+    ruleSummary: ruleTargets.summary,
   }
 }
 
@@ -529,14 +634,16 @@ export function summarizeStoredProfileYaml(content) {
   const proxies = rootSection(lines, 'proxies')
   const providers = rootSection(lines, 'proxy-providers')
   const groups = rootSection(lines, 'proxy-groups')
+  const rules = rootSection(lines, 'rules')
   if (!proxies && !providers && !groups) return { state: 'unrecognized' }
 
   const proxyLines = proxies?.lines ?? []
   const providerLines = providers?.lines ?? []
   const groupLines = groups?.lines ?? []
+  const ruleLines = rules?.lines ?? []
   const proxyTypes = tallyTypes(proxyLines, KNOWN_PROXY_TYPES)
   const providerTypes = tallyTypes(providerLines, KNOWN_PROVIDER_TYPES)
-  const groupSummary = summarizeProxyGroups(groupLines, proxyLines)
+  const groupSummary = summarizeProxyGroups(groupLines, proxyLines, ruleLines)
 
   return {
     state: 'readable',
@@ -549,6 +656,7 @@ export function summarizeStoredProfileYaml(content) {
     smartGroupCount: groupSummary.typeCounts.Smart ?? 0,
     proxyGroupTypeCounts: groupSummary.typeCounts,
     proxyGroupDetails: groupSummary.groups,
+    proxyGroupRuleSummary: groupSummary.ruleSummary,
   }
 }
 
