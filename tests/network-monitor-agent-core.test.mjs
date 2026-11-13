@@ -7,6 +7,7 @@ import {
   DOWNLOAD_STALE_AFTER_MS,
   buildPublicStatus,
   buildSidecarConfig,
+  calculateDirectionalTraffic,
   getFreshness,
   getInjectedRule,
   getRecommendation,
@@ -261,4 +262,81 @@ test('preserves fresh paired samples while download testing is paused by busy or
   assert.equal(unknown.download.vpsVless.freshness, 'fresh')
   assert.equal(unknown.download.vpsVless.valueMbps, 2.5)
   assert.equal(unknown.recommendation.route, 'edgeTunnelSmart')
+})
+
+
+test('calculates physical adapter receive as download and send as upload', () => {
+  const rates = calculateDirectionalTraffic(
+    [{ interfaceIndex: 4, receivedBytes: 100_000, sentBytes: 50_000 }],
+    [{ interfaceIndex: 4, receivedBytes: 160_000, sentBytes: 80_000 }],
+    3000,
+  )
+  assert.deepEqual(rates, {
+    available: true,
+    uploadBytesPerSecond: 10_000,
+    downloadBytesPerSecond: 20_000,
+  })
+})
+
+test('sums directional rates across stable physical adapters', () => {
+  const rates = calculateDirectionalTraffic(
+    [
+      { interfaceIndex: 4, receivedBytes: 1000, sentBytes: 2000 },
+      { interfaceIndex: 8, receivedBytes: 5000, sentBytes: 7000 },
+    ],
+    [
+      { interfaceIndex: 4, receivedBytes: 4000, sentBytes: 6000 },
+      { interfaceIndex: 8, receivedBytes: 9000, sentBytes: 10000 },
+    ],
+    2000,
+  )
+  assert.deepEqual(rates, {
+    available: true,
+    uploadBytesPerSecond: 3500,
+    downloadBytesPerSecond: 3500,
+  })
+  assert.equal(JSON.stringify(rates).includes('interfaceIndex'), false)
+})
+
+test('fails closed when adapter membership changes, counters reset, or samples are invalid', () => {
+  const baseline = [{ interfaceIndex: 2, receivedBytes: 100, sentBytes: 200 }]
+  assert.equal(calculateDirectionalTraffic(baseline, [
+    { interfaceIndex: 3, receivedBytes: 120, sentBytes: 240 },
+  ], 1000).available, false)
+  assert.equal(calculateDirectionalTraffic(baseline, [
+    { interfaceIndex: 2, receivedBytes: 90, sentBytes: 240 },
+  ], 1000).available, false)
+  assert.equal(calculateDirectionalTraffic(baseline, [
+    { interfaceIndex: 2, receivedBytes: 120, sentBytes: 240 },
+    { interfaceIndex: 2, receivedBytes: 130, sentBytes: 250 },
+  ], 1000).available, false)
+  assert.equal(calculateDirectionalTraffic([], [], 1000).available, false)
+  assert.equal(calculateDirectionalTraffic(baseline, baseline, 0).available, false)
+})
+
+test('public status exposes directional rates only, without adapter identifiers or aggregate rate', () => {
+  const status = buildPublicStatus({
+    sessionActive: true,
+    sidecarReady: true,
+    lastError: null,
+    directionalTraffic: {
+      state: 'available',
+      uploadBytesPerSecond: 4096,
+      downloadBytesPerSecond: 8192,
+      sampledAt: 99_500,
+      interfaceIndex: 12,
+      adapterName: 'private adapter name',
+    },
+    latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
+    downloadPairs: [],
+  }, 100_000)
+  assert.deepEqual(status.traffic, {
+    state: 'available',
+    uploadBytesPerSecond: 4096,
+    downloadBytesPerSecond: 8192,
+    sampledAt: 99_500,
+  })
+  assert.equal(JSON.stringify(status).includes('interfaceIndex'), false)
+  assert.equal(JSON.stringify(status).includes('private adapter name'), false)
+  assert.equal(Object.hasOwn(status.traffic, 'bytesPerSecond'), false)
 })

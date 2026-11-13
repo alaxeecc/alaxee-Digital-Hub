@@ -39,6 +39,7 @@ import {
   isAllowedOrigin,
   selectUniqueActiveCoreCandidate,
   matchesMihomoCoreIdentity,
+  calculateDirectionalTraffic,
 } from './agent-core.mjs'
 
 const execFileAsync = promisify(execFile)
@@ -58,6 +59,7 @@ const state = {
   lastHeartbeatAt: 0,
   lastError: null,
   traffic: { state: 'unknown', bytesPerSecond: null },
+  directionalTraffic: { state: 'unknown', uploadBytesPerSecond: null, downloadBytesPerSecond: null, sampledAt: null },
   latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
   downloadPairs: [],
 }
@@ -70,6 +72,11 @@ let tickInFlight = false
 let cycleIndex = 0
 let nextDownloadAt = 0
 let shutdownPromise = null
+let directionalTrafficTimer = null
+let directionalTrafficInFlight = false
+let previousAdapterCounters = null
+let previousAdapterSampledAt = 0
+let directionalTrafficGeneration = 0
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -210,36 +217,115 @@ async function findSavedSidecar(portableDataDir) {
   return matches[0]
 }
 
-async function getWindowsNetworkByteCounter() {
+async function getWindowsPhysicalAdapterCounters() {
   const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const script = String.raw`$total = [long]0
-$usable = $false
-foreach ($adapter in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
-  if ($adapter.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback) { continue }
-  if ($adapter.OperationalStatus -ne [System.Net.NetworkInformation.OperationalStatus]::Up) { continue }
-  try { $stats = $adapter.GetIPv4Statistics(); $total += [long]$stats.BytesReceived + [long]$stats.BytesSent; $usable = $true } catch {}
-}
-if ($usable) { [Console]::Write($total) } else { [Console]::Write('unavailable') }`
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    '$adapters = @(',
+    "  Get-NetAdapter -Physical -ErrorAction Stop |",
+    "    Where-Object { $_.Status -eq 'Up' } |",
+    '    ForEach-Object {',
+    '      $statistics = Get-NetAdapterStatistics -Name $_.Name -ErrorAction Stop',
+    '      [pscustomobject]@{',
+    '        interfaceIndex = [int]$_.ifIndex',
+    '        receivedBytes = [long]$statistics.ReceivedBytes',
+    '        sentBytes = [long]$statistics.SentBytes',
+    '      }',
+    '    }',
+    ')',
+    "if ($adapters.Count -eq 0) { [Console]::Write('[]') }",
+    'else { ConvertTo-Json -InputObject $adapters -Compress -Depth 3 }',
+  ].join('\n')
   const result = await execFileAsync(powershell, [
     '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script,
   ], { windowsHide: true, timeout: 8000, maxBuffer: 16 * 1024 })
-  const value = result.stdout.trim()
-  if (!/^\d+$/.test(value)) return null
-  return Number(value)
+  const parsed = JSON.parse(result.stdout.trim())
+  const rows = Array.isArray(parsed) ? parsed : parsed ? [parsed] : []
+  return rows.map((row) => ({
+    interfaceIndex: Number(row.interfaceIndex),
+    receivedBytes: Number(row.receivedBytes),
+    sentBytes: Number(row.sentBytes),
+  }))
+}
+
+function resetDirectionalTraffic() {
+  directionalTrafficGeneration += 1
+  clearInterval(directionalTrafficTimer)
+  directionalTrafficTimer = null
+  previousAdapterCounters = null
+  previousAdapterSampledAt = 0
+  state.directionalTraffic = {
+    state: 'unknown',
+    uploadBytesPerSecond: null,
+    downloadBytesPerSecond: null,
+    sampledAt: null,
+  }
+}
+
+async function sampleDirectionalTraffic() {
+  if (!state.sessionActive || !state.sidecarReady || directionalTrafficInFlight) return
+  const generation = directionalTrafficGeneration
+  directionalTrafficInFlight = true
+  try {
+    const current = await getWindowsPhysicalAdapterCounters()
+    if (generation !== directionalTrafficGeneration || !state.sessionActive || !state.sidecarReady) return
+    const sampledAt = Date.now()
+    const rates = calculateDirectionalTraffic(
+      previousAdapterCounters,
+      current,
+      sampledAt - previousAdapterSampledAt,
+    )
+    previousAdapterCounters = current
+    previousAdapterSampledAt = sampledAt
+    state.directionalTraffic = rates.available
+      ? {
+          state: 'available',
+          uploadBytesPerSecond: rates.uploadBytesPerSecond,
+          downloadBytesPerSecond: rates.downloadBytesPerSecond,
+          sampledAt,
+        }
+      : {
+          state: 'unknown',
+          uploadBytesPerSecond: null,
+          downloadBytesPerSecond: null,
+          sampledAt: null,
+        }
+  } catch {
+    previousAdapterCounters = null
+    previousAdapterSampledAt = 0
+    if (generation === directionalTrafficGeneration && state.sessionActive && state.sidecarReady) {
+      state.directionalTraffic = {
+        state: 'unknown',
+        uploadBytesPerSecond: null,
+        downloadBytesPerSecond: null,
+        sampledAt: null,
+      }
+    }
+  } finally {
+    directionalTrafficInFlight = false
+  }
+}
+
+function startDirectionalTrafficMonitor() {
+  resetDirectionalTraffic()
+  void sampleDirectionalTraffic()
+  directionalTrafficTimer = setInterval(() => { void sampleDirectionalTraffic() }, 5000)
+  directionalTrafficTimer.unref?.()
 }
 
 async function checkNetworkActivity() {
   try {
-    const before = await getWindowsNetworkByteCounter()
-    if (!Number.isFinite(before)) return { available: false, state: 'unknown', bytesPerSecond: null }
+    const before = await getWindowsPhysicalAdapterCounters()
+    if (!before.length) return { available: false, state: 'unknown', bytesPerSecond: null }
     await delay(3000)
-    const after = await getWindowsNetworkByteCounter()
-    if (!Number.isFinite(after)) return { available: false, state: 'unknown', bytesPerSecond: null }
-    const rate = Math.max(0, (after - before) / 3)
+    const after = await getWindowsPhysicalAdapterCounters()
+    const rates = calculateDirectionalTraffic(before, after, 3000)
+    if (!rates.available) return { available: false, state: 'unknown', bytesPerSecond: null }
+    const rate = rates.uploadBytesPerSecond + rates.downloadBytesPerSecond
     return {
       available: true,
       state: rate > NETWORK_BUSY_THRESHOLD_BYTES_PER_SECOND ? 'busy' : 'safe',
-      bytesPerSecond: Math.round(rate),
+      bytesPerSecond: rate,
     }
   } catch {
     return { available: false, state: 'unknown', bytesPerSecond: null }
@@ -690,9 +776,11 @@ async function startSession() {
   state.sessionActive = true
   state.lastError = null
   state.traffic = { state: 'unknown', bytesPerSecond: null }
+  resetDirectionalTraffic()
   try {
     await startSidecar()
     state.sessionActive = true
+    startDirectionalTrafficMonitor()
     state.lastHeartbeatAt = Date.now()
     nextDownloadAt = 0
     void monitorTick()
@@ -708,6 +796,7 @@ async function startSession() {
 async function stopSession(reason = 'user') {
   state.sessionActive = false
   state.sidecarReady = false
+  resetDirectionalTraffic()
   clearTimeout(tickTimer)
   tickTimer = null
   tickInFlight = false

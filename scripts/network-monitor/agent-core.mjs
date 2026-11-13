@@ -224,6 +224,52 @@ export function parseCurlResult(stdout, purpose, requestedBytes = 0) {
   }
 }
 
+
+export function calculateDirectionalTraffic(previous, current, elapsedMs) {
+  const unavailable = { available: false, uploadBytesPerSecond: null, downloadBytesPerSecond: null }
+  if (!Array.isArray(previous) || !Array.isArray(current) ||
+      previous.length === 0 || current.length === 0 ||
+      !Number.isFinite(elapsedMs) || elapsedMs <= 0) return unavailable
+
+  const toMap = (items) => {
+    const map = new Map()
+    for (const item of items) {
+      const id = Number(item?.interfaceIndex)
+      const received = Number(item?.receivedBytes)
+      const sent = Number(item?.sentBytes)
+      if (!Number.isSafeInteger(id) || id < 0 ||
+          !Number.isSafeInteger(received) || received < 0 ||
+          !Number.isSafeInteger(sent) || sent < 0 ||
+          map.has(id)) return null
+      map.set(id, { received, sent })
+    }
+    return map
+  }
+
+  const before = toMap(previous)
+  const after = toMap(current)
+  if (!before || !after || before.size !== after.size) return unavailable
+
+  let receivedDelta = 0
+  let sentDelta = 0
+  for (const [id, currentCounter] of after) {
+    const previousCounter = before.get(id)
+    if (!previousCounter ||
+        currentCounter.received < previousCounter.received ||
+        currentCounter.sent < previousCounter.sent) return unavailable
+    receivedDelta += currentCounter.received - previousCounter.received
+    sentDelta += currentCounter.sent - previousCounter.sent
+  }
+
+  if (!Number.isSafeInteger(receivedDelta) || !Number.isSafeInteger(sentDelta)) return unavailable
+  const seconds = elapsedMs / 1000
+  return {
+    available: true,
+    uploadBytesPerSecond: Math.round(sentDelta / seconds),
+    downloadBytesPerSecond: Math.round(receivedDelta / seconds),
+  }
+}
+
 export function buildPublicStatus(state, now = Date.now()) {
   const latency = {}
   const download = {}
@@ -283,7 +329,17 @@ export function buildPublicStatus(state, now = Date.now()) {
     latency,
     download,
     recommendation,
-    traffic: state.traffic ?? { state: 'unknown', bytesPerSecond: null },
+    traffic: {
+      state: state.directionalTraffic?.state === 'available' ? 'available' : 'unknown',
+      uploadBytesPerSecond: Number.isFinite(state.directionalTraffic?.uploadBytesPerSecond) &&
+        state.directionalTraffic.uploadBytesPerSecond >= 0
+        ? state.directionalTraffic.uploadBytesPerSecond : null,
+      downloadBytesPerSecond: Number.isFinite(state.directionalTraffic?.downloadBytesPerSecond) &&
+        state.directionalTraffic.downloadBytesPerSecond >= 0
+        ? state.directionalTraffic.downloadBytesPerSecond : null,
+      sampledAt: Number.isFinite(state.directionalTraffic?.sampledAt)
+        ? state.directionalTraffic.sampledAt : null,
+    },
     lastError: state.lastError,
   }
 }

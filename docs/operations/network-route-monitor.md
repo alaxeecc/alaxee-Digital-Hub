@@ -121,3 +121,12 @@ The current Home implementation adds a full-width, result-first route comparison
 - The browser polls the local companion while the Home tab remains open, including when the tab is hidden. Hiding the tab does not release the Sidecar. Leaving/unmounting Home sends an explicit stop; if the browser crashes or stops heartbeats, the Agent uses a 180-second idle timeout as a cleanup fallback. Hidden-tab timer throttling is therefore tolerated without keeping an orphaned Sidecar indefinitely. Metrics remain only in the companion's process memory and are discarded when it exits. No user profile, node label, IP, UUID, credential, Controller secret or raw config is sent to the browser or cloud.
 
 The current companion targets the verified local Sidecar config SHA-256 `5e7cd1fbc675e7d48bf8b34b82df48ed02ca9447372d5fea3cc59c95c1a4f6de` and the `Alaxee VPS` current main Profile. Rebuild/requalify the sidecar before changing either profile or runtime asset. The one-shot baseline (EdgeTunnel Smart: 1190.13 ms / 35.50 Mbps; VPS VLESS: 1509.58 ms / 2.38 Mbps) is historical context only and is not hard-coded into Home.
+
+
+### Physical network traffic telemetry
+
+- The local Agent samples only active physical adapters using Windows `Get-NetAdapter -Physical` and `Get-NetAdapterStatistics`.
+- Windows `ReceivedBytes` deltas are exposed as local download rate; `SentBytes` deltas are exposed as local upload rate. Rates refresh every five seconds while the monitoring session is active.
+- Adapter interface indexes are used only as ephemeral in-process keys to pair consecutive snapshots. Names, MACs, addresses and per-adapter records are never returned from the local Agent API.
+- If the physical adapter set changes, a counter resets, the cmdlets are unavailable, or sampling fails, the directional rates return to unknown until two consistent snapshots are available. The implementation never substitutes the previous aggregate rate or virtual/TUN adapter counters.
+- The download-test busy preflight uses the sum of the same physical RX/TX rates. It remains read-only and does not inspect or change proxy, TUN, DNS or route configuration.
