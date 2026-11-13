@@ -14,6 +14,24 @@ export function parsePipePath(commandLine) {
     : null
 }
 
+
+/**
+ * Extract validated Clash Party IPC paths from Portable app log lines.
+ * The returned pipe paths are local-only inputs to the named-pipe client.
+ */
+export function parsePipePathsFromLog(logText) {
+  if (typeof logText !== 'string' || !logText) return []
+  const paths = new Set()
+  for (const line of logText.split(/\r?\n/)) {
+    const marker = /Using IPC path:\s*(.+)$/i.exec(line)
+    if (!marker) continue
+    const rawPath = marker[1].trim().replace(/^["']|["']$/g, '')
+    const candidate = parsePipePath('-ext-ctl-pipe "' + rawPath + '"')
+    if (candidate) paths.add(candidate)
+  }
+  return [...paths]
+}
+
 export function sanitizeProxyName(value) {
   if (typeof value !== 'string') return ''
   let result = value.trim()

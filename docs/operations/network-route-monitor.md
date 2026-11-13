@@ -68,3 +68,10 @@ When dual-route measurement is enabled, each paired download test uses the same 
 - Never expose the named-pipe path, full process command line, subscription data, UUIDs, passwords, tokens, or server IPs to the browser or cloud.
 - Never automatically change persistent Clash Party profiles, rules, subscriptions, or Smart settings.
 - If route discovery is ambiguous, do not measure by switching anything.
+
+### IPC discovery on Windows
+
+- First use the Mihomo process command line when Windows exposes it through CIM.
+- If CIM omits `CommandLine`, correlate the running Mihomo process with its parent Clash Party executable and matching Start Menu shortcut, then inspect only that installation's Portable `data\\logs` (plus known portable log subfolders) for the `Using IPC path:` entry.
+- The extracted named pipe is used only inside the local diagnostic to call read-only Mihomo endpoints. It is never included in the report, cloud payloads or logs.
+- The diagnostic does not perform a broad disk search. If the parent executable or its matching shortcut cannot be resolved, discovery fails closed and asks for manual investigation rather than selecting an unrelated pipe.

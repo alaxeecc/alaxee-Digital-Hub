@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   normalizeMihomoVersion,
   parsePipePath,
+  parsePipePathsFromLog,
   sanitizeProxyName,
   summarizeProxyProviders,
   summarizeProxyTopology,
@@ -15,6 +16,20 @@ test('parses only Clash Party Mihomo named pipes', () => {
   assert.equal(parsePipePath('mihomo.exe -ext-ctl-pipe /tmp/mihomo.sock'), null)
   assert.equal(parsePipePath('other.exe -ext-ctl-pipe \\\\.\\pipe\\Other\\pipe'), null)
   assert.equal(parsePipePath('mihomo.exe'), null)
+})
+
+
+test('extracts only validated Mihomo IPC paths from Portable app logs', () => {
+  const log = [
+    '[info] Starting Clash Party',
+    '[info] Using IPC path: ' + pipe,
+    '[info] Using IPC path: /tmp/not-a-windows-pipe',
+    '[info] unrelated startup message',
+  ].join('\n')
+
+  assert.deepEqual(parsePipePathsFromLog(log), [pipe])
+  assert.deepEqual(parsePipePathsFromLog('no IPC line here'), [])
+  assert.deepEqual(parsePipePathsFromLog(null), [])
 })
 
 test('normalizes core version without returning unrelated fields', () => {

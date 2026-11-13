@@ -5,17 +5,121 @@ import process from 'node:process'
 import { getProxyMap, normalizeMihomoVersion, parsePipePath, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
 
 const execFileAsync = promisify(execFile)
-const PIPE_DISCOVERY_SCRIPT = String.raw`
-$ErrorActionPreference = 'Stop'
-$items = Get-CimInstance Win32_Process |
-  Where-Object { $_.Name -in @('mihomo-smart.exe', 'mihomo.exe', 'mihomo-alpha.exe') } |
-  ForEach-Object {
-    $match = [regex]::Match([string]$_.CommandLine, '(?i)-ext-ctl-pipe(?:\s+|=)\s*"?([^"\s]+)')
-    if ($match.Success) {
-      [pscustomobject]@{ Name = $_.Name; ProcessId = [int]$_.ProcessId; PipePath = $match.Groups[1].Value }
+const PIPE_DISCOVERY_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
+$results = [System.Collections.Generic.List[object]]::new()
+$coreProcesses = @(Get-CimInstance Win32_Process |
+  Where-Object { $_.Name -in @('mihomo-smart.exe', 'mihomo.exe', 'mihomo-alpha.exe') })
+
+$shortcutRoots = @(
+  (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+  (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')
+)
+$shortcutFiles = @()
+foreach ($shortcutRoot in $shortcutRoots) {
+  if (Test-Path -LiteralPath $shortcutRoot) {
+    $shortcutFiles += @(Get-ChildItem -LiteralPath $shortcutRoot -Filter '*Clash*Party*.lnk' -File -Recurse -ErrorAction SilentlyContinue)
+  }
+}
+$shell = $null
+if ($shortcutFiles.Count -gt 0) {
+  try { $shell = New-Object -ComObject WScript.Shell } catch { $shell = $null }
+}
+
+foreach ($core in $coreProcesses) {
+  $directMatch = [regex]::Match([string]$core.CommandLine, '(?i)-ext-ctl-pipe(?:\s+|=)\s*"?([^"\s]+)')
+  if ($directMatch.Success) {
+    $directPipe = $directMatch.Groups[1].Value
+    if ($directPipe -match '^\\\\\.\\pipe\\MihomoParty\\mihomo-(admin|user)-') {
+      $results.Add([pscustomobject]@{
+        Name = [string]$core.Name
+        ProcessId = [int]$core.ProcessId
+        PipePath = $directPipe
+        SourceRank = 0
+        LastWriteUtc = ''
+      })
+      continue
     }
   }
-if ($items) { ConvertTo-Json -InputObject @($items) -Compress -Depth 3 } else { '[]' }
+
+  # Some Windows builds do not expose CommandLine through CIM. In that case,
+  # resolve only the current core's Clash Party parent and its Start Menu shortcut.
+  $parent = Get-CimInstance Win32_Process -Filter "ProcessId = $($core.ParentProcessId)" -ErrorAction SilentlyContinue
+  $parentExe = [string]$parent.ExecutablePath
+  $appRoots = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+
+  if ($parentExe -and (Test-Path -LiteralPath $parentExe)) {
+    [void]$appRoots.Add((Split-Path -Parent $parentExe))
+  }
+
+  if ($shell) {
+    foreach ($shortcutFile in $shortcutFiles) {
+      try {
+        $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+        $target = [string]$shortcut.TargetPath
+        if (-not $target) { continue }
+        if ($parentExe -and $target -ine $parentExe) { continue }
+
+        if ($shortcut.WorkingDirectory -and (Test-Path -LiteralPath $shortcut.WorkingDirectory)) {
+          [void]$appRoots.Add([string]$shortcut.WorkingDirectory)
+        }
+        $targetDirectory = Split-Path -Parent $target
+        if ($targetDirectory -and (Test-Path -LiteralPath $targetDirectory)) {
+          [void]$appRoots.Add($targetDirectory)
+        }
+      } catch {
+        # Ignore shortcuts that cannot be resolved; continue with the parent executable path.
+      }
+    }
+  }
+
+  $logDirectories = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+  foreach ($appRoot in $appRoots) {
+    foreach ($relativeLogPath in @('data\logs', 'portable\data\logs', 'resources\data\logs')) {
+      $logDirectory = Join-Path $appRoot $relativeLogPath
+      if (Test-Path -LiteralPath $logDirectory) {
+        [void]$logDirectories.Add($logDirectory)
+      }
+    }
+  }
+
+  $logFiles = @()
+  foreach ($logDirectory in $logDirectories) {
+    $logFiles += @(Get-ChildItem -LiteralPath $logDirectory -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.Extension -in @('.log', '.txt') })
+  }
+  $logFiles = @($logFiles | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 20)
+
+  foreach ($logFile in $logFiles) {
+    $logMatches = @(Select-String -LiteralPath $logFile.FullName -SimpleMatch -Pattern 'Using IPC path:' -ErrorAction SilentlyContinue |
+      Select-Object -Last 5)
+    foreach ($logMatch in $logMatches) {
+      $line = [string]$logMatch.Line
+      $markerIndex = $line.IndexOf('Using IPC path:', [System.StringComparison]::OrdinalIgnoreCase)
+      if ($markerIndex -lt 0) { continue }
+      $rawPipe = $line.Substring($markerIndex + 'Using IPC path:'.Length).Trim()
+      $pipePath = ($rawPipe -split '\s+')[0].Trim('"', "'", ',', ';')
+      if ($pipePath -match '^\\\\\.\\pipe\\MihomoParty\\mihomo-(admin|user)-') {
+        $results.Add([pscustomobject]@{
+          Name = [string]$core.Name
+          ProcessId = [int]$core.ProcessId
+          PipePath = $pipePath
+          SourceRank = 1
+          LastWriteUtc = $logFile.LastWriteTimeUtc.ToString('o')
+        })
+      }
+    }
+  }
+}
+
+$items = @(
+  $results |
+    Sort-Object @{ Expression = 'PipePath'; Ascending = $true },
+                @{ Expression = 'SourceRank'; Ascending = $true },
+                @{ Expression = 'LastWriteUtc'; Descending = $true } |
+    Group-Object PipePath |
+    ForEach-Object { $_.Group | Select-Object -First 1 }
+)
+if ($items.Count -gt 0) { ConvertTo-Json -InputObject $items -Compress -Depth 3 } else { '[]' }
 `
 
 function requestJson(pipePath, requestPath, timeoutMs = 5000) {
@@ -54,8 +158,18 @@ async function discoverCoreProcesses() {
   const parsed = JSON.parse(result.stdout.trim() || '[]')
   const items = Array.isArray(parsed) ? parsed : [parsed]
   return items
-    .map((item) => ({ name: String(item.Name ?? ''), pipePath: parsePipePath(`-ext-ctl-pipe ${item.PipePath ?? ''}`) }))
+    .map((item) => ({
+      name: String(item.Name ?? ''),
+      pipePath: parsePipePath('-ext-ctl-pipe ' + String(item.PipePath ?? '')),
+      sourceRank: Number(item.SourceRank ?? 1),
+      lastWriteUtc: String(item.LastWriteUtc ?? ''),
+    }))
     .filter((item) => item.pipePath)
+    .sort((a, b) =>
+      Number(b.name === 'mihomo-smart.exe') - Number(a.name === 'mihomo-smart.exe') ||
+      a.sourceRank - b.sourceRank ||
+      b.lastWriteUtc.localeCompare(a.lastWriteUtc),
+    )
     .sort((a, b) => Number(b.name === 'mihomo-smart.exe') - Number(a.name === 'mihomo-smart.exe'))
 }
 
