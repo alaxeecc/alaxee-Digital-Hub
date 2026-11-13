@@ -77,7 +77,7 @@ proxy-groups:
 })
 
 test('summarizes anonymous proxy-group types and references for block and flow YAML', () => {
-  const summary = summarizeStoredProfileYaml(`proxies:
+  const summary = summarizeStoredProfileYaml(\`proxies:
   - { name: secret-node-a, type: vless }
 proxy-groups:
   - name: secret-selector
@@ -92,7 +92,7 @@ proxy-groups:
     proxies: [secret-node-a, "secret,node-b"]
     filter: "secret-regex"
   - { name: secret-smart, type: smart, proxies: [secret-node-a, "secret,node-b"], use: [secret-provider-b], include-all: true, tls: { type: nested-only } }
-`)
+\`)
 
   assert.equal(summary.proxyGroupCount, 3)
   assert.equal(summary.smartGroupCount, 1)
@@ -111,6 +111,12 @@ proxy-groups:
       includeAllProxies: false,
       includeAllProviders: false,
       hasFilter: false,
+      nodeReferenceCount: 1,
+      groupReferenceCount: 0,
+      builtinReferenceCount: 1,
+      ambiguousReferenceCount: 0,
+      unresolvedReferenceCount: 0,
+      groupReferences: [],
     },
     {
       group: 'group-02',
@@ -121,6 +127,12 @@ proxy-groups:
       includeAllProxies: false,
       includeAllProviders: false,
       hasFilter: true,
+      nodeReferenceCount: 1,
+      groupReferenceCount: 0,
+      builtinReferenceCount: 0,
+      ambiguousReferenceCount: 0,
+      unresolvedReferenceCount: 1,
+      groupReferences: [],
     },
     {
       group: 'group-03',
@@ -131,11 +143,80 @@ proxy-groups:
       includeAllProxies: false,
       includeAllProviders: false,
       hasFilter: false,
+      nodeReferenceCount: 1,
+      groupReferenceCount: 0,
+      builtinReferenceCount: 0,
+      ambiguousReferenceCount: 0,
+      unresolvedReferenceCount: 1,
+      groupReferences: [],
     },
   ])
 
   const serialized = JSON.stringify(summary)
-  assert.doesNotMatch(serialized, /secret-selector|secret-url-test|secret-smart|secret-node|secret-provider|secret-regex|nested-only|DIRECT/)
+  assert.doesNotMatch(
+    serialized,
+    /secret-selector|secret-url-test|secret-smart|secret-node|secret-provider|secret-regex|nested-only|DIRECT/
+  )
+})
+
+test('correlates anonymous proxy-group links to cached proxy and group entries', () => {
+  const summary = summarizeStoredProfileYaml('proxies:\n  - { name: secret-node-a, type: vless }\n  - name: secret-node-b\n    type: vmess\n  - { name: secret-duplicate-node, type: trojan }\n  - { name: secret-duplicate-node, type: trojan }\nproxy-groups:\n  - name: secret-root\n    type: select\n    proxies: [secret-node-a, secret-auto, DIRECT, secret-missing, secret-duplicate-node]\n  - name: secret-auto\n    type: url-test\n    proxies:\n      - secret-node-a\n      - secret-node-b\n  - { name: secret-leaf, type: fallback, proxies: [secret-node-b] }\n')
+
+  assert.deepEqual(summary.proxyGroupDetails, [
+    {
+      group: 'group-01',
+      type: 'Selector',
+      proxyReferenceCount: 5,
+      providerReferenceCount: 0,
+      includeAll: false,
+      includeAllProxies: false,
+      includeAllProviders: false,
+      hasFilter: false,
+      nodeReferenceCount: 1,
+      groupReferenceCount: 1,
+      builtinReferenceCount: 1,
+      ambiguousReferenceCount: 1,
+      unresolvedReferenceCount: 1,
+      groupReferences: ['group-02'],
+    },
+    {
+      group: 'group-02',
+      type: 'URLTest',
+      proxyReferenceCount: 2,
+      providerReferenceCount: 0,
+      includeAll: false,
+      includeAllProxies: false,
+      includeAllProviders: false,
+      hasFilter: false,
+      nodeReferenceCount: 2,
+      groupReferenceCount: 0,
+      builtinReferenceCount: 0,
+      ambiguousReferenceCount: 0,
+      unresolvedReferenceCount: 0,
+      groupReferences: [],
+    },
+    {
+      group: 'group-03',
+      type: 'Fallback',
+      proxyReferenceCount: 1,
+      providerReferenceCount: 0,
+      includeAll: false,
+      includeAllProxies: false,
+      includeAllProviders: false,
+      hasFilter: false,
+      nodeReferenceCount: 1,
+      groupReferenceCount: 0,
+      builtinReferenceCount: 0,
+      ambiguousReferenceCount: 0,
+      unresolvedReferenceCount: 0,
+      groupReferences: [],
+    },
+  ])
+
+  assert.doesNotMatch(
+    JSON.stringify(summary),
+    /secret-node|secret-root|secret-auto|secret-leaf|secret-missing|secret-duplicate/
+  )
 })
 
 test('does not attempt to parse Age-encrypted profile payloads', () => {

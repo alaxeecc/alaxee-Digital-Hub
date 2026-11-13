@@ -246,6 +246,63 @@ function countGroupPropertyReference(value) {
   return flowSequenceItemCount(value)
 }
 
+function parseSequenceScalars(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw || /^(?:null|~)$/i.test(raw)) return []
+
+  if (raw.startsWith('[') && raw.endsWith(']')) {
+    const body = raw.slice(1, -1).trim()
+    if (!body) return []
+    return splitFlowMapEntries(body)
+      .map((entry) => parseYamlScalar(entry))
+      .filter(Boolean)
+  }
+
+  return [parseYamlScalar(raw)].filter(Boolean)
+}
+
+function collectProxyNames(lines) {
+  const names = []
+  let currentName = null
+  let active = false
+
+  const finishCurrent = () => {
+    if (currentName) names.push(currentName)
+    currentName = null
+    active = false
+  }
+
+  for (const line of lines) {
+    const start = line.match(/^ {2}-\s*(.*)$/)
+    if (start) {
+      finishCurrent()
+      active = true
+      const rest = start[1].trim()
+
+      if (rest.startsWith('{')) {
+        const name = flowMapProperties(rest.slice(1)).get('name')
+        if (name !== undefined) names.push(parseYamlScalar(name))
+        active = false
+        continue
+      }
+
+      const inline = rest.match(/^(?:"([^"]+)"|'((?:''|[^'])*)'|([A-Za-z0-9_-]+)):\s*(.*)$/)
+      if (inline) {
+        const key = inline[1] ?? inline[2]?.replace(/''/g, "'") ?? inline[3]
+        if (key === 'name') currentName = parseYamlScalar(inline[4])
+      }
+      continue
+    }
+
+    if (!active) continue
+    const property = line.match(/^ {4}(?:"name"|'name'|name):\s*(.*)$/)
+    if (property) currentName = parseYamlScalar(property[1])
+  }
+
+  finishCurrent()
+  return names.filter(Boolean)
+}
+
 function createGroupSummary(index) {
   return {
     group: 'group-' + String(index).padStart(2, '0'),
@@ -256,11 +313,16 @@ function createGroupSummary(index) {
     includeAllProxies: false,
     includeAllProviders: false,
     hasFilter: false,
+    sourceName: '',
+    proxyReferences: [],
   }
 }
 
 function applyGroupFlowProperties(group, body) {
   const properties = flowMapProperties(body)
+  const name = properties.get('name')
+  if (name !== undefined) group.sourceName = parseYamlScalar(name)
+
   const type = properties.get('type')
   if (type !== undefined) {
     const normalized = parseYamlScalar(type).toLowerCase()
@@ -268,7 +330,8 @@ function applyGroupFlowProperties(group, body) {
   }
 
   if (properties.has('proxies')) {
-    group.proxyReferenceCount = countGroupPropertyReference(properties.get('proxies'))
+    group.proxyReferences = parseSequenceScalars(properties.get('proxies'))
+    group.proxyReferenceCount = group.proxyReferences.length
   }
   if (properties.has('use')) {
     group.providerReferenceCount = countGroupPropertyReference(properties.get('use'))
@@ -280,7 +343,67 @@ function applyGroupFlowProperties(group, body) {
   group.hasFilter = properties.has('filter')
 }
 
-function summarizeProxyGroups(lines) {
+function correlateGroupReferences(groups, proxyNames) {
+  const proxyNameCounts = new Map()
+  const groupNameIndexes = new Map()
+  const builtInNames = new Set(['DIRECT', 'REJECT', 'REJECT-DROP', 'PASS', 'GLOBAL', 'COMPATIBLE'])
+
+  for (const name of proxyNames) {
+    proxyNameCounts.set(name, (proxyNameCounts.get(name) ?? 0) + 1)
+  }
+
+  for (const [index, group] of groups.entries()) {
+    if (!group.sourceName) continue
+    const indexes = groupNameIndexes.get(group.sourceName) ?? []
+    indexes.push(index)
+    groupNameIndexes.set(group.sourceName, indexes)
+  }
+
+  return groups.map((group) => {
+    let nodeReferenceCount = 0
+    let groupReferenceCount = 0
+    let builtinReferenceCount = 0
+    let ambiguousReferenceCount = 0
+    let unresolvedReferenceCount = 0
+    const groupReferences = new Set()
+
+    for (const name of group.proxyReferences) {
+      const proxyCount = proxyNameCounts.get(name) ?? 0
+      const groupIndexes = groupNameIndexes.get(name) ?? []
+
+      if (proxyCount === 1 && groupIndexes.length === 0) {
+        nodeReferenceCount += 1
+      } else if (proxyCount === 0 && groupIndexes.length === 1) {
+        groupReferenceCount += 1
+        groupReferences.add(groups[groupIndexes[0]].group)
+      } else if (proxyCount > 0 || groupIndexes.length > 0) {
+        ambiguousReferenceCount += 1
+      } else if (builtInNames.has(String(name).toUpperCase())) {
+        builtinReferenceCount += 1
+      } else {
+        unresolvedReferenceCount += 1
+      }
+    }
+
+    const {
+      sourceName: _sourceName,
+      proxyReferences: _proxyReferences,
+      ...safeGroup
+    } = group
+
+    return {
+      ...safeGroup,
+      nodeReferenceCount,
+      groupReferenceCount,
+      builtinReferenceCount,
+      ambiguousReferenceCount,
+      unresolvedReferenceCount,
+      groupReferences: [...groupReferences],
+    }
+  })
+}
+
+function summarizeProxyGroups(lines, proxyLines) {
   const groups = []
   let current = null
   let listTarget = null
@@ -311,10 +434,13 @@ function summarizeProxyGroups(lines) {
       if (inlineProperty) {
         const key = inlineProperty[1] ?? inlineProperty[2]?.replace(/''/g, "'") ?? inlineProperty[3]
         const value = inlineProperty[4]
-        if (key === 'type') {
+        if (key === 'name') {
+          current.sourceName = parseYamlScalar(value)
+        } else if (key === 'type') {
           current.type = KNOWN_GROUP_TYPES.get(parseYamlScalar(value).toLowerCase()) ?? 'Other'
         } else if (key === 'proxies') {
-          current.proxyReferenceCount = countGroupPropertyReference(value)
+          current.proxyReferences = parseSequenceScalars(value)
+          current.proxyReferenceCount = current.proxyReferences.length
           if (!value.trim()) listTarget = 'proxies'
         } else if (key === 'use') {
           current.providerReferenceCount = countGroupPropertyReference(value)
@@ -333,10 +459,13 @@ function summarizeProxyGroups(lines) {
       const value = property[4]
       listTarget = null
 
-      if (key === 'type') {
+      if (key === 'name') {
+        current.sourceName = parseYamlScalar(value)
+      } else if (key === 'type') {
         current.type = KNOWN_GROUP_TYPES.get(parseYamlScalar(value).toLowerCase()) ?? 'Other'
       } else if (key === 'proxies') {
-        current.proxyReferenceCount = countGroupPropertyReference(value)
+        current.proxyReferences = parseSequenceScalars(value)
+        current.proxyReferenceCount = current.proxyReferences.length
         if (!value.trim()) listTarget = 'proxies'
       } else if (key === 'use') {
         current.providerReferenceCount = countGroupPropertyReference(value)
@@ -354,7 +483,11 @@ function summarizeProxyGroups(lines) {
     }
 
     if (listTarget && /^ {6}-\s*/.test(line)) {
-      if (listTarget === 'proxies') current.proxyReferenceCount += 1
+      const item = parseYamlScalar(line.replace(/^ {6}-\s*/, ''))
+      if (listTarget === 'proxies' && item) {
+        current.proxyReferences.push(item)
+        current.proxyReferenceCount = current.proxyReferences.length
+      }
       if (listTarget === 'use') current.providerReferenceCount += 1
       continue
     }
@@ -369,7 +502,10 @@ function summarizeProxyGroups(lines) {
     typeCounts[group.type] = (typeCounts[group.type] ?? 0) + 1
   }
 
-  return { groups, typeCounts }
+  return {
+    groups: correlateGroupReferences(groups, collectProxyNames(proxyLines)),
+    typeCounts,
+  }
 }
 
 function countProviderDefinitions(lines) {
@@ -400,7 +536,7 @@ export function summarizeStoredProfileYaml(content) {
   const groupLines = groups?.lines ?? []
   const proxyTypes = tallyTypes(proxyLines, KNOWN_PROXY_TYPES)
   const providerTypes = tallyTypes(providerLines, KNOWN_PROVIDER_TYPES)
-  const groupSummary = summarizeProxyGroups(groupLines)
+  const groupSummary = summarizeProxyGroups(groupLines, proxyLines)
 
   return {
     state: 'readable',
