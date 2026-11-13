@@ -85,4 +85,4 @@ The default diagnostic JSON intentionally omits provider names. To help the owne
 node scripts/network-monitor/diagnose.mjs --show-local-provider-map
 ```
 
-This optional flag prints `ALAXEE_LOCAL_PROVIDER_MAP` separately to the local terminal (stderr), including sanitized provider labels and per-provider terminal/VLESS counts. Do not paste or upload this local mapping. Share only the role mapping such as `provider-02 = Cloudflare subscription` and `provider-03 = VPS`. The ordinary `ALAXEE_NETWORK_ROUTE_DIAGNOSTIC` JSON remains anonymized.
+This optional flag prints `ALAXEE_LOCAL_PROVIDER_MAP` separately to the local terminal (stderr), including sanitized provider labels, `vehicleType`, whether subscription metadata/update timestamps exist, duplicate node-name counts, and Smart-member ownership diagnostics. It never prints raw proxy/node names, subscription URLs, hosts, IPs, or subscription values. The normal `ALAXEE_NETWORK_ROUTE_DIAGNOSTIC` JSON remains anonymized. A `Compatible` vehicle type is distinct from an HTTP provider; do not classify it as a remote subscription from node count alone.
