@@ -12,6 +12,7 @@ import {
   median,
   parseCurlResult,
   selectUniqueActiveCoreCandidate,
+  matchesMihomoCoreIdentity,
 } from '../scripts/network-monitor/agent-core.mjs'
 
 const baseConfig = `mixed-port: 17890
@@ -54,6 +55,33 @@ test('rejects zero or multiple verified live Smart Core processes', () => {
   assert.throws(() => selectUniqueActiveCoreCandidate([
     { name: 'mihomo.exe', processId: 12260, pipePath: 'pipe-a' },
   ]), /active_mihomo_core_unavailable/)
+})
+
+test('revalidates the original Smart Core by PID, named pipe and version', () => {
+  const originalIdentity = {
+    name: 'mihomo-smart.exe',
+    processId: 12260,
+    pipePath: String.raw`\\\\.\\pipe\\MihomoParty\\mihomo-user-session-12260`,
+    version: 'alpha-smart-77af480',
+  }
+
+  assert.equal(matchesMihomoCoreIdentity(originalIdentity, { ...originalIdentity }), true)
+  assert.equal(matchesMihomoCoreIdentity(originalIdentity, {
+    ...originalIdentity,
+    processId: 18888,
+  }), false)
+  assert.equal(matchesMihomoCoreIdentity(originalIdentity, {
+    ...originalIdentity,
+    pipePath: String.raw`\\\\.\\pipe\\MihomoParty\\mihomo-user-session-18888`,
+  }), false)
+  assert.equal(matchesMihomoCoreIdentity(originalIdentity, {
+    ...originalIdentity,
+    version: 'different-core-version',
+  }), false)
+  assert.equal(matchesMihomoCoreIdentity(originalIdentity, {
+    ...originalIdentity,
+    name: 'mihomo.exe',
+  }), false)
 })
 
 test('allows only exact configured ALAXEE origins', () => {

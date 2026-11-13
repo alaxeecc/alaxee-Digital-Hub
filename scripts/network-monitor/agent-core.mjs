@@ -45,6 +45,24 @@ export function selectUniqueActiveCoreCandidate(candidates) {
   )[0]
 }
 
+export function matchesMihomoCoreIdentity(expected, observed) {
+  return Boolean(
+    expected &&
+    observed &&
+    String(expected.name ?? '').toLowerCase() === 'mihomo-smart.exe' &&
+    String(observed.name ?? '').toLowerCase() === 'mihomo-smart.exe' &&
+    Number.isSafeInteger(Number(expected.processId)) &&
+    Number(expected.processId) > 0 &&
+    Number(expected.processId) === Number(observed.processId) &&
+    typeof expected.pipePath === 'string' &&
+    expected.pipePath.length > 0 &&
+    expected.pipePath === observed.pipePath &&
+    typeof expected.version === 'string' &&
+    expected.version.trim().length > 0 &&
+    expected.version === observed.version,
+  )
+}
+
 export function isAllowedOrigin(origin, allowedOrigins = ALLOWED_ORIGINS) {
   return typeof origin === 'string' && allowedOrigins.includes(origin)
 }

@@ -38,6 +38,7 @@ import {
   parseCurlResult,
   isAllowedOrigin,
   selectUniqueActiveCoreCandidate,
+  matchesMihomoCoreIdentity,
 } from './agent-core.mjs'
 
 const execFileAsync = promisify(execFile)
@@ -403,7 +404,7 @@ function probeMihomoCoreVersion(candidate) {
             reject(new Error('mihomo_version_invalid'))
             return
           }
-          resolve(candidate)
+          resolve({ ...candidate, version: payload.version })
         } catch {
           reject(new Error('mihomo_version_invalid'))
         }
@@ -483,7 +484,12 @@ async function startSidecar() {
     tempDirectory,
     controllerPort,
     controllerSecret,
-    mainCorePid: mainCore.processId,
+    mainCoreIdentity: {
+      name: mainCore.name,
+      processId: mainCore.processId,
+      pipePath: mainCore.pipePath,
+      version: mainCore.version,
+    },
     portableDataDir: mainCore.portableDataDir,
     sidecarPid: null,
     currentProfile: 'Alaxee VPS',
@@ -552,8 +558,24 @@ async function stopSidecar() {
 }
 
 async function verifyMainRouteStillVps() {
-  if (!runtime?.mainCorePid || !runtime?.portableDataDir) throw new Error('vps_core_identity_unavailable')
-  try { process.kill(runtime.mainCorePid, 0) } catch { throw new Error('vps_core_restarted_or_stopped') }
+  const expectedCore = runtime?.mainCoreIdentity
+  if (!expectedCore?.processId || !expectedCore?.pipePath || !expectedCore?.version || !runtime?.portableDataDir) {
+    throw new Error('vps_core_identity_unavailable')
+  }
+
+  let observedCore
+  try {
+    // Windows may return EPERM for process.kill(pid, 0) when the Agent lacks
+    // rights to open another user's/elevated Core process. Revalidate the exact
+    // named-pipe endpoint and version captured at startup instead.
+    observedCore = await probeMihomoCoreVersion(expectedCore)
+  } catch {
+    throw new Error('vps_core_restarted_or_stopped')
+  }
+  if (!matchesMihomoCoreIdentity(expectedCore, observedCore)) {
+    throw new Error('vps_core_restarted_or_stopped')
+  }
+
   const profileStore = await inspectPortableProfileStore(runtime.portableDataDir)
   const currentProfiles = profileStore.state === 'available'
     ? profileStore.profiles.filter((profile) => profile.isCurrent)
