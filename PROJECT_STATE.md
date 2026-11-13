@@ -5649,3 +5649,15 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - PR #29 description updated with system data source and verification limitations. Its current head does not yet contain the new PR #28 telemetry commit as an ancestor; it remains stacked and should be synchronized after PR #28's Home layout QA blocker is fixed.
 - Next action: investigate and fix the two Home auto-fit overflow failures in PR #28 without weakening assertions or removing existing Home widgets; rerun exact-SHA CI/Virtual QA/Preview, then synchronize PR #29 with its updated base. Do not install/restart the Windows Agent until required checks pass.
 - Safety: keep both PRs Draft. No main push, merge, Production deploy, TURZX USB takeover, system proxy/TUN/DNS/routes, Mihomo changes, permissions, RLS or database changes.
+
+
+## 329. Revalidate compact Home route monitor presentation — 2026-11-14 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-14 (America/Los_Angeles).
+- PR #28 current head `55dd2ad476830bec161791454f4e396f5143e49e`, branch `feat/home-network-route-monitor`, Open / Draft / unmerged. One CSS file changed: `src/styles/layout-system.css`. Normal Home and mobile panel presentation remain as before; compact mode tightens route card spacing and hides sample ages; dense Home mode renders the network panel as a single horizontal strip with header/status, recommendation, and both route comparisons. No widgets or assertions removed.
+- Exact-SHA CI run `43492066726`: success. Exact-SHA Cloudflare Pages Preview: success, immutable preview `https://4e07127a.alaxee-start.pages.dev`, branch preview `https://feat-home-network-route-moni.alaxee-start.pages.dev`.
+- Exact-SHA Chromium Virtual QA run `43492066771`: still `in_progress` at this checkpoint; no result declared. It is the required revalidation for the two previously measured Home overflows (16 px at 1440×900 compact, 37 px at 1280×720 dense).
+- PR #29 remains Open / Draft / unmerged at `0f1198fa831b02cfa0999d3b9cfd0a570e6db0f3`, base `feat/home-network-route-monitor`. It contains the V5 single-SVG dashboard and local OS/CPU/GPU/RAM system metrics endpoint; five targeted unit tests passed locally, but exact-SHA CI/Virtual QA and Windows hardware verification remain unverified.
+- Next action: inspect run `43492066771` once it completes. If the two Home-fit assertions pass, enable CI/Virtual QA for stacked PR bases (currently branch filters only include main/develop/docs) and validate PR #29 against the latest PR #28 base; if either still fails, inspect its exact viewport metrics and adjust only the compact/dense CSS while preserving QA assertions.
+- Do not install/update the owner’s Windows Agent until PR #28 exact-SHA CI, Chromium QA and Preview all pass. Keep both PRs Draft; no main push, merge, Production deploy, system proxy/TUN/DNS/routes, Mihomo changes, database/RLS or startup configuration changes.
