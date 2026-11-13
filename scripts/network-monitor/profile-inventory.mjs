@@ -175,10 +175,10 @@ function splitFlowMapEntries(content) {
 }
 
 function flowMapBody(line) {
-  const sequenceEntry = line.match(/^ {2}-\\s*\\{(.*)$/)
+  const sequenceEntry = line.match(/^ {2}-\s*\{(.*)$/)
   if (sequenceEntry) return sequenceEntry[1]
 
-  const mappingEntry = line.match(/^ {2}(?:"[^"]+"|'(?:''|[^'])*'|[^#\\s][^:]*):\\s*\\{(.*)$/)
+  const mappingEntry = line.match(/^ {2}(?:"[^"]+"|'(?:''|[^'])*'|[^#\s][^:]*):\s*\{(.*)$/)
   return mappingEntry?.[1] ?? null
 }
 
@@ -188,7 +188,7 @@ function flowMapTypeValues(line) {
 
   const values = []
   for (const entry of splitFlowMapEntries(body)) {
-    const match = entry.match(/^\\s*(?:"type"|'type'|type)\\s*:\\s*(.*?)\\s*$/)
+    const match = entry.match(/^\s*(?:"type"|'type'|type)\s*:\s*(.*?)\s*$/)
     if (match) values.push(match[1])
   }
   return values
@@ -201,7 +201,7 @@ function incrementTypeCount(counts, rawValue, knownTypes) {
 }
 
 function tallyTypes(lines, knownTypes, indentation = 4) {
-  const typePattern = new RegExp("^ {" + indentation + "}(?:\\"type\\"|'type'|type):\\\\s*(.*)$")
+  const typePattern = new RegExp('^ {' + indentation + '}type:\\s*(.*)$')
   const counts = {}
 
   for (const line of lines) {
