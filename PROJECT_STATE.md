@@ -5360,3 +5360,21 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft / unmerged. No main/production deployment, DB/schema/RLS change, system proxy/DNS/route/TUN change, automatic startup task, or cloud metric upload.
+
+## 314. Fix Home network monitor type errors — 2026-11-13 (America/Los_Angeles)
+
+### Implementation
+- On feature branch `feat/home-network-route-monitor`, corrected two exact-SHA TypeScript errors in `src/components/home/NetworkRouteMonitor.vue`: permission-denied state is read through a helper after the awaited permission refresh to avoid stale control-flow narrowing; the Pause button now calls `disconnect()` explicitly instead of passing the browser PointerEvent as its boolean argument.
+- Feature commit: `04f8deb2dfe8c34fd509ee96a41362219b7ae5eb`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged.
+- The previous exact SHA `0dd311d91630fca40a5d2e3070a0146611dc2129` passed unit tests but failed `npm run build` on those two component type errors. Its Cloudflare Pages Preview check also reported Build failed; whether that was caused by the same type errors remains to be re-verified on the new SHA.
+
+### Validation
+- No CI, Cloudflare Preview, or Virtual QA result is claimed for `04f8deb2dfe8c34fd509ee96a41362219b7ae5eb` yet.
+- Current `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Current integration branch before this checkpoint commit: `1cdd9cedba2abbdf86f73bc3dccf029480e6c50e`.
+
+### Next action
+- Check CI, Cloudflare Pages Preview and Virtual QA for exact feature SHA `04f8deb2dfe8c34fd509ee96a41362219b7ae5eb`; only then proceed to owner Preview and Windows companion verification.
+
+### Safety
+- PR #28 remains Draft / unmerged. No `main`, Production, database/schema/RLS, DNS, system proxy, DNS, route or TUN changes.
