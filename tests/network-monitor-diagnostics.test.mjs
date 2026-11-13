@@ -285,42 +285,67 @@ test('unwraps wrapped Smart weight arrays without returning object-map proxy nam
 })
 
 
-test('local provider map aligns anonymous IDs with local labels without changing public inventory', () => {
+test('local provider map exposes only safe ownership diagnostics and provider source metadata', () => {
   const providers = { providers: {
     'EdgeTunnel subscription': {
+      vehicleType: 'HTTP',
+      updatedAt: '2026-11-13T00:00:00Z',
+      subscriptionInfo: { upload: 10, download: 20, total: 100 },
       proxies: [
-        { name: 'CF-01', type: 'VLESS' },
+        { name: 'duplicate-vless', type: 'VLESS' },
         { name: 'internal group', type: 'Selector' },
       ],
     },
     'My VPS': {
-      proxies: [{ name: 'VPS-01', type: 'VLESS' }],
+      vehicleType: 'Compatible',
+      proxies: [{ name: 'duplicate-vless', type: 'VLESS' }],
     },
   } }
   const proxies = { proxies: {
-    'internal group': { type: 'Selector', all: ['CF-01'] },
+    'Cloudflare Smart': { type: 'Smart', all: ['duplicate-vless'] },
+    'duplicate-vless': { type: 'VLESS' },
+    'internal group': { type: 'Selector', all: ['duplicate-vless'] },
   } }
   const localMap = createLocalProviderMap(providers, proxies)
   const publicInventory = summarizeProxyProviders(providers, proxies)
 
-  assert.deepEqual(localMap, [
+  assert.deepEqual(localMap.providers, [
     {
       id: 'provider-01',
       localName: 'EdgeTunnel subscription',
+      vehicleType: 'HTTP',
       recordCount: 2,
       terminalNodeCount: 1,
       vlessTerminalNodeCount: 1,
       groupEntryCount: 1,
+      duplicateNodeNameCount: 1,
+      hasUpdatedAt: true,
+      hasSubscriptionInfo: true,
     },
     {
       id: 'provider-02',
       localName: 'My VPS',
+      vehicleType: 'Compatible',
       recordCount: 1,
       terminalNodeCount: 1,
       vlessTerminalNodeCount: 1,
       groupEntryCount: 0,
+      duplicateNodeNameCount: 1,
+      hasUpdatedAt: false,
+      hasSubscriptionInfo: false,
     },
   ])
+  assert.deepEqual(localMap.smartMembership, [{
+    label: 'Cloudflare Smart 1',
+    members: [{
+      activeProxyPresent: true,
+      activeProxyProviderNameField: 'missing',
+      explicitProviderId: null,
+      candidateProviderIds: ['provider-01', 'provider-02'],
+      candidateCount: 2,
+    }],
+  }])
+  assert.equal(JSON.stringify(localMap).includes('duplicate-vless'), false)
   assert.equal(JSON.stringify(publicInventory).includes('EdgeTunnel subscription'), false)
   assert.equal(JSON.stringify(publicInventory).includes('My VPS'), false)
 })
