@@ -5042,3 +5042,21 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - Inactive EdgeTunnel profile remains unactivated. Do not refresh providers, change selectors/routing or run throughput tests until route identity and independent runtime topology are established.
+
+
+## 298. Implement EdgeTunnel Flow Map type counting — 2026-11-13 (America/Los_Angeles)
+
+### Implementation
+- Updated `scripts/network-monitor/profile-inventory.mjs` to count allowlisted top-level `type` values from both block-style mappings and single-line Flow Map entries. The small parser tracks nested braces/brackets and quoted strings so nested TLS `type` keys are not attributed to the proxy.
+- Provider definition counting now also accepts inline mapping values.
+- Updated `tests/network-monitor-profile-inventory.test.mjs` with mixed VLESS/VMess/Trojan block and flow entries, inline Provider and Smart group fixtures, a nested `type` decoy, and redaction assertions.
+- Updated `docs/operations/network-route-monitor.md` to state the Flow Map support and parser scope.
+- Feature commits: `01703b9fd83f50f2088d51e8196292da43fc6e04` (implementation + regression test + docs) and parser-regex correction `c2342021e5fdbae7fd963933fcd5da3c23287b0a`. Latest feature head is `c2342021e5fdbae7fd963933fcd5da3c23287b0a`, branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) Open / Draft / unmerged.
+- Exact-SHA CI run [43360138147](https://github.com/alaxee99/Alaxee-start/actions/runs/43360138147) is in progress; Virtual QA run [43360138143](https://github.com/alaxee99/Alaxee-start/actions/runs/43360138143) is pending. No pass is claimed for this SHA.
+- Previous exact-SHA validation at `9d829b4...` remains valid only for that earlier code; it does not validate the Flow Map correction.
+
+### Next action
+- On the next interaction, check the two runs above once for exact SHA `c2342021e5fdbae7fd963933fcd5da3c23287b0a`. If both pass, owner fast-forwards the Windows working copy to this SHA (preserving `dtest.mjs` / `verify.mjs`) and runs the local-only inventory once to confirm EdgeTunnel reports 99 VLESS nodes. No subscription activation/refresh or speed test.
+
+### Safety
+- EdgeTunnel remains an inactive saved profile. Do not switch profiles, refresh subscriptions/providers, change selectors/routing or run throughput tests. PR #28 remains Draft and unmerged.
