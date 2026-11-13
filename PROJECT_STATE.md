@@ -5543,3 +5543,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - Owner-device installation remains blocked until Chromium QA passes. No Windows worktree update or Agent restart was performed in this checkpoint.
 - Next action: on the next continuation, check the exact Chromium QA run `43450285732` once. If it passes, prepare the exact-SHA Windows worktree update and graceful Agent restart; if it fails, inspect the failing assertions/logs and fix the layout without weakening tests.
 - Safety: PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, modify database/schema/RLS, DNS, system proxy, TUN or routes, or stop/kill Mihomo Core processes. Only the ALAXEE Agent may be gracefully restarted after the exact-SHA QA gate passes.
+
+
+## 323. Diagnose Home first-screen overflow after route monitor integration — 2026-11-13 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-13 (America/Los_Angeles).
+- Goal: Keep the route recommendation and both route metrics visible without breaking Home's locked first-screen contract.
+- Canonical state: `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), branch `feat/home-network-route-monitor`, head `3fca4a5ad6e6589760069850faccee7b98716e73`, Open / Draft / unmerged.
+- Exact-SHA status:
+  - CI `verify` passed, run [43450285713](https://github.com/alaxee99/Alaxee-start/actions/runs/43450285713).
+  - Cloudflare Pages Preview passed for exact SHA `3fca4a5`, deployment [15a4bf82](https://15a4bf82.alaxee-start.pages.dev).
+  - Virtual QA run [43450285732](https://github.com/alaxee99/Alaxee-start/actions/runs/43450285732) failed: **61 passed, 2 failed**. Both failures are Home viewport-fit assertions; the other 61 checks passed.
+- Failure evidence from Chromium logs:
+  - `Home fits the first screen with six private services and four quick links on desktop`: at 1440×900, `mainScrollHeight=811`, `mainHeight=794` (17 px overflow), `homeFitLevel=1`. Retry showed 137 px overflow while viewport resize reset the level to 0.
+  - `Home auto-reflows a stacked custom layout and keeps twelve private services visible`: in 1280×720, `home.scrollHeight - home.clientHeight=86` after the dense fit level.
+- Source diagnosis:
+  - `src/pages/HomePage.vue::measureHomeFit` currently checks only `.home-view.scrollHeight`; the app-shell Footer is a sibling inside `.main-content`, so footer overflow can remain undetected and the fit level can stop at compact.
+  - `src/styles/layout-system.css` has dense monitor rules, but the full recommendation/header/routes/footer panel remains too tall for the 12-service stacked fixture.
+  - The QA assertions measure actual scroll heights and child bounds; do not relax or remove them.
+- Next action: fix the fit measurement to include the available `.main-content` content area (including Footer), and substantially compact only the monitor's desktop dense presentation while retaining the recommendation, both route labels, download metrics and HTTPS TTFB. Keep mobile/tablet layout readable.
+- Owner-device Agent update remains blocked until exact-SHA Virtual QA passes. No Windows worktree update/restart occurred.
+- Safety: PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, change database/schema/RLS, DNS, system proxy, TUN/routes, or stop/kill Mihomo Core processes.
