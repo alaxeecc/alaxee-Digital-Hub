@@ -4617,3 +4617,29 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety / scope
 - Documentation only. No VPS package was installed, no proxy process/configuration changed, and no firewall, DNS, Production, database, schema, RLS, secret or paid service was touched.
 - PR #27 remains Draft and unmerged; no push to main, merge or Production change was made.
+
+## 280. Fix Windows IPC discovery fallback for network route monitor — 2026-11-13 (UTC)
+
+### Verified repository state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- PR #28: [feat: add read-only Clash Party network route discovery](https://github.com/alaxee99/Alaxee-start/pull/28), Open / Draft, base `main`, current head `bb9d655c399542feb9579d6bc42a2d01d3d0704d`.
+- Feature branch: `feat/home-network-route-monitor`.
+
+### Completed in this work unit
+- `scripts/network-monitor/diagnose.mjs`: keep command-line pipe discovery as the first path; when CIM does not expose `CommandLine`, resolve the Mihomo parent process and matching Clash Party Start Menu shortcut, then inspect only that installation's Portable log folders for `Using IPC path:`.
+- `scripts/network-monitor/core.mjs`: added a shared parser that accepts only the existing MihomoParty named-pipe namespace; the discovered pipe is used locally and is not included in the diagnostic report.
+- `tests/network-monitor-diagnostics.test.mjs`: added parser coverage for valid and invalid log entries.
+- `docs/operations/network-route-monitor.md`: documented the bounded log fallback and privacy boundary.
+- Commits: `2a8877e2ea6d4f77c9012e3824b7ba6b5f097eec`, `bb9d655c399542feb9579d6bc42a2d01d3d0704d`.
+
+### Validation / blockers
+- Previous head `942eb8e0d5cc5cb2cd9a2c79569fed6abadd7f06`: CI run `43337596882` passed. Virtual QA run `43337597069` failed before browser execution because the exact Cloudflare Pages Preview remained `in_progress` through all 30 resolution attempts.
+- Current head `bb9d655c399542feb9579d6bc42a2d01d3d0704d): the first exact-SHA workflow/status lookup returned no matching runs or status records. CI, Preview and Virtual QA are therefore **not yet verified** for this head.
+- The diagnostic has not yet been executed against the owner's live Windows Clash Party runtime. Actual `/providers/proxies` provider counts and Smart membership remain unverified.
+- The integration branch is the designated shared checkpoint location; do not copy this state file into the feature PR branch.
+
+### Next action
+- Verify the first exact-head CI / Preview / Virtual QA results when available; then run `node scripts/network-monitor/diagnose.mjs` on the owner's Windows machine and review only the anonymized provider inventory.
+
+### Safety
+- PR #28 remains Draft and unmerged. No selector changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change was made.
