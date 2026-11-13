@@ -36,7 +36,7 @@ items:
   assert.doesNotMatch(JSON.stringify(parsed), /private-token|secret-auth-token|AGE-SECRET-KEY|https:\/\//)
 })
 
-test('counts only allowlisted structural fields from stored Mihomo YAML', () => {
+test('counts allowlisted block and flow-map structures without exposing source values', () => {
   const summary = summarizeStoredProfileYaml(`mixed-port: 7890
 proxies:
   - name: hidden-cloud-node
@@ -45,28 +45,35 @@ proxies:
     uuid: hidden-uuid
   - name: hidden-vps-node
     type: trojan
+  - { name: "hidden-flow-vless", type: vless, server: 198.51.100.10, uuid: hidden-flow-uuid, tls: { type: nested-only } }
+  - { type: "vmess", name: hidden-flow-vmess, server: 192.0.2.10, uuid: hidden-vmess-uuid }
 proxy-providers:
   edge-pool:
     type: http
     url: https://sub.example/private-token
   local-cache:
     type: file
+  inline-cache: { type: inline, path: hidden-provider-path }
 proxy-groups:
   - name: secret-smart-name
     type: smart
   - name: secret-selector-name
     type: select
+  - { name: secret-flow-smart-name, type: smart, proxies: [hidden-flow-vless] }
 `)
 
   assert.equal(summary.state, 'readable')
-  assert.equal(summary.proxyCount, 2)
-  assert.equal(summary.vlessCount, 1)
-  assert.deepEqual(summary.proxyTypeCounts, { VLESS: 1, Trojan: 1 })
-  assert.equal(summary.proxyProviderDefinitionCount, 2)
-  assert.deepEqual(summary.proxyProviderTypeCounts, { HTTP: 1, File: 1 })
-  assert.equal(summary.proxyGroupCount, 2)
-  assert.equal(summary.smartGroupCount, 1)
-  assert.doesNotMatch(JSON.stringify(summary), /hidden-cloud-node|hidden-vps-node|203\.0\.113\.10|hidden-uuid|private-token|secret-smart-name/)
+  assert.equal(summary.proxyCount, 4)
+  assert.equal(summary.vlessCount, 2)
+  assert.deepEqual(summary.proxyTypeCounts, { VLESS: 2, Trojan: 1, VMess: 1 })
+  assert.equal(summary.proxyProviderDefinitionCount, 3)
+  assert.deepEqual(summary.proxyProviderTypeCounts, { HTTP: 1, File: 1, Inline: 1 })
+  assert.equal(summary.proxyGroupCount, 3)
+  assert.equal(summary.smartGroupCount, 2)
+  assert.doesNotMatch(
+    JSON.stringify(summary),
+    /hidden-cloud-node|hidden-vps-node|hidden-flow-vless|hidden-flow-vmess|203\.0\.113\.10|198\.51\.100\.10|192\.0\.2\.10|hidden-uuid|private-token|secret-smart-name|hidden-provider-path|Other/
+  )
 })
 
 test('does not attempt to parse Age-encrypted profile payloads', () => {

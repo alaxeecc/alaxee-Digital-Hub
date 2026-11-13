@@ -117,21 +117,109 @@ function countSequenceEntries(lines) {
   return lines.filter((line) => /^ {2}-\s/.test(line)).length
 }
 
-function tallyTypes(lines, knownTypes, indentation = 4) {
-  const typePattern = new RegExp('^ {' + indentation + '}type:\\s*(.*)$')
-  const counts = {}
-  for (const line of lines) {
-    const match = line.match(typePattern)
-    if (!match) continue
-    const normalized = parseYamlScalar(match[1]).toLowerCase()
-    const label = knownTypes.get(normalized) ?? 'Other'
-    counts[label] = (counts[label] ?? 0) + 1
+function splitFlowMapEntries(content) {
+  const entries = []
+  let start = 0
+  let curlyDepth = 0
+  let squareDepth = 0
+  let quote = ''
+
+  for (let index = 0; index < content.length; index += 1) {
+    const character = content[index]
+    const next = content[index + 1]
+
+    if (quote === '"') {
+      if (character === '\\') index += 1
+      else if (character === '"') quote = ''
+      continue
+    }
+
+    if (quote === "'") {
+      if (character === "'" && next === "'") index += 1
+      else if (character === "'") quote = ''
+      continue
+    }
+
+    if (character === '"' || character === "'") {
+      quote = character
+      continue
+    }
+    if (character === '{') {
+      curlyDepth += 1
+      continue
+    }
+    if (character === '[') {
+      squareDepth += 1
+      continue
+    }
+    if (character === '}') {
+      if (curlyDepth === 0) {
+        entries.push(content.slice(start, index))
+        return entries
+      }
+      curlyDepth -= 1
+      continue
+    }
+    if (character === ']') {
+      squareDepth = Math.max(0, squareDepth - 1)
+      continue
+    }
+    if (character === ',' && curlyDepth === 0 && squareDepth === 0) {
+      entries.push(content.slice(start, index))
+      start = index + 1
+    }
   }
+
+  if (start < content.length) entries.push(content.slice(start))
+  return entries
+}
+
+function flowMapBody(line) {
+  const sequenceEntry = line.match(/^ {2}-\\s*\\{(.*)$/)
+  if (sequenceEntry) return sequenceEntry[1]
+
+  const mappingEntry = line.match(/^ {2}(?:"[^"]+"|'(?:''|[^'])*'|[^#\\s][^:]*):\\s*\\{(.*)$/)
+  return mappingEntry?.[1] ?? null
+}
+
+function flowMapTypeValues(line) {
+  const body = flowMapBody(line)
+  if (body === null) return []
+
+  const values = []
+  for (const entry of splitFlowMapEntries(body)) {
+    const match = entry.match(/^\\s*(?:"type"|'type'|type)\\s*:\\s*(.*?)\\s*$/)
+    if (match) values.push(match[1])
+  }
+  return values
+}
+
+function incrementTypeCount(counts, rawValue, knownTypes) {
+  const normalized = parseYamlScalar(rawValue).toLowerCase()
+  const label = knownTypes.get(normalized) ?? 'Other'
+  counts[label] = (counts[label] ?? 0) + 1
+}
+
+function tallyTypes(lines, knownTypes, indentation = 4) {
+  const typePattern = new RegExp("^ {" + indentation + "}(?:\\"type\\"|'type'|type):\\\\s*(.*)$")
+  const counts = {}
+
+  for (const line of lines) {
+    const blockMatch = line.match(typePattern)
+    if (blockMatch) incrementTypeCount(counts, blockMatch[1], knownTypes)
+
+    for (const rawValue of flowMapTypeValues(line)) {
+      incrementTypeCount(counts, rawValue, knownTypes)
+    }
+  }
+
   return counts
 }
 
 function countProviderDefinitions(lines) {
-  return lines.filter((line) => /^ {2}(?:"[^"]+"|'[^']+'|[^#\s][^:]*):\s*(?:#.*)?$/.test(line)).length
+  return lines.filter((line) =>
+    /^ {2}(?:"[^"]+"|'[^']+'|[^#\s][^:]*):\s*(?:#.*|\{.*\})?$/.test(line)
+  ).length
 }
 
 /**
