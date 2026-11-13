@@ -4765,3 +4765,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. Do not change proxy selection, trigger provider refresh / mass health-check, or run throughput tests until Cloudflare subscription and VPS Provider identities are confirmed. No local service, cloud resource, DB/schema/RLS, Production, DNS or legacy site changes.
+
+## 286. Correct Provider ownership regression assertion — 2026-11-13 (America/Los_Angeles)
+
+### Verified starting point
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) Open / Draft / unmerged; feature branch `feat/home-network-route-monitor`; initial head `b617744ab7fe80c68d7d9b2239432359cb0369ea`; base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- CI run `43348677496` failed one regression test. Inspection of job log pinpointed `tests/network-monitor-diagnostics.test.mjs:342`: assertion read `memberNodeCount` from the Smart group root, but the implementation's schema correctly exposes that count under `smartGroups[].providers[]`.
+- Virtual QA run `43348677487` had resolved the exact Preview and verified the embedded full SHA; Chromium browser step was still in progress at the single status check.
+
+### Completed
+- Corrected only the failing assertion to read `inventory.smartGroups[0].providers[0].memberNodeCount`.
+- Preserved the implementation and the regression test which ensures duplicate proxy labels without an authoritative `provider-name` are reported ambiguous instead of assigned arbitrarily.
+- Commit: `157f085ff9999b6603657834996cc30ea6758b8e`; file: `tests/network-monitor-diagnostics.test.mjs`.
+
+### Validation status
+- New exact feature head `157f085ff9999b6603657834996cc30ea6758b8e`; GitHub exact-SHA workflow lookup immediately after push had not yet returned CI or Virtual QA runs. Mark both pending/unverified; no older result carries forward.
+- No application runtime logic changed in this follow-up; no owner Windows rerun is needed until the head's CI passes.
+
+### Next action
+- Verify CI and Virtual QA once for exact head `157f085ff9999b6603657834996cc30ea6758b8e`. If both pass, update the owner's local branch and rerun `node .\\scripts\\network-monitor\\diagnose.mjs --show-local-provider-map` to confirm `provider-name` ownership or explicit ambiguity in the live runtime.
+
+### Safety
+- Keep PR #28 Draft and unmerged. No proxy switching, provider refresh, mass health-check, throughput test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
