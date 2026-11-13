@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import http from 'node:http'
 import process from 'node:process'
-import { getProxyMap, normalizeMihomoVersion, parsePipePathsFromLog, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
+import { createLocalProviderMap, getProxyMap, normalizeMihomoVersion, parsePipePathsFromLog, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
 
 const execFileAsync = promisify(execFile)
 const PIPE_DISCOVERY_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
@@ -196,6 +196,7 @@ async function inspectProcess(candidate) {
     version: normalizeMihomoVersion(versionPayload),
     topology: summarizeProxyTopology(proxiesPayload, weightsByGroup),
     providerInventory: summarizeProxyProviders(providersPayload, proxiesPayload, weightsByGroup),
+    localProviderMap: createLocalProviderMap(providersPayload, proxiesPayload),
   }
 }
 
@@ -209,11 +210,16 @@ async function main() {
   for (const candidate of candidates) {
     try {
       const report = await inspectProcess(candidate)
+      const { localProviderMap, ...publicReport } = report
+      if (process.argv.includes('--show-local-provider-map')) {
+        console.error('ALAXEE_LOCAL_PROVIDER_MAP — local terminal only; do not share raw names')
+        console.error(JSON.stringify(localProviderMap, null, 2))
+      }
       console.log('ALAXEE_NETWORK_ROUTE_DIAGNOSTIC')
       console.log(JSON.stringify({
         status: 'read_only_success',
         client: 'Clash Party v2.0.4 (user-reported)',
-        ...report,
+        ...publicReport,
         actionsTaken: [],
         speedTestPerformed: false,
         credentialsRead: false,
