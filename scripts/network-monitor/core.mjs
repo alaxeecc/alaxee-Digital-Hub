@@ -383,6 +383,7 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
 
       return {
         id: 'provider-' + String(index + 1).padStart(2, '0'),
+        name,
         nodeNames: new Set(leafNodes.map((node) => node.name)),
         nodeCount: nodes.length,
         leafNodeCount: leafNodes.length,
@@ -396,10 +397,31 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
       }
     })
 
-  const nameToProvider = new Map()
+  const nameToProviders = new Map()
+  const providersByName = new Map(providerEntries.map((provider) => [provider.name, provider]))
   for (const provider of providerEntries) {
     for (const nodeName of provider.nodeNames) {
-      if (!nameToProvider.has(nodeName)) nameToProvider.set(nodeName, provider)
+      const matches = nameToProviders.get(nodeName) ?? []
+      matches.push(provider)
+      nameToProviders.set(nodeName, matches)
+    }
+  }
+
+  function resolveNodeProvider(nodeName) {
+    const activeProxy = proxyMap[nodeName]
+    const explicitProviderName = typeof activeProxy?.['provider-name'] === 'string'
+      ? activeProxy['provider-name']
+      : ''
+    if (explicitProviderName) {
+      return {
+        provider: providersByName.get(explicitProviderName) ?? null,
+        ambiguous: false,
+      }
+    }
+    const matches = nameToProviders.get(nodeName) ?? []
+    return {
+      provider: matches.length === 1 ? matches[0] : null,
+      ambiguous: matches.length > 1,
     }
   }
 
@@ -421,9 +443,15 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
       const referencedNames = new Set([...leafMemberNames, ...weightedNames])
       const counts = new Map()
       let unmatchedCount = 0
+      let ambiguousCount = 0
 
-      for (const name of referencedNames) {
-        const provider = nameToProvider.get(name)
+      for (const nodeName of referencedNames) {
+        const resolution = resolveNodeProvider(nodeName)
+        const provider = resolution.provider
+        if (resolution.ambiguous) {
+          ambiguousCount += 1
+          continue
+        }
         if (!provider) {
           unmatchedCount += 1
           continue
@@ -433,8 +461,8 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
           memberNodeCount: 0,
           weightedNodeCount: 0,
         }
-        if (leafMemberNames.has(name)) entry.memberNodeCount += 1
-        if (weightedNames.has(name)) entry.weightedNodeCount += 1
+        if (leafMemberNames.has(nodeName)) entry.memberNodeCount += 1
+        if (weightedNames.has(nodeName)) entry.weightedNodeCount += 1
         counts.set(provider.id, entry)
       }
 
@@ -448,6 +476,7 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
         weightEntryFieldNames: weightDiagnostics.entryFieldNames,
         providers: [...counts.values()].sort((a, b) => a.providerId.localeCompare(b.providerId)),
         unmatchedNodeCount: unmatchedCount,
+        ambiguousNodeCount: ambiguousCount,
         hasCurrentSelection: typeof group.now === 'string' && group.now.length > 0,
       }
     })
@@ -476,5 +505,6 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
     })),
     smartGroups,
     unmatchedSmartNodeCount: smartGroups.reduce((total, group) => total + group.unmatchedNodeCount, 0),
+    ambiguousSmartNodeCount: smartGroups.reduce((total, group) => total + group.ambiguousNodeCount, 0),
   }
 }
