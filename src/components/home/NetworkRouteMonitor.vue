@@ -133,10 +133,6 @@ function scheduleAutoReconnect() {
   reconnectTimer = window.setTimeout(() => {
     reconnectTimer = undefined
     if (manuallyPaused.value || connected.value || connecting.value) return
-    if (document.visibilityState !== 'visible') {
-      scheduleAutoReconnect()
-      return
-    }
     void connect(true)
   }, 15_000)
 }
@@ -147,6 +143,8 @@ async function loadSnapshot() {
     snapshot.value = payload
     connected.value = payload.state === 'active' || payload.state === 'starting'
     serviceMissing.value = false
+    if (connected.value) stopAutoReconnect()
+    else if (permissionState.value === 'granted' && recentlyGranted.value && !manuallyPaused.value) scheduleAutoReconnect()
     if (payload.lastError) errorMessage.value = mapErrorMessage(payload.lastError)
     else errorMessage.value = ''
   } catch (error) {
@@ -200,7 +198,7 @@ async function connect(automatic = false) {
     errorMessage.value = isLoopbackPermissionDenied()
       ? '浏览器已拒绝环回网络访问，请在本站权限中重新允许。'
       : serviceMissing.value
-        ? '本机测速器未启动。请先启动 ALAXEE Network Monitor。'
+        ? '本机监测服务尚未就绪，正在自动重试。'
         : mapErrorMessage(reason)
   } finally {
     connecting.value = false
