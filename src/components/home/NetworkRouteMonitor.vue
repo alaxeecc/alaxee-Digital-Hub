@@ -111,6 +111,10 @@ function mapErrorMessage(reason: string) {
   return messages[reason] ?? '本机监测暂时不可用，稍后会自动重试。'
 }
 
+function isLoopbackPermissionDenied() {
+  return permissionState.value === 'denied'
+}
+
 function stopPolling() {
   if (pollTimer !== undefined) window.clearTimeout(pollTimer)
   pollTimer = undefined
@@ -171,7 +175,7 @@ async function connect(automatic = false) {
       snapshot.value = errorPayload.status as MonitorSnapshot
     }
     serviceMissing.value = reason === 'Failed to fetch' || reason === 'Load failed' || reason === 'NetworkError'
-    errorMessage.value = permissionState.value === 'denied'
+    errorMessage.value = isLoopbackPermissionDenied()
       ? '浏览器已拒绝环回网络访问，请在本站权限中重新允许。'
       : serviceMissing.value
         ? '本机测速器未启动。请先启动 ALAXEE Network Monitor。'
@@ -269,7 +273,7 @@ onUnmounted(() => {
       <span class="network-monitor-route"><b>Smart</b> {{ formatMs(edgeLatency?.valueMs) }} <i>/</i> {{ formatMbps(edgeDownload?.valueMbps) }}</span>
       <span class="network-monitor-route"><b>VPS</b> {{ formatMs(vpsLatency?.valueMs) }} <i>/</i> {{ formatMbps(vpsDownload?.valueMbps) }}</span>
       <span class="network-monitor-time">{{ formatAge(edgeLatency?.sampledAt) }}</span>
-      <button class="network-monitor-action" type="button" @click="disconnect">暂停</button>
+      <button class="network-monitor-action" type="button" @click="disconnect()">暂停</button>
     </template>
 
     <template v-else>
