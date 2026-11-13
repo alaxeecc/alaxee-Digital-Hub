@@ -5013,3 +5013,17 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 stays Draft / unmerged. Do not perform profile switching, provider refresh, mass health-check, selector changes, throughput tests, proxy changes, local service installation, cloud resource creation, database/schema/RLS changes, Production changes, DNS changes or legacy-site changes.
+
+
+## 296. Reject incomplete edgetunnel format probe — 2026-11-13 (America/Los_Angeles)
+
+### Probe result
+- The follow-up PowerShell probe did **not** inspect the EdgeTunnel cache. CIM returned an empty parent `ExecutablePath`; the ad-hoc script had no Portable shortcut/log fallback and, after the interactive `throw`, subsequent pasted commands continued at the console prompt.
+- Its final `fileSizeBytes=0` and all-zero counters are invalid output caused by the null path. They must not be interpreted as an empty or damaged profile.
+- No file was modified and no sensitive profile values were emitted. Prior diagnostic evidence from exact feature SHA `9d829b4...` remains valid: cached EdgeTunnel file was readable, with 99 proxy list entries and 8 groups; its type map was unrecognized by the constrained parser.
+
+### Next action
+- Repeat the format-only probe inside one terminating PowerShell script block, using the same Portable root resolution fallback as `diagnose.mjs` (matching Clash Party Start Menu shortcut when CIM path is unavailable). Fail closed on zero or multiple candidate data roots. Report only allowlisted proxy type counts, flow/block form counts and indentation; do not emit raw profile data.
+
+### Safety
+- PR #28 stays Draft / unmerged. Do not activate or refresh the inactive profile, switch selectors, modify routing, or run throughput tests.
