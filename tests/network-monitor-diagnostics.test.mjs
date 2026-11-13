@@ -324,3 +324,38 @@ test('local provider map aligns anonymous IDs with local labels without changing
   assert.equal(JSON.stringify(publicInventory).includes('EdgeTunnel subscription'), false)
   assert.equal(JSON.stringify(publicInventory).includes('My VPS'), false)
 })
+
+
+test('uses the Mihomo provider-name field when proxy labels are duplicated', () => {
+  const providers = { providers: {
+    default: { proxies: [{ name: 'same-vless', type: 'VLESS' }] },
+    'Smart Group': { proxies: [{ name: 'same-vless', type: 'VLESS' }] },
+  } }
+  const proxies = { proxies: {
+    'Cloudflare Smart': { type: 'Smart', all: ['same-vless'] },
+    'same-vless': { type: 'VLESS', 'provider-name': 'Smart Group' },
+  } }
+
+  const inventory = summarizeProxyProviders(providers, proxies)
+  assert.equal(inventory.smartGroups[0].providers.length, 1)
+  assert.equal(inventory.smartGroups[0].providers[0].providerId, 'provider-02')
+  assert.equal(inventory.smartGroups[0].memberNodeCount, 1)
+  assert.equal(inventory.ambiguousSmartNodeCount, 0)
+})
+
+test('does not guess provider identity when duplicate proxy labels have no provider-name', () => {
+  const providers = { providers: {
+    default: { proxies: [{ name: 'same-vless', type: 'VLESS' }] },
+    'Smart Group': { proxies: [{ name: 'same-vless', type: 'VLESS' }] },
+  } }
+  const proxies = { proxies: {
+    'Cloudflare Smart': { type: 'Smart', all: ['same-vless'] },
+    'same-vless': { type: 'VLESS' },
+  } }
+
+  const inventory = summarizeProxyProviders(providers, proxies)
+  assert.equal(inventory.smartGroups[0].providers.length, 0)
+  assert.equal(inventory.smartGroups[0].ambiguousNodeCount, 1)
+  assert.equal(inventory.ambiguousSmartNodeCount, 1)
+  assert.equal(inventory.unmatchedSmartNodeCount, 0)
+})
