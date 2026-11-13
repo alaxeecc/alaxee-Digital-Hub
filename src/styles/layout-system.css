@@ -3197,3 +3197,212 @@
     text-overflow: ellipsis;
   }
 }
+
+
+/* Short Home viewports: compress the network panel without hiding route metrics. */
+@media (min-width: 901px) {
+  .home-view.home-fit-compact .network-route-monitor {
+    gap: 3px;
+    padding: 5px 8px;
+  }
+
+  .home-view.home-fit-compact .network-monitor-header {
+    min-height: 18px;
+  }
+
+  .home-view.home-fit-compact .network-monitor-recommendation {
+    min-height: 26px;
+    gap: 6px;
+    padding: 3px 7px;
+  }
+
+  .home-view.home-fit-compact .network-monitor-route-card {
+    gap: 5px;
+    padding: 3px 6px;
+  }
+
+  .home-view.home-fit-compact .network-monitor-sample-age {
+    display: none;
+  }
+
+  .home-view.home-fit-compact .network-monitor-footer {
+    font-size: 7px;
+    line-height: 1.1;
+  }
+
+  /* At the densest Home level, the monitor becomes a single horizontal strip. */
+  .home-view.home-fit-dense .network-route-monitor {
+    display: grid;
+    grid-template-columns: minmax(160px, .78fr) minmax(160px, .95fr) minmax(0, 2.5fr);
+    grid-template-areas: "header recommendation routes";
+    align-items: center;
+    gap: 4px;
+    min-height: 0;
+    padding: 3px 6px;
+    border-radius: 8px;
+  }
+
+  .home-view.home-fit-dense .network-monitor-header {
+    position: static;
+    grid-area: header;
+    inset: auto;
+    min-height: 0;
+    gap: 4px;
+  }
+
+  .home-view.home-fit-dense .network-monitor-heading {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .home-view.home-fit-dense .network-monitor-heading h2 {
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  .home-view.home-fit-dense .network-monitor-heading p {
+    display: none;
+  }
+
+  .home-view.home-fit-dense .network-monitor-controls {
+    gap: 3px;
+  }
+
+  .home-view.home-fit-dense .network-monitor-status {
+    gap: 3px;
+    font-size: 7px;
+    line-height: 1;
+  }
+
+  .home-view.home-fit-dense .network-monitor-action {
+    padding: 1px 3px;
+    font-size: 7px;
+    line-height: 1.1;
+  }
+
+  .home-view.home-fit-dense .network-monitor-recommendation {
+    grid-area: recommendation;
+    min-height: 0;
+    gap: 3px;
+    padding: 2px 4px;
+    border-radius: 7px;
+  }
+
+  .home-view.home-fit-dense .network-monitor-result-copy {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .home-view.home-fit-dense .network-monitor-result-label {
+    display: none;
+  }
+
+  .home-view.home-fit-dense .network-monitor-result-copy strong {
+    flex: 0 0 auto;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  .home-view.home-fit-dense .network-monitor-result-copy p {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 7px;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .home-view.home-fit-dense .network-monitor-result-meta {
+    display: none;
+  }
+
+  .home-view.home-fit-dense .network-monitor-routes {
+    grid-area: routes;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .home-view.home-fit-dense .network-monitor-route-card {
+    display: grid;
+    grid-template-columns: minmax(58px, .68fr) minmax(0, 1fr) minmax(58px, .68fr);
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 2px 4px;
+    border-radius: 7px;
+  }
+
+  .home-view.home-fit-dense .network-monitor-route-header {
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .home-view.home-fit-dense .network-monitor-route-header h3 {
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .home-view.home-fit-dense .network-monitor-winner {
+    display: none;
+  }
+
+  .home-view.home-fit-dense .network-monitor-download {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .home-view.home-fit-dense .network-monitor-metric-label {
+    font-size: 7px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .home-view.home-fit-dense .network-monitor-download strong {
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .home-view.home-fit-dense .network-monitor-sample-age,
+  .home-view.home-fit-dense .network-monitor-latency-age {
+    display: none;
+  }
+
+  .home-view.home-fit-dense .network-monitor-latency {
+    justify-content: flex-end;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+  }
+
+  .home-view.home-fit-dense .network-monitor-latency > div {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .home-view.home-fit-dense .network-monitor-latency small {
+    display: none;
+  }
+
+  .home-view.home-fit-dense .network-monitor-latency strong {
+    font-size: 10px;
+    line-height: 1;
+  }
+
+  .home-view.home-fit-dense .network-monitor-footer {
+    display: none;
+  }
+}
