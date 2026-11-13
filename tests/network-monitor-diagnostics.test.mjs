@@ -173,12 +173,18 @@ test('summarizes inactive proxy-provider nodes and correlates Smart membership',
   assert.equal(inventory.totalNodeCount, 4)
   assert.equal(inventory.providers[0].id, 'provider-01')
   assert.equal(inventory.providers[0].nodeCount, 3)
+  assert.equal(inventory.providers[0].leafNodeCount, 3)
+  assert.equal(inventory.providers[0].groupEntryCount, 0)
+  assert.equal(inventory.totalLeafNodeCount, 4)
   assert.equal(inventory.providers[0].aliveCount, 1)
   assert.equal(inventory.providers[0].deadCount, 1)
   assert.equal(inventory.providers[0].smartMemberPool, true)
   assert.equal(inventory.providers[1].nodeCount, 1)
   assert.equal(inventory.providers[1].smartMemberPool, false)
+  assert.equal(inventory.smartGroups[0].leafMemberCount, 1)
   assert.equal(inventory.smartGroups[0].weightEntryCount, 2)
+  assert.equal(inventory.smartGroups[0].weightResponseShape, 'array')
+  assert.equal(inventory.smartGroups[0].weightRawEntryCount, 2)
   assert.equal(inventory.smartGroups[0].providers[0].weightedNodeCount, 2)
   assert.doesNotMatch(JSON.stringify(inventory), /EdgeTunnel subscription|My VPS|CF-01|VPS-01|secret\.example|hidden/)
 })
@@ -188,4 +194,55 @@ test('reports provider inventory as unavailable when the endpoint is unsupported
   assert.equal(inventory.state, 'unavailable')
   assert.equal(inventory.providerCount, 0)
   assert.deepEqual(inventory.providers, [])
+})
+
+
+test('does not treat a nested Smart or Selector group as a provider node pool', () => {
+  const providers = { providers: {
+    'EdgeTunnel subscription': {
+      vehicleType: 'Compatible',
+      proxies: [
+        { name: 'Nested Smart Group', type: 'Smart' },
+        { name: 'Nested Selector', type: 'Selector' },
+        { name: 'CF-01', type: 'VLESS', alive: true },
+      ],
+    },
+    'My VPS': {
+      vehicleType: 'Compatible',
+      proxies: [{ name: 'VPS-01', type: 'VLESS', alive: true }],
+    },
+  } }
+  const proxies = { proxies: {
+    'Cloudflare Smart Group': { type: 'Smart', all: ['Nested Smart Group'] },
+  } }
+
+  const inventory = summarizeProxyProviders(providers, proxies)
+  assert.equal(inventory.totalNodeCount, 4)
+  assert.equal(inventory.totalLeafNodeCount, 2)
+  assert.equal(inventory.providers[0].groupEntryCount, 2)
+  assert.equal(inventory.providers[0].leafNodeCount, 1)
+  assert.equal(inventory.providers[0].smartMemberPool, false)
+  assert.equal(inventory.smartGroups[0].memberCount, 1)
+  assert.equal(inventory.smartGroups[0].leafMemberCount, 0)
+  assert.equal(inventory.smartGroups[0].providers.length, 0)
+})
+
+test('reports an empty Smart weights payload without claiming weights are available', () => {
+  const proxies = { proxies: {
+    'Cloudflare Smart Group': { type: 'Smart', all: ['CF-01'] },
+    'CF-01': { type: 'VLESS' },
+  } }
+  const topology = summarizeProxyTopology(proxies, { 'Cloudflare Smart Group': [] })
+  const inventory = summarizeProxyProviders({
+    providers: {
+      'EdgeTunnel subscription': {
+        proxies: [{ name: 'CF-01', type: 'VLESS', alive: true }],
+      },
+    },
+  }, proxies, { 'Cloudflare Smart Group': [] })
+
+  assert.equal(topology.smartGroups[0].weightsAvailable, false)
+  assert.equal(inventory.smartGroups[0].weightEntryCount, 0)
+  assert.equal(inventory.smartGroups[0].weightResponseShape, 'empty-array')
+  assert.equal(inventory.smartGroups[0].weightRawEntryCount, 0)
 })
