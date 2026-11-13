@@ -5378,3 +5378,22 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft / unmerged. No `main`, Production, database/schema/RLS, DNS, system proxy, DNS, route or TUN changes.
+
+## 315. Pass exact-SHA validation for Home live network monitor — 2026-11-13 (America/Los_Angeles)
+
+### Implementation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), exact head `04f8deb2dfe8c34fd509ee96a41362219b7ae5eb`, remains Open / Draft / unmerged to `main`.
+- Fixed two `NetworkRouteMonitor.vue` TypeScript errors: permission-denied read after async refresh now goes through a helper; Pause button invokes `disconnect()` explicitly.
+
+### Validation — exact feature SHA `04f8deb2dfe8c34fd509ee96a41362219b7ae5eb`
+- CI run [#43405126245](https://github.com/alaxee99/Alaxee-start/actions/runs/43405126245): success. Unit tests passed; `vue-tsc -b` passed; Vite production build completed successfully.
+- Cloudflare Pages Preview: **success**, immutable URL [https://540fe1a0.alaxee-start.pages.dev](https://540fe1a0.alaxee-start.pages.dev). Virtual QA independently verified its embedded build marker equals the full feature SHA.
+- Virtual QA run [#43405126239](https://github.com/alaxee99/Alaxee-start/actions/runs/43405126239): **63 Playwright tests passed**. Artifact upload was blocked by GitHub Actions storage quota; this does not change the test result, but screenshots/report were not retained.
+- The preceding SHA `0dd311d91630fca40a5d2e3070a0146611dc2129` failures are superseded by the successful exact-SHA results above.
+- `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- Owner opens the exact Preview above, reviews Home at desktop and mobile widths, then performs the one-time browser Local Network Access grant and local Windows companion start for end-to-end verification. The feature remains Draft until this visual/device acceptance is complete.
+
+### Safety
+- No merge, main push, Production deployment, database/schema/RLS, DNS, system proxy/DNS/routes/TUN, or persistent Windows service/task change. Metrics remain local-only.
