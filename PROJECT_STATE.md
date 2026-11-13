@@ -5097,3 +5097,23 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 stays Draft / unmerged. Do not activate/switch profiles, refresh subscriptions/providers, alter selectors/routing, run throughput tests, install a local service, create cloud resources, change database/schema/RLS, Production, DNS or legacy-site state.
+
+
+## 301. Add anonymous cached proxy-group topology summary — 2026-11-13 (America/Los_Angeles)
+
+### Implementation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), new exact head `6661fb8215ca8779a6a0a283fc670947e81fd2ee`, parent `c2342021e5fdbae7fd963933fcd5da3c23287b0a`.
+- Extended `scripts/network-monitor/profile-inventory.mjs` to summarize proxy groups from block mappings and Flow Maps. Local-only details use synthetic group indices and allowlisted group types, with counts of explicit proxy/provider references plus include-all/filter booleans. No raw group/proxy/provider names or filter expressions are returned.
+- Added regression coverage for block selector lists, inline URL-test lists, Flow Map Smart group, quoted comma values, nested `type` decoys and output redaction.
+- Updated `docs/operations/network-route-monitor.md` with the bounded summary contract.
+- Changed paths: `scripts/network-monitor/profile-inventory.mjs`, `tests/network-monitor-profile-inventory.test.mjs`, `docs/operations/network-route-monitor.md`.
+- Implementation commit was pushed normally to the existing feature branch. No PR readiness/merge action.
+
+### Validation
+- New exact-SHA checks have not yet been run. Do not reuse CI/Virtual QA passes from `c2342021...`.
+
+### Next action
+- Verify the exact new feature SHA `6661fb8215ca8779a6a0a283fc670947e81fd2ee` with CI and Virtual QA. If checks pass, owner fast-forwards the Windows working copy and runs the local-only diagnostic once to inspect the anonymous 8-group summary.
+
+### Safety
+- EdgeTunnel remains inactive. No activation, subscription refresh, selector/routing change, speed test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change. PR #28 remains Draft and unmerged.
