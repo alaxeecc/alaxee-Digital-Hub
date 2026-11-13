@@ -5337,3 +5337,26 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - No state changed by the failed preflight. Keep Alaxee VPS active. No profile activation, subscription refresh, runtime edits, core startup, listener, speed test, system proxy/TUN/DNS, database/schema/RLS, Production, DNS records or legacy-site change. PR #28 remains Draft / unmerged.
 
+
+## 313. Implement live local network route monitoring in Home — 2026-11-13 (America/Los_Angeles)
+
+### Implementation
+- Feature branch `feat/home-network-route-monitor`, commit `0dd311d91630fca40a5d2e3070a0146611dc2129`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), still Open / Draft / unmerged; base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Home toolbar adds a compact local-only route monitor for VPS VLESS vs EdgeTunnel Smart.
+- Windows companion binds only to loopback, uses the pre-qualified sidecar SHA `5e7cd1fbc675e7d48bf8b34b82df48ed02ca9447372d5fea3cc59c95c1a4f6de`, requires the active Alaxee VPS Profile, and fails closed if route identity/resources/ports differ.
+- Latency TTFB refresh target is 10 seconds (30-second freshness). Throughput checks use 2 MiB per route every 120 seconds and skip when Windows interface traffic is busy or unavailable (180-second freshness). No continuous download or persistent Profile switch.
+- Agent is manually started/stopped, not installed as a service, scheduled task or autostart. Sidecar is tied to Home visibility/heartbeat and stops on disconnect/timeout. Metrics stay in local process memory; no Supabase or Cloudflare metric upload.
+- Chrome Local Network Access permission is requested by the Home connect button from a user gesture. Unknown origins are rejected; no Mihomo Controller secret/config/route credential is exposed to the browser.
+- Updated the existing read-only diagnostic module to export safe discovery functions and resolve the Portable root from a unique matching Clash Party shortcut when CIM hides executable paths.
+
+### Validation
+- Agent core/runtime syntax checks passed in the working environment; 9 focused agent-core tests passed. PowerShell 7 scripts were not executed in a Windows environment here.
+- Full TypeScript/build/Playwright validation for the new exact commit is pending; the previous SHA's CI/QA success does not apply to this commit.
+- Remote branch verified at `0dd311d91630fca40a5d2e3070a0146611dc2129`; `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. At checkpoint time, no workflow run/check-run for the new SHA was returned.
+- No Preview for the new SHA has been verified. No Production deployment.
+
+### Next action
+- Check the first CI/Preview run for exact SHA `0dd311d91630fca40a5d2e3070a0146611dc2129`; fix any type/build/QA failures on the same feature branch. After checks pass, owner verifies the Preview and performs the one-time Local Network Access grant + local companion start.
+
+### Safety
+- PR #28 remains Draft / unmerged. No main/production deployment, DB/schema/RLS change, system proxy/DNS/route/TUN change, automatic startup task, or cloud metric upload.
