@@ -4832,3 +4832,35 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 stays Draft and unmerged. No proxy switching, provider refresh, mass health-check, throughput test, local resident service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
+
+## 289. Expand local Provider diagnostics for duplicate ownership and source type — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows runtime evidence
+- Owner updated feature branch to exact SHA `157f085ff9999b6603657834996cc30ea6758b8e` and reran the read-only diagnostic successfully.
+- Local provider labels and IDs: `provider-01` = `default` (5 records; 3 terminal; 1 VLESS; 2 group entries), `provider-02` = `PROXY` (2 terminal; 1 VLESS + 1 Direct), `provider-03` = `Smart Group` (1 terminal VLESS).
+- All three public provider records report `vehicleType: Compatible`; there is no provider with `vehicleType: HTTP` in the current `/providers/proxies` response.
+- The active Smart group has one member and one weight item (array-shaped, value 100); no unmatched names, but `ambiguousNodeCount=1` and `ambiguousSmartNodeCount=1`. No provider ID is safely attributable to this Smart member.
+- The user-reported local identity map and public report establish current labels/counts only; they do not establish which provider is Cloudflare or VPS.
+
+### API semantics and interpretation
+- Current Mihomo API docs define `provider-name` on `/proxies` proxy objects and document `/providers/proxies` as the list of loaded proxy providers: https://wiki.metacubex.one/en/api/.
+- Mihomo v1.19.34 provider package docs enumerate `File`, `HTTP`, `Compatible`, and `Inline` as distinct `VehicleType` values; `Compatible` is not the HTTP source type: https://pkg.go.dev/github.com/metacubex/mihomo/constant/provider.
+- The current runtime therefore exposes only three Compatible-type provider entries, not an identifiable HTTP-backed EdgeTunnel provider. This may mean the user is running a config-derived/compatible proxy set or that the expected subscription pool is not loaded through this API; do not infer beyond the returned evidence.
+
+### Completed in this work unit
+- Extended `createLocalProviderMap` to print local-only `vehicleType`, presence flags for update timestamp/subscription info, duplicate terminal-name counts, and per-Smart-member ownership diagnostics: active proxy presence, `provider-name` field state, explicit mapped provider ID, candidate provider IDs and candidate count.
+- The local diagnostics deliberately omit raw proxy/node names and any subscription URL/value. The public anonymized JSON remains unchanged.
+- Added unit coverage for metadata flags, duplicate provider membership, missing provider-name field and privacy of the report.
+- Files: `scripts/network-monitor/core.mjs`, `tests/network-monitor-diagnostics.test.mjs`, `docs/operations/network-route-monitor.md`.
+- Latest feature head `4f21fd5fabd1840ec412f52ef83beefc27228b2c`; PR #28 remains Open / Draft / unmerged.
+
+### Validation
+- Exact previous head `157f085ff9999b6603657834996cc30ea6758b8e`: CI passed, 225 tests passed, TypeScript and production build passed; Virtual QA passed 63 Playwright tests against immutable Preview `https://71a7840a.alaxee-start.pages.dev` with exact SHA marker validation.
+- New exact head `4f21fd5fabd1840ec412f52ef83beefc27228b2c`: CI and Virtual QA were pending at the first status lookup. Do not reuse the previous SHA results.
+- No selector changes, provider refresh, health-check sweep or download throughput test performed.
+
+### Next action
+- Verify CI / Preview / Virtual QA once for exact head `4f21fd5fabd1840ec412f52ef83beefc27228b2c`. After passing, owner reruns the local-only map once; use the new duplicate candidate IDs / provider-name state / vehicle type flags to decide whether the Cloudflare subscription pool is loaded at all.
+
+### Safety
+- PR #28 remains Draft and unmerged. No proxy switch, provider refresh, mass health-check, throughput test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
