@@ -5186,3 +5186,36 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - PR #28 stays Draft / unmerged. EdgeTunnel remains inactive. No profile activation, subscription refresh, route/selector change, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
 
+## 306. Add anonymous route-rule target correlation — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- Owner fast-forwarded Windows worktree to exact `3b3e17d1fa4e484e685ac401bafb657f71185536`; tracked files remained clean, untracked `dtest.mjs` / `verify.mjs` preserved.
+- Inactive saved EdgeTunnel cache: 99 proxies / 99 VLESS, no proxy-provider definitions, 8 groups (5 Selector, 1 URLTest, 1 Fallback, 1 LoadBalance), no Smart group.
+- Anonymous group links:
+  - group-01 Selector: 99 cached-node refs, links to groups 02/03/04, 1 built-in.
+  - group-02 URLTest, group-03 Fallback, group-04 LoadBalance: each references all 99 cached VLESS nodes.
+  - group-05 Selector: links groups 01/02 plus 1 built-in.
+  - group-06 Selector: 2 built-ins only.
+  - group-07 Selector: 99 node refs plus links to groups 01/02/03/04/05.
+  - group-08 Selector: 99 node refs plus links to groups 01/02/03/04/05/07.
+- No proxy/group reference ambiguities or unresolved references were reported. The currently selected profile remains Alaxee VPS with 1 VLESS; live runtime still reports no independent Smart/VLESS comparison route. No profile activation, subscription refresh, route change or speed test occurred.
+- Inference only: group-08 is a high-level root candidate (it is referenced by no other group), group-07 is one of its nested options, and group-06 is isolated. A root candidate is not necessarily selected by routing rules.
+
+### Implementation
+- Latest feature head `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317` on `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), still Open / Draft / unmerged, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Added bounded parsing of Mihomo `rules` scalar entries. Group target names are matched locally; only per-group rule-reference counts, MATCH/FINAL default-target counts and ambiguous-target counts are returned. Nested logical rule arguments are not split on internal commas. Raw rules and target names are never emitted.
+- Regression fixture covers MATCH, RULE-SET, DOMAIN, nested AND rule syntax, correct targets and output redaction. Changed paths: `scripts/network-monitor/profile-inventory.mjs`, `tests/network-monitor-profile-inventory.test.mjs`, `docs/operations/network-route-monitor.md`.
+
+### Validation
+- Exact head `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`.
+- CI `verify` queued; [run 43364204834](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204834).
+- Virtual QA queued; [run 43364204555](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204555).
+- Cloudflare Pages Preview build in progress. No Preview URL/SHA match or passing test result is claimed yet.
+- PR remains Draft; no main/Production change.
+
+### Next action
+- On the next interaction, verify exact-SHA CI, Pages Preview marker and Virtual QA once. After all pass, owner fast-forwards Windows from `3b3e17d...` to `46550bf...` and runs the local-only diagnostic once to identify which anonymous group IDs are actual routing-rule targets and which is the MATCH/FINAL default target.
+
+### Safety
+- EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing changes, active speed/throughput test, local service installation, cloud resources, database/schema/RLS, Production, DNS or legacy-site change.
+
