@@ -320,7 +320,7 @@ export function createLocalProviderMap(providerPayload, proxyPayload) {
       groupEntryCount: entry.nodes.length - entry.terminalNodes.length,
       duplicateNodeNameCount: duplicates.length,
       hasUpdatedAt: typeof provider.updatedAt === 'string' && provider.updatedAt.length > 0,
-      hasSubscriptionInfo: record(provider.subscriptionInfo),
+      hasSubscriptionInfo: Boolean(record(provider.subscriptionInfo)),
     }
   })
 
