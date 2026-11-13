@@ -75,3 +75,14 @@ When dual-route measurement is enabled, each paired download test uses the same 
 - If CIM omits `CommandLine`, correlate the running Mihomo process with its parent Clash Party executable and matching Start Menu shortcut, then inspect only that installation's Portable `data\\logs` (plus known portable log subfolders) for the `Using IPC path:` entry.
 - The extracted named pipe is used only inside the local diagnostic to call read-only Mihomo endpoints. It is never included in the report, cloud payloads or logs.
 - The diagnostic does not perform a broad disk search. If the parent executable or its matching shortcut cannot be resolved, discovery fails closed and asks for manual investigation rather than selecting an unrelated pipe.
+
+
+### Local provider ID mapping (optional, on the owner's Windows terminal only)
+
+The default diagnostic JSON intentionally omits provider names. To help the owner map anonymous IDs to their configured subscription names, run:
+
+```powershell
+node scripts/network-monitor/diagnose.mjs --show-local-provider-map
+```
+
+This optional flag prints `ALAXEE_LOCAL_PROVIDER_MAP` separately to the local terminal (stderr), including sanitized provider labels and per-provider terminal/VLESS counts. Do not paste or upload this local mapping. Share only the role mapping such as `provider-02 = Cloudflare subscription` and `provider-03 = VPS`. The ordinary `ALAXEE_NETWORK_ROUTE_DIAGNOSTIC` JSON remains anonymized.
