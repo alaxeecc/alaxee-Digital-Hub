@@ -265,6 +265,34 @@ function proxyProviderMap(payload) {
   return record(payload?.providers) ? payload.providers : {}
 }
 
+
+/**
+ * Return a local-only mapping so the owner can identify which anonymous
+ * provider ID belongs to each configured subscription. Never include this
+ * object in the normal diagnostic JSON or send it to cloud services.
+ */
+export function createLocalProviderMap(providerPayload, proxyPayload) {
+  if (!record(providerPayload) || !record(providerPayload.providers)) return []
+  const proxyMap = getProxyMap(proxyPayload)
+  return Object.entries(proxyProviderMap(providerPayload))
+    .filter(([, provider]) => record(provider))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, provider], index) => {
+      const nodes = Array.isArray(provider.proxies)
+        ? provider.proxies.filter((node) => record(node) && typeof node.name === 'string')
+        : []
+      const terminalNodes = nodes.filter((node) => !isProviderGroupEntry(node, proxyMap))
+      return {
+        id: 'provider-' + String(index + 1).padStart(2, '0'),
+        localName: sanitizeProxyName(name),
+        recordCount: nodes.length,
+        terminalNodeCount: terminalNodes.length,
+        vlessTerminalNodeCount: terminalNodes.filter((node) => normalType(node.type) === 'vless').length,
+        groupEntryCount: nodes.length - terminalNodes.length,
+      }
+    })
+}
+
 const PROVIDER_GROUP_TYPES = new Set([
   'select', 'selector', 'smart', 'urltest', 'loadbalance', 'fallback', 'relay',
 ])
