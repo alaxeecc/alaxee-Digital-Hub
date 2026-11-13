@@ -4906,3 +4906,33 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - PR #28 remains Draft and unmerged. No selector changes, provider refresh, mass health-check, throughput test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
 
+
+
+## 292. Record full Windows runtime topology — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows runtime evidence (exact feature SHA)
+- Owner confirmed local branch is exactly `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5`; fast-forward reported `Already up to date`. Untracked `dtest.mjs` and `verify.mjs` remain untouched.
+- Read-only diagnostic completed with `status=read_only_success`; no actions, speed test, credentials read or config modification.
+- All three loaded providers are `vehicleType=Compatible`, `hasSubscriptionInfo=false`, and have update timestamps:
+  - `default`: 5 records, 3 terminal nodes (1 VLESS), 2 group entries, 2 duplicate terminal names.
+  - `PROXY`: 2 records/terminal nodes (1 VLESS + 1 Direct), 2 duplicate terminal names.
+  - `Smart Group`: 1 terminal VLESS node, 1 duplicate terminal name.
+- Active Smart group label `Cloudflare Smart 1` has one active member. Its active proxy `provider-name` field is empty; explicit provider ID is null; the member name appears in all three provider candidate lists (candidate count 3). No provider ownership can be proven.
+- Runtime topology reports exactly one VLESS leaf, one Smart-member VLESS and zero independent VLESS leaves. The two route selectors do not expose independent Smart-vs-VPS choices; both paths reference the same underlying VLESS. Therefore the current runtime cannot produce a valid Cloudflare-vs-VPS comparison or winner.
+- No provider reports `vehicleType=HTTP` or subscription metadata. This does not prove the EdgeTunnel subscription is absent from every possible config source, but it is not identifiable as a separate HTTP-backed provider in the current `/providers/proxies` inventory.
+
+### Decision / blocker
+- Do not infer Cloudflare/VPS identity from the names `default`, `PROXY`, or `Smart Group`, from the Smart group label, or from a weight value.
+- Keep dual-route latency/throughput comparison and recommendation unavailable/unknown until the active Clash Party profile exposes two independently identifiable route pools, including a separate Cloudflare EdgeTunnel pool and VPS VLESS route.
+- Current evidence points to a runtime profile/topology issue, not a reason to weaken provider-correlation rules or classify duplicate aliases as separate nodes.
+
+### Validation and safety
+- Exact head `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5`: CI run [43351366977](https://github.com/alaxee99/Alaxee-start/actions/runs/43351366977) success (225 tests, typecheck, build); Virtual QA run [43351366913](https://github.com/alaxee99/Alaxee-start/actions/runs/43351366913) success, immutable Preview [https://7da5cd67.alaxee-start.pages.dev](https://7da5cd67.alaxee-start.pages.dev), exact SHA marker verified, 63 Playwright passed. QA artifact upload hit storage quota after tests; no screenshot-based visual sign-off is claimed.
+- PR #28 remains Open / Draft / unmerged, head `a4d4b7...`, base `main@fe2b54a...`.
+- No speed test, provider refresh, mass health-check, selector change, proxy switch, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
+
+### Next action
+- Determine from the active Clash Party profile whether the Cloudflare EdgeTunnel subscription is loaded as a distinct provider/source and whether the VPS VLESS is a separate leaf. Use local-only, read-only evidence; do not share profile contents, subscription URLs, node labels, hosts, IPs or credentials. If the profile truly exposes only one VLESS leaf, correct the Clash Party profile outside ALAXEE Start before continuing dual-route measurements.
+
+### Safety
+- PR #28 remains Draft and unmerged. Preserve duplicate-name ambiguity handling. Do not trigger speed tests or change routing until two independent route identities are proven.
