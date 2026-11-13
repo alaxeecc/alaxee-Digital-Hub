@@ -246,3 +246,39 @@ test('reports an empty Smart weights payload without claiming weights are availa
   assert.equal(inventory.smartGroups[0].weightResponseShape, 'empty-array')
   assert.equal(inventory.smartGroups[0].weightRawEntryCount, 0)
 })
+
+
+test('unwraps wrapped Smart weight arrays without returning object-map proxy names', () => {
+  const proxies = { proxies: {
+    'Cloudflare Smart Group': { type: 'Smart', all: ['CF-01'] },
+    'CF-01': { type: 'VLESS' },
+  } }
+  const arrayInventory = summarizeProxyProviders({
+    providers: {
+      'EdgeTunnel subscription': {
+        proxies: [{ name: 'CF-01', type: 'VLESS', alive: true }],
+      },
+    },
+  }, proxies, {
+    'Cloudflare Smart Group': {
+      weights: [{ Name: 'CF-01', Weight: 42 }],
+    },
+  })
+  const mapInventory = summarizeProxyProviders({
+    providers: {
+      'EdgeTunnel subscription': {
+        proxies: [{ name: 'CF-01', type: 'VLESS', alive: true }],
+      },
+    },
+  }, proxies, {
+    'Cloudflare Smart Group': {
+      'private-node-label': 42,
+    },
+  })
+
+  assert.equal(arrayInventory.smartGroups[0].weightEntryCount, 1)
+  assert.equal(arrayInventory.smartGroups[0].weightResponseShape, 'array')
+  assert.equal(mapInventory.smartGroups[0].weightEntryCount, 1)
+  assert.deepEqual(mapInventory.smartGroups[0].weightEntryFieldNames, [])
+  assert.equal(JSON.stringify(mapInventory).includes('private-node-label'), false)
+})
