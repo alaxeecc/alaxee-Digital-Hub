@@ -4936,3 +4936,37 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. Preserve duplicate-name ambiguity handling. Do not trigger speed tests or change routing until two independent route identities are proven.
+
+
+## 293. Correct the runtime/profile scope and add Portable saved-profile inventory — 2026-11-13 (America/Los_Angeles)
+
+### Correction to checkpoint 292
+- Supersede the inference that the owner has only one configured route. The prior Windows diagnostic queried only the running Mihomo core and its current profile; it did not inspect other Clash Party profiles saved on disk.
+- The prior observations remain valid only for the **currently loaded runtime profile**: three runtime provider records, one visible VLESS leaf, one Smart member and ambiguous provider ownership. They do not establish whether the second saved EdgeTunnel/VPS profile exists or is inactive.
+- The generated label `Cloudflare Smart N` was a code-authored label, not a client-supplied Cloudflare identity. Replaced it with neutral `Smart Group N`. `hasSubscriptionInfo=false` was also overinterpretable; renamed the local flag to `hasSubscriptionUserInfo` and clarified that absent usage metadata does not mean there is no subscription.
+
+### Source research (Clash Party v2.0.4)
+- Portable mode is detected by a `PORTABLE` marker beside the executable; its data root is `<exe-folder>\\data`.
+- Saved profile index: `data/profile.yaml`; saved profile files: `data/profiles/<id>.yaml`.
+- The runtime generator reads `profile.yaml.current` and generates the core config from that one selected profile. Therefore an inactive saved profile is expected to be absent from the current core's `/proxies` and `/providers/proxies` APIs.
+- Pinned source references: [Portable paths](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/utils/dirs.ts), [profile index/loader](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/config/profile.ts), [runtime generator](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/core/factory.ts).
+
+### Completed implementation
+- Added `scripts/network-monitor/profile-inventory.mjs`: read-only, bounded inspection of the exact Portable data directory derived from the live core's parent executable and `PORTABLE` marker. It reads only indexed profile files; it does not search the disk, fetch subscription URLs, switch the current profile, restart the core or decrypt Age-encrypted files.
+- Local-only output includes sanitized profile display names, current-profile match, saved profile type, URL/key presence booleans, cached proxy/proxy-provider/group structure counts and an explicit encrypted/missing/unrecognized state. It omits profile IDs, URLs, credentials, node names, hosts/IPs and raw content. Public diagnostic output contains aggregate profile counts only.
+- Updated `scripts/network-monitor/diagnose.mjs` to resolve the Portable data path from the running core parent and print the saved-profile map only under `--show-local-provider-map`.
+- Changed synthetic Smart labels and topology wording to neutral Smart-group terms. Clarified `Compatible` and subscription usage-metadata semantics.
+- Added tests for index parsing, profile structure counts, Age-encrypted content handling and redaction; updated existing diagnostics assertions.
+- Files: `scripts/network-monitor/profile-inventory.mjs`, `scripts/network-monitor/diagnose.mjs`, `scripts/network-monitor/core.mjs`, `tests/network-monitor-profile-inventory.test.mjs`, `tests/network-monitor-diagnostics.test.mjs`, `docs/operations/network-route-monitor.md`.
+
+### Validation
+- New feature commit: `9d829b48b6f4c3fd95365c25e1af39b1e81c1cdf`, branch `feat/home-network-route-monitor`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-SHA CI run [43357979498](https://github.com/alaxee99/Alaxee-start/actions/runs/43357979498): in progress at the one status check.
+- Exact-SHA Virtual QA run [43357979500](https://github.com/alaxee99/Alaxee-start/actions/runs/43357979500): in progress at the one status check. Cloudflare Pages check was also in progress; no Preview URL or QA pass is claimed yet.
+- The previous SHA `a4d4b7...` CI/QA pass does not validate this new code.
+
+### Next action
+- On the next interaction, check only the exact-SHA runs above once. If CI and Virtual QA pass, have the owner fast-forward the Windows branch to `9d829b4...` and run the enhanced read-only diagnostic once to identify both saved profiles and which one is current. If checks fail, fix the evidenced issue first and do not ask for a rerun.
+
+### Safety
+- PR #28 remains Draft and unmerged. No profile activation/switch, subscription refresh, Speedtest, mass health-check, selector change, proxy switch, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
