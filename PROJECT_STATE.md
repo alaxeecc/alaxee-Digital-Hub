@@ -5169,3 +5169,20 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing changes, speed/throughput test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change. PR #28 remains Draft and unmerged.
 
+## 305. Validate anonymous EdgeTunnel group-reference correlation — 2026-11-13 (America/Los_Angeles)
+
+### Validation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), exact head `3b3e17d1fa4e484e685ac401bafb657f71185536`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR remains Open / Draft / unmerged.
+- Exact-SHA CI [43363085705](https://github.com/alaxee99/Alaxee-start/actions/runs/43363085705) succeeded. Automated tests passed; TypeScript/typecheck + Vite production build completed.
+- Exact-SHA Virtual QA [43363085709](https://github.com/alaxee99/Alaxee-start/actions/runs/43363085709) succeeded: 63 Playwright tests passed.
+- Immutable Cloudflare Preview [https://7eb29bb7.alaxee-start.pages.dev](https://7eb29bb7.alaxee-start.pages.dev) was resolved; QA verified the full build SHA marker equals `3b3e17d1fa4e484e685ac401bafb657f71185536`.
+- QA artifact upload could not retain screenshots/report because GitHub Actions artifact storage quota was exhausted; the QA job itself succeeded. No manual screenshot review is claimed.
+- Latest implementation maps cached proxy/group references locally and emits only anonymous group IDs plus counts for unique node, cross-group, built-in, ambiguous and unresolved references. It strips internal names before returning the summary. Regression tests cover those classifications and redaction.
+- Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- Owner fast-forwards Windows from `6661fb8215ca8779a6a0a283fc670947e81fd2ee` to exact `3b3e17d1fa4e484e685ac401bafb657f71185536`, preserving untracked local files, then runs the local-only diagnostic once to inspect EdgeTunnel's anonymous eight-group link map. No subscription activation, refresh, selector changes or speed tests.
+
+### Safety
+- PR #28 stays Draft / unmerged. EdgeTunnel remains inactive. No profile activation, subscription refresh, route/selector change, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
