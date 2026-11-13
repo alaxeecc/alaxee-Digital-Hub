@@ -4970,3 +4970,24 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. No profile activation/switch, subscription refresh, Speedtest, mass health-check, selector change, proxy switch, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
+
+## 294. Validate Portable profile inventory implementation — 2026-11-13 (America/Los_Angeles)
+
+### Exact-SHA validation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), exact head `9d829b48b6f4c3fd95365c25e1af39b1e81c1cdf`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR remains Open / Draft / unmerged.
+- CI run [43357979498](https://github.com/alaxee99/Alaxee-start/actions/runs/43357979498): success. Unit tests **230 passed**, TypeScript typecheck passed, Vite production build passed.
+- Virtual QA run [43357979500](https://github.com/alaxee99/Alaxee-start/actions/runs/43357979500): success. Immutable Preview [https://2a51be04.alaxee-start.pages.dev](https://2a51be04.alaxee-start.pages.dev) exposed and confirmed full SHA marker `9d829b48b6f4c3fd95365c25e1af39b1e81c1cdf`; Playwright **63 passed / 0 failed**.
+- GitHub artifact upload step reported storage quota exhaustion after tests completed; no screenshot/report artifact or manual visual sign-off is available. Workflow conclusion and browser tests remain success.
+- Cloudflare Pages check for this exact SHA completed successfully.
+
+### Interpretation guardrails retained
+- The previous runtime-only result is not evidence that only one saved subscription exists. It only described the active loaded profile.
+- New local-only Portable inventory reads `data/profile.yaml` and indexed `data/profiles/<id>.yaml` under the exact portable installation root. No subscription network fetch, profile activation, provider refresh, Age decryption, selector change or speed test.
+- New output separates saved profile inventory from current-core runtime providers. Synthetic Smart labels are neutral; Compatible provider type and absent subscription usage metadata do not determine subscription identity.
+
+### Next action
+- Owner updates Windows feature working copy to exact SHA `9d829b48b6f4c3fd95365c25e1af39b1e81c1cdf` using fetch + fast-forward only, preserving untracked files, then runs the read-only diagnostic once with `--show-local-provider-map`. The local-only profile inventory should reveal saved Cloudflare/VPS profile labels and indicate which profile is current, plus structural counts or encrypted/missing state. Use these results to design per-profile route mapping; do not activate the inactive profile or refresh subscriptions merely for discovery.
+
+### Safety
+- PR #28 stays Draft / unmerged. No Speedtest, mass health-check, provider refresh, profile switching, selector change, proxy routing modification, local resident service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
