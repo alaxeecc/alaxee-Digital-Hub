@@ -5583,3 +5583,19 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
   - At the first status snapshot for `ddff92f6601257b5ece5896189c4e79e3e637672`, no check runs had appeared yet. Fresh CI, Preview and Virtual QA remain pending / unverified.
 - Next action: inspect the new exact-SHA validation once. If Virtual QA passes the Home dense-fit cases, proceed to the separate Home available-height measurement fix only if its independent viewport coverage still shows a failure; do not install on Windows until all exact-SHA gates pass.
 - Safety: PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, modify database/schema/RLS, DNS, system proxy, TUN/routes, or stop/kill Mihomo Core processes.
+
+
+## 325. Track exact-SHA validation for dense route monitor CSS — 2026-11-13 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-13 (America/Los_Angeles).
+- Goal: Reduce Home route monitor height in dense mode without hiding the route recommendation, Cloudflare/VPS download speed or HTTPS TTFB.
+- Canonical state: `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), branch `feat/home-network-route-monitor`, head `ddff92f6601257b5ece5896189c4e79e3e637672`, Open / Draft / unmerged.
+- Exact-SHA status for `ddff92f6601257b5ece5896189c4e79e3e637672`:
+  - CI `verify`: **success**, job [131987483362](https://github.com/alaxee99/Alaxee-start/actions/runs/43455232959/job/131987483362).
+  - Chromium Virtual QA: **in progress**, run [43455232936](https://github.com/alaxee99/Alaxee-start/actions/runs/43455232936), job [131987483685](https://github.com/alaxee99/Alaxee-start/actions/runs/43455232936/job/131987483685).
+  - Cloudflare Pages check: **not present in this status snapshot**; Preview deployment for this SHA remains unverified.
+  - No validation result from prior SHA `3fca4a5...` is carried forward.
+- Worktree change in this unit: dense-mode route monitor CSS only; Home fit measurement remains unchanged. The updated compact presentation retains the recommendation, both route labels, download values, HTTPS TTFB and live traffic/error notice.
+- Next action: on the next continuation, check run `43455232936` and Pages status for this exact SHA once. If Virtual QA passes, review whether the separate Home available-height measurement fix is still required; if it fails, diagnose from exact logs without relaxing assertions. Do not update the Windows Agent until QA and Preview both pass.
+- Safety: PR #28 remains Draft / unmerged. No merge, `main`, Production deployment, database/schema/RLS, DNS, system proxy, TUN/routes, or Mihomo Core process changes.
