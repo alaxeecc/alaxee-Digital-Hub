@@ -5148,3 +5148,24 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - PR #28 stays Draft / unmerged. EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing change, speed test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
 
+## 304. Add anonymous EdgeTunnel proxy-group reference correlation — 2026-11-13 (America/Los_Angeles)
+
+### Implementation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), new head `3b3e17d1fa4e484e685ac401bafb657f71185536`. Parent sequence: `6661fb8215ca8779a6a0a283fc670947e81fd2ee` (topology inventory) -> `b67402d528ab153d9ebf6b4b45a7317630254b15` (group-reference correlation) -> `3b3e17d1fa4e484e685ac401bafb657f71185536` (test-template correction).
+- `scripts/network-monitor/profile-inventory.mjs` now compares group reference values locally against cached proxy and group names; the returned summary classifies references as unique cached nodes, cross-group links (synthetic group IDs only), reserved built-ins, ambiguous duplicates/collisions, or unresolved names. Raw names are stripped before the summary is returned.
+- Added tests for block/flow proxy entries, cross-group edges, duplicate-name ambiguity, built-in references, unresolved references, and output redaction. Updated `docs/operations/network-route-monitor.md`.
+- Changed paths: `scripts/network-monitor/profile-inventory.mjs`, `tests/network-monitor-profile-inventory.test.mjs`, `docs/operations/network-route-monitor.md`.
+
+### Validation
+- Exact latest feature SHA: `3b3e17d1fa4e484e685ac401bafb657f71185536`.
+- CI check `verify`: queued, run [43363085705](https://github.com/alaxee99/Alaxee-start/actions/runs/43363085705).
+- Cloudflare Pages Preview check: in progress for commit `3b3e17d`; no Preview URL/build marker has been confirmed yet.
+- Virtual QA run has not appeared yet. Do not reuse results from prior SHA `6661fb82...`.
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- On the next interaction, check exact-SHA CI and Preview once. After Preview is matched and Virtual QA succeeds for this exact SHA, owner updates Windows from `6661fb8215ca8779a6a0a283fc670947e81fd2ee` to `3b3e17d1fa4e484e685ac401bafb657f71185536`, then runs one local-only diagnostic to inspect the group-to-group map. Do not infer the actual EdgeTunnel group topology from aggregate counts alone.
+
+### Safety
+- EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing changes, speed/throughput test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change. PR #28 remains Draft and unmerged.
+
