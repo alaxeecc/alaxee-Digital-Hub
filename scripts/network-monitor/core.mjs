@@ -147,7 +147,7 @@ export function summarizeProxyTopology(payload, weightsByGroup = {}) {
       type: String(item.type ?? 'unknown'),
       memberCount: childNames(item).length,
       hasCurrentSelection: typeof item.now === 'string' && item.now.length > 0,
-      weightsAvailable: weights.length > 0 || Object.prototype.hasOwnProperty.call(weightsByGroup, name),
+      weightsAvailable: weights.length > 0,
       topWeights,
     }
   })
@@ -264,10 +264,51 @@ function proxyProviderMap(payload) {
   return record(payload?.providers) ? payload.providers : {}
 }
 
+const PROVIDER_GROUP_TYPES = new Set([
+  'select', 'selector', 'smart', 'urltest', 'loadbalance', 'fallback', 'relay',
+])
+
+function isProviderGroupEntry(node, proxyMap) {
+  const name = typeof node?.name === 'string' ? node.name : ''
+  const mapped = name ? proxyMap[name] : null
+  return Array.isArray(mapped?.all) || PROVIDER_GROUP_TYPES.has(normalType(node?.type))
+}
+
+function weightPayloadDiagnostics(payload) {
+  const safeFieldNames = new Set([
+    'Name', 'name', 'Weight', 'weight', 'Score', 'score',
+    'Proxy', 'proxy', 'ProxyName', 'proxyName', 'Node', 'node',
+  ])
+  if (Array.isArray(payload)) {
+    const first = record(payload[0]) ? Object.keys(payload[0]) : []
+    return {
+      responseShape: payload.length > 0 ? 'array' : 'empty-array',
+      rawEntryCount: payload.length,
+      entryFieldNames: first.filter((key) => safeFieldNames.has(key)).sort(),
+    }
+  }
+  if (record(payload)) {
+    if (Array.isArray(payload.weights)) return weightPayloadDiagnostics(payload.weights)
+    if (record(payload.weights)) return weightPayloadDiagnostics(payload.weights)
+    return {
+      responseShape: Object.keys(payload).length > 0 ? 'object' : 'empty-object',
+      rawEntryCount: Object.keys(payload).length,
+      entryFieldNames: Object.keys(payload).filter((key) => safeFieldNames.has(key)).sort(),
+    }
+  }
+  return {
+    responseShape: payload == null ? 'missing' : 'other',
+    rawEntryCount: 0,
+    entryFieldNames: [],
+  }
+}
+
 /**
  * Summarize every loaded proxy provider without returning provider names,
  * node labels, subscription URLs, hostnames, IPs or subscription metadata.
- * weightsByGroup contains local-only Smart weights keyed by group name.
+ * Smart membership is resolved against terminal proxy leaves, not nested
+ * Selector/Smart group entries; optional weight response shape is diagnostic
+ * metadata only and never exposes node names or raw values.
  */
 export function summarizeProxyProviders(providerPayload, proxyPayload, weightsByGroup = {}) {
   if (!record(providerPayload) || !record(providerPayload.providers)) {
@@ -275,12 +316,14 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
       state: 'unavailable',
       providerCount: 0,
       totalNodeCount: 0,
+      totalLeafNodeCount: 0,
       providers: [],
       smartGroups: [],
       unmatchedSmartNodeCount: 0,
     }
   }
 
+  const proxyMap = getProxyMap(proxyPayload)
   const providerEntries = Object.entries(proxyProviderMap(providerPayload))
     .filter(([, provider]) => record(provider))
     .sort(([a], [b]) => a.localeCompare(b))
@@ -288,7 +331,9 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
       const nodes = Array.isArray(provider.proxies)
         ? provider.proxies.filter((node) => record(node) && typeof node.name === 'string')
         : []
+      const leafNodes = nodes.filter((node) => !isProviderGroupEntry(node, proxyMap))
       const typeCounts = {}
+      const leafTypeCounts = {}
       let aliveCount = 0
       let deadCount = 0
       let unknownAliveCount = 0
@@ -301,12 +346,20 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
         else unknownAliveCount += 1
       }
 
+      for (const node of leafNodes) {
+        const type = String(node.type ?? 'unknown').slice(0, 32)
+        leafTypeCounts[type] = (leafTypeCounts[type] ?? 0) + 1
+      }
+
       return {
         id: 'provider-' + String(index + 1).padStart(2, '0'),
-        nodeNames: new Set(nodes.map((node) => node.name)),
+        nodeNames: new Set(leafNodes.map((node) => node.name)),
         nodeCount: nodes.length,
+        leafNodeCount: leafNodes.length,
+        groupEntryCount: nodes.length - leafNodes.length,
         vehicleType: String(provider.vehicleType ?? provider.type ?? 'unknown').slice(0, 32),
         typeCounts,
+        leafTypeCounts,
         aliveCount,
         deadCount,
         unknownAliveCount,
@@ -320,14 +373,16 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
     }
   }
 
-  const proxyMap = getProxyMap(proxyPayload)
   const smartGroups = Object.entries(proxyMap)
     .filter(([name, item]) => record(item) && isSmartGroup(name, item))
     .map(([groupName, group], index) => {
-      const memberNames = new Set(childNames(group))
-      const weights = normalizeWeightEntries(weightsByGroup[groupName])
+      const directMemberNames = new Set(childNames(group))
+      const leafMemberNames = collectLeafNames(groupName, proxyMap)
+      const weightsPayload = weightsByGroup[groupName]
+      const weights = normalizeWeightEntries(weightsPayload)
+      const weightDiagnostics = weightPayloadDiagnostics(weightsPayload)
       const weightedNames = new Set(weights.map((entry) => entry.name))
-      const referencedNames = new Set([...memberNames, ...weightedNames])
+      const referencedNames = new Set([...leafMemberNames, ...weightedNames])
       const counts = new Map()
       let unmatchedCount = 0
 
@@ -342,15 +397,19 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
           memberNodeCount: 0,
           weightedNodeCount: 0,
         }
-        if (memberNames.has(name)) entry.memberNodeCount += 1
+        if (leafMemberNames.has(name)) entry.memberNodeCount += 1
         if (weightedNames.has(name)) entry.weightedNodeCount += 1
         counts.set(provider.id, entry)
       }
 
       return {
         label: 'Cloudflare Smart ' + (index + 1),
-        memberCount: memberNames.size,
+        memberCount: directMemberNames.size,
+        leafMemberCount: leafMemberNames.size,
         weightEntryCount: weights.length,
+        weightResponseShape: weightDiagnostics.responseShape,
+        weightRawEntryCount: weightDiagnostics.rawEntryCount,
+        weightEntryFieldNames: weightDiagnostics.entryFieldNames,
         providers: [...counts.values()].sort((a, b) => a.providerId.localeCompare(b.providerId)),
         unmatchedNodeCount: unmatchedCount,
         hasCurrentSelection: typeof group.now === 'string' && group.now.length > 0,
@@ -365,11 +424,15 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
     state: 'available',
     providerCount: providerEntries.length,
     totalNodeCount: providerEntries.reduce((total, provider) => total + provider.nodeCount, 0),
+    totalLeafNodeCount: providerEntries.reduce((total, provider) => total + provider.leafNodeCount, 0),
     providers: providerEntries.map((provider) => ({
       id: provider.id,
       vehicleType: provider.vehicleType,
       nodeCount: provider.nodeCount,
+      leafNodeCount: provider.leafNodeCount,
+      groupEntryCount: provider.groupEntryCount,
       nodeTypes: provider.typeCounts,
+      leafNodeTypes: provider.leafTypeCounts,
       aliveCount: provider.aliveCount,
       deadCount: provider.deadCount,
       unknownAliveCount: provider.unknownAliveCount,
