@@ -339,7 +339,7 @@ test('uses the Mihomo provider-name field when proxy labels are duplicated', () 
   const inventory = summarizeProxyProviders(providers, proxies)
   assert.equal(inventory.smartGroups[0].providers.length, 1)
   assert.equal(inventory.smartGroups[0].providers[0].providerId, 'provider-02')
-  assert.equal(inventory.smartGroups[0].memberNodeCount, 1)
+  assert.equal(inventory.smartGroups[0].providers[0].memberNodeCount, 1)
   assert.equal(inventory.ambiguousSmartNodeCount, 0)
 })
 
