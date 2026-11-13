@@ -4787,3 +4787,27 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - Keep PR #28 Draft and unmerged. No proxy switching, provider refresh, mass health-check, throughput test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
+
+## 287. Fix the Provider ownership test assertion and restart exact-SHA gates — 2026-11-13 (America/Los_Angeles)
+
+### Correction
+- CI for feature head `b617744ab7fe80c68d7d9b2239432359cb0369ea` failed one unit test because the test read `memberNodeCount` from `smartGroups[0]`; implementation stores it under `smartGroups[0].providers[0]`.
+- Corrected the test only. No Provider ownership logic or validation standard was weakened.
+- Commit: `157f085ff9999b6603657834996cc30ea6758b8e`; file `tests/network-monitor-diagnostics.test.mjs`.
+
+### Current repository / checks
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28): Open / Draft / unmerged; branch `feat/home-network-route-monitor`; exact head `157f085ff9999b6603657834996cc30ea6758b8e`; base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact head CI run [43348981421](https://github.com/alaxee99/Alaxee-start/actions/runs/43348981421): in progress at the single status check.
+- Exact head Virtual QA run [43348981426](https://github.com/alaxee99/Alaxee-start/actions/runs/43348981426): queued at the same check.
+- No results from older SHA are being reused.
+- Verified against current official Mihomo API docs: `/proxies` proxy objects include `provider-name`; `/providers/proxies` lists the loaded providers and provider-owned proxy arrays. Source: https://wiki.metacubex.one/en/api/.
+
+### Owner runtime data
+- Owner successfully ran `--show-local-provider-map` on `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`. Local labels: provider-01=`default`, provider-02=`PROXY`, provider-03=`Smart Group`. Anonymized counts: respectively (3 terminal / 1 VLESS), (2 terminal / 1 VLESS), (1 terminal / 1 VLESS).
+- Do not infer subscription roles solely from those labels. The new explicit `provider-name` mapping and duplicate-name ambiguity handling must be validated on the live runtime before declaring a Smart pool owner.
+
+### Next action
+- After exact-SHA CI and Virtual QA finish, update the owner's feature branch and rerun `node .\\scripts\\network-monitor\\diagnose.mjs --show-local-provider-map`; inspect whether the active Smart member maps by explicit provider ownership or is returned as ambiguous. Continue to hold off on all selector changes and throughput tests.
+
+### Safety
+- PR #28 remains Draft and unmerged. No proxy switch, provider refresh, mass health-check, throughput test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
