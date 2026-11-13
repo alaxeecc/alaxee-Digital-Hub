@@ -31,19 +31,26 @@ The diagnostic locates the running `mihomo-smart.exe` / Mihomo process, extracts
 
 - `GET /version`
 - `GET /proxies`
+- `GET /providers/proxies` for the complete loaded provider inventory (including nodes not currently selected)
 - `GET /group/{name}/weights` for detected Smart groups
 
-It reports sanitized core version, Smart group counts, VLESS node counts, and selector groups that contain both route choices. It does not read profile YAML, subscription URLs or UUIDs; it does not modify runtime config, change proxy selection, restart Clash Party, or download test data. Node labels, hostnames, IP addresses, UUIDs and credential-like strings are not included in the report.
+It reports sanitized core version, provider counts, provider node counts and type totals, provider-to-Smart membership derived from group members and weight entries, VLESS topology, and selector readiness. Provider labels and node names remain local-only. Smart weights may arrive as an array or object map. It does not read profile YAML, subscription URLs or UUIDs; it does not modify runtime config, change proxy selection, restart Clash Party, or download test data. Node labels, hostnames, IP addresses, UUIDs and credential-like strings are not included in the report.
 
 ## Next implementation gate
 
-A dual-route comparison is permitted only when the existing selector exposes both the Cloudflare Smart group and a direct VLESS choice whose underlying VLESS leaf nodes are distinct from every VLESS leaf inside Smart. Counting two selector entries is not enough: the same VLESS node may be reachable through both entries.
+The first required runtime proof is the complete provider inventory. The /proxies endpoint is only the active proxy/group view and must not be treated as a complete subscription inventory. The /providers/proxies endpoint lists loaded providers and their provider-owned proxy arrays, including nodes that are not currently selected. Smart membership is correlated using local-only group member names and weight entries; only anonymized counts and provider IDs are emitted.
 
-The owner's Windows diagnostic on 2026-11-13 confirmed one loaded VLESS leaf. The Smart group references that same leaf, and the selector also exposes the VLESS node directly. This is one underlying route with two selection paths, not two independent routes. The topology result must therefore report single-route mode and must not display two speed samples or choose a winner.
+A provider can be identified as the Cloudflare Smart pool only when Smart group membership or weight entries actually map to it. A one-node provider is only a VPS candidate until the owner's existing VLESS provider relationship confirms it. Provider names, node labels, URLs, hosts, IPs and subscription metadata must never leave the local process.
 
-The next measurement unit may measure only the currently selected route, without switching any selector. It must use the existing local Mihomo proxy listener and one fixed HTTPS download target, be user-triggered, avoid background traffic, and return a measured Mbps value with a timestamp. It must not claim Cloudflare-vs-VPS comparison. A later dual-route test may be added only after genuinely distinct backend leaves are present and route switching/restoration has been independently validated.
+## Real-time behavior contract
 
-When distinct routes are available, the dual-route test uses one identical target and payload size for each route, sequential sampling, and a finally-path restore of the original selector. It must not run while user downloads are active. No automatic background downloading in the MVP.
+- Current recommendation and route latency use fresh local measurements. Latency/health refreshes while the Home card is visible, targeting a 10-second interval; a sample older than 30 seconds is not eligible for a recommendation and must display as stale/unknown.
+- Download Mbps is an active measurement, not a passive API statistic. It must never be fabricated from Smart weights, VPS NIC traffic or aggregate Mihomo traffic. Short paired tests may run only under a traffic-safety policy; measurements expire after 2 minutes and are excluded from recommendations when stale.
+- Do not continuously download test data every second. Speed-test cadence and payload must balance freshness with bandwidth use and pause while user traffic is active.
+- The first implementation stage is read-only: identify every loaded provider and its nodes, correlate Cloudflare Smart membership, and prove that VPS is a separate provider. No provider refresh, mass health-check trigger, selector change or download test is performed in this stage.
+- Recommendation uses only current valid samples; missing or expired data displays "正在检测" or "暂无实时数据", never a cached winner.
+
+When dual-route measurement is enabled, each paired download test uses the same target and payload size, sequential samples and a finally-path restore of the original selector. It must not run while user downloads are active. No automatic background downloading is included in the first provider-inventory unit.
 
 ## UI and data
 

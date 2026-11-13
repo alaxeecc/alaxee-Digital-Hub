@@ -4,6 +4,7 @@ import {
   normalizeMihomoVersion,
   parsePipePath,
   sanitizeProxyName,
+  summarizeProxyProviders,
   summarizeProxyTopology,
 } from '../scripts/network-monitor/core.mjs'
 
@@ -86,7 +87,8 @@ test('does not count the same VLESS leaf as both Smart and an independent VPS ro
   assert.equal(topology.independentVlessNodeCount, 0)
   assert.equal(topology.routeSelectors[0].smartChoicesCount, 1)
   assert.equal(topology.routeSelectors[0].vlessChoicesCount, 0)
-  assert.equal(topology.routeSelectors[0].sharedVlessChoicesCount, 1)
+  // Two selector aliases both resolve to this one shared VLESS leaf.
+  assert.equal(topology.routeSelectors[0].sharedVlessChoicesCount, 2)
   assert.equal(topology.routeSelectors[0].currentSelectionKind, 'vless-shared-with-smart')
   assert.equal(topology.routeSelectors[1].sharedVlessChoicesCount, 1)
   assert.match(topology.note, /同一底层 VLESS 节点/)
@@ -113,4 +115,62 @@ test('keeps comparison ready when Smart and VPS routes use distinct VLESS leaves
   assert.equal(topology.independentVlessNodeCount, 1)
   assert.equal(topology.comparisonSelectors[0].smartChoicesCount, 1)
   assert.equal(topology.comparisonSelectors[0].vlessChoicesCount, 1)
+})
+
+
+test('summarizes inactive proxy-provider nodes and correlates Smart membership', () => {
+  const providers = { providers: {
+    'EdgeTunnel subscription': {
+      name: 'EdgeTunnel subscription',
+      type: 'Proxy',
+      vehicleType: 'HTTP',
+      proxies: [
+        { name: 'CF-01', type: 'VLESS', alive: true, history: [{ time: 1730000000000, delay: 42 }] },
+        { name: 'CF-02', type: 'VLESS', alive: false },
+        { name: 'CF-03', type: 'VMess' },
+      ],
+      subscriptionInfo: { upload: 'https://secret.example/token=hidden' },
+    },
+    'My VPS': {
+      name: 'My VPS',
+      type: 'Proxy',
+      vehicleType: 'File',
+      proxies: [{ name: 'VPS-01', type: 'VLESS', alive: true }],
+    },
+  } }
+  const proxies = { proxies: {
+    'Cloudflare Smart Group': {
+      type: 'Smart',
+      all: ['CF-01'],
+      now: 'CF-01',
+    },
+  } }
+  const weights = {
+    'Cloudflare Smart Group': [
+      { Name: 'CF-01', Weight: 100 },
+      { Name: 'CF-02', Weight: 80 },
+    ],
+  }
+
+  const inventory = summarizeProxyProviders(providers, proxies, weights)
+  assert.equal(inventory.state, 'available')
+  assert.equal(inventory.providerCount, 2)
+  assert.equal(inventory.totalNodeCount, 4)
+  assert.equal(inventory.providers[0].id, 'provider-01')
+  assert.equal(inventory.providers[0].nodeCount, 3)
+  assert.equal(inventory.providers[0].aliveCount, 1)
+  assert.equal(inventory.providers[0].deadCount, 1)
+  assert.equal(inventory.providers[0].smartMemberPool, true)
+  assert.equal(inventory.providers[1].nodeCount, 1)
+  assert.equal(inventory.providers[1].smartMemberPool, false)
+  assert.equal(inventory.smartGroups[0].weightEntryCount, 2)
+  assert.equal(inventory.smartGroups[0].providers[0].weightedNodeCount, 2)
+  assert.doesNotMatch(JSON.stringify(inventory), /EdgeTunnel subscription|My VPS|CF-01|VPS-01|secret\.example|hidden/)
+})
+
+test('reports provider inventory as unavailable when the endpoint is unsupported', () => {
+  const inventory = summarizeProxyProviders(null, { proxies: {} })
+  assert.equal(inventory.state, 'unavailable')
+  assert.equal(inventory.providerCount, 0)
+  assert.deepEqual(inventory.providers, [])
 })

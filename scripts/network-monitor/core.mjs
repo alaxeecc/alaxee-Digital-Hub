@@ -54,6 +54,24 @@ function isSelector(item) {
   return type === 'select' || type === 'selector'
 }
 
+function normalizeWeightEntries(payload) {
+  if (Array.isArray(payload)) {
+    return payload.flatMap((item) => {
+      if (!record(item)) return []
+      const name = typeof item.Name === 'string' ? item.Name
+        : typeof item.name === 'string' ? item.name : null
+      const weight = Number(item.Weight ?? item.weight)
+      return name && Number.isFinite(weight) ? [{ name, weight }] : []
+    })
+  }
+  if (!record(payload)) return []
+  if (record(payload.weights)) return normalizeWeightEntries(payload.weights)
+  return Object.entries(payload).flatMap(([name, rawWeight]) => {
+    const weight = Number(rawWeight)
+    return Number.isFinite(weight) ? [{ name, weight }] : []
+  })
+}
+
 function collectDescendants(root, map) {
   const result = new Set()
 
@@ -101,20 +119,17 @@ export function summarizeProxyTopology(payload, weightsByGroup = {}) {
   const smartNames = new Set(smartEntries.map(([name]) => name))
 
   const smartGroups = smartEntries.map(([name, item], index) => {
-    const weights = record(weightsByGroup[name]) ? weightsByGroup[name] : null
+    const weights = normalizeWeightEntries(weightsByGroup[name])
     const topWeights = weights
-      ? Object.entries(weights)
-        .filter(([, value]) => Number.isFinite(Number(value)))
-        .sort((a, b) => Number(b[1]) - Number(a[1]))
-        .slice(0, 5)
-        .map(([, weight], weightIndex) => ({ rank: weightIndex + 1, weight: Number(weight) }))
-      : []
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 5)
+      .map((entry, weightIndex) => ({ rank: weightIndex + 1, weight: entry.weight }))
     return {
       label: 'Cloudflare Smart ' + (index + 1),
       type: String(item.type ?? 'unknown'),
       memberCount: childNames(item).length,
       hasCurrentSelection: typeof item.now === 'string' && item.now.length > 0,
-      weightsAvailable: Boolean(weights),
+      weightsAvailable: weights.length > 0 || Object.prototype.hasOwnProperty.call(weightsByGroup, name),
       topWeights,
     }
   })
@@ -224,4 +239,125 @@ export function normalizeMihomoVersion(payload) {
   const premium = typeof payload.premium === 'boolean' ? payload.premium : null
   const meta = typeof payload.meta === 'boolean' ? payload.meta : null
   return { version: version || null, premium, meta }
+}
+
+
+function proxyProviderMap(payload) {
+  return record(payload?.providers) ? payload.providers : {}
+}
+
+/**
+ * Summarize every loaded proxy provider without returning provider names,
+ * node labels, subscription URLs, hostnames, IPs or subscription metadata.
+ * weightsByGroup contains local-only Smart weights keyed by group name.
+ */
+export function summarizeProxyProviders(providerPayload, proxyPayload, weightsByGroup = {}) {
+  if (!record(providerPayload) || !record(providerPayload.providers)) {
+    return {
+      state: 'unavailable',
+      providerCount: 0,
+      totalNodeCount: 0,
+      providers: [],
+      smartGroups: [],
+      unmatchedSmartNodeCount: 0,
+    }
+  }
+
+  const providerEntries = Object.entries(proxyProviderMap(providerPayload))
+    .filter(([, provider]) => record(provider))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, provider], index) => {
+      const nodes = Array.isArray(provider.proxies)
+        ? provider.proxies.filter((node) => record(node) && typeof node.name === 'string')
+        : []
+      const typeCounts = {}
+      let aliveCount = 0
+      let deadCount = 0
+      let unknownAliveCount = 0
+
+      for (const node of nodes) {
+        const type = String(node.type ?? 'unknown').slice(0, 32)
+        typeCounts[type] = (typeCounts[type] ?? 0) + 1
+        if (node.alive === true) aliveCount += 1
+        else if (node.alive === false) deadCount += 1
+        else unknownAliveCount += 1
+      }
+
+      return {
+        id: 'provider-' + String(index + 1).padStart(2, '0'),
+        nodeNames: new Set(nodes.map((node) => node.name)),
+        nodeCount: nodes.length,
+        vehicleType: String(provider.vehicleType ?? provider.type ?? 'unknown').slice(0, 32),
+        typeCounts,
+        aliveCount,
+        deadCount,
+        unknownAliveCount,
+      }
+    })
+
+  const nameToProvider = new Map()
+  for (const provider of providerEntries) {
+    for (const nodeName of provider.nodeNames) {
+      if (!nameToProvider.has(nodeName)) nameToProvider.set(nodeName, provider)
+    }
+  }
+
+  const proxyMap = getProxyMap(proxyPayload)
+  const smartGroups = Object.entries(proxyMap)
+    .filter(([name, item]) => record(item) && isSmartGroup(name, item))
+    .map(([groupName, group], index) => {
+      const memberNames = new Set(childNames(group))
+      const weights = normalizeWeightEntries(weightsByGroup[groupName])
+      const weightedNames = new Set(weights.map((entry) => entry.name))
+      const referencedNames = new Set([...memberNames, ...weightedNames])
+      const counts = new Map()
+      let unmatchedCount = 0
+
+      for (const name of referencedNames) {
+        const provider = nameToProvider.get(name)
+        if (!provider) {
+          unmatchedCount += 1
+          continue
+        }
+        const entry = counts.get(provider.id) ?? {
+          providerId: provider.id,
+          memberNodeCount: 0,
+          weightedNodeCount: 0,
+        }
+        if (memberNames.has(name)) entry.memberNodeCount += 1
+        if (weightedNames.has(name)) entry.weightedNodeCount += 1
+        counts.set(provider.id, entry)
+      }
+
+      return {
+        label: 'Cloudflare Smart ' + (index + 1),
+        memberCount: memberNames.size,
+        weightEntryCount: weights.length,
+        providers: [...counts.values()].sort((a, b) => a.providerId.localeCompare(b.providerId)),
+        unmatchedNodeCount: unmatchedCount,
+        hasCurrentSelection: typeof group.now === 'string' && group.now.length > 0,
+      }
+    })
+
+  const smartProviderIds = new Set(
+    smartGroups.flatMap((group) => group.providers.map((provider) => provider.providerId)),
+  )
+
+  return {
+    state: 'available',
+    providerCount: providerEntries.length,
+    totalNodeCount: providerEntries.reduce((total, provider) => total + provider.nodeCount, 0),
+    providers: providerEntries.map((provider) => ({
+      id: provider.id,
+      vehicleType: provider.vehicleType,
+      nodeCount: provider.nodeCount,
+      nodeTypes: provider.typeCounts,
+      aliveCount: provider.aliveCount,
+      deadCount: provider.deadCount,
+      unknownAliveCount: provider.unknownAliveCount,
+      smartMemberPool: smartProviderIds.has(provider.id),
+    })),
+    smartGroups,
+    unmatchedSmartNodeCount: smartGroups.reduce((total, group) => total + group.unmatchedNodeCount, 0),
+  }
 }

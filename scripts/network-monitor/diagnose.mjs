@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import http from 'node:http'
 import process from 'node:process'
-import { getProxyMap, normalizeMihomoVersion, parsePipePath, summarizeProxyTopology } from './core.mjs'
+import { getProxyMap, normalizeMihomoVersion, parsePipePath, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
 
 const execFileAsync = promisify(execFile)
 const PIPE_DISCOVERY_SCRIPT = String.raw`
@@ -61,7 +61,10 @@ async function discoverCoreProcesses() {
 
 async function inspectProcess(candidate) {
   const versionPayload = await requestJson(candidate.pipePath, '/version')
-  const proxiesPayload = await requestJson(candidate.pipePath, '/proxies')
+  const [proxiesPayload, providersPayload] = await Promise.all([
+    requestJson(candidate.pipePath, '/proxies'),
+    requestJson(candidate.pipePath, '/providers/proxies').catch(() => null),
+  ])
   const proxyMap = getProxyMap(proxiesPayload)
   const weightsByGroup = {}
   for (const [groupName, item] of Object.entries(proxyMap)) {
@@ -69,7 +72,7 @@ async function inspectProcess(candidate) {
     if (!isSmart) continue
     try {
       const weights = await requestJson(candidate.pipePath, `/group/${encodeURIComponent(groupName)}/weights`)
-      if (weights && typeof weights === 'object' && !Array.isArray(weights)) weightsByGroup[groupName] = weights
+      if (weights && typeof weights === 'object') weightsByGroup[groupName] = weights
     } catch {
       // Keep the core and topology result visible if the optional Smart extension is unavailable.
     }
@@ -78,6 +81,7 @@ async function inspectProcess(candidate) {
     coreProcess: candidate.name,
     version: normalizeMihomoVersion(versionPayload),
     topology: summarizeProxyTopology(proxiesPayload, weightsByGroup),
+    providerInventory: summarizeProxyProviders(providersPayload, proxiesPayload, weightsByGroup),
   }
 }
 
