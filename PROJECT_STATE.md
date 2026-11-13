@@ -5424,3 +5424,27 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - Existing local agent remains running under owner PID `26584`; this code change has not altered the owner's running process. No Profile switch, subscription refresh, selector change, main Core stop/restart, TUN/system proxy/DNS/route change, Windows service/task installation, merge, main push, Production, database/schema/RLS or DNS change.
+
+## 317. Fix Windows VPS Core liveness false-positive in local monitor — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- Node.js v26.13.0 diagnostic found one responsive Smart Core on PID `12260`; its original named-pipe `GET /version` returned `alpha-smart-77af480`, and VPS proxy port `7890` was reachable.
+- The same diagnostic's `process.kill(12260, 0)` returned `EPERM`. This is an access-denied result, not proof that the Core stopped. The previous monitor incorrectly treated every exception as a stopped Core and ended the session with `vps_core_restarted_or_stopped`.
+- Existing local Agent was confirmed running from the `14aa5ffe` worktree under PID `26180`; the owner has not yet installed the new IPC-identity fix.
+
+### Implementation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), latest head `a1d54fac978773cdbfa18aaa0019cfe15928b8a8`, remains Open / Draft / unmerged to `main`.
+- Startup now retains the selected Smart Core's process name, PID, exact named-pipe IPC path and version.
+- Each measurement cycle re-probes that exact IPC path and requires the same PID/path/version identity, instead of using `process.kill(pid, 0)` as the liveness gate. Profile selection and VPS port checks remain in place.
+- Added regression tests for matching identity and rejection of changed PID, pipe path, version or executable name; updated the operational doc.
+
+### Validation
+- Source and regression-test edits are pushed. CI, Cloudflare Preview and Virtual QA for exact SHA `a1d54fac978773cdbfa18aaa0019cfe15928b8a8` have not yet been observed; do not reuse the prior `14aa5ffe` results.
+- No owner-device validation of this new commit yet.
+
+### Next action
+- Check the first CI / Preview / Virtual QA results for exact SHA `a1d54fac978773cdbfa18aaa0019cfe15928b8a8`; after they pass, update the detached Windows worktree and verify the local session reaches `active` before starting throughput measurement.
+
+### Safety
+- `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. PR #28 remains Draft and unmerged. No Production deployment, profile switch, subscription refresh, selector change, main Core stop/restart, TUN/system proxy/DNS/route change, Windows service/task installation, database/schema/RLS or DNS change.
+
