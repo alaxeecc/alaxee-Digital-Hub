@@ -5599,3 +5599,17 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - Worktree change in this unit: dense-mode route monitor CSS only; Home fit measurement remains unchanged. The updated compact presentation retains the recommendation, both route labels, download values, HTTPS TTFB and live traffic/error notice.
 - Next action: on the next continuation, check run `43455232936` and Pages status for this exact SHA once. If Virtual QA passes, review whether the separate Home available-height measurement fix is still required; if it fails, diagnose from exact logs without relaxing assertions. Do not update the Windows Agent until QA and Preview both pass.
 - Safety: PR #28 remains Draft / unmerged. No merge, `main`, Production deployment, database/schema/RLS, DNS, system proxy, TUN/routes, or Mihomo Core process changes.
+
+
+## 326. Add V5 local vertical desktop dashboard source — 2026-11-14 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-14 (America/Los_Angeles).
+- Goal: Preserve the approved V9.1/V5 visual design as a maintainable Windows desktop information screen, with the 720×1280 SVG as the single layout source.
+- Canonical state: `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` unchanged. Network foundation PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), `feat/home-network-route-monitor@ddff92f6601257b5ece5896189c4e79e3e637672`, Open / Draft / unmerged. Dashboard PR [#29](https://github.com/alaxee99/Alaxee-start/pull/29), `feat/vertical-monitor-dashboard@5849891df1590fdfe272b37d97c40b33ded12b22`, Open / Draft / unmerged; stacked on PR #28.
+- Added `apps/vertical-monitor/` containing the V5 SVG artboard, Edge local dashboard page, CSS, data-binding/calendar code, local-only HTTP server, Windows VBS start/stop launchers, README and tests. The page injects the approved SVG as-is; JavaScript updates SVG data nodes only, so layout is not independently recreated in CSS.
+- Usage: Turing screen Desktop Mode + Windows Extended display; run the local Node server through Start-Preview.vbs, keep its Edge app window open on the portrait screen, and use F for fullscreen. Stop-Preview.vbs shuts down the local service. Login startup and automatic secondary-display placement are not implemented.
+- Data truth: local time/calendar works; network route data reads local Agent `127.0.0.1:17438` after user connects. Directional traffic fields are expected but the current Agent supplies only aggregate bytes/sec, so the UI must show no directional value rather than mislabel aggregate traffic. Weather and CPU/GPU/RAM/VRAM remain sample values.
+- Validation: the first workflow/check snapshot for exact dashboard commit `5849891df1590fdfe272b37d97c40b33ded12b22` returned no runs/check-runs yet; CI, Preview and browser QA are pending/unverified. Do not infer pass from previous local prototype checks. PR #28 CI passed, but its Virtual QA failed before browser tests because its Preview URL resolution step failed.
+- Next action: check exact-SHA workflows for PR #29 once they appear; fix any source/test issue without altering the approved SVG geometry. Then implement direction-specific Windows adapter RX/TX counters in the local Network Monitor Agent on its feature branch, with tests and no proxy/TUN/route changes. Hardware sensors and weather follow as separate work units.
+- Safety: keep PR #29 Draft and PR #28 Draft. No merge, main push, Production deploy, TURZX USB takeover, system proxy/TUN/DNS/route modification, database/RLS change, or Mihomo Core stop/restart.
