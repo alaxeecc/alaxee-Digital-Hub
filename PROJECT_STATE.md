@@ -4886,3 +4886,23 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. Do not change proxy selection, refresh providers, trigger mass health-check, or run throughput tests until Cloudflare and VPS identities are confirmed. No local service, cloud resources, database/schema/RLS, Production, DNS or legacy-site changes.
+
+## 291. Validate network-route diagnostics and advance to Windows runtime verification — 2026-11-13 (America/Los_Angeles)
+
+### Exact-SHA validation
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains **Open / Draft / unmerged**; branch `feat/home-network-route-monitor`; exact head `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5`; base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- CI run [43351366977](https://github.com/alaxee99/Alaxee-start/actions/runs/43351366977): **success** for the exact head; 225 unit tests passed, TypeScript check passed, and Vite production build passed.
+- Virtual QA run [43351366913](https://github.com/alaxee99/Alaxee-start/actions/runs/43351366913): **success** for the exact head. Immutable Preview [https://7da5cd67.alaxee-start.pages.dev](https://7da5cd67.alaxee-start.pages.dev) exposed and passed the full build SHA marker `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5`; Playwright **63 passed / 0 failed**.
+- QA artifact upload reported GitHub Actions artifact-storage quota exhaustion after tests completed. The workflow/job conclusion remains success, but screenshot/report artifacts are unavailable from this run; no manual visual sign-off is claimed.
+
+### Current owner-runtime evidence
+- Owner's last Windows read-only run was on older SHA `157f085ff9999b6603657834996cc30ea6758b8e`. It showed three Compatible-type Providers and one ambiguous active Smart member; Cloudflare/VPS Provider identity remains unproven.
+- The new local-only map on `a4d4b7...` adds Provider `vehicleType`, metadata-presence flags, duplicate-node counts, and Smart-member candidate/explicit-owner diagnostics while keeping raw node labels and subscription values local.
+- No speed test, provider refresh, mass health-check, selector change or proxy switching has been performed.
+
+### Next action
+- Owner fast-forwards the Windows working copy to exact head `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5` (preserving untracked `dtest.mjs` / `verify.mjs`) and runs `node .\\scripts\\network-monitor\\diagnose.mjs --show-local-provider-map` once. Use the resulting local map to identify which Provider is Cloudflare EdgeTunnel versus VPS; do not infer from labels alone. Until those identities are confirmed, do not run throughput tests or alter routing.
+
+### Safety
+- PR #28 remains Draft and unmerged. No selector changes, provider refresh, mass health-check, throughput test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
