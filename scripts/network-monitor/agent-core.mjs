@@ -1,0 +1,209 @@
+export const NETWORK_AGENT_PORT = 17438
+export const MAIN_PROXY_PORT = 7890
+export const SIDECAR_PROXY_PORT = 17890
+export const SIDECAR_DNS_PORT = 18000
+export const CONTROLLER_PORT_START = 18100
+export const CONTROLLER_PORT_END = 18200
+export const SIDECAR_CONFIG_SHA256 = '5e7cd1fbc675e7d48bf8b34b82df48ed02ca9447372d5fea3cc59c95c1a4f6de'
+export const SMART_GROUP_NAME = '♻️ 自动选择(Smart Group)'
+export const LATENCY_HOST = 'www.cloudflare.com'
+export const LATENCY_PATH = '/cdn-cgi/trace'
+export const DOWNLOAD_HOST = 'pdx1-hil.speedtest.network.ovh.net'
+export const DOWNLOAD_PATH = '/files/100Mb.dat'
+export const DOWNLOAD_SAMPLE_BYTES = 2 * 1024 * 1024
+export const LATENCY_INTERVAL_MS = 10_000
+export const DOWNLOAD_INTERVAL_MS = 120_000
+export const LATENCY_STALE_AFTER_MS = 30_000
+export const DOWNLOAD_STALE_AFTER_MS = 180_000
+export const SESSION_IDLE_AFTER_MS = 35_000
+export const NETWORK_BUSY_THRESHOLD_BYTES_PER_SECOND = 512 * 1024
+
+export const ALLOWED_ORIGINS = Object.freeze([
+  'https://alaxee-start.pages.dev',
+  'https://feat-home-network-route-moni.alaxee-start.pages.dev',
+  'https://b6ba68c1.alaxee-start.pages.dev',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+])
+
+export function isAllowedOrigin(origin, allowedOrigins = ALLOWED_ORIGINS) {
+  return typeof origin === 'string' && allowedOrigins.includes(origin)
+}
+
+export function getFreshness(timestamp, maxAgeMs, now = Date.now()) {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return 'unknown'
+  const age = now - timestamp
+  if (age < -5_000) return 'unknown'
+  return age <= maxAgeMs ? 'fresh' : 'stale'
+}
+
+export function median(values) {
+  const sorted = values.filter((value) => Number.isFinite(value) && value > 0).sort((a, b) => a - b)
+  if (sorted.length === 0) return null
+  const middle = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 1
+    ? Number(sorted[middle].toFixed(2))
+    : Number(((sorted[middle - 1] + sorted[middle]) / 2).toFixed(2))
+}
+
+export function getRecommendation({ latency, download }, now = Date.now()) {
+  const routes = ['vpsVless', 'edgeTunnelSmart']
+  const latencyReady = routes.every((route) =>
+    latency?.[route]?.freshness === 'fresh' && Number.isFinite(latency[route].valueMs),
+  )
+  const downloadReady = routes.every((route) =>
+    download?.[route]?.freshness === 'fresh' && Number.isFinite(download[route].valueMbps),
+  )
+  if (!latencyReady || !downloadReady) {
+    return { route: 'unknown', reason: 'waiting_for_fresh_samples', updatedAt: null }
+  }
+
+  const timestamps = routes.flatMap((route) => [latency[route].sampledAt, download[route].sampledAt])
+  const newest = Math.max(...timestamps)
+  const oldest = Math.min(...timestamps)
+  if (timestamps.some((timestamp) => getFreshness(timestamp, DOWNLOAD_STALE_AFTER_MS, now) !== 'fresh')) {
+    return { route: 'unknown', reason: 'samples_stale', updatedAt: null }
+  }
+  // A recommendation is valid only when all four values belong to a reasonably
+  // close measurement window, not merely because each one is individually fresh.
+  if (!Number.isFinite(oldest) || newest - oldest > DOWNLOAD_STALE_AFTER_MS) {
+    return { route: 'unknown', reason: 'samples_not_from_same_window', updatedAt: null }
+  }
+
+  const vpsLatency = latency.vpsVless.valueMs
+  const edgeLatency = latency.edgeTunnelSmart.valueMs
+  const vpsDownload = download.vpsVless.valueMbps
+  const edgeDownload = download.edgeTunnelSmart.valueMbps
+  const edgeWinsLatency = edgeLatency <= vpsLatency * 0.9
+  const vpsWinsLatency = vpsLatency <= edgeLatency * 0.9
+  const edgeWinsDownload = edgeDownload >= vpsDownload * 1.1
+  const vpsWinsDownload = vpsDownload >= edgeDownload * 1.1
+
+  if (edgeWinsLatency && edgeWinsDownload) {
+    return { route: 'edgeTunnelSmart', reason: 'wins_latency_and_download', updatedAt: newest }
+  }
+  if (vpsWinsLatency && vpsWinsDownload) {
+    return { route: 'vpsVless', reason: 'wins_latency_and_download', updatedAt: newest }
+  }
+  if ((edgeWinsLatency && vpsWinsDownload) || (vpsWinsLatency && edgeWinsDownload)) {
+    return { route: 'split_advantage', reason: 'latency_and_download_disagree', updatedAt: newest }
+  }
+  return { route: 'no_clear_winner', reason: 'within_or_below_10_percent_threshold', updatedAt: newest }
+}
+
+export function buildSidecarConfig(originalConfig, controllerPort, controllerSecret) {
+  if (typeof originalConfig !== 'string' || !originalConfig.trim()) throw new Error('sidecar_config_empty')
+  if (!Number.isInteger(controllerPort) || controllerPort < CONTROLLER_PORT_START || controllerPort > CONTROLLER_PORT_END) {
+    throw new Error('controller_port_out_of_range')
+  }
+  if (typeof controllerSecret !== 'string' || !/^[a-f0-9]{64}$/i.test(controllerSecret)) {
+    throw new Error('controller_secret_invalid')
+  }
+  if (!originalConfig.includes(SMART_GROUP_NAME)) throw new Error('smart_group_missing')
+  if (!/^mixed-port:\s*17890\s*$/m.test(originalConfig)) throw new Error('sidecar_mixed_port_mismatch')
+  if (!/^allow-lan:\s*false\s*$/m.test(originalConfig)) throw new Error('sidecar_lan_exposure_guard_failed')
+  if (!/^bind-address:\s*['"]?127\.0\.0\.1['"]?\s*$/m.test(originalConfig)) throw new Error('sidecar_bind_address_guard_failed')
+  if (!/^\s{2}enable:\s*false\s*$/m.test(originalConfig) || !/^\s{2}auto-route:\s*false\s*$/m.test(originalConfig)) {
+    throw new Error('sidecar_tun_guard_failed')
+  }
+
+  const rulesMatch = /^rules:[ \t]*\r?$/m.exec(originalConfig)
+  if (!rulesMatch) throw new Error('sidecar_rules_section_missing')
+  const insertAt = rulesMatch.index + rulesMatch[0].length + (originalConfig[rulesMatch.index + rulesMatch[0].length] === '\n' ? 1 : 0)
+  const injectedRules = [
+    `  - 'DOMAIN,${LATENCY_HOST},${SMART_GROUP_NAME}'`,
+    `  - 'DOMAIN,${DOWNLOAD_HOST},${SMART_GROUP_NAME}'`,
+  ].join('\r\n') + '\r\n'
+  let result = originalConfig.slice(0, insertAt) + injectedRules + originalConfig.slice(insertAt)
+  result = result.replace(/^external-controller:[^\r\n]*(?:\r?\n|$)/gm, '')
+  result = result.replace(/^secret:[^\r\n]*(?:\r?\n|$)/gm, '')
+  result = `external-controller: '127.0.0.1:${controllerPort}'\r\nsecret: '${controllerSecret}'\r\n` + result
+  if (/^mode:\s*[^\r\n#]+/m.test(result)) result = result.replace(/^mode:\s*[^\r\n#]+/m, 'mode: rule')
+  else result = `mode: rule\r\n${result}`
+  return result
+}
+
+export function getInjectedRule(rulesPayload, host, smartGroup = SMART_GROUP_NAME) {
+  const rules = Array.isArray(rulesPayload?.rules) ? rulesPayload.rules : []
+  return rules.find((rule) =>
+    String(rule?.type ?? '').toUpperCase() === 'DOMAIN' &&
+    rule?.payload === host &&
+    rule?.proxy === smartGroup,
+  ) ?? null
+}
+
+export function getRuleHitCount(rule) {
+  const value = rule?.extra?.hitCount
+  return Number.isFinite(Number(value)) && value !== null ? Number(value) : null
+}
+
+export function parseCurlResult(stdout, purpose, requestedBytes = 0) {
+  const parts = typeof stdout === 'string' ? stdout.trim().split('|') : []
+  if (parts.length !== 4 || !/^\d{3}$/.test(parts[0])) {
+    return { success: false, failureClass: 'curl_output_invalid', httpStatusCode: null, ttfbMs: null, totalMs: null, responseBytes: null, throughputMbps: null }
+  }
+  const [statusText, ttfbText, totalText, bytesText] = parts
+  const httpStatusCode = Number(statusText)
+  const ttfbMs = Number(ttfbText) * 1000
+  const totalMs = Number(totalText) * 1000
+  const responseBytes = Number(bytesText)
+  const expectedStatus = purpose === 'latency' ? 200 : 206
+  let failureClass = null
+  if (httpStatusCode !== expectedStatus) failureClass = `http_status_${httpStatusCode}`
+  else if (![ttfbMs, totalMs, responseBytes].every(Number.isFinite) || ttfbMs < 0 || totalMs <= 0 || responseBytes < 0) failureClass = 'curl_metrics_invalid'
+  else if (purpose === 'download' && responseBytes !== requestedBytes) failureClass = 'range_response_size_mismatch'
+  else if (purpose === 'latency' && responseBytes > 65_536) failureClass = 'latency_response_too_large'
+
+  const success = failureClass === null
+  return {
+    success,
+    failureClass,
+    httpStatusCode,
+    ttfbMs: Number.isFinite(ttfbMs) ? Number(ttfbMs.toFixed(2)) : null,
+    totalMs: Number.isFinite(totalMs) ? Number(totalMs.toFixed(2)) : null,
+    responseBytes: Number.isFinite(responseBytes) ? responseBytes : null,
+    throughputMbps: purpose === 'download' && success
+      ? Number(((responseBytes * 8) / (totalMs / 1000) / 1_000_000).toFixed(2))
+      : null,
+  }
+}
+
+export function buildPublicStatus(state, now = Date.now()) {
+  const latency = {}
+  const download = {}
+  for (const route of ['vpsVless', 'edgeTunnelSmart']) {
+    const latencySamples = (state.latencySamples[route] ?? [])
+      .filter((sample) => sample.success && getFreshness(sample.sampledAt, LATENCY_STALE_AFTER_MS, now) === 'fresh')
+    const latestLatency = latencySamples.at(-1)
+    latency[route] = {
+      valueMs: latencySamples.length ? median(latencySamples.slice(-3).map((sample) => sample.ttfbMs)) : null,
+      sampledAt: latestLatency?.sampledAt ?? null,
+      freshness: latestLatency ? 'fresh' : 'stale',
+      sampleCount: latencySamples.length,
+    }
+
+    const sample = state.downloadSamples[route]
+    const freshness = state.traffic?.state !== 'safe'
+      ? (state.traffic?.state === 'busy' ? 'stale' : 'unknown')
+      : sample?.success ? getFreshness(sample.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) : 'unknown'
+    download[route] = {
+      valueMbps: freshness === 'fresh' ? sample.throughputMbps : null,
+      sampledAt: sample?.sampledAt ?? null,
+      freshness,
+    }
+  }
+
+  const recommendation = getRecommendation({ latency, download }, now)
+  return {
+    state: state.sessionActive ? (state.sidecarReady ? 'active' : 'starting') : 'disconnected',
+    updatedAt: new Date(now).toISOString(),
+    sidecarReady: Boolean(state.sidecarReady),
+    latencyMetric: 'HTTPS TTFB',
+    refreshIntervalsMs: { latency: LATENCY_INTERVAL_MS, download: DOWNLOAD_INTERVAL_MS },
+    latency,
+    download,
+    recommendation,
+    traffic: state.traffic ?? { state: 'unknown', bytesPerSecond: null },
+    lastError: state.lastError,
+  }
+}

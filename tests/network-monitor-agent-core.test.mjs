@@ -1,0 +1,141 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  ALLOWED_ORIGINS,
+  buildPublicStatus,
+  buildSidecarConfig,
+  getFreshness,
+  getInjectedRule,
+  getRecommendation,
+  getRuleHitCount,
+  isAllowedOrigin,
+  median,
+  parseCurlResult,
+} from '../scripts/network-monitor/agent-core.mjs'
+
+const baseConfig = `mixed-port: 17890
+allow-lan: false
+bind-address: 127.0.0.1
+tun:
+  enable: false
+  auto-route: false
+rules:
+  - 'MATCH,DIRECT'
+proxy-groups:
+  - name: ♻️ 自动选择(Smart Group)
+    type: smart
+`
+
+test('allows only exact configured ALAXEE origins', () => {
+  assert.equal(isAllowedOrigin(ALLOWED_ORIGINS[0]), true)
+  assert.equal(isAllowedOrigin('https://evil.example'), false)
+  assert.equal(isAllowedOrigin('null'), false)
+  assert.equal(isAllowedOrigin('https://feat-home-network-route-moni.alaxee-start.pages.dev.attacker.example'), false)
+})
+
+test('classifies sample freshness and rejects future timestamps', () => {
+  assert.equal(getFreshness(90_000, 30_000, 100_000), 'fresh')
+  assert.equal(getFreshness(60_000, 30_000, 100_000), 'stale')
+  assert.equal(getFreshness(110_000, 30_000, 100_000), 'unknown')
+  assert.equal(getFreshness(null, 30_000, 100_000), 'unknown')
+})
+
+test('calculates medians from successful numeric samples only', () => {
+  assert.equal(median([4, 1, 3, null, Number.NaN]), 3)
+  assert.equal(median([1, 3]), 2)
+  assert.equal(median([]), null)
+})
+
+test('injects only fixed host rules and a loopback-only controller', () => {
+  const generated = buildSidecarConfig(baseConfig, 18123, 'a'.repeat(64))
+  assert.match(generated, /external-controller: '127\.0\.0\.1:18123'/)
+  assert.match(generated, /DOMAIN,www\.cloudflare\.com,♻️ 自动选择\(Smart Group\)/)
+  assert.match(generated, /DOMAIN,pdx1-hil\.speedtest\.network\.ovh\.net,♻️ 自动选择\(Smart Group\)/)
+  assert.match(generated, /mode: rule/)
+  assert.match(generated, /allow-lan: false/)
+  assert.throws(() => buildSidecarConfig(baseConfig.replace('allow-lan: false', 'allow-lan: true'), 18123, 'a'.repeat(64)), /lan_exposure/)
+  assert.throws(() => buildSidecarConfig(baseConfig, 18123, 'short'), /secret_invalid/)
+})
+
+test('matches the exact injected Mihomo DOMAIN rule and hit counter', () => {
+  const rule = { type: 'DOMAIN', payload: 'www.cloudflare.com', proxy: '♻️ 自动选择(Smart Group)', extra: { hitCount: 4 } }
+  assert.equal(getInjectedRule({ rules: [rule] }, 'www.cloudflare.com'), rule)
+  assert.equal(getInjectedRule({ rules: [rule] }, 'pdx1-hil.speedtest.network.ovh.net'), null)
+  assert.equal(getRuleHitCount(rule), 4)
+  assert.equal(getRuleHitCount({ extra: {} }), null)
+})
+
+test('parses fixed-size latency and download results without trusting malformed values', () => {
+  assert.deepEqual(parseCurlResult('200|1.25|1.30|214', 'latency'), {
+    success: true, failureClass: null, httpStatusCode: 200, ttfbMs: 1250, totalMs: 1300,
+    responseBytes: 214, throughputMbps: null,
+  })
+  const bytes = 2 * 1024 * 1024
+  const parsed = parseCurlResult(`206|0.2|1|${bytes}`, 'download', bytes)
+  assert.equal(parsed.success, true)
+  assert.equal(parsed.throughputMbps, 16.78)
+  assert.equal(parseCurlResult(`206|0.2|1|${bytes - 1}`, 'download', bytes).failureClass, 'range_response_size_mismatch')
+  assert.equal(parseCurlResult('200|x|1|10', 'latency').success, false)
+})
+
+test('recommendation requires fresh paired latency and throughput and avoids stale winners', () => {
+  const now = 100_000
+  const metrics = {
+    latency: {
+      vpsVless: { valueMs: 1500, sampledAt: 95_000, freshness: 'fresh' },
+      edgeTunnelSmart: { valueMs: 1100, sampledAt: 96_000, freshness: 'fresh' },
+    },
+    download: {
+      vpsVless: { valueMbps: 2.5, sampledAt: 90_000, freshness: 'fresh' },
+      edgeTunnelSmart: { valueMbps: 35, sampledAt: 91_000, freshness: 'fresh' },
+    },
+  }
+  assert.equal(getRecommendation(metrics, now).route, 'edgeTunnelSmart')
+  metrics.download.edgeTunnelSmart.valueMbps = 1.0
+  assert.equal(getRecommendation(metrics, now).route, 'split_advantage')
+  metrics.download.edgeTunnelSmart.freshness = 'stale'
+  assert.equal(getRecommendation(metrics, now).route, 'unknown')
+})
+
+test('public status exposes only route metrics and freshness, not local paths or secrets', () => {
+  const status = buildPublicStatus({
+    sessionActive: true,
+    sidecarReady: true,
+    lastError: null,
+    traffic: { state: 'safe', bytesPerSecond: 100 },
+    latencySamples: {
+      vpsVless: [{ success: true, sampledAt: 90_000, ttfbMs: 1500 }],
+      edgeTunnelSmart: [{ success: true, sampledAt: 91_000, ttfbMs: 1100 }],
+    },
+    downloadSamples: {
+      vpsVless: { success: true, sampledAt: 90_000, throughputMbps: 2.5 },
+      edgeTunnelSmart: { success: true, sampledAt: 91_000, throughputMbps: 35 },
+    },
+  }, 100_000)
+  assert.equal(status.recommendation.route, 'edgeTunnelSmart')
+  assert.equal(JSON.stringify(status).includes('controllerSecret'), false)
+  assert.equal(JSON.stringify(status).includes('127.0.0.1'), false)
+  assert.equal(JSON.stringify(status).includes('UUID'), false)
+})
+
+test('suppresses throughput and recommendation while network activity is busy or unknown', () => {
+  const state = {
+    sessionActive: true, sidecarReady: true, lastError: null, traffic: { state: 'busy', bytesPerSecond: 900_000 },
+    latencySamples: {
+      vpsVless: [{ success: true, sampledAt: 95_000, ttfbMs: 1500 }],
+      edgeTunnelSmart: [{ success: true, sampledAt: 96_000, ttfbMs: 1100 }],
+    },
+    downloadSamples: {
+      vpsVless: { success: true, sampledAt: 95_000, throughputMbps: 2.5 },
+      edgeTunnelSmart: { success: true, sampledAt: 96_000, throughputMbps: 35 },
+    },
+  }
+  const busy = buildPublicStatus(state, 100_000)
+  assert.equal(busy.download.vpsVless.valueMbps, null)
+  assert.equal(busy.download.edgeTunnelSmart.valueMbps, null)
+  assert.equal(busy.recommendation.route, 'unknown')
+  state.traffic = { state: 'unknown', bytesPerSecond: null }
+  const unknown = buildPublicStatus(state, 100_000)
+  assert.equal(unknown.download.vpsVless.freshness, 'unknown')
+  assert.equal(unknown.recommendation.route, 'unknown')
+})

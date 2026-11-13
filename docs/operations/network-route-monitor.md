@@ -45,12 +45,12 @@ A runtime provider can be linked to a Smart group only when ownership evidence i
 ## Real-time behavior contract
 
 - Current recommendation and route latency use fresh local measurements. Latency/health refreshes while the Home card is visible, targeting a 10-second interval; a sample older than 30 seconds is not eligible for a recommendation and must display as stale/unknown.
-- Download Mbps is an active measurement, not a passive API statistic. It must never be fabricated from Smart weights, VPS NIC traffic or aggregate Mihomo traffic. Short paired tests may run only under a traffic-safety policy; measurements expire after 2 minutes and are excluded from recommendations when stale.
+- Download Mbps is an active measurement, not a passive API statistic. It must never be fabricated from Smart weights, VPS NIC traffic or aggregate Mihomo traffic. Short paired tests may run only under a traffic-safety policy; live measurements expire after 180 seconds and are excluded from recommendations when stale.
 - Do not continuously download test data every second. Speed-test cadence and payload must balance freshness with bandwidth use and pause while user traffic is active.
-- The first implementation stage is read-only: identify every loaded provider and its nodes, correlate Cloudflare Smart membership, and prove that VPS is a separate provider. No provider refresh, mass health-check trigger, selector change or download test is performed in this stage.
+- The original inventory stage was read-only. Live measurements are isolated in the Windows companion bridge described below; provider refresh, mass health-check triggers and selector changes remain prohibited.
 - Recommendation uses only current valid samples; missing or expired data displays "正在检测" or "暂无实时数据", never a cached winner.
 
-When dual-route measurement is enabled, each paired download test uses the same target and payload size, sequential samples and a finally-path restore of the original selector. It must not run while user downloads are active. No automatic background downloading is included in the first provider-inventory unit.
+Paired downloads use the same fixed URL and byte range through both local proxy ports. They run only after a local network-activity preflight passes; no persistent Profile or selector state is modified.
 
 ## UI and data
 
@@ -63,7 +63,7 @@ When dual-route measurement is enabled, each paired download test uses the same 
 
 - Any future local bridge binds to `127.0.0.1` only.
 - Restrict browser origins to exact ALAXEE Start production/Preview origins and local development origins.
-- Implement CORS/Private Network Access preflight and fail closed for unknown origins.
+- Implement exact-origin CORS and the browser Local Network Access permission gate; do not add deprecated PNA preflight headers. Fail closed for unknown origins.
 - Expose only narrow status/measure routes; never proxy arbitrary user URLs or expose the Mihomo Controller API to the browser.
 - Never expose the named-pipe path, full process command line, subscription data, UUIDs, passwords, tokens, or server IPs to the browser or cloud.
 - Never automatically change persistent Clash Party profiles, rules, subscriptions, or Smart settings.
@@ -105,3 +105,19 @@ A profile's saved YAML can establish the existence of cached `proxies`, `proxy-p
 - Missing `subscriptionInfo` means the runtime API did not expose subscription-usage metadata (commonly parsed from the `subscription-userinfo` response header). It does **not** mean that the profile has no subscription URL or is not a subscription.
 - Smart-group labels in the diagnostic are neutral synthetic labels (`Smart Group N`). A Smart group type or name does not prove that its provider is Cloudflare EdgeTunnel. Cloudflare/VPS identity must come from the separately inventoried saved-profile name/source plus structural/runtime evidence.
 - One VLESS node in the active runtime is not enough to conclude that the owner has only one configured route. It describes only the selected runtime profile.
+
+
+## Live local measurement companion
+
+The current Home implementation adds a compact route strip to the Home toolbar and uses a Windows-local companion process. Measurements remain local; no metric is uploaded to Supabase or Cloudflare.
+
+- Launch once per Windows session with `pwsh -File scripts/network-monitor/start-agent.ps1`. Stop gracefully with `pwsh -File scripts/network-monitor/stop-agent.ps1`. The launcher uses Node.js 22.12+, starts the process hidden, and stores only its PID/log files under `%LOCALAPPDATA%\\ALAXEE\\NetworkMonitor`. It does not install a service, login task, scheduled task or autostart entry.
+- The companion binds only to `127.0.0.1:17438`. It accepts exact ALAXEE Start production/branch-preview and local-development origins, validates the Host header, and exposes fixed status/start/stop/shutdown operations. It never exposes the Mihomo Controller API or accepts arbitrary URLs.
+- The Home button requests the browser's `loopback-network` Local Network Access permission from a user gesture. Public web pages must be served over HTTPS. Current Chrome-based browsers use the Local Network Access permission gate and standard CORS; deprecated PNA headers are not used.
+- The companion starts the already validated EdgeTunnel sidecar only while Home sends a heartbeat. The sidecar has a temporary loopback-only Controller with a random in-memory secret; only the companion reads it. It injects fixed DOMAIN rules for the two measurement hosts, uses the unchanged saved config SHA-256, and stops only the Core process it started. If the current Clash Party Profile is not `Alaxee VPS`, the saved Sidecar fingerprint does not match, a port is occupied, or required resources are missing, startup fails closed.
+- HTTPS TTFB is sampled every 10 seconds through VPS port 7890 and EdgeTunnel Smart port 17890. Each sample is a fresh HTTPS process; every EdgeTunnel sample is accepted only when the temporary Smart DOMAIN rule hit counter increases.
+- Download throughput is sampled every 120 seconds with a 2 MiB HTTP Range request per route against the same US-West OVH test object. Before each pair, Windows network-interface byte counters are sampled for 3 seconds. The pair is skipped if traffic exceeds 512 KiB/s or the counters are unavailable. The monitor does not generate continuous downloads.
+- Latency samples expire after 30 seconds; download samples expire after 180 seconds. A download sample and recommendation are also invalidated while the network is busy or its idle state cannot be confirmed. Only fresh samples from a common window can produce a recommendation.
+- The browser polls the local companion while Home is visible. Navigating away or hiding the page releases the Sidecar; a missed heartbeat also stops it after 35 seconds. Metrics remain only in the companion's process memory and are discarded when it exits. No user profile, node label, IP, UUID, credential, Controller secret or raw config is sent to the browser or cloud.
+
+The current companion targets the verified local Sidecar config SHA-256 `5e7cd1fbc675e7d48bf8b34b82df48ed02ca9447372d5fea3cc59c95c1a4f6de` and the `Alaxee VPS` current main Profile. Rebuild/requalify the sidecar before changing either profile or runtime asset. The one-shot baseline (EdgeTunnel Smart: 1190.13 ms / 35.50 Mbps; VPS VLESS: 1509.58 ms / 2.38 Mbps) is historical context only and is not hard-coded into Home.

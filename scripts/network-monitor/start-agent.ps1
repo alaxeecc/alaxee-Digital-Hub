@@ -1,0 +1,77 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+$agentScript = Join-Path $PSScriptRoot 'agent.mjs'
+$node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue
+if (-not $node) { throw 'Node.js 22.12+ is required. Install or repair Node.js before starting the local monitor.' }
+if (-not (Test-Path -LiteralPath $agentScript -PathType Leaf)) { throw 'agent.mjs was not found. Run this script from a complete ALAXEE Start checkout.' }
+
+$versionText = (& $node.Source --version 2>$null | Select-Object -First 1)
+if ($versionText -notmatch '^v(\d+)\.(\d+)\.(\d+)') { throw 'Could not read the Node.js version.' }
+$major = [int]$Matches[1]
+$minor = [int]$Matches[2]
+$patch = [int]$Matches[3]
+if (($major -lt 22) -or (($major -eq 22) -and (($minor -lt 12) -or (($minor -eq 12) -and ($patch -lt 0))))) {
+  throw "Node.js 22.12+ is required. Current version: $versionText"
+}
+
+$stateDirectory = Join-Path $env:LOCALAPPDATA 'ALAXEE\NetworkMonitor'
+New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
+$pidFile = Join-Path $stateDirectory 'agent.pid'
+$stdoutLog = Join-Path $stateDirectory 'agent.stdout.log'
+$stderrLog = Join-Path $stateDirectory 'agent.stderr.log'
+
+if (Test-Path -LiteralPath $pidFile) {
+  $savedPid = 0
+  if ([int]::TryParse((Get-Content -LiteralPath $pidFile -Raw).Trim(), [ref]$savedPid)) {
+    $existing = Get-CimInstance Win32_Process -Filter "ProcessId = $savedPid" -ErrorAction SilentlyContinue
+    if ($existing -and $existing.CommandLine -and $existing.CommandLine.Contains($agentScript)) {
+      try {
+        $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17438/v1/health' -TimeoutSec 2
+        if ($response.state -eq 'ready') {
+          Write-Output 'ALAXEE_NETWORK_MONITOR_ALREADY_RUNNING'
+          Write-Output ("PID: {0}" -f $savedPid)
+          exit 0
+        }
+      } catch {}
+    }
+  }
+  Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
+}
+
+try {
+  $occupied = Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort 17438 -ErrorAction SilentlyContinue
+  if ($occupied) { throw 'Port 17438 is occupied by a process not verified as this ALAXEE Network Monitor.' }
+} catch {
+  if ($_.Exception.Message -match 'occupied by a process') { throw }
+  # Get-NetTCPConnection may be unavailable on stripped Windows images; the agent
+  # performs its own bind check and fails closed if the port is occupied.
+}
+
+Remove-Item -LiteralPath $stdoutLog,$stderrLog -Force -ErrorAction SilentlyContinue
+$process = Start-Process -FilePath $node.Source -ArgumentList @('"' + $agentScript + '"') -WorkingDirectory (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog
+Set-Content -LiteralPath $pidFile -Value ([string]$process.Id) -NoNewline -Encoding ascii
+
+$ready = $false
+for ($attempt = 0; $attempt -lt 30; $attempt++) {
+  Start-Sleep -Milliseconds 300
+  try {
+    $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17438/v1/health' -TimeoutSec 2
+    if ($response.state -eq 'ready') { $ready = $true; break }
+  } catch {}
+  $process.Refresh()
+  if ($process.HasExited) { break }
+}
+if (-not $ready) {
+  $process.Refresh()
+  if ($process.HasExited) {
+    Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
+    throw 'The local monitor did not start. Inspect the sanitized agent.stderr.log in %LOCALAPPDATA%\ALAXEE\NetworkMonitor.'
+  }
+  throw 'The local monitor process is running but its loopback health endpoint did not become ready.'
+}
+
+Write-Output 'ALAXEE_NETWORK_MONITOR_STARTED'
+Write-Output ("PID: {0}" -f $process.Id)
+Write-Output 'Home can now connect to http://127.0.0.1:17438. No Windows service or scheduled task was installed.'

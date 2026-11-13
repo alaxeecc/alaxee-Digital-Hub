@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import http from 'node:http'
 import process from 'node:process'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createLocalProviderMap, getProxyMap, normalizeMihomoVersion, parsePipePathsFromLog, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
 import { inspectPortableProfileStore } from './profile-inventory.mjs'
 
@@ -40,8 +42,40 @@ foreach ($core in $coreProcesses) {
     }
   }
 
+
+  # If CIM exposes the pipe but hides the executable path, resolve the Portable
+  # root from the one matching Clash Party shortcut. Require a unique install.
+  if (-not $portableDataDir -and $shell) {
+    $portableCandidates = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($shortcutFile in $shortcutFiles) {
+      try {
+        $shortcut = $shell.CreateShortcut($shortcutFile.FullName)
+        $target = [string]$shortcut.TargetPath
+        if (-not $target) { continue }
+        if ($parentExe -and $target -ine $parentExe) { continue }
+        $roots = @()
+        if ($shortcut.WorkingDirectory) { $roots += [string]$shortcut.WorkingDirectory }
+        $targetDirectory = Split-Path -Parent $target
+        if ($targetDirectory) { $roots += $targetDirectory }
+        foreach ($root in ($roots | Select-Object -Unique)) {
+          $marker = Join-Path $root 'PORTABLE'
+          $data = Join-Path $root 'data'
+          $coreBinary = Join-Path $root 'resources\sidecar\mihomo-smart.exe'
+          if ((Test-Path -LiteralPath $marker) -and
+              (Test-Path -LiteralPath (Join-Path $data 'profile.yaml') -PathType Leaf) -and
+              (Test-Path -LiteralPath $coreBinary -PathType Leaf)) {
+            [void]$portableCandidates.Add($data)
+          }
+        }
+      } catch {}
+    }
+    if ($portableCandidates.Count -eq 1) {
+      $portableDataDir = @($portableCandidates)[0]
+    }
+  }
+
   $directMatch = [regex]::Match([string]$core.CommandLine, '(?i)-ext-ctl-pipe(?:\s+|=)\s*"?([^"\s]+)')
-  if ($directMatch.Success) {
+  if ($directMatch.Success -and $portableDataDir) {
     $directPipe = $directMatch.Groups[1].Value
     if ($directPipe -match '^\\\\\.\\pipe\\MihomoParty\\mihomo-(admin|user)-') {
       $results.Add([pscustomobject]@{
@@ -125,7 +159,7 @@ foreach ($core in $coreProcesses) {
       if ($markerIndex -lt 0) { continue }
       $rawPipe = $line.Substring($markerIndex + 'Using IPC path:'.Length).Trim()
       $pipePath = ($rawPipe -split '\s+')[0].Trim('"', "'", ',', ';')
-      if ($pipePath -match '^\\\\\.\\pipe\\MihomoParty\\mihomo-(admin|user)-') {
+      if ($portableDataDir -and $pipePath -match '^\\\\\.\\pipe\\MihomoParty\\mihomo-(admin|user)-') {
         $results.Add([pscustomobject]@{
           Name = [string]$core.Name
           ProcessId = [int]$core.ProcessId
@@ -177,7 +211,7 @@ function requestJson(pipePath, requestPath, timeoutMs = 5000) {
   })
 }
 
-async function discoverCoreProcesses() {
+export async function discoverCoreProcesses() {
   if (process.platform !== 'win32') throw new Error('This diagnostic is for Windows and Clash Party.')
   const powershell = `${process.env.SystemRoot || 'C:\\Windows'}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`
   const result = await execFileAsync(powershell, [
@@ -188,6 +222,7 @@ async function discoverCoreProcesses() {
   return items
     .map((item) => ({
       name: String(item.Name ?? ''),
+      processId: Number(item.ProcessId ?? 0),
       pipePath: parsePipePathsFromLog('Using IPC path: ' + String(item.PipePath ?? ''))[0] ?? null,
       sourceRank: Number(item.SourceRank ?? 1),
       lastWriteUtc: String(item.LastWriteUtc ?? ''),
@@ -202,7 +237,7 @@ async function discoverCoreProcesses() {
     .sort((a, b) => Number(b.name === 'mihomo-smart.exe') - Number(a.name === 'mihomo-smart.exe'))
 }
 
-async function inspectProcess(candidate) {
+export async function inspectProcess(candidate) {
   const versionPayload = await requestJson(candidate.pipePath, '/version')
   const [proxiesPayload, providersPayload] = await Promise.all([
     requestJson(candidate.pipePath, '/proxies'),
@@ -268,7 +303,9 @@ async function main() {
   throw new Error(`找到 Mihomo 进程，但无法通过本机命名管道读取只读 API：${errors.join('；')}`)
 }
 
-main().catch((error) => {
-  console.error(`网络监测只读诊断失败：${error instanceof Error ? error.message : String(error)}`)
-  process.exitCode = 1
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((error) => {
+    console.error(`网络监测只读诊断失败：${error instanceof Error ? error.message : String(error)}`)
+    process.exitCode = 1
+  })
+}

@@ -1,0 +1,776 @@
+import { spawn, execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { createServer } from 'node:http'
+import { createHash, randomBytes } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { access, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import process from 'node:process'
+import net from 'node:net'
+import dgram from 'node:dgram'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { inspectPortableProfileStore } from './profile-inventory.mjs'
+import { discoverCoreProcesses } from './diagnose.mjs'
+import {
+  ALLOWED_ORIGINS,
+  CONTROLLER_PORT_END,
+  CONTROLLER_PORT_START,
+  DOWNLOAD_HOST,
+  DOWNLOAD_INTERVAL_MS,
+  DOWNLOAD_PATH,
+  DOWNLOAD_SAMPLE_BYTES,
+  LATENCY_HOST,
+  LATENCY_INTERVAL_MS,
+  LATENCY_PATH,
+  MAIN_PROXY_PORT,
+  NETWORK_AGENT_PORT,
+  NETWORK_BUSY_THRESHOLD_BYTES_PER_SECOND,
+  SESSION_IDLE_AFTER_MS,
+  SIDECAR_CONFIG_SHA256,
+  SIDECAR_DNS_PORT,
+  SIDECAR_PROXY_PORT,
+  SMART_GROUP_NAME,
+  buildPublicStatus,
+  buildSidecarConfig,
+  getInjectedRule,
+  getRuleHitCount,
+  parseCurlResult,
+  isAllowedOrigin,
+} from './agent-core.mjs'
+
+const execFileAsync = promisify(execFile)
+const AGENT_HOST = '127.0.0.1'
+const MAX_CURL_LATENCY_MS = 12_000
+const MAX_CURL_DOWNLOAD_MS = 35_000
+const DOWNLOAD_RANGE = `0-${DOWNLOAD_SAMPLE_BYTES - 1}`
+const REQUIRED_WORK_FILES = [
+  'country.mmdb', 'geoip.metadb', 'geoip.dat', 'geosite.dat',
+  'ASN.mmdb', 'BundleMRS.7z', 'Model.bin',
+]
+const SCRIPT_PATH = fileURLToPath(import.meta.url)
+
+const state = {
+  sessionActive: false,
+  sidecarReady: false,
+  lastHeartbeatAt: 0,
+  lastError: null,
+  traffic: { state: 'unknown', bytesPerSecond: null },
+  latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
+  downloadSamples: { vpsVless: null, edgeTunnelSmart: null },
+}
+
+let httpServer = null
+let runtime = null
+let tickTimer = null
+let idleTimer = null
+let tickInFlight = false
+let cycleIndex = 0
+let nextDownloadAt = 0
+let shutdownPromise = null
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function jsonResponse(response, statusCode, payload, origin) {
+  const headers = {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'private, no-store, max-age=0',
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
+    'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+  }
+  if (origin && isAllowedOrigin(origin)) {
+    headers['access-control-allow-origin'] = origin
+    headers.vary = 'Origin'
+  }
+  response.writeHead(statusCode, headers)
+  response.end(JSON.stringify(payload))
+}
+
+function safeErrorCode(error) {
+  const message = error instanceof Error ? error.message : String(error)
+  const allowed = /^[a-z0-9_:-]{1,80}$/i
+  return allowed.test(message) ? message : 'network_monitor_runtime_error'
+}
+
+function readRequestBody(request, maximumBytes = 2048) {
+  return new Promise((resolve, reject) => {
+    let size = 0
+    const chunks = []
+    request.on('data', (chunk) => {
+      size += chunk.length
+      if (size > maximumBytes) {
+        reject(new Error('request_body_too_large'))
+        request.destroy()
+        return
+      }
+      chunks.push(chunk)
+    })
+    request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
+    request.on('error', reject)
+  })
+}
+
+function checkHostHeader(request) {
+  const host = String(request.headers.host ?? '').toLowerCase()
+  return host === `${AGENT_HOST}:${NETWORK_AGENT_PORT}`
+}
+
+function probeTcp(port, timeoutMs = 500) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host: AGENT_HOST, port })
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      socket.destroy()
+      resolve(value)
+    }
+    socket.setTimeout(timeoutMs, () => finish(false))
+    socket.once('connect', () => finish(true))
+    socket.once('error', () => finish(false))
+  })
+}
+
+
+function probeUdpPortAvailable(port) {
+  return new Promise((resolve) => {
+    const socket = dgram.createSocket('udp4')
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      try { socket.close() } catch {}
+      resolve(value)
+    }
+    socket.once('error', () => finish(false))
+    socket.bind(port, AGENT_HOST, () => finish(true))
+  })
+}
+
+async function findAvailableControllerPort() {
+  for (let port = CONTROLLER_PORT_START; port <= CONTROLLER_PORT_END; port += 1) {
+    if (!(await probeTcp(port, 150))) return port
+  }
+  throw new Error('controller_port_unavailable')
+}
+
+async function sha256File(filePath) {
+  const hash = createHash('sha256')
+  await new Promise((resolve, reject) => {
+    const stream = createReadStream(filePath)
+    stream.on('data', (chunk) => hash.update(chunk))
+    stream.on('error', reject)
+    stream.on('end', resolve)
+  })
+  return hash.digest('hex')
+}
+
+async function isRegularFile(filePath) {
+  try {
+    const info = await stat(filePath)
+    return info.isFile()
+  } catch {
+    return false
+  }
+}
+
+async function findSavedSidecar(portableDataDir) {
+  const sidecarsRoot = path.join(portableDataDir, 'alaxee-sidecars')
+  let entries
+  try {
+    entries = await readdir(sidecarsRoot, { withFileTypes: true })
+  } catch {
+    throw new Error('sidecar_directory_missing')
+  }
+
+  const matches = []
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !/^EdgeTunnel-[A-Za-z0-9-]+$/.test(entry.name)) continue
+    const directory = path.join(sidecarsRoot, entry.name)
+    const configPath = path.join(directory, 'config.yaml')
+    const workDirectory = path.join(directory, 'work')
+    if (!(await isRegularFile(configPath))) continue
+    const digest = await sha256File(configPath)
+    if (digest !== SIDECAR_CONFIG_SHA256) continue
+    const missingWorkFiles = []
+    for (const name of REQUIRED_WORK_FILES) {
+      if (!(await isRegularFile(path.join(workDirectory, name)))) missingWorkFiles.push(name)
+    }
+    if (missingWorkFiles.length > 0) throw new Error('sidecar_work_resources_incomplete')
+    matches.push({ directory, configPath, workDirectory, digest })
+  }
+
+  if (matches.length === 0) throw new Error('verified_edge_sidecar_not_found')
+  if (matches.length !== 1) throw new Error('multiple_verified_edge_sidecars_found')
+  return matches[0]
+}
+
+async function getWindowsNetworkByteCounter() {
+  const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
+  const script = String.raw`$total = [long]0
+$usable = $false
+foreach ($adapter in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+  if ($adapter.NetworkInterfaceType -eq [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback) { continue }
+  if ($adapter.OperationalStatus -ne [System.Net.NetworkInformation.OperationalStatus]::Up) { continue }
+  try { $stats = $adapter.GetIPv4Statistics(); $total += [long]$stats.BytesReceived + [long]$stats.BytesSent; $usable = $true } catch {}
+}
+if ($usable) { [Console]::Write($total) } else { [Console]::Write('unavailable') }`
+  const result = await execFileAsync(powershell, [
+    '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script,
+  ], { windowsHide: true, timeout: 8000, maxBuffer: 16 * 1024 })
+  const value = result.stdout.trim()
+  if (!/^\d+$/.test(value)) return null
+  return Number(value)
+}
+
+async function checkNetworkActivity() {
+  try {
+    const before = await getWindowsNetworkByteCounter()
+    if (!Number.isFinite(before)) return { available: false, state: 'unknown', bytesPerSecond: null }
+    await delay(3000)
+    const after = await getWindowsNetworkByteCounter()
+    if (!Number.isFinite(after)) return { available: false, state: 'unknown', bytesPerSecond: null }
+    const rate = Math.max(0, (after - before) / 3)
+    return {
+      available: true,
+      state: rate > NETWORK_BUSY_THRESHOLD_BYTES_PER_SECOND ? 'busy' : 'safe',
+      bytesPerSecond: Math.round(rate),
+    }
+  } catch {
+    return { available: false, state: 'unknown', bytesPerSecond: null }
+  }
+}
+
+async function requestControllerJson(pathname) {
+  if (!runtime?.controllerPort || !runtime?.controllerSecret) throw new Error('controller_not_ready')
+  const response = await fetch(`http://${AGENT_HOST}:${runtime.controllerPort}${pathname}`, {
+    headers: { Authorization: `Bearer ${runtime.controllerSecret}` },
+    signal: AbortSignal.timeout(5000),
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error(`controller_http_${response.status}`)
+  return response.json()
+}
+
+async function getRuleCount(host) {
+  const rules = await requestControllerJson('/rules')
+  const rule = getInjectedRule(rules, host)
+  return rule ? getRuleHitCount(rule) : null
+}
+
+async function runCurl(proxyPort, url, purpose) {
+  const range = purpose === 'download' ? DOWNLOAD_RANGE : null
+  const maximumTime = purpose === 'download' ? MAX_CURL_DOWNLOAD_MS : MAX_CURL_LATENCY_MS
+  const argumentsList = [
+    '--silent', '--show-error', '--output', 'NUL',
+    '--proxy', `http://${AGENT_HOST}:${proxyPort}`, '--noproxy', '',
+    '--connect-timeout', '6', '--max-time', String(Math.ceil(maximumTime / 1000)),
+    '--max-filesize', String(purpose === 'download' ? DOWNLOAD_SAMPLE_BYTES : 65_536),
+    '--http1.1', '--header', 'Accept-Encoding: identity',
+    '--header', 'Cache-Control: no-cache', '--header', 'Pragma: no-cache',
+  ]
+  if (range) argumentsList.push('--range', range)
+  argumentsList.push('--write-out', '%{http_code}|%{time_starttransfer}|%{time_total}|%{size_download}', url)
+
+  return new Promise((resolve) => {
+    let stdout = ''
+    let stderr = ''
+    let timedOut = false
+    const child = spawn('curl.exe', argumentsList, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const timer = setTimeout(() => {
+      timedOut = true
+      try { child.kill() } catch {}
+    }, maximumTime + 2500)
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => { if (stdout.length < 4096) stdout += chunk })
+    child.stderr.on('data', (chunk) => { if (stderr.length < 2048) stderr += chunk })
+    child.once('error', (error) => {
+      clearTimeout(timer)
+      resolve({ success: false, failureClass: error.code === 'ENOENT' ? 'curl_not_found' : 'curl_process_error' })
+    })
+    child.once('close', (exitCode) => {
+      clearTimeout(timer)
+      const parsed = parseCurlResult(stdout, purpose, purpose === 'download' ? DOWNLOAD_SAMPLE_BYTES : 0)
+      let failureClass = parsed.failureClass
+      if (timedOut || exitCode === 28) failureClass = 'timeout'
+      else if (exitCode === 5) failureClass = 'proxy_resolution_failure'
+      else if (exitCode === 6) failureClass = 'destination_dns_failure'
+      else if (exitCode === 7) failureClass = 'proxy_or_destination_connect_failure'
+      else if ([35, 60].includes(exitCode)) failureClass = 'tls_failure'
+      else if (exitCode !== 0 && !failureClass) failureClass = 'curl_error'
+      const success = exitCode === 0 && !timedOut && parsed.success
+      resolve({ ...parsed, success, failureClass: success ? null : failureClass ?? 'curl_exit_unknown', curlExitCode: exitCode, timedOut })
+    })
+  })
+}
+
+function nonceUrl(host, route, purpose) {
+  const base = purpose === 'latency'
+    ? `https://${host}${LATENCY_PATH}`
+    : `https://${host}${DOWNLOAD_PATH}`
+  const nonce = randomBytes(8).toString('hex')
+  return `${base}?alaxee_${purpose}=${route}_${Date.now()}_${nonce}`
+}
+
+async function measureRoute(route, purpose) {
+  const isEdge = route === 'edgeTunnelSmart'
+  const host = purpose === 'latency' ? LATENCY_HOST : DOWNLOAD_HOST
+  const proxyPort = isEdge ? SIDECAR_PROXY_PORT : MAIN_PROXY_PORT
+  const before = isEdge ? await getRuleCount(host) : null
+  const url = nonceUrl(host, route, purpose)
+  const result = await runCurl(proxyPort, url, purpose)
+  let routeVerified = !isEdge
+  if (isEdge) {
+    const after = await getRuleCount(host)
+    routeVerified = before !== null && after !== null && after > before
+  }
+  const sampledAt = Date.now()
+  const valid = result.success && routeVerified
+  const error = !result.success ? result.failureClass : (!routeVerified ? 'smart_route_not_verified' : null)
+  return {
+    success: valid,
+    routeVerified,
+    sampledAt,
+    ttfbMs: valid && purpose === 'latency' ? result.ttfbMs : null,
+    throughputMbps: valid && purpose === 'download' ? result.throughputMbps : null,
+    responseBytes: valid ? result.responseBytes : null,
+    error,
+  }
+}
+
+async function waitForSidecarReady(child, controllerPort) {
+  const deadline = Date.now() + 60_000
+  while (Date.now() < deadline) {
+    if (!child.pid || child.exitCode !== null || child.signalCode !== null) throw new Error('sidecar_exited_before_ready')
+    const [proxyReady, controllerReady] = await Promise.all([
+      probeTcp(SIDECAR_PROXY_PORT, 350),
+      probeTcp(controllerPort, 350),
+    ])
+    if (proxyReady && controllerReady) {
+      const version = await requestControllerVersion(controllerPort, runtime.controllerSecret).catch(() => null)
+      if (version?.version) return version
+    }
+    await delay(300)
+  }
+  throw new Error('sidecar_start_timeout')
+}
+
+async function requestControllerVersion(port, secret) {
+  const response = await fetch(`http://${AGENT_HOST}:${port}/version`, {
+    headers: { Authorization: `Bearer ${secret}` },
+    signal: AbortSignal.timeout(1500),
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error('controller_not_ready')
+  return response.json()
+}
+
+async function startSidecar() {
+  if (process.platform !== 'win32') throw new Error('windows_only')
+  const candidates = await discoverCoreProcesses()
+  const smartCores = candidates.filter((candidate) => candidate.name.toLowerCase() === 'mihomo-smart.exe')
+  if (smartCores.length !== 1) throw new Error('active_mihomo_core_not_unique')
+  const mainCore = smartCores[0]
+  if (!Number.isInteger(mainCore.processId) || mainCore.processId <= 0) throw new Error('active_mihomo_pid_unavailable')
+  if (!(await probeTcp(MAIN_PROXY_PORT, 800))) throw new Error('vps_proxy_port_not_ready')
+
+  const profileStore = await inspectPortableProfileStore(mainCore.portableDataDir)
+  if (profileStore.state !== 'available') throw new Error('portable_profile_inventory_unavailable')
+  const currentProfile = profileStore.profiles.filter((profile) => profile.isCurrent)
+  if (currentProfile.length !== 1 || currentProfile[0].localName !== 'Alaxee VPS') {
+    throw new Error('alaxee_vps_must_remain_current_profile')
+  }
+
+  const sidecar = await findSavedSidecar(mainCore.portableDataDir)
+  const portableRoot = path.dirname(mainCore.portableDataDir)
+  const coreExecutable = path.join(portableRoot, 'resources', 'sidecar', 'mihomo-smart.exe')
+  await access(coreExecutable)
+
+  for (const port of [SIDECAR_PROXY_PORT, SIDECAR_DNS_PORT]) {
+    if ((await probeTcp(port, 250)) || !(await probeUdpPortAvailable(port))) {
+      throw new Error('sidecar_required_port_already_in_use')
+    }
+  }
+  const controllerPort = await findAvailableControllerPort()
+  const controllerSecret = randomBytes(32).toString('hex')
+  const originalConfig = await readFile(sidecar.configPath, 'utf8')
+  const temporaryConfig = buildSidecarConfig(originalConfig, controllerPort, controllerSecret)
+  const tempDirectory = await mkdtemp(path.join(os.tmpdir(), 'alaxee-network-monitor-'))
+  const configPath = path.join(tempDirectory, 'config.yaml')
+  await writeFile(configPath, temporaryConfig, { encoding: 'utf8', mode: 0o600 })
+
+  try {
+    await execFileAsync(coreExecutable, ['-t', '-d', sidecar.workDirectory, '-f', configPath], {
+      cwd: sidecar.directory,
+      windowsHide: true,
+      timeout: 30_000,
+      maxBuffer: 256 * 1024,
+    })
+  } catch {
+    await rm(tempDirectory, { recursive: true, force: true })
+    throw new Error('sidecar_config_validation_failed')
+  }
+
+  const child = spawn(coreExecutable, ['-d', sidecar.workDirectory, '-f', configPath], {
+    cwd: sidecar.directory,
+    windowsHide: true,
+    stdio: 'ignore',
+  })
+  runtime = {
+    child,
+    sidecar,
+    configPath,
+    tempDirectory,
+    controllerPort,
+    controllerSecret,
+    mainCorePid: mainCore.processId,
+    portableDataDir: mainCore.portableDataDir,
+    sidecarPid: null,
+    currentProfile: 'Alaxee VPS',
+  }
+  runtime.sidecarPid = child.pid ?? null
+  child.once('exit', (code, signal) => {
+    if (runtime?.child === child && state.sessionActive) {
+      state.sessionActive = false
+      state.sidecarReady = false
+      clearTimeout(tickTimer)
+      tickTimer = null
+      state.lastError = code === 0 ? 'sidecar_stopped' : (signal ? 'sidecar_terminated' : 'sidecar_exited')
+    }
+  })
+  child.once('error', () => {
+    if (runtime?.child === child && state.sessionActive) {
+      state.sidecarReady = false
+      state.lastError = 'sidecar_process_error'
+    }
+  })
+
+  try {
+    await waitForSidecarReady(child, controllerPort)
+    const rules = await requestControllerJson('/rules')
+    for (const host of [LATENCY_HOST, DOWNLOAD_HOST]) {
+      const rule = getInjectedRule(rules, host)
+      if (!rule || getRuleHitCount(rule) === null) throw new Error('injected_smart_rule_not_ready')
+    }
+    state.sidecarReady = true
+    state.lastError = null
+    return runtime
+  } catch (error) {
+    await stopSidecar()
+    throw error
+  }
+}
+
+async function stopSidecar() {
+  const current = runtime
+  state.sidecarReady = false
+  if (!current) return
+
+  if (current.child.exitCode === null && current.child.signalCode === null) {
+    try { current.child.kill() } catch {}
+    const exitState = await new Promise((resolve) => {
+      const timer = setTimeout(() => finish(false), 8000)
+      const onExit = () => finish(true)
+      function finish(exited) {
+        clearTimeout(timer)
+        current.child.removeListener('exit', onExit)
+        resolve(exited)
+      }
+      current.child.once('exit', onExit)
+      if (current.child.exitCode !== null || current.child.signalCode !== null) finish(true)
+    })
+    if (!exitState && current.child.exitCode === null && current.child.signalCode === null) {
+      runtime = current
+      state.lastError = 'sidecar_stop_unconfirmed'
+      throw new Error('sidecar_stop_unconfirmed')
+    }
+  }
+
+  runtime = null
+  await rm(current.tempDirectory, { recursive: true, force: true }).catch(() => {})
+  state.sidecarReady = false
+}
+
+async function verifyMainRouteStillVps() {
+  if (!runtime?.mainCorePid || !runtime?.portableDataDir) throw new Error('vps_core_identity_unavailable')
+  try { process.kill(runtime.mainCorePid, 0) } catch { throw new Error('vps_core_restarted_or_stopped') }
+  const profileStore = await inspectPortableProfileStore(runtime.portableDataDir)
+  const currentProfiles = profileStore.state === 'available'
+    ? profileStore.profiles.filter((profile) => profile.isCurrent)
+    : []
+  if (currentProfiles.length !== 1 || currentProfiles[0].localName !== 'Alaxee VPS') {
+    throw new Error('vps_profile_or_core_changed')
+  }
+  if (!(await probeTcp(MAIN_PROXY_PORT, 700))) throw new Error('vps_proxy_port_not_ready')
+}
+
+function pushSample(target, sample, maximum = 5) {
+  target.push(sample)
+  while (target.length > maximum) target.shift()
+}
+
+async function runLatencyCycle() {
+  if (!state.sessionActive || !state.sidecarReady) return
+  const order = cycleIndex % 2 === 0 ? ['vpsVless', 'edgeTunnelSmart'] : ['edgeTunnelSmart', 'vpsVless']
+  cycleIndex += 1
+  for (const route of order) {
+    if (!state.sessionActive || !state.sidecarReady) break
+    try {
+      const sample = await measureRoute(route, 'latency')
+      pushSample(state.latencySamples[route], sample)
+      if (!sample.success) state.lastError = sample.error
+    } catch (error) {
+      pushSample(state.latencySamples[route], {
+        success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
+        ttfbMs: null, throughputMbps: null, responseBytes: null, error: safeErrorCode(error),
+      })
+      state.lastError = safeErrorCode(error)
+    }
+    await delay(250)
+  }
+}
+
+async function runDownloadCycle() {
+  if (!state.sessionActive || !state.sidecarReady) return
+  const activity = await checkNetworkActivity()
+  state.traffic = activity
+  if (!state.sessionActive || !state.sidecarReady) return
+  if (!activity.available || activity.state !== 'safe') {
+    state.lastError = activity.state === 'busy' ? null : 'download_test_paused_network_activity_unknown'
+    return
+  }
+
+  const order = cycleIndex % 2 === 0 ? ['vpsVless', 'edgeTunnelSmart'] : ['edgeTunnelSmart', 'vpsVless']
+  let pairedSuccess = true
+  for (const route of order) {
+    if (!state.sessionActive || !state.sidecarReady) break
+    try {
+      const sample = await measureRoute(route, 'download')
+      state.downloadSamples[route] = sample
+      if (!sample.success) { state.lastError = sample.error; pairedSuccess = false }
+    } catch (error) {
+      state.downloadSamples[route] = {
+        success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
+        ttfbMs: null, throughputMbps: null, responseBytes: null, error: safeErrorCode(error),
+      }
+      state.lastError = safeErrorCode(error)
+      pairedSuccess = false
+    }
+    await delay(350)
+  }
+  if (pairedSuccess && state.sessionActive) state.lastError = null
+}
+
+async function monitorTick() {
+  if (tickInFlight || !state.sessionActive || !state.sidecarReady) return
+  tickInFlight = true
+  try {
+    try {
+      await verifyMainRouteStillVps()
+    } catch (error) {
+      state.lastError = safeErrorCode(error)
+      try { await stopSession('route_guard') } catch { state.lastError = 'sidecar_stop_unconfirmed' }
+      return
+    }
+    await runLatencyCycle()
+    if (state.sessionActive && Date.now() >= nextDownloadAt) {
+      await runDownloadCycle()
+      nextDownloadAt = Date.now() + DOWNLOAD_INTERVAL_MS
+    }
+  } finally {
+    tickInFlight = false
+    if (state.sessionActive) {
+      clearTimeout(tickTimer)
+      tickTimer = setTimeout(() => { void monitorTick() }, LATENCY_INTERVAL_MS)
+      tickTimer.unref?.()
+    }
+  }
+}
+
+async function startSession() {
+  state.lastHeartbeatAt = Date.now()
+  if (state.sessionActive && state.sidecarReady) return
+  if (state.sessionActive) await stopSession('restart')
+  if (runtime) await stopSidecar()
+  state.latencySamples = { vpsVless: [], edgeTunnelSmart: [] }
+  state.downloadSamples = { vpsVless: null, edgeTunnelSmart: null }
+  state.sessionActive = true
+  state.lastError = null
+  state.traffic = { state: 'unknown', bytesPerSecond: null }
+  try {
+    await startSidecar()
+    state.sessionActive = true
+    state.lastHeartbeatAt = Date.now()
+    nextDownloadAt = 0
+    void monitorTick()
+  } catch (error) {
+    state.sessionActive = false
+    state.sidecarReady = false
+    state.lastError = safeErrorCode(error)
+    await stopSidecar()
+    throw error
+  }
+}
+
+async function stopSession(reason = 'user') {
+  state.sessionActive = false
+  state.sidecarReady = false
+  clearTimeout(tickTimer)
+  tickTimer = null
+  tickInFlight = false
+  await stopSidecar()
+  if (reason === 'idle') state.lastError = null
+}
+
+async function handleRequest(request, response) {
+  const origin = request.headers.origin
+  if (!checkHostHeader(request)) {
+    jsonResponse(response, 421, { state: 'error', reason: 'invalid_host' })
+    return
+  }
+  const url = new URL(request.url ?? '/', `http://${AGENT_HOST}:${NETWORK_AGENT_PORT}`)
+  // A no-Origin health read is used only by the local launcher to verify the
+  // daemon. It exposes no profile, route or measurement data.
+  if (request.method === 'GET' && url.pathname === '/v1/health' && !origin) {
+    jsonResponse(response, 200, { state: 'ready', version: 1 })
+    return
+  }
+  if (request.method === 'POST' && url.pathname === '/v1/shutdown' && !origin) {
+    jsonResponse(response, 200, { state: 'shutting_down' })
+    setImmediate(() => {
+      void shutdown().then(() => process.exit(0)).catch(() => {
+        state.lastError = 'sidecar_stop_unconfirmed'
+      })
+    })
+    return
+  }
+  if (!isAllowedOrigin(origin)) {
+    jsonResponse(response, 403, { state: 'error', reason: 'origin_not_allowed' })
+    return
+  }
+
+  if (request.method === 'OPTIONS') {
+    const requestedMethod = String(request.headers['access-control-request-method'] ?? '').toUpperCase()
+    if (!['GET', 'POST'].includes(requestedMethod)) {
+      jsonResponse(response, 405, { state: 'error', reason: 'method_not_allowed' }, origin)
+      return
+    }
+    response.writeHead(204, {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'GET, POST, OPTIONS',
+      'access-control-allow-headers': 'content-type',
+      'access-control-max-age': '300',
+      'cache-control': 'no-store',
+      vary: 'Origin',
+    })
+    response.end()
+    return
+  }
+
+  if (request.method === 'GET' && url.pathname === '/v1/health') {
+    jsonResponse(response, 200, { state: 'ready', version: 1 }, origin)
+    return
+  }
+  if (request.method === 'POST' && url.pathname === '/v1/session/start') {
+    try {
+      const body = await readRequestBody(request)
+      if (body.trim() && body.trim() !== '{}') throw new Error('unexpected_request_body')
+      await startSession()
+      jsonResponse(response, 200, buildPublicStatus(state), origin)
+    } catch (error) {
+      jsonResponse(response, 503, {
+        state: 'error',
+        reason: safeErrorCode(error),
+        status: buildPublicStatus(state),
+      }, origin)
+    }
+    return
+  }
+  if (request.method === 'GET' && url.pathname === '/v1/status') {
+    if (state.sessionActive) state.lastHeartbeatAt = Date.now()
+    jsonResponse(response, 200, buildPublicStatus(state), origin)
+    return
+  }
+  if (request.method === 'POST' && url.pathname === '/v1/session/stop') {
+    try {
+      const body = await readRequestBody(request)
+      if (body.trim() && body.trim() !== '{}') throw new Error('unexpected_request_body')
+      await stopSession('user')
+      jsonResponse(response, 200, buildPublicStatus(state), origin)
+    } catch (error) {
+      jsonResponse(response, 500, { state: 'error', reason: safeErrorCode(error) }, origin)
+    }
+    return
+  }
+  jsonResponse(response, 404, { state: 'error', reason: 'not_found' }, origin)
+}
+
+function startIdleTimer() {
+  clearInterval(idleTimer)
+  idleTimer = setInterval(() => {
+    if (state.sessionActive && state.sidecarReady && Date.now() - state.lastHeartbeatAt > SESSION_IDLE_AFTER_MS) {
+      void stopSession('idle').catch(() => { state.lastError = 'sidecar_stop_unconfirmed' })
+    }
+  }, 5000)
+  idleTimer.unref?.()
+}
+
+async function startServer() {
+  const existing = await probeTcp(NETWORK_AGENT_PORT, 250)
+  if (existing) throw new Error('network_monitor_agent_port_already_in_use')
+  httpServer = createServer((request, response) => {
+    void handleRequest(request, response).catch(() => {
+      if (!response.headersSent) jsonResponse(response, 500, { state: 'error', reason: 'request_failed' })
+      else response.destroy()
+    })
+  })
+  httpServer.requestTimeout = 5000
+  httpServer.headersTimeout = 6000
+  httpServer.keepAliveTimeout = 2000
+  await new Promise((resolve, reject) => {
+    httpServer.once('error', reject)
+    httpServer.listen(NETWORK_AGENT_PORT, AGENT_HOST, resolve)
+  })
+  startIdleTimer()
+}
+
+async function shutdown() {
+  if (shutdownPromise) return shutdownPromise
+  shutdownPromise = (async () => {
+    await stopSession('shutdown')
+    clearInterval(idleTimer)
+    clearTimeout(tickTimer)
+    if (httpServer) {
+      await new Promise((resolve) => httpServer.close(() => resolve()))
+      httpServer = null
+    }
+  })()
+  return shutdownPromise
+}
+
+async function main() {
+  if (process.platform !== 'win32') {
+    console.error('ALAXEE_NETWORK_MONITOR_AGENT_ERROR windows_only')
+    process.exitCode = 1
+    return
+  }
+  try {
+    await startServer()
+    console.log('ALAXEE_NETWORK_MONITOR_AGENT_READY')
+    console.log(JSON.stringify({ host: AGENT_HOST, port: NETWORK_AGENT_PORT, sidecarStartsOnDemand: true, cloudSync: false }))
+  } catch (error) {
+    console.error(`ALAXEE_NETWORK_MONITOR_AGENT_ERROR ${safeErrorCode(error)}`)
+    process.exitCode = 1
+  }
+}
+
+process.once('SIGINT', () => { void shutdown().finally(() => { process.exitCode = 0 }) })
+process.once('SIGTERM', () => { void shutdown().finally(() => { process.exitCode = 0 }) })
+
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === pathToFileURL(SCRIPT_PATH).href) {
+  void main()
+}
