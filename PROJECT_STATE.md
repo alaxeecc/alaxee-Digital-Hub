@@ -5526,3 +5526,20 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
   - Earlier CI for `326780b5733a0d3590550f3796e3765bceb1fef0` passed, but its Virtual QA failed 2 Home layout tests; those results do not apply to the new CSS commit.
 - Next action: check the exact-SHA CI, Preview and Virtual QA once; if all pass, update the existing detached Windows worktree to this exact SHA and gracefully restart only the ALAXEE Agent.
 - Safety: PR #28 remains Draft / unmerged. `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. No Production deployment, database/schema/RLS, DNS, system proxy, TUN, route, or Windows task changes were made.
+
+
+## 322. Verify route monitor's updated Home layout — 2026-11-13 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-13 (America/Los_Angeles).
+- Goal: Keep the Home route recommendation and Cloudflare/VPS comparison within the existing first-screen layout, then safely validate the exact build on the owner’s Windows machine.
+- Canonical state: `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), branch `feat/home-network-route-monitor`, head `3fca4a5ad6e6589760069850faccee7b98716e73`, Open / Draft / unmerged.
+- Exact-SHA validation for `3fca4a5ad6e6589760069850faccee7b98716e73`:
+  - CI check `verify`: **success**, check run [131970340326](https://github.com/alaxee99/Alaxee-start/actions/runs/43450285713/job/131970340326).
+  - Cloudflare Pages: **success**, deployment ID `15a4bf82-6c7d-4791-b8b1-e1e64fc9d52a`; immutable Preview [15a4bf82.alaxee-start.pages.dev](https://15a4bf82.alaxee-start.pages.dev), stable branch Preview [feat-home-network-route-moni.alaxee-start.pages.dev](https://feat-home-network-route-moni.alaxee-start.pages.dev). The check reports deployed commit `3fca4a5`.
+  - Chromium browser QA: **in progress**, run [43450285732](https://github.com/alaxee99/Alaxee-start/actions/runs/43450285732), check/job `131970338932`. No pass/fail result is claimed yet.
+  - Prior Virtual QA for `326780b5733a0d3590550f3796e3765bceb1fef0` had 61/63 pass, with two Home first-screen overflow assertions failing. The latest CSS update ties monitor height reductions to Home's existing compact/dense fit levels; the new exact-SHA browser QA is the required evidence for that fix.
+- Implementation remains on the feature branch: desktop recommendation-first compact panel, side-by-side route cards, Home auto-fit integration; mobile cards remain stacked. Measurement cadence and traffic budget are unchanged (1 MiB per route per 15 minutes; 2 MiB per pair; busy/unknown local traffic skips a round).
+- Owner-device installation remains blocked until Chromium QA passes. No Windows worktree update or Agent restart was performed in this checkpoint.
+- Next action: on the next continuation, check the exact Chromium QA run `43450285732` once. If it passes, prepare the exact-SHA Windows worktree update and graceful Agent restart; if it fails, inspect the failing assertions/logs and fix the layout without weakening tests.
+- Safety: PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, modify database/schema/RLS, DNS, system proxy, TUN or routes, or stop/kill Mihomo Core processes. Only the ALAXEE Agent may be gracefully restarted after the exact-SHA QA gate passes.
