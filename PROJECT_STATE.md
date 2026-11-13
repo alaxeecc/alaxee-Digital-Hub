@@ -5613,3 +5613,17 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - Validation: the first workflow/check snapshot for exact dashboard commit `5849891df1590fdfe272b37d97c40b33ded12b22` returned no runs/check-runs yet; CI, Preview and browser QA are pending/unverified. Do not infer pass from previous local prototype checks. PR #28 CI passed, but its Virtual QA failed before browser tests because its Preview URL resolution step failed.
 - Next action: check exact-SHA workflows for PR #29 once they appear; fix any source/test issue without altering the approved SVG geometry. Then implement direction-specific Windows adapter RX/TX counters in the local Network Monitor Agent on its feature branch, with tests and no proxy/TUN/route changes. Hardware sensors and weather follow as separate work units.
 - Safety: keep PR #29 Draft and PR #28 Draft. No merge, main push, Production deploy, TURZX USB takeover, system proxy/TUN/DNS/route modification, database/RLS change, or Mihomo Core stop/restart.
+
+
+## 327. Add physical NIC directional traffic rates for vertical dashboard — 2026-11-14 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-14 (America/Los_Angeles).
+- Network Agent branch `feat/home-network-route-monitor` advanced from `ddff92f6601257b5ece5896189c4e79e3e637672` to `5165c782a3fd784a5b8a807d8e3211b6f4fe690f` in PR #28 (Open / Draft / unmerged).
+- Added Windows physical adapter RX/TX sampling via `Get-NetAdapter -Physical` and `Get-NetAdapterStatistics`, 5-second interval while monitoring session is active. Received-byte deltas map to local download rate; sent-byte deltas map to local upload rate. No adapter names, MACs, IPs, or per-adapter records leave the local Agent.
+- Added fail-closed handling for changed adapter sets, counter resets, duplicate/invalid adapter rows and sampling errors. Public status exposes only direction-specific rates and sampledAt; old aggregate preflight continues to use physical adapter counters. UI in PR #29 already expects direction-specific fields and shows blank values until they are available.
+- Added unit tests for RX/TX direction, multi-adapter sum, invalid/reset/membership changes and public API sanitization. Updated `docs/operations/network-route-monitor.md` and PR #28 description.
+- Exact-SHA validation for `5165c782a3fd784a5b8a807d8e3211b6f4fe690f`: CI run `43488956018` queued; Chromium browser QA run `43488955979` queued; Cloudflare Pages check in progress at the last snapshot. No result has been declared.
+- PR #29 remains Open / Draft, head `5849891df1590fdfe272b37d97c40b33ded12b22`, base `feat/home-network-route-monitor`; it preserves the V5 single-SVG visual source and reads direction-specific fields. Main remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Next action: inspect the exact-SHA CI / Chromium QA / Preview results once they complete; fix only evidence-backed failures. Do not update the Windows local Agent until all required validation passes.
+- Safety: do not merge either Draft PR, push main, deploy Production, install/start Windows Agent, or modify system proxy/TUN/DNS/routes, Mihomo configuration, permissions, RLS or database state.
