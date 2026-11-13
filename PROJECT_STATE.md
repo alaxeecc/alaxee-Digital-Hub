@@ -4811,3 +4811,24 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. No proxy switch, provider refresh, mass health-check, throughput test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
+
+## 288. Validate explicit Provider ownership mapping and authorize Windows rerun — 2026-11-13 (America/Los_Angeles)
+
+### Exact-SHA validation
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged; branch `feat/home-network-route-monitor`; head `157f085ff9999b6603657834996cc30ea6758b8e`; base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- CI run [43348981421](https://github.com/alaxee99/Alaxee-start/actions/runs/43348981421): success. 225 unit tests passed / 0 failed; TypeScript check and production build step both succeeded.
+- Virtual QA run [43348981426](https://github.com/alaxee99/Alaxee-start/actions/runs/43348981426): success. Exact immutable Preview `https://71a7840a.alaxee-start.pages.dev`; workflow confirmed the embedded build SHA was exactly `157f085ff9999b6603657834996cc30ea6758b8e` before Chromium QA; Playwright result **63 passed**.
+
+### Provider ownership logic
+- `scripts/network-monitor/core.mjs` now prefers Mihomo's `provider-name` for node-to-provider ownership. A name-only fallback is accepted only if exactly one loaded Provider contains the terminal node; duplicate names without explicit ownership are counted as ambiguous.
+- The previous CI failure was a test assertion path error, not an implementation failure. The corrected assertion reads `memberNodeCount` from `smartGroups[].providers[]`. New exact-SHA CI passed all tests.
+- Official API source: https://wiki.metacubex.one/en/api/ (the `/proxies` common Proxy object documents `provider-name`; `/providers/proxies` documents all loaded providers and their proxy lists).
+
+### Owner runtime evidence and pending action
+- Owner previously ran local mapping on SHA `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`: provider-01=`default`, provider-02=`PROXY`, provider-03=`Smart Group`; terminal/VLESS counts: 3/1, 2/1 and 1/1 respectively.
+- The latest `provider-name` implementation has not yet been exercised against the Windows runtime. Old Smart provider correlation is not accepted as final.
+- Next: update local feature branch from `75b707a4` to exact SHA `157f085...` using fast-forward only; preserve untracked `dtest.mjs` / `verify.mjs`; run `node .\\scripts\\network-monitor\\diagnose.mjs --show-local-provider-map` once. Share the emitted result (it contains only local provider labels plus anonymized IDs and sanitized aggregate fields).
+- Expected to inspect the new `smartGroups[].providers[]` mapping and `ambiguousSmartNodeCount`; do not infer Cloudflare/VPS identity from provider labels alone.
+
+### Safety
+- PR #28 stays Draft and unmerged. No proxy switching, provider refresh, mass health-check, throughput test, local resident service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
