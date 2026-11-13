@@ -2,6 +2,7 @@ import http from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { getSystemMetrics } from './system-metrics.mjs'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const HOST = '127.0.0.1'
@@ -33,6 +34,17 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/health') {
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
     res.end(JSON.stringify({ app: 'alaxee-vertical-monitor', state: 'ready', port: PORT }))
+    return
+  }
+  if (req.method === 'GET' && url.pathname === '/api/system') {
+    try {
+      const metrics = await getSystemMetrics()
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+      res.end(JSON.stringify(metrics))
+    } catch {
+      res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+      res.end(JSON.stringify({ error: 'system_metrics_unavailable' }))
+    }
     return
   }
   if (req.method === 'POST' && url.pathname === '/shutdown') {

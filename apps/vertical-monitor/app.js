@@ -102,6 +102,87 @@ function renderStatus(payload, preview = false) {
 
 renderStatus(demo, true)
 
+
+function formatGiB(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return null
+  const value = bytes / (1024 ** 3)
+  return String(Number(value.toFixed(1)))
+}
+
+function setRingProgress(id, percent) {
+  const node = $(id)
+  if (!node) return
+  const circumference = 2 * Math.PI * 74
+  if (!Number.isFinite(percent)) {
+    node.setAttribute('stroke-dasharray', '0 ' + circumference.toFixed(1))
+    return
+  }
+  const progress = circumference * Math.max(0, Math.min(100, percent)) / 100
+  node.setAttribute('stroke-dasharray', progress.toFixed(1) + ' ' + (circumference - progress).toFixed(1))
+}
+
+function setMemoryBar(id, startX, y, width, percent) {
+  const node = $(id)
+  if (!node) return
+  const safePercent = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
+  node.setAttribute('d', 'M' + startX + ' ' + y + ' H' + (startX + width * safePercent / 100).toFixed(1))
+}
+
+function renderSystemMetrics(metrics) {
+  const cpu = metrics?.cpu ?? {}
+  const gpu = metrics?.gpu ?? {}
+  const memory = metrics?.memory ?? {}
+
+  setText('cpuTemp', Number.isFinite(cpu.temperatureC) ? Math.round(cpu.temperatureC) + '°' : '—')
+  setText('cpuLoad', Number.isFinite(cpu.usagePercent) ? Math.round(cpu.usagePercent) + '%' : '—')
+  setRingProgress('cpuArc', cpu.usagePercent)
+
+  setText('gpuTemp', Number.isFinite(gpu.temperatureC) ? Math.round(gpu.temperatureC) + '°' : '—')
+  setText('gpuLoad', Number.isFinite(gpu.usagePercent) ? Math.round(gpu.usagePercent) + '%' : '—')
+  setRingProgress('gpuArc', gpu.usagePercent)
+
+  const ramUsed = formatGiB(memory.usedBytes)
+  const ramTotal = formatGiB(memory.totalBytes)
+  setText('ramUsed', ramUsed)
+  setText('ramTotal', ramTotal === null ? '—' : ramTotal + ' GB')
+  setText('ramPercent', Number.isFinite(memory.usagePercent) ? Math.round(memory.usagePercent) + '%' : '—')
+  setMemoryBar('ramTrackFill', 57, 1188, 298, memory.usagePercent)
+
+  const vramUsed = formatGiB(gpu.vramUsedBytes)
+  const vramTotal = formatGiB(gpu.vramTotalBytes)
+  setText('vramUsed', vramUsed)
+  setText('vramTotal', vramTotal === null ? '—' : vramTotal + ' GB')
+  const vramPercent = Number.isFinite(gpu.vramUsedBytes) &&
+    Number.isFinite(gpu.vramTotalBytes) && gpu.vramTotalBytes > 0
+    ? gpu.vramUsedBytes / gpu.vramTotalBytes * 100 : null
+  setText('vramPercent', Number.isFinite(vramPercent) ? Math.round(vramPercent) + '%' : '—')
+  setMemoryBar('vramTrackFill', 404, 1188, 260, vramPercent)
+}
+
+let systemPollInFlight = false
+async function pollSystemMetrics() {
+  if (systemPollInFlight) return
+  systemPollInFlight = true
+  try {
+    const response = await fetch('/api/system', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(9000),
+    })
+    if (!response.ok) throw new Error('system_metrics_http_' + response.status)
+    renderSystemMetrics(await response.json())
+  } catch {
+    renderSystemMetrics(null)
+  } finally {
+    systemPollInFlight = false
+  }
+}
+
+renderSystemMetrics(null)
+setText('weatherTemp', '—')
+setText('weatherText', '未接入')
+void pollSystemMetrics()
+setInterval(pollSystemMetrics, 5000)
+
 async function requestAgent(path, options = {}) {
   let lastError
   for (const base of agentBases) {
