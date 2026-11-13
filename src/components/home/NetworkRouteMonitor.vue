@@ -33,6 +33,7 @@ const snapshot = ref<MonitorSnapshot | null>(null)
 const recentlyGranted = ref(false)
 const manuallyPaused = ref(false)
 let pollTimer: number | undefined
+let reconnectTimer: number | undefined
 let permissionStatus: PermissionStatus | null = null
 let pageWasVisible = true
 
@@ -106,7 +107,7 @@ function mapErrorMessage(reason: string) {
     sidecar_required_port_already_in_use: '测速端口已被其他进程占用。',
     download_test_paused_user_traffic: '检测到较高网络流量，已暂停下载测速。',
     download_test_paused_network_activity_unknown: '无法确认当前网络空闲状态，已暂停下载测速。',
-    smart_route_not_verified: 'Smart 路由尚未通过运行时规则计数验证。',
+    smart_route_not_verified: 'Cloudflare 路由尚未通过运行时规则计数验证。',
     windows_only: '本机测速器需要在 Windows 上运行。',
   }
   return messages[reason] ?? '本机监测暂时不可用，稍后会自动重试。'
@@ -121,6 +122,25 @@ function stopPolling() {
   pollTimer = undefined
 }
 
+function stopAutoReconnect() {
+  if (reconnectTimer !== undefined) window.clearTimeout(reconnectTimer)
+  reconnectTimer = undefined
+}
+
+function scheduleAutoReconnect() {
+  stopAutoReconnect()
+  if (manuallyPaused.value || permissionState.value !== 'granted') return
+  reconnectTimer = window.setTimeout(() => {
+    reconnectTimer = undefined
+    if (manuallyPaused.value || connected.value || connecting.value) return
+    if (document.visibilityState !== 'visible') {
+      scheduleAutoReconnect()
+      return
+    }
+    void connect(true)
+  }, 15_000)
+}
+
 async function loadSnapshot() {
   try {
     const payload = await callAgent('/v1/status') as unknown as MonitorSnapshot
@@ -133,15 +153,16 @@ async function loadSnapshot() {
     serviceMissing.value = true
     connected.value = false
     errorMessage.value = error instanceof Error && error.message === 'Failed to fetch'
-      ? '本机测速器未启动。请先启动 ALAXEE Network Monitor。'
+      ? '本机监测服务尚未就绪，正在自动重试。'
       : '无法读取本机监测状态。'
     stopPolling()
+    scheduleAutoReconnect()
   }
 }
 
 function schedulePoll() {
   stopPolling()
-  if (!connected.value || document.visibilityState !== 'visible') return
+  if (!connected.value) return
   pollTimer = window.setTimeout(async () => {
     await loadSnapshot()
     schedulePoll()
@@ -183,12 +204,15 @@ async function connect(automatic = false) {
         : mapErrorMessage(reason)
   } finally {
     connecting.value = false
+    if (connected.value) stopAutoReconnect()
+    else if (serviceMissing.value && !manuallyPaused.value) scheduleAutoReconnect()
   }
 }
 
 async function disconnect(manual = true) {
   if (manual) manuallyPaused.value = true
   stopPolling()
+  stopAutoReconnect()
   connected.value = false
   try {
     await callAgent('/v1/session/stop', 'POST', true)
@@ -200,12 +224,17 @@ async function disconnect(manual = true) {
 function handleVisibilityChange() {
   if (document.visibilityState === 'hidden') {
     pageWasVisible = false
-    if (connected.value) void disconnect(false)
     return
   }
   if (!pageWasVisible) {
     pageWasVisible = true
-    if (permissionState.value === 'granted' && recentlyGranted.value && !manuallyPaused.value) void connect(true)
+    if (permissionState.value === 'granted' && recentlyGranted.value && !manuallyPaused.value) {
+      void (async () => {
+        await loadSnapshot()
+        if (!connected.value) await connect(true)
+        else schedulePoll()
+      })()
+    }
   }
 }
 
@@ -228,7 +257,7 @@ function formatAge(timestamp: number | null | undefined) {
 
 const recommendationLabel = computed(() => {
   switch (snapshot.value?.recommendation?.route) {
-    case 'edgeTunnelSmart': return '推荐 EdgeTunnel Smart'
+    case 'edgeTunnelSmart': return '推荐 Cloudflare'
     case 'vpsVless': return '推荐 VPS VLESS'
     case 'split_advantage': return '两条线路各有优势'
     case 'no_clear_winner': return '当前没有明显胜者'
@@ -258,6 +287,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', handleVisibilityChange)
   permissionStatus?.removeEventListener('change', handlePermissionChange)
   stopPolling()
+  stopAutoReconnect()
   if (connected.value) void disconnect(false)
 })
 </script>
@@ -271,7 +301,7 @@ onUnmounted(() => {
       <span class="network-monitor-recommendation" :class="{ 'has-winner': ['edgeTunnelSmart', 'vpsVless'].includes(snapshot.recommendation.route) }">
         {{ recommendationLabel }}
       </span>
-      <span class="network-monitor-route"><b>Smart</b> {{ formatMs(edgeLatency?.valueMs) }} <i>/</i> {{ formatMbps(edgeDownload?.valueMbps) }}</span>
+      <span class="network-monitor-route"><b>Cloudflare</b> {{ formatMs(edgeLatency?.valueMs) }} <i>/</i> {{ formatMbps(edgeDownload?.valueMbps) }}</span>
       <span class="network-monitor-route"><b>VPS</b> {{ formatMs(vpsLatency?.valueMs) }} <i>/</i> {{ formatMbps(vpsDownload?.valueMbps) }}</span>
       <span class="network-monitor-time">{{ formatAge(edgeLatency?.sampledAt) }}</span>
       <button class="network-monitor-action" type="button" @click="disconnect()">暂停</button>
