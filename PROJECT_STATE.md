@@ -4720,3 +4720,18 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. No selector changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
+## 284. Validate local-only Provider identity mapping and prepare owner rerun — 2026-11-13 (America/Los_Angeles)
+
+### Exact-SHA validation
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged; feature branch `feat/home-network-route-monitor`; head `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`; base `main`.
+- CI run [43346053312](https://github.com/alaxee99/Alaxee-start/actions/runs/43346053312): success; 223 unit tests passed / 0 failed, typecheck and production build completed.
+- Virtual QA run [43346053279](https://github.com/alaxee99/Alaxee-start/actions/runs/43346053279): Chromium browser job success; immutable Preview `https://150b9309.alaxee-start.pages.dev`; workflow confirmed embedded build SHA exactly matched `75b707a4b4f54eadd08eb24328b2325fa6d3db6a` before executing `npm run qa:e2e`.
+- The previous user command failed because it was run from `C:\Windows\System32` with a relative script path. This is a working-directory error, not a Node.js/model failure. No repository files or untracked owner files were affected.
+
+### Next action
+- Owner runs one complete PowerShell block that changes directory to `C:\AData\Projects\Alaxee-start`, verifies branch, preserves existing untracked `dtest.mjs` / `verify.mjs`, fast-forward updates to exact SHA `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`, then runs `node .\scripts\network-monitor\diagnose.mjs --show-local-provider-map`.
+- Owner should report only the mapping of anonymous provider IDs to roles (Cloudflare subscription, VPS, other); do not paste raw provider names or local mapping output.
+
+### Safety
+- PR #28 remains Draft and unmerged. No proxy selection changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
