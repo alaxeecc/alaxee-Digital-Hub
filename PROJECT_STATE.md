@@ -5261,3 +5261,19 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - PR #28 stays Draft / unmerged. No Production, DNS, database/schema/RLS or legacy-site change. No EdgeTunnel profile activation, subscription refresh, route/selector change or download test is authorized yet.
 
+
+## 309. Prepare bounded EdgeTunnel runtime activation — 2026-11-13 (America/Los_Angeles)
+
+### Owner authorization and source verification
+- Owner replied "下一步" after the temporary profile-switch impact was stated; treat this as authorization only for one temporary activation, read-only runtime inventory and restoration to the existing Alaxee VPS profile.
+- Clash Party v2.0.4 source confirms the Profiles page card click calls `changeCurrentProfile(item.id)`. The profile switch updates the saved current pointer and then hot-reloads or restarts Mihomo; on failure it rolls the current pointer back. Source: [Profiles page](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/renderer/src/pages/profiles.tsx), [profile switch implementation](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/config/profile.ts).
+- The switch function itself does not call the remote profile fetch function; it generates runtime config from the stored profile content. However, Clash Party has a separate scheduler for remote profiles with `autoUpdate` and non-zero `interval`; EdgeTunnel's update metadata was not exposed by the sanitized inventory, so an independently scheduled refresh during this window cannot be ruled out. Do not click any refresh/update control.
+- The diagnostic `node .\scripts\network-monitor\diagnose.mjs` performs read-only local Mihomo GET requests for version, proxies, provider inventory and Smart weights. It performs no download speed test, profile write, selector change or subscription refresh.
+
+### Next action
+- Owner opens Clash Party Profiles, single-clicks the saved `edgetunnel` card (not its refresh/menu buttons), waits for successful activation, runs `node .\scripts\network-monitor\diagnose.mjs` once from the feature worktree, then immediately selects `Alaxee VPS` again and confirms it is current. If the profile switch fails, stop and confirm Alaxee VPS remains current; do not retry or refresh.
+- Return only the anonymized `ALAXEE_NETWORK_ROUTE_DIAGNOSTIC` block, not local-only provider/profile maps. If any scheduled subscription refresh appears or a network disruption does not recover after restoration, stop and report before proceeding.
+
+### Safety
+- Authorization is limited to one reversible profile activation and restoration for runtime inspection. No subscription refresh (manual), mass health checks, selector/rule changes, speed tests, persistent setting changes, database/schema/RLS, Production, DNS or legacy-site changes. PR #28 remains Draft / unmerged.
+
