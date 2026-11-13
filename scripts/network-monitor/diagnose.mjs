@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import http from 'node:http'
 import process from 'node:process'
-import { getProxyMap, normalizeMihomoVersion, parsePipePath, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
+import { getProxyMap, normalizeMihomoVersion, parsePipePathsFromLog, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
 
 const execFileAsync = promisify(execFile)
 const PIPE_DISCOVERY_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
@@ -160,7 +160,7 @@ async function discoverCoreProcesses() {
   return items
     .map((item) => ({
       name: String(item.Name ?? ''),
-      pipePath: parsePipePath('-ext-ctl-pipe ' + String(item.PipePath ?? '')),
+      pipePath: parsePipePathsFromLog('Using IPC path: ' + String(item.PipePath ?? ''))[0] ?? null,
       sourceRank: Number(item.SourceRank ?? 1),
       lastWriteUtc: String(item.LastWriteUtc ?? ''),
     }))
@@ -202,7 +202,7 @@ async function inspectProcess(candidate) {
 async function main() {
   const candidates = await discoverCoreProcesses()
   if (candidates.length === 0) {
-    throw new Error('没有找到带 -ext-ctl-pipe 参数的 Mihomo 进程。请确认 Clash Party 正在运行且 Smart Core 已启用。')
+    throw new Error('未能从 Mihomo 进程参数或匹配的 Clash Party Portable 日志中找到有效 IPC 管道。请确认 Clash Party 正在运行且 Smart Core 已启用。')
   }
 
   const errors = []
