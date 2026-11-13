@@ -83,6 +83,7 @@ function normalizeWeightEntries(payload) {
     })
   }
   if (!record(payload)) return []
+  if (Array.isArray(payload.weights)) return normalizeWeightEntries(payload.weights)
   if (record(payload.weights)) return normalizeWeightEntries(payload.weights)
   return Object.entries(payload).flatMap(([name, rawWeight]) => {
     const weight = Number(rawWeight)
@@ -293,7 +294,8 @@ function weightPayloadDiagnostics(payload) {
     return {
       responseShape: Object.keys(payload).length > 0 ? 'object' : 'empty-object',
       rawEntryCount: Object.keys(payload).length,
-      entryFieldNames: Object.keys(payload).filter((key) => safeFieldNames.has(key)).sort(),
+      // Object keys may be raw proxy names; never include them in diagnostics.
+      entryFieldNames: [],
     }
   }
   return {
