@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  createLocalProviderMap,
   normalizeMihomoVersion,
   parsePipePath,
   parsePipePathsFromLog,
@@ -281,4 +282,45 @@ test('unwraps wrapped Smart weight arrays without returning object-map proxy nam
   assert.equal(mapInventory.smartGroups[0].weightEntryCount, 1)
   assert.deepEqual(mapInventory.smartGroups[0].weightEntryFieldNames, [])
   assert.equal(JSON.stringify(mapInventory).includes('private-node-label'), false)
+})
+
+
+test('local provider map aligns anonymous IDs with local labels without changing public inventory', () => {
+  const providers = { providers: {
+    'EdgeTunnel subscription': {
+      proxies: [
+        { name: 'CF-01', type: 'VLESS' },
+        { name: 'internal group', type: 'Selector' },
+      ],
+    },
+    'My VPS': {
+      proxies: [{ name: 'VPS-01', type: 'VLESS' }],
+    },
+  } }
+  const proxies = { proxies: {
+    'internal group': { type: 'Selector', all: ['CF-01'] },
+  } }
+  const localMap = createLocalProviderMap(providers, proxies)
+  const publicInventory = summarizeProxyProviders(providers, proxies)
+
+  assert.deepEqual(localMap, [
+    {
+      id: 'provider-01',
+      localName: 'EdgeTunnel subscription',
+      recordCount: 2,
+      terminalNodeCount: 1,
+      vlessTerminalNodeCount: 1,
+      groupEntryCount: 1,
+    },
+    {
+      id: 'provider-02',
+      localName: 'My VPS',
+      recordCount: 1,
+      terminalNodeCount: 1,
+      vlessTerminalNodeCount: 1,
+      groupEntryCount: 0,
+    },
+  ])
+  assert.equal(JSON.stringify(publicInventory).includes('EdgeTunnel subscription'), false)
+  assert.equal(JSON.stringify(publicInventory).includes('My VPS'), false)
 })
