@@ -4643,3 +4643,31 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. No selector changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change was made.
+
+## 281. Correct inactive Provider member correlation in network monitor — 2026-11-13 (America/Los_Angeles)
+
+### Verified repository state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28): Open / Draft; base `main`; feature branch `feat/home-network-route-monitor`.
+- Latest feature SHA: `d8abfb7d798baf06fd3c0d8fefe928d9936210c`; branch comparison is 15 commits ahead / 0 behind `main`.
+- The owner's Windows diagnostic at `bb9d655c399542feb9579d6bc42a2d01d3d0704d` connected read-only and returned 3 providers / 8 provider records. This did not yet distinguish provider group entries from terminal proxy nodes, and its Smart membership association was not accepted as final evidence.
+
+### Completed
+- In `scripts/network-monitor/core.mjs`, distinguish provider terminal proxy nodes from nested Smart/Selector group records. Report total provider records, terminal-node counts and group-entry counts separately.
+- Resolve Smart membership using provider-owned terminal-node names as well as the active `/proxies` graph. This handles inactive provider nodes that are absent from the active proxy map.
+- Record only the Smart weight response shape/count and allowlisted field names; never return raw values or proxy-name keys from object-map payloads.
+- Corrected the false `weightsAvailable` indication for empty weight responses.
+- Added tests for nested group records, empty weights, wrapped array responses and object-map redaction.
+- Files: `scripts/network-monitor/core.mjs`, `tests/network-monitor-diagnostics.test.mjs`, `docs/operations/network-route-monitor.md`.
+
+### Validation
+- Exact prior head `07672fb9deaf836fe26343d50366e40c6d76bed8`: CI run [43342372457](https://github.com/alaxee99/Alaxee-start/actions/runs/43342372457) failed in unit tests (221 passed / 1 failed). The failing assertion exposed that a Smart member may be a provider-owned inactive node absent from `/proxies`; the test expected one terminal Smart member but the implementation returned zero.
+- Virtual QA run [43342372545](https://github.com/alaxee99/Alaxee-start/actions/runs/43342372545) passed on that exact prior head, including exact Preview resolution and Chromium browser QA.
+- Fix commit `d8abfb7d798baf06fd3c0d8fefe928d9936210c` is now the feature head. Its CI / Preview / Virtual QA records were not yet available at the single exact-SHA status check; do not reuse previous results.
+- Owner Windows runtime has not yet been rerun against `d8abfb7`; current provider leaf counts, Smart correlation and weight shape remain pending.
+
+### Next action
+- Verify CI / Preview / Virtual QA once for exact feature head `d8abfb7d798baf06fd3c0d8fefe928d9936210c`; after relevant checks pass, update the owner's local feature branch and rerun the read-only diagnostic.
+
+### Safety
+- Keep PR #28 Draft and unmerged. No selector changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
