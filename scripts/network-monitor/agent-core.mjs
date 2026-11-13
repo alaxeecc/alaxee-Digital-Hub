@@ -26,6 +26,25 @@ export const ALLOWED_ORIGINS = Object.freeze([
   'http://127.0.0.1:5173',
 ])
 
+export function selectUniqueActiveCoreCandidate(candidates) {
+  const eligible = (Array.isArray(candidates) ? candidates : []).filter((candidate) =>
+    candidate &&
+    String(candidate.name ?? '').toLowerCase() === 'mihomo-smart.exe' &&
+    Number.isSafeInteger(Number(candidate.processId)) &&
+    Number(candidate.processId) > 0 &&
+    typeof candidate.pipePath === 'string' &&
+    candidate.pipePath.length > 0,
+  )
+  const processIds = new Set(eligible.map((candidate) => Number(candidate.processId)))
+  if (processIds.size === 0) throw new Error('active_mihomo_core_unavailable')
+  if (processIds.size > 1) throw new Error('active_mihomo_core_not_unique')
+
+  return eligible.sort((a, b) =>
+    Number(a.sourceRank ?? 1) - Number(b.sourceRank ?? 1) ||
+    String(b.lastWriteUtc ?? '').localeCompare(String(a.lastWriteUtc ?? '')),
+  )[0]
+}
+
 export function isAllowedOrigin(origin, allowedOrigins = ALLOWED_ORIGINS) {
   return typeof origin === 'string' && allowedOrigins.includes(origin)
 }

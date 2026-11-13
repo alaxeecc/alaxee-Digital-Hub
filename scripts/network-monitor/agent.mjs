@@ -1,6 +1,6 @@
 import { spawn, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { createServer } from 'node:http'
+import { createServer, request as requestHttp } from 'node:http'
 import { createHash, randomBytes } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { access, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
@@ -37,6 +37,7 @@ import {
   getRuleHitCount,
   parseCurlResult,
   isAllowedOrigin,
+  selectUniqueActiveCoreCandidate,
 } from './agent-core.mjs'
 
 const execFileAsync = promisify(execFile)
@@ -369,12 +370,67 @@ async function requestControllerVersion(port, secret) {
   return response.json()
 }
 
+function probeMihomoCoreVersion(candidate) {
+  return new Promise((resolve, reject) => {
+    if (!candidate?.pipePath) {
+      reject(new Error('mihomo_ipc_path_unavailable'))
+      return
+    }
+    const request = requestHttp({
+      socketPath: candidate.pipePath,
+      path: '/version',
+      method: 'GET',
+      headers: { Host: 'localhost', Accept: 'application/json' },
+      timeout: 1800,
+    }, (response) => {
+      let body = ''
+      response.setEncoding('utf8')
+      response.on('data', (chunk) => {
+        if (body.length + chunk.length > 16 * 1024) {
+          request.destroy(new Error('mihomo_version_response_too_large'))
+          return
+        }
+        body += chunk
+      })
+      response.on('end', () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          reject(new Error('mihomo_version_unavailable'))
+          return
+        }
+        try {
+          const payload = JSON.parse(body)
+          if (typeof payload?.version !== 'string' || !payload.version.trim()) {
+            reject(new Error('mihomo_version_invalid'))
+            return
+          }
+          resolve(candidate)
+        } catch {
+          reject(new Error('mihomo_version_invalid'))
+        }
+      })
+    })
+    request.on('timeout', () => request.destroy(new Error('mihomo_version_timeout')))
+    request.on('error', reject)
+    request.end()
+  })
+}
+
+async function findUniqueActiveSmartCore(candidates) {
+  const smartCandidates = candidates.filter((candidate) => String(candidate.name).toLowerCase() === 'mihomo-smart.exe')
+  const verified = (await Promise.all(smartCandidates.map(async (candidate) => {
+    try {
+      return await probeMihomoCoreVersion(candidate)
+    } catch {
+      return null
+    }
+  }))).filter(Boolean)
+  return selectUniqueActiveCoreCandidate(verified)
+}
+
 async function startSidecar() {
   if (process.platform !== 'win32') throw new Error('windows_only')
   const candidates = await discoverCoreProcesses()
-  const smartCores = candidates.filter((candidate) => candidate.name.toLowerCase() === 'mihomo-smart.exe')
-  if (smartCores.length !== 1) throw new Error('active_mihomo_core_not_unique')
-  const mainCore = smartCores[0]
+  const mainCore = await findUniqueActiveSmartCore(candidates)
   if (!Number.isInteger(mainCore.processId) || mainCore.processId <= 0) throw new Error('active_mihomo_pid_unavailable')
   if (!(await probeTcp(MAIN_PROXY_PORT, 800))) throw new Error('vps_proxy_port_not_ready')
 

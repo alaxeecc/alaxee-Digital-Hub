@@ -93,6 +93,7 @@ function handlePermissionChange() {
 function mapErrorMessage(reason: string) {
   const messages: Record<string, string> = {
     active_mihomo_core_not_unique: '检测到多个 Mihomo Core，已停止启动以避免连接错误实例。',
+    active_mihomo_core_unavailable: '无法确认唯一运行中的 Mihomo Smart Core，监测已停止。',
     vps_profile_or_core_changed: '检测到 VPS 当前配置已变化，监测已自动停止。',
     vps_core_restarted_or_stopped: '检测到 VPS Core 已重启或停止，监测已自动停止。',
     vps_core_identity_unavailable: '无法确认当前 VPS Core 身份，监测已停止。',
