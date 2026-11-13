@@ -5299,3 +5299,27 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - Temporary EdgeTunnel activation was limited to live read-only inventory. No manual subscription refresh, selector/rule change, mass health check, speed test, Production, DNS, database/schema/RLS or legacy-site change. PR #28 stays Draft / unmerged.
 
+
+## 311. Confirm VPS restoration and assess isolated EdgeTunnel runtime — 2026-11-13 (America/Los_Angeles)
+
+### Owner confirmation
+- Owner reports the original `Alaxee VPS` profile has been restored after the temporary EdgeTunnel runtime inspection. This is owner-reported; no additional runtime switch or diagnostic was performed after restoration.
+
+### Architecture findings
+- EdgeTunnel runtime contains two Smart groups derived from the source profile's URLTest and LoadBalance groups. Clash Party v2.0.4's built-in Smart override converts URLTest/LoadBalance group types to Smart and updates group/rule references. Source: [smartOverride.ts](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/config/smartOverride.ts).
+- Both EdgeTunnel Smart weight endpoints returned empty arrays in the owner's runtime snapshot. The live provider inventories duplicate all 99 VLESS node labels across multiple Compatible providers; runtime `provider-name` was not available to uniquely attribute the Smart members. This does not establish independent route ownership.
+- Clash Party v2.0.4 `generateProfile` supports an explicit `profileId` and `outputPath`, and `updateRuntimeConfig: false` prevents replacing its in-memory active runtime configuration. It applies the selected profile's overrides and built-in Smart override before writing the generated config. Source: [factory.ts](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/core/factory.ts).
+- The core launcher uses an independent working directory and a per-process IPC path, but its normal setup also performs DNS/TUN/system operations. A sidecar must therefore use its own work directory/IPC path, explicit loopback-only inbound proxy, TUN disabled, isolated cache/assets and bounded lifecycle; it must not reuse the standard startup routine or modify system DNS/routes.
+- Feasibility is not yet proven on the owner's installation. In particular, the status of `diffWorkDir`, generated profile work files, custom JS overrides and resource files must be checked locally before any sidecar process is launched.
+
+### Validation and canonical state
+- Feature branch `feat/home-network-route-monitor` remains at `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-SHA CI [43364204834](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204834) and Virtual QA [43364204555](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204555) remain successful for the feature head; 232 unit tests and 63 Playwright tests passed; Preview [https://b6ba68c1.alaxee-start.pages.dev](https://b6ba68c1.alaxee-start.pages.dev) matches that SHA.
+- `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. Integration branch advances only through this shared checkpoint commit.
+
+### Next action
+- Run one local read-only sidecar preflight while `Alaxee VPS` is active: identify the exact Portable root, verify the Smart core binary and generated EdgeTunnel config cache locations, read only the `diffWorkDir` boolean and override counts/override type metadata, and check whether isolated work assets are available. Do not execute overrides, generate config, launch a second core, open listeners, change profiles, or run tests yet.
+
+### Safety
+- Alaxee VPS restored per owner report. No new profile switch, subscription refresh, selector/rule change, mass health check, speed test, sidecar process, persistent service, system proxy/TUN/DNS change, database/schema/RLS, Production, DNS record or legacy-site change. PR #28 remains Draft / unmerged.
+
