@@ -1,4 +1,4 @@
-# ALAXEE Start — Cloudflare Smart vs VPS network monitor
+# ALAXEE Start — Cloudflare vs VPS network monitor
 
 ## Product placement
 
@@ -44,7 +44,7 @@ A runtime provider can be linked to a Smart group only when ownership evidence i
 
 ## Real-time behavior contract
 
-- Current recommendation and route latency use fresh local measurements. Latency/health refreshes while the Home card is visible, targeting a 10-second interval; a sample older than 30 seconds is not eligible for a recommendation and must display as stale/unknown.
+- Current recommendation and route latency use fresh local measurements. The local Agent owns the 10-second measurement cadence; the browser may poll while the tab is in the background. A hidden tab must not actively stop the Sidecar. A sample older than 30 seconds is not eligible for a recommendation and must display as stale/unknown.
 - Download Mbps is an active measurement, not a passive API statistic. It must never be fabricated from Smart weights, VPS NIC traffic or aggregate Mihomo traffic. Short paired tests may run only under a traffic-safety policy; live measurements expire after 180 seconds and are excluded from recommendations when stale.
 - Do not continuously download test data every second. Speed-test cadence and payload must balance freshness with bandwidth use and pause while user traffic is active.
 - The original inventory stage was read-only. Live measurements are isolated in the Windows companion bridge described below; provider refresh, mass health-check triggers and selector changes remain prohibited.
@@ -54,7 +54,7 @@ Paired downloads use the same fixed URL and byte range through both local proxy 
 
 ## UI and data
 
-- Home shows only Cloudflare Smart vs VPS VLESS, each with last measured Mbps and timestamp, plus a winner when there is a valid same-window comparison.
+- Home compares Cloudflare vs VPS VLESS, each with last measured Mbps and timestamp, plus a winner when there is a valid same-window comparison. The Cloudflare label is the user-facing route name; the local Mihomo Smart selection group remains an internal routing detail.
 - Smart's node weight is supplemental diagnostic context, not a speed metric.
 - Start can store only a small latest snapshot in the authenticated user's cloud account. Do not store subscription URLs, proxy UUIDs, server addresses, controller secrets, or complete local config. Stale snapshots must be labeled stale.
 - No additional cloud resource, paid service, production deployment, or database migration is applied without the owner's explicit approval.
@@ -111,13 +111,13 @@ A profile's saved YAML can establish the existence of cached `proxies`, `proxy-p
 
 The current Home implementation adds a compact route strip to the Home toolbar and uses a Windows-local companion process. Measurements remain local; no metric is uploaded to Supabase or Cloudflare.
 
-- Launch once per Windows session with `pwsh -File scripts/network-monitor/start-agent.ps1`. Stop gracefully with `pwsh -File scripts/network-monitor/stop-agent.ps1`. The launcher uses Node.js 22.12+, starts the process hidden, and stores only its PID/log files under `%LOCALAPPDATA%\\ALAXEE\\NetworkMonitor`. It does not install a service, login task, scheduled task or autostart entry.
+- Install hidden per-user Windows logon startup once with `pwsh -File scripts/network-monitor/start-agent.ps1 -InstallAutostart`. This registers a standard-user Task Scheduler entry for the current Windows account and starts the loopback-only Agent immediately; it does not require administrator privileges and launches PowerShell hidden. Remove the startup entry with `pwsh -File scripts/network-monitor/start-agent.ps1 -UninstallAutostart`. Start or stop the Agent manually with `pwsh -File scripts/network-monitor/start-agent.ps1` and `pwsh -File scripts/network-monitor/stop-agent.ps1`. The launcher uses Node.js 22.12+ and stores only its PID/log files under `%LOCALAPPDATA%\\ALAXEE\\NetworkMonitor`.
 - The companion binds only to `127.0.0.1:17438`. It accepts exact ALAXEE Start production/branch-preview and local-development origins, validates the Host header, and exposes fixed status/start/stop/shutdown operations. It never exposes the Mihomo Controller API or accepts arbitrary URLs.
-- The Home button requests the browser's `loopback-network` Local Network Access permission from a user gesture. Public web pages must be served over HTTPS. Current Chrome-based browsers use the Local Network Access permission gate and standard CORS; deprecated PNA headers are not used.
+- The first browser Local Network Access grant must be performed from a user gesture. After that grant is saved, Home automatically connects when it mounts and retries if the local Agent is still starting. Public web pages must be served over HTTPS. Current Chrome-based browsers use the Local Network Access permission gate and standard CORS; deprecated PNA headers are not used.
 - The companion starts the already validated EdgeTunnel sidecar only while Home sends a heartbeat. The sidecar has a temporary loopback-only Controller with a random in-memory secret; only the companion reads it. It injects fixed DOMAIN rules for the two measurement hosts, uses the unchanged saved config SHA-256, and stops only the Core process it started. The original Smart Core is revalidated on each measurement cycle through the exact named-pipe IPC endpoint and version captured at startup; it does not treat a Windows `EPERM` process-query result as proof that the Core exited. If that IPC identity stops responding or changes, the current Clash Party Profile is not `Alaxee VPS`, the saved Sidecar fingerprint does not match, a port is occupied, or required resources are missing, monitoring fails closed.
 - HTTPS TTFB is sampled every 10 seconds through VPS port 7890 and EdgeTunnel Smart port 17890. Each sample is a fresh HTTPS process; every EdgeTunnel sample is accepted only when the temporary Smart DOMAIN rule hit counter increases.
 - Download throughput is sampled every 120 seconds with a 2 MiB HTTP Range request per route against the same US-West OVH test object. Before each pair, Windows network-interface byte counters are sampled for 3 seconds. The pair is skipped if traffic exceeds 512 KiB/s or the counters are unavailable. The monitor does not generate continuous downloads.
 - Latency samples expire after 30 seconds; download samples expire after 180 seconds. A download sample and recommendation are also invalidated while the network is busy or its idle state cannot be confirmed. Only fresh samples from a common window can produce a recommendation.
-- The browser polls the local companion while Home is visible. Navigating away or hiding the page releases the Sidecar; a missed heartbeat also stops it after 35 seconds. Metrics remain only in the companion's process memory and are discarded when it exits. No user profile, node label, IP, UUID, credential, Controller secret or raw config is sent to the browser or cloud.
+- The browser polls the local companion while the Home tab remains open, including when the tab is hidden. Hiding the tab does not release the Sidecar. Leaving/unmounting Home sends an explicit stop; if the browser crashes or stops heartbeats, the Agent uses a 180-second idle timeout as a cleanup fallback. Hidden-tab timer throttling is therefore tolerated without keeping an orphaned Sidecar indefinitely. Metrics remain only in the companion's process memory and are discarded when it exits. No user profile, node label, IP, UUID, credential, Controller secret or raw config is sent to the browser or cloud.
 
 The current companion targets the verified local Sidecar config SHA-256 `5e7cd1fbc675e7d48bf8b34b82df48ed02ca9447372d5fea3cc59c95c1a4f6de` and the `Alaxee VPS` current main Profile. Rebuild/requalify the sidecar before changing either profile or runtime asset. The one-shot baseline (EdgeTunnel Smart: 1190.13 ms / 35.50 Mbps; VPS VLESS: 1509.58 ms / 2.38 Mbps) is historical context only and is not hard-coded into Home.
