@@ -61,7 +61,7 @@ test('revalidates the original Smart Core by PID, named pipe and version', () =>
   const originalIdentity = {
     name: 'mihomo-smart.exe',
     processId: 12260,
-    pipePath: String.raw`\\\\.\\pipe\\MihomoParty\\mihomo-user-session-12260`,
+    pipePath: '\\\\.\\pipe\\MihomoParty\\mihomo-user-session-12260',
     version: 'alpha-smart-77af480',
   }
 
@@ -72,7 +72,7 @@ test('revalidates the original Smart Core by PID, named pipe and version', () =>
   }), false)
   assert.equal(matchesMihomoCoreIdentity(originalIdentity, {
     ...originalIdentity,
-    pipePath: String.raw`\\\\.\\pipe\\MihomoParty\\mihomo-user-session-18888`,
+    pipePath: '\\\\.\\pipe\\MihomoParty\\mihomo-user-session-18888',
   }), false)
   assert.equal(matchesMihomoCoreIdentity(originalIdentity, {
     ...originalIdentity,
