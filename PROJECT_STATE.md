@@ -5486,3 +5486,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, modify production database/schema/RLS, DNS, system proxy/TUN/routes, or start cloud metric upload without separate explicit authorization.
+
+## 320. Prioritize paired download speed in Home route monitor — 2026-11-13 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 11/13/2026, 06:59 America/Los_Angeles.
+- Goal: Identify the faster route on the owner's actual Windows network path. Home presents the recommendation first, followed by Cloudflare and VPS measurements, with download throughput as the primary metric and HTTPS TTFB as a tie-breaker.
+- Canonical state: `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), branch `feat/home-network-route-monitor`, head `326780b5733a0d3590550f3796e3765bceb1fef0`, Open / Draft / unmerged.
+- Completed on the feature branch:
+  - `src/pages/HomePage.vue` and `src/components/home/NetworkRouteMonitor.vue`: move the monitor out of the narrow toolbar into a full-width panel; show the current recommendation at the top, then Cloudflare/VPS comparison cards; display download Mbps before HTTPS TTFB.
+  - `scripts/network-monitor/agent-core.mjs`: 1 MiB HTTP Range sample per route every 15 minutes (2 MiB per paired round); download samples expire after 20 minutes. A 10% download advantage selects the faster-download route; when downloads are within 10%, fresh HTTPS TTFB can break the tie. If the metrics conflict, the download winner remains recommended and the UI explains the latency tradeoff.
+  - `scripts/network-monitor/agent.mjs` / `agent-core.mjs`: keep only the last three complete successful Cloudflare/VPS download pairs and calculate both medians from the same rounds. Busy or unknown local traffic pauses new downloads while a still-fresh prior paired result remains visible. Incomplete or stale pairs do not enter the recommendation.
+  - Traffic guard remains at 512 KiB/s. Theoretical payload budget: about 192 MiB/day at 24-hour operation, or 64 MiB/day at 8 hours/day. Metrics remain in local Agent memory; no cloud upload or database change.
+  - Existing hidden per-user logon startup and background-tab lifecycle code remains in the PR; neither the logon task nor the updated Agent has yet been installed on the owner's Windows machine.
+- Validation for exact SHA `326780b5733a0d3590550f3796e3765bceb1fef0`:
+  - CI run [#515](https://github.com/alaxee99/Alaxee-start/actions/runs/43447592463): in progress.
+  - Virtual QA run [#403](https://github.com/alaxee99/Alaxee-start/actions/runs/43447592152): pending.
+  - Cloudflare Pages exact-SHA Preview: build in progress (`ac0c5090-7861-43e3-8037-d21e7d8c0a7d`); browser review URL after deployment is [stable branch Preview](https://feat-home-network-route-moni.alaxee-start.pages.dev).
+  - The immediately preceding SHA `801516cf0b4c8d40fac8563c5f25f32510c19de0` had one unit-test failure because its busy-state test still expected stale data to be erased. Commit `326780b5733a0d3590550f3796e3765bceb1fef0` corrects that expectation and additionally changes the implementation to retain only complete paired samples. This correction is not yet validated by the in-flight CI/QA.
+  - Earlier SHA `a1d54fac978773cdbfa18aaa0019cfe15928b8a8` passed 244/244 unit tests and 63/63 Playwright tests; those results do not apply to the current head.
+- Remaining owner-device validation: update the detached Windows worktree to the exact passing SHA, restart only the ALAXEE Agent gracefully, install the hidden current-user logon task, then verify auto-connect, background-tab continuity, actual paired Mbps, and CPU/RAM usage. Do not ask the owner to install an unvalidated SHA.
+- Next action: inspect the exact-SHA CI, Preview and Virtual QA results once they complete; only then provide the Windows update / autostart installation step.
+- Safety: PR #28 remains Draft / unmerged. `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. No Production deployment, database/schema/RLS, DNS, Windows service, persistent proxy, TUN, system DNS or route change was made.
