@@ -272,9 +272,12 @@ function proxyProviderMap(payload) {
  * object in the normal diagnostic JSON or send it to cloud services.
  */
 export function createLocalProviderMap(providerPayload, proxyPayload) {
-  if (!record(providerPayload) || !record(providerPayload.providers)) return []
+  if (!record(providerPayload) || !record(providerPayload.providers)) {
+    return { providers: [], smartMembership: [] }
+  }
+
   const proxyMap = getProxyMap(proxyPayload)
-  return Object.entries(proxyProviderMap(providerPayload))
+  const entries = Object.entries(proxyProviderMap(providerPayload))
     .filter(([, provider]) => record(provider))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([name, provider], index) => {
@@ -284,13 +287,73 @@ export function createLocalProviderMap(providerPayload, proxyPayload) {
       const terminalNodes = nodes.filter((node) => !isProviderGroupEntry(node, proxyMap))
       return {
         id: 'provider-' + String(index + 1).padStart(2, '0'),
-        localName: sanitizeProxyName(name),
-        recordCount: nodes.length,
-        terminalNodeCount: terminalNodes.length,
-        vlessTerminalNodeCount: terminalNodes.filter((node) => normalType(node.type) === 'vless').length,
-        groupEntryCount: nodes.length - terminalNodes.length,
+        name,
+        nodeNames: new Set(terminalNodes.map((node) => node.name)),
+        provider,
+        nodes,
+        terminalNodes,
       }
     })
+
+  const nameOwners = new Map()
+  for (const entry of entries) {
+    for (const nodeName of entry.nodeNames) {
+      const owners = nameOwners.get(nodeName) ?? []
+      owners.push(entry.id)
+      nameOwners.set(nodeName, owners)
+    }
+  }
+  const providersByName = new Map(entries.map((entry) => [entry.name, entry.id]))
+  const allTerminalNames = new Set(nameOwners.keys())
+
+  const providers = entries.map((entry) => {
+    const provider = entry.provider
+    const duplicates = [...entry.nodeNames]
+      .filter((nodeName) => (nameOwners.get(nodeName)?.length ?? 0) > 1)
+    return {
+      id: entry.id,
+      localName: sanitizeProxyName(entry.name),
+      vehicleType: String(provider.vehicleType ?? provider.type ?? 'unknown').slice(0, 32),
+      recordCount: entry.nodes.length,
+      terminalNodeCount: entry.terminalNodes.length,
+      vlessTerminalNodeCount: entry.terminalNodes.filter((node) => normalType(node.type) === 'vless').length,
+      groupEntryCount: entry.nodes.length - entry.terminalNodes.length,
+      duplicateNodeNameCount: duplicates.length,
+      hasUpdatedAt: typeof provider.updatedAt === 'string' && provider.updatedAt.length > 0,
+      hasSubscriptionInfo: record(provider.subscriptionInfo),
+    }
+  })
+
+  const smartMembership = Object.entries(proxyMap)
+    .filter(([name, item]) => record(item) && isSmartGroup(name, item))
+    .map(([groupName], index) => ({
+      label: 'Cloudflare Smart ' + (index + 1),
+      members: [...collectLeafNames(groupName, proxyMap, allTerminalNames)].map((nodeName) => {
+        const activeProxy = proxyMap[nodeName]
+        const explicitProviderName = typeof activeProxy?.['provider-name'] === 'string'
+          ? activeProxy['provider-name']
+          : ''
+        const explicitProviderId = explicitProviderName
+          ? providersByName.get(explicitProviderName) ?? null
+          : null
+        const candidateProviderIds = nameOwners.get(nodeName) ?? []
+        return {
+          activeProxyPresent: Boolean(activeProxy),
+          activeProxyProviderNameField: !activeProxy
+            ? 'inactive'
+            : !Object.prototype.hasOwnProperty.call(activeProxy, 'provider-name')
+              ? 'missing'
+              : explicitProviderName
+                ? explicitProviderId ? 'matched' : 'unmatched'
+                : 'empty',
+          explicitProviderId,
+          candidateProviderIds,
+          candidateCount: candidateProviderIds.length,
+        }
+      }),
+    }))
+
+  return { providers, smartMembership }
 }
 
 const PROVIDER_GROUP_TYPES = new Set([
