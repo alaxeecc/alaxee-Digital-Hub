@@ -4671,3 +4671,19 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - Keep PR #28 Draft and unmerged. No selector changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
+## 282. Validate provider-leaf correlation fix and unlock Windows runtime rerun — 2026-11-13 (America/Los_Angeles)
+
+### Exact-SHA validation
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28): Open / Draft / unmerged; branch `feat/home-network-route-monitor`; exact head `d8abfb7d798baf06fd3c0d8fefe928d9936210c0`; base `main`.
+- CI run [43343632073](https://github.com/alaxee99/Alaxee-start/actions/runs/43343632073): success. Unit tests: 222 passed / 0 failed; typecheck and production build completed successfully.
+- Virtual QA run [43343631980](https://github.com/alaxee99/Alaxee-start/actions/runs/43343631980): Chromium browser job success. Cloudflare Preview URL `https://21a511ab.alaxee-start.pages.dev`; the workflow verified the embedded `alaxee-build-sha` equals the full expected commit `d8abfb7d798baf06fd3c0d8fefe928d9936210c0` before running `npm run qa:e2e`.
+- The exact-SHA checks validate repository code and Preview; they do not replace owner Windows runtime verification.
+
+### Next action
+- Owner updates local feature branch to exact SHA `d8abfb7d798baf06fd3c0d8fefe928d9936210c0`, preserving existing untracked local files, and runs the read-only `node scripts/network-monitor/diagnose.mjs` once.
+- Review provider record vs terminal-node counts, Smart membership correlation, weight response shape and unmatched count. Do not infer Cloudflare/VPS identity from provider size alone.
+
+### Safety
+- PR #28 remains Draft and unmerged. No proxy selection changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
