@@ -4864,3 +4864,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. No proxy switch, provider refresh, mass health-check, throughput test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
+
+## 290. Normalize the local subscription metadata flag after CI regression — 2026-11-13 (America/Los_Angeles)
+
+### CI diagnosis and correction
+- Exact feature head `4f21fd5fabd1840ec412f52ef83beefc27228b2c` CI failed one test (224 passed / 1 failed): `createLocalProviderMap` returned `undefined` for `hasSubscriptionInfo` when `subscriptionInfo` was absent because the internal `record()` helper returns the falsy input, not a strict boolean.
+- Corrected the implementation to `Boolean(record(provider.subscriptionInfo))`; the test expectation remains `false`. No test was weakened.
+- Fix commit: `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5`; file `scripts/network-monitor/core.mjs`.
+
+### Current repository state
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged; branch `feat/home-network-route-monitor`; exact head `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5`; base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- CI / Virtual QA results for the immediately previous head are not reusable. The new exact-SHA lookup for `a4d4b7...` returned no workflow records at the first check.
+- Previous-head Virtual QA run `43351266315` was still in progress at its one check (Chromium installation stage); it is an older SHA and must not be used to validate the new head.
+
+### Owner runtime evidence
+- On local SHA `157f085...`, all three providers showed `vehicleType: Compatible`, not HTTP; counts were provider-01=`default` (3 terminal/1 VLESS), provider-02=`PROXY` (2 terminal/1 VLESS), provider-03=`Smart Group` (1 terminal/1 VLESS).
+- The active Smart member is found in 2 Provider candidate lists and the active proxy object has no `provider-name`; it is therefore ambiguous, not safely attributable.
+
+### Next action
+- Verify CI / Preview / Virtual QA once for exact head `a4d4b7bbe8ab6bf5af5d120c6e6924ce40b72bc5`. After all required checks pass, update local Windows branch and run the enhanced local provider diagnostics once; then decide whether the expected EdgeTunnel subscription is absent from this active Mihomo profile or exposed under another supported source.
+
+### Safety
+- PR #28 remains Draft and unmerged. Do not change proxy selection, refresh providers, trigger mass health-check, or run throughput tests until Cloudflare and VPS identities are confirmed. No local service, cloud resources, database/schema/RLS, Production, DNS or legacy-site changes.
