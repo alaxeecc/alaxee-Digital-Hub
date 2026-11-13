@@ -5075,3 +5075,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. Do not switch profiles, refresh subscriptions/providers, change selectors/routing, run throughput tests, install local services, create cloud resources, modify database/schema/RLS, Production, DNS or legacy-site state.
+
+
+## 300. Verify corrected saved-profile inventory on owner Windows — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- Owner fast-forwarded local branch `feat/home-network-route-monitor` to exact SHA `c2342021e5fdbae7fd963933fcd5da3c23287b0a`; tracked working tree remains clean, and existing untracked `dtest.mjs` / `verify.mjs` remain untouched.
+- Read-only inventory now correctly reports saved inactive `edgetunnel` as **99 proxies / 99 VLESS**, 8 proxy groups, 0 proxy-provider definitions, no parsed Smart group. Earlier raw local-only probe independently confirmed all 99 entries have top-level Flow Map `type: vless`.
+- Current saved profile remains `Alaxee VPS` (local profile): 1 proxy / 1 VLESS / 1 group. It is the only selected profile.
+- Saved inactive `一元机场` is a remote profile with a subscription URL, but its readable cached file contains 0 proxies, 0 VLESS and 0 groups. This is cache-only evidence; do not infer that the remote endpoint currently has no nodes.
+- Current Mihomo runtime still describes only `Alaxee VPS`: 1 VLESS leaf, 1 Smart group, Smart member ownership ambiguous across 3 runtime providers; two selectors do not expose independent Smart and VLESS routes; `comparisonReady=false`.
+- No subscription/profile activation, refresh, selector change, proxy switch, speed test or config mutation occurred.
+
+### Live repository state
+- Feature branch `feat/home-network-route-monitor` and PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28): Open / Draft / unmerged; latest feature head `c2342021e5fdbae7fd963933fcd5da3c23287b0a`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-head CI [43360138147](https://github.com/alaxee99/Alaxee-start/actions/runs/43360138147) passed: 230 tests, 0 failures, typecheck and production build success.
+- Exact-head Virtual QA [43360138143](https://github.com/alaxee99/Alaxee-start/actions/runs/43360138143) passed: Preview [https://6454bc8c.alaxee-start.pages.dev](https://6454bc8c.alaxee-start.pages.dev), 63 Playwright tests passed. Artifact upload failed due GitHub artifact storage quota; the workflow remained successful, but no report/screenshots were retained.
+
+### Next action
+- Add a bounded local-only structural summary for EdgeTunnel's 8 cached proxy groups: allowlisted group-type counts plus anonymous per-group proxy-member/reference counts, without printing group names, proxy names, raw YAML values or endpoints. Use it to determine whether a usable selectable route exists in the cached inactive EdgeTunnel profile. Keep the profile inactive; no refresh or measurement yet.
+
+### Safety
+- PR #28 stays Draft / unmerged. Do not activate/switch profiles, refresh subscriptions/providers, alter selectors/routing, run throughput tests, install a local service, create cloud resources, change database/schema/RLS, Production, DNS or legacy-site state.
