@@ -5060,3 +5060,18 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - EdgeTunnel remains an inactive saved profile. Do not switch profiles, refresh subscriptions/providers, change selectors/routing or run throughput tests. PR #28 remains Draft and unmerged.
+
+
+## 299. Validate Flow Map inventory fix on exact feature SHA — 2026-11-13 (America/Los_Angeles)
+
+### Exact-SHA validation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), exact head `c2342021e5fdbae7fd963933fcd5da3c23287b0a`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR remains Open / Draft / unmerged, mergeable.
+- CI run [43360138147](https://github.com/alaxee99/Alaxee-start/actions/runs/43360138147) succeeded: **230 tests passed, 0 failed**, typecheck passed, Vite production build completed.
+- Virtual QA run [43360138143](https://github.com/alaxee99/Alaxee-start/actions/runs/43360138143) succeeded: exact immutable Preview [https://6454bc8c.alaxee-start.pages.dev](https://6454bc8c.alaxee-start.pages.dev), **63 Playwright tests passed**. QA artifact upload failed because GitHub artifact storage quota was exhausted; job remained successful, but no report/screenshot artifact was retained.
+- The exact head is current on the remote feature branch; no result from older SHA is being reused.
+
+### Next action
+- Owner fast-forwards the Windows working copy from its current ancestor to exact `c2342021e5fdbae7fd963933fcd5da3c23287b0a`, preserving untracked `dtest.mjs` / `verify.mjs`, and runs `node .\\scripts\\network-monitor\\diagnose.mjs --show-local-provider-map` once. Confirm local `edgetunnel` inventory reports 99 proxies / 99 VLESS, Alaxee VPS remains the current profile with 1 VLESS, and 一元机场 remains separately represented with its actual cached-file state. No profile activation, subscription refresh or speed test.
+
+### Safety
+- PR #28 remains Draft and unmerged. Do not switch profiles, refresh subscriptions/providers, change selectors/routing, run throughput tests, install local services, create cloud resources, modify database/schema/RLS, Production, DNS or legacy-site state.
