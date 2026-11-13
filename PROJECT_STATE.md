@@ -5240,3 +5240,24 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - PR #28 stays Draft / unmerged. EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing changes, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
 
+
+## 308. Validate owner's EdgeTunnel route-rule inventory — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- Owner fast-forwarded the feature worktree from `3b3e17d1fa4e484e685ac401bafb657f71185536` to exact `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`; untracked `dtest.mjs` / `verify.mjs` were preserved.
+- Inactive saved `edgetunnel` profile cache contains 99 VLESS nodes, no proxy-provider definitions, and 8 groups: 5 Selector, 1 URLTest, 1 Fallback and 1 LoadBalance. It is not the active runtime.
+- Anonymous routing-rule target counts: group-06=9,212 (Selector with two built-in references only), group-08=1,369, group-05=928, group-01=849, group-07=1 default reference; groups 02/03/04=0. No ambiguous group targets were reported.
+- group-07 is the only MATCH/FINAL default target. The bounded diagnostic combines MATCH and FINAL, so the exact rule keyword is not disclosed. The meaning of the high-frequency group-06 built-in policy is not established without exposing local names.
+- Active runtime remains the Alaxee VPS profile. Its Smart member still has ambiguous ownership across three providers, and the active selectors do not expose independent Smart and VLESS routes (`comparisonReady=false`). No speed test, profile activation, subscription refresh or selector change occurred.
+
+### Validation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), exact head `46550bf24ee9b14eba65eb81ee20c3a2fb0f2317`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR remains Open / Draft / unmerged.
+- Exact-SHA CI [43364204834](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204834) and Virtual QA [43364204555](https://github.com/alaxee99/Alaxee-start/actions/runs/43364204555) both succeeded. QA reported 63 Playwright tests passing; Preview [https://b6ba68c1.alaxee-start.pages.dev](https://b6ba68c1.alaxee-start.pages.dev) matched the full SHA.
+- QA screenshots/report were not retained because the GitHub Actions artifact storage quota was exhausted; no screenshot-based manual review is claimed. Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- Obtain explicit owner approval before temporarily activating the saved `edgetunnel` profile to inspect its live Mihomo runtime topology. Switching profiles changes active proxy egress. After approval, keep the operation bounded to read-only runtime inventory and restore `Alaxee VPS`; do not refresh subscriptions, trigger mass health checks, change selectors/rules or perform speed tests without separate authorization.
+
+### Safety
+- PR #28 stays Draft / unmerged. No Production, DNS, database/schema/RLS or legacy-site change. No EdgeTunnel profile activation, subscription refresh, route/selector change or download test is authorized yet.
+
