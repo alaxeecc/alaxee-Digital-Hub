@@ -59,7 +59,7 @@ const state = {
   lastError: null,
   traffic: { state: 'unknown', bytesPerSecond: null },
   latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
-  downloadSamples: { vpsVless: [], edgeTunnelSmart: [] },
+  downloadPairs: [],
 }
 
 let httpServer = null
@@ -623,24 +623,35 @@ async function runDownloadCycle() {
   }
 
   const order = cycleIndex % 2 === 0 ? ['vpsVless', 'edgeTunnelSmart'] : ['edgeTunnelSmart', 'vpsVless']
+  const roundSamples = {}
   let pairedSuccess = true
   for (const route of order) {
     if (!state.sessionActive || !state.sidecarReady) break
     try {
       const sample = await measureRoute(route, 'download')
-      state.downloadSamples[route] = [...(state.downloadSamples[route] ?? []), sample].slice(-3)
+      roundSamples[route] = sample
       if (!sample.success) { state.lastError = sample.error; pairedSuccess = false }
     } catch (error) {
-      state.downloadSamples[route] = [...(state.downloadSamples[route] ?? []), {
+      roundSamples[route] = {
         success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
         ttfbMs: null, throughputMbps: null, responseBytes: null, error: safeErrorCode(error),
-      }].slice(-3)
+      }
       state.lastError = safeErrorCode(error)
       pairedSuccess = false
     }
     await delay(350)
   }
-  if (pairedSuccess && state.sessionActive) state.lastError = null
+
+  const vpsSample = roundSamples.vpsVless
+  const cloudflareSample = roundSamples.edgeTunnelSmart
+  if (state.sessionActive && pairedSuccess && vpsSample?.success && cloudflareSample?.success) {
+    state.downloadPairs = [...(state.downloadPairs ?? []), {
+      sampledAt: Math.max(vpsSample.sampledAt, cloudflareSample.sampledAt),
+      vpsVless: vpsSample,
+      edgeTunnelSmart: cloudflareSample,
+    }].slice(-3)
+    state.lastError = null
+  }
 }
 
 async function monitorTick() {
@@ -675,7 +686,7 @@ async function startSession() {
   if (state.sessionActive) await stopSession('restart')
   if (runtime) await stopSidecar()
   state.latencySamples = { vpsVless: [], edgeTunnelSmart: [] }
-  state.downloadSamples = { vpsVless: [], edgeTunnelSmart: [] }
+  state.downloadPairs = []
   state.sessionActive = true
   state.lastError = null
   state.traffic = { state: 'unknown', bytesPerSecond: null }

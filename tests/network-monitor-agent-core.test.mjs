@@ -192,10 +192,11 @@ test('public status exposes only route metrics and freshness, not local paths or
       vpsVless: [{ success: true, sampledAt: 90_000, ttfbMs: 1500 }],
       edgeTunnelSmart: [{ success: true, sampledAt: 91_000, ttfbMs: 1100 }],
     },
-    downloadSamples: {
-      vpsVless: [{ success: true, sampledAt: 90_000, throughputMbps: 2.5 }],
-      edgeTunnelSmart: [{ success: true, sampledAt: 91_000, throughputMbps: 35 }],
-    },
+    downloadPairs: [{
+      sampledAt: 91_000,
+      vpsVless: { success: true, sampledAt: 90_000, throughputMbps: 2.5 },
+      edgeTunnelSmart: { success: true, sampledAt: 91_000, throughputMbps: 35 },
+    }],
   }, 100_000)
   assert.equal(status.recommendation.route, 'edgeTunnelSmart')
   assert.equal(JSON.stringify(status).includes('controllerSecret'), false)
@@ -213,18 +214,23 @@ test('uses the median of up to three fresh download samples per route', () => {
       vpsVless: [{ success: true, sampledAt: 99_000, ttfbMs: 150 }],
       edgeTunnelSmart: [{ success: true, sampledAt: 99_100, ttfbMs: 170 }],
     },
-    downloadSamples: {
-      vpsVless: [
-        { success: true, sampledAt: 80_000, throughputMbps: 10 },
-        { success: true, sampledAt: 90_000, throughputMbps: 30 },
-        { success: true, sampledAt: 95_000, throughputMbps: 20 },
-      ],
-      edgeTunnelSmart: [
-        { success: true, sampledAt: 80_100, throughputMbps: 8 },
-        { success: true, sampledAt: 90_100, throughputMbps: 9 },
-        { success: true, sampledAt: 95_100, throughputMbps: 10 },
-      ],
-    },
+    downloadPairs: [
+      {
+        sampledAt: 80_100,
+        vpsVless: { success: true, sampledAt: 80_000, throughputMbps: 10 },
+        edgeTunnelSmart: { success: true, sampledAt: 80_100, throughputMbps: 8 },
+      },
+      {
+        sampledAt: 90_100,
+        vpsVless: { success: true, sampledAt: 90_000, throughputMbps: 30 },
+        edgeTunnelSmart: { success: true, sampledAt: 90_100, throughputMbps: 9 },
+      },
+      {
+        sampledAt: 95_100,
+        vpsVless: { success: true, sampledAt: 95_000, throughputMbps: 20 },
+        edgeTunnelSmart: { success: true, sampledAt: 95_100, throughputMbps: 10 },
+      },
+    ],
   }
   const status = buildPublicStatus(state, 100_000)
   assert.equal(status.download.vpsVless.valueMbps, 20)
@@ -233,17 +239,18 @@ test('uses the median of up to three fresh download samples per route', () => {
   assert.equal(status.recommendation.route, 'vpsVless')
 })
 
-test('preserves fresh samples while download testing is paused by busy network activity', () => {
+test('preserves fresh paired samples while download testing is paused by busy or unknown network activity', () => {
   const state = {
     sessionActive: true, sidecarReady: true, lastError: null, traffic: { state: 'busy', bytesPerSecond: 900_000 },
     latencySamples: {
       vpsVless: [{ success: true, sampledAt: 95_000, ttfbMs: 1500 }],
       edgeTunnelSmart: [{ success: true, sampledAt: 96_000, ttfbMs: 1100 }],
     },
-    downloadSamples: {
-      vpsVless: [{ success: true, sampledAt: 95_000, throughputMbps: 2.5 }],
-      edgeTunnelSmart: [{ success: true, sampledAt: 96_000, throughputMbps: 35 }],
-    },
+    downloadPairs: [{
+      sampledAt: 96_000,
+      vpsVless: { success: true, sampledAt: 95_000, throughputMbps: 2.5 },
+      edgeTunnelSmart: { success: true, sampledAt: 96_000, throughputMbps: 35 },
+    }],
   }
   const busy = buildPublicStatus(state, 100_000)
   assert.equal(busy.download.vpsVless.valueMbps, 2.5)
@@ -251,6 +258,7 @@ test('preserves fresh samples while download testing is paused by busy network a
   assert.equal(busy.recommendation.route, 'edgeTunnelSmart')
   state.traffic = { state: 'unknown', bytesPerSecond: null }
   const unknown = buildPublicStatus(state, 100_000)
-  assert.equal(unknown.download.vpsVless.freshness, 'unknown')
-  assert.equal(unknown.recommendation.route, 'unknown')
+  assert.equal(unknown.download.vpsVless.freshness, 'fresh')
+  assert.equal(unknown.download.vpsVless.valueMbps, 2.5)
+  assert.equal(unknown.recommendation.route, 'edgeTunnelSmart')
 })

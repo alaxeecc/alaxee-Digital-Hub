@@ -237,23 +237,39 @@ export function buildPublicStatus(state, now = Date.now()) {
       freshness: latestLatency ? 'fresh' : 'stale',
       sampleCount: latencySamples.length,
     }
+  }
 
-    const downloadAttempts = state.downloadSamples[route] ?? []
-    const validDownloads = downloadAttempts
-      .filter((sample) => sample?.success && getFreshness(sample.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) === 'fresh')
-      .slice(-3)
-    const latestDownload = validDownloads.at(-1)
-    const previousSuccess = [...downloadAttempts].reverse().find((sample) => sample?.success)
-    const downloadFreshness = latestDownload
-      ? 'fresh'
-      : previousSuccess ? getFreshness(previousSuccess.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) : 'unknown'
+  // Keep only complete successful Cloudflare/VPS pairs, so route medians
+  // always compare the same three measurement rounds.
+  const downloadPairs = state.downloadPairs ?? []
+  const validPairs = downloadPairs
+    .filter((pair) =>
+      pair?.vpsVless?.success &&
+      pair?.edgeTunnelSmart?.success &&
+      Number.isFinite(pair.sampledAt) &&
+      Number.isFinite(pair.vpsVless.throughputMbps) &&
+      Number.isFinite(pair.edgeTunnelSmart.throughputMbps) &&
+      getFreshness(pair.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) === 'fresh',
+    )
+    .slice(-3)
+  const latestPair = validPairs.at(-1)
+  const previousPair = [...downloadPairs].reverse().find((pair) =>
+    pair?.vpsVless?.success &&
+    pair?.edgeTunnelSmart?.success &&
+    Number.isFinite(pair.sampledAt),
+  )
+  const downloadFreshness = latestPair
+    ? 'fresh'
+    : previousPair ? getFreshness(previousPair.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) : 'unknown'
+
+  for (const route of ['vpsVless', 'edgeTunnelSmart']) {
     download[route] = {
       valueMbps: downloadFreshness === 'fresh'
-        ? median(validDownloads.map((sample) => sample.throughputMbps))
+        ? median(validPairs.map((pair) => pair[route].throughputMbps))
         : null,
-      sampledAt: latestDownload?.sampledAt ?? previousSuccess?.sampledAt ?? null,
+      sampledAt: latestPair?.sampledAt ?? previousPair?.sampledAt ?? null,
       freshness: downloadFreshness,
-      sampleCount: validDownloads.length,
+      sampleCount: validPairs.length,
     }
   }
 
