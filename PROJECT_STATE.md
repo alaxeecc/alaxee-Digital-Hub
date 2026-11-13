@@ -5448,3 +5448,18 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. PR #28 remains Draft and unmerged. No Production deployment, profile switch, subscription refresh, selector change, main Core stop/restart, TUN/system proxy/DNS/route change, Windows service/task installation, database/schema/RLS or DNS change.
 
+## 318. Pass Windows Core IPC identity fix validation — 2026-11-13 (America/Los_Angeles)
+
+### Validation — exact feature SHA `a1d54fac978773cdbfa18aaa0019cfe15928b8a8`
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged to `main`.
+- CI run [#43441584609](https://github.com/alaxee99/Alaxee-start/actions/runs/43441584609): success; 244/244 unit tests passed, `vue-tsc -b` typecheck passed, and Vite production build completed.
+- Cloudflare Pages Preview [https://2e6b1a37.alaxee-start.pages.dev](https://2e6b1a37.alaxee-start.pages.dev) deployed successfully and Virtual QA independently confirmed its embedded build marker equals the full feature SHA.
+- Virtual QA run [#43441584234](https://github.com/alaxee99/Alaxee-start/actions/runs/43441584234): success; 63/63 Chromium Playwright tests passed; QA artifacts uploaded successfully.
+- The code replaces the Windows `process.kill(pid, 0)` liveness guard with revalidation of the same Smart Core PID, named-pipe IPC path and version captured at startup. It retains the Alaxee VPS profile and port guards.
+
+### Next action
+- Update the owner's existing detached Windows worktree to exact SHA `a1d54fac978773cdbfa18aaa0019cfe15928b8a8`, gracefully stop only the existing ALAXEE Agent PID, restart from the updated worktree, then confirm Home connects and completes the first live latency cycle.
+
+### Safety
+- `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. No merge, Production deployment, Profile change, subscription refresh, selector change, main Core stop/restart, TUN/system proxy/DNS/route change, Windows service/task, database/schema/RLS or DNS change.
+
