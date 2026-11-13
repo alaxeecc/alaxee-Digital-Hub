@@ -1,0 +1,133 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
+import {
+  inspectPortableProfileStore,
+  parseProfileIndex,
+  summarizeStoredProfileYaml,
+} from '../scripts/network-monitor/profile-inventory.mjs'
+
+test('parses Clash Party profile index metadata without retaining subscription secrets', () => {
+  const parsed = parseProfileIndex(`current: "cloud-profile"
+items:
+  - id: "cloud-profile"
+    type: remote
+    name: "Cloudflare EdgeTunnel"
+    url: "https://sub.example/private-token"
+    authToken: "secret-auth-token"
+    ageSecretKey: "AGE-SECRET-KEY"
+  - id: vps-profile
+    type: remote
+    name: "VPS VLESS"
+    url: "https://vps.example/private-token"
+`)
+
+  assert.equal(parsed.recognized, true)
+  assert.equal(parsed.current, 'cloud-profile')
+  assert.equal(parsed.items.length, 2)
+  assert.deepEqual(parsed.items.map(({ id, type, name, hasSubscriptionUrl, hasAgeSecretKey }) => ({
+    id, type, name, hasSubscriptionUrl, hasAgeSecretKey,
+  })), [
+    { id: 'cloud-profile', type: 'remote', name: 'Cloudflare EdgeTunnel', hasSubscriptionUrl: true, hasAgeSecretKey: true },
+    { id: 'vps-profile', type: 'remote', name: 'VPS VLESS', hasSubscriptionUrl: true, hasAgeSecretKey: false },
+  ])
+  assert.doesNotMatch(JSON.stringify(parsed), /private-token|secret-auth-token|AGE-SECRET-KEY|https:\/\//)
+})
+
+test('counts only allowlisted structural fields from stored Mihomo YAML', () => {
+  const summary = summarizeStoredProfileYaml(`mixed-port: 7890
+proxies:
+  - name: hidden-cloud-node
+    type: vless
+    server: 203.0.113.10
+    uuid: hidden-uuid
+  - name: hidden-vps-node
+    type: trojan
+proxy-providers:
+  edge-pool:
+    type: http
+    url: https://sub.example/private-token
+  local-cache:
+    type: file
+proxy-groups:
+  - name: secret-smart-name
+    type: smart
+  - name: secret-selector-name
+    type: select
+`)
+
+  assert.equal(summary.state, 'readable')
+  assert.equal(summary.proxyCount, 2)
+  assert.equal(summary.vlessCount, 1)
+  assert.deepEqual(summary.proxyTypeCounts, { VLESS: 1, Trojan: 1 })
+  assert.equal(summary.proxyProviderDefinitionCount, 2)
+  assert.deepEqual(summary.proxyProviderTypeCounts, { HTTP: 1, File: 1 })
+  assert.equal(summary.proxyGroupCount, 2)
+  assert.equal(summary.smartGroupCount, 1)
+  assert.doesNotMatch(JSON.stringify(summary), /hidden-cloud-node|hidden-vps-node|203\.0\.113\.10|hidden-uuid|private-token|secret-smart-name/)
+})
+
+test('does not attempt to parse Age-encrypted profile payloads', () => {
+  assert.deepEqual(summarizeStoredProfileYaml('-----BEGIN AGE ENCRYPTED FILE-----\nsecret payload'), {
+    state: 'age_encrypted',
+  })
+})
+
+test('inspects only indexed Portable profile files and returns a local-only redacted mapping', async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'alaxee-profile-inventory-'))
+  try {
+    const profilesDir = path.join(dataDir, 'profiles')
+    await mkdir(profilesDir)
+    await writeFile(path.join(dataDir, 'profile.yaml'), `current: vps-profile
+items:
+  - id: cloud-profile
+    type: remote
+    name: "Cloudflare EdgeTunnel"
+    url: "https://sub.example/secret-token"
+  - id: vps-profile
+    type: remote
+    name: "VPS VLESS"
+    url: "https://vps.example/secret-token"
+    ageSecretKey: "TOP-SECRET-AGE-KEY"
+`)
+    await writeFile(path.join(profilesDir, 'cloud-profile.yaml'), `proxies:
+  - name: cloud-private-node
+    type: vless
+  - name: cloud-private-node-2
+    type: vless
+proxy-groups:
+  - name: cloud-smart-group
+    type: smart
+`)
+    await writeFile(path.join(profilesDir, 'vps-profile.yaml'), '-----BEGIN AGE ENCRYPTED FILE-----\nencrypted-payload')
+
+    const result = await inspectPortableProfileStore(dataDir)
+    assert.equal(result.state, 'available')
+    assert.equal(result.summary.profileCount, 2)
+    assert.equal(result.summary.remoteProfileCount, 2)
+    assert.equal(result.summary.currentProfileIndex, 'profile-02')
+    assert.equal(result.summary.readableProfileCount, 1)
+    assert.equal(result.summary.encryptedProfileCount, 1)
+    assert.equal(result.profiles[0].localName, 'Cloudflare EdgeTunnel')
+    assert.equal(result.profiles[0].proxyCount, 2)
+    assert.equal(result.profiles[0].vlessCount, 2)
+    assert.equal(result.profiles[0].smartGroupCount, 1)
+    assert.equal(result.profiles[1].fileState, 'age_encrypted')
+    assert.equal(result.profiles[1].hasAgeSecretKey, true)
+
+    const serialized = JSON.stringify(result)
+    assert.doesNotMatch(serialized, /cloud-profile|vps-profile|sub\.example|vps\.example|secret-token|TOP-SECRET-AGE-KEY|cloud-private-node|encrypted-payload/)
+    assert.doesNotMatch(serialized, /uuid|server|authToken|ageSecretKey/)
+  } finally {
+    await rm(dataDir, { recursive: true, force: true })
+  }
+})
+
+test('fails closed when Portable data directory is unavailable', async () => {
+  const result = await inspectPortableProfileStore('')
+  assert.equal(result.state, 'not_detected')
+  assert.equal(result.summary.profileCount, 0)
+  assert.deepEqual(result.profiles, [])
+})

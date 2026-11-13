@@ -3,6 +3,7 @@ import { promisify } from 'node:util'
 import http from 'node:http'
 import process from 'node:process'
 import { createLocalProviderMap, getProxyMap, normalizeMihomoVersion, parsePipePathsFromLog, summarizeProxyProviders, summarizeProxyTopology } from './core.mjs'
+import { inspectPortableProfileStore } from './profile-inventory.mjs'
 
 const execFileAsync = promisify(execFile)
 const PIPE_DISCOVERY_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
@@ -26,6 +27,19 @@ if ($shortcutFiles.Count -gt 0) {
 }
 
 foreach ($core in $coreProcesses) {
+  $parent = Get-CimInstance Win32_Process -Filter "ProcessId = $($core.ParentProcessId)" -ErrorAction SilentlyContinue
+  $parentExe = [string]$parent.ExecutablePath
+  $portableDataDir = $null
+  if ($parentExe -and (Test-Path -LiteralPath $parentExe)) {
+    $parentAppRoot = Split-Path -Parent $parentExe
+    $portableMarker = Join-Path $parentAppRoot 'PORTABLE'
+    $portableDataCandidate = Join-Path $parentAppRoot 'data'
+    if ((Test-Path -LiteralPath $portableMarker) -and
+        (Test-Path -LiteralPath $portableDataCandidate -PathType Container)) {
+      $portableDataDir = $portableDataCandidate
+    }
+  }
+
   $directMatch = [regex]::Match([string]$core.CommandLine, '(?i)-ext-ctl-pipe(?:\s+|=)\s*"?([^"\s]+)')
   if ($directMatch.Success) {
     $directPipe = $directMatch.Groups[1].Value
@@ -36,6 +50,7 @@ foreach ($core in $coreProcesses) {
         PipePath = $directPipe
         SourceRank = 0
         LastWriteUtc = ''
+        PortableDataDir = $portableDataDir
       })
       continue
     }
@@ -68,6 +83,18 @@ foreach ($core in $coreProcesses) {
         }
       } catch {
         # Ignore shortcuts that cannot be resolved; continue with the parent executable path.
+      }
+    }
+  }
+
+  if (-not $portableDataDir) {
+    foreach ($appRoot in $appRoots) {
+      $portableMarker = Join-Path $appRoot 'PORTABLE'
+      $portableDataCandidate = Join-Path $appRoot 'data'
+      if ((Test-Path -LiteralPath $portableMarker) -and
+          (Test-Path -LiteralPath $portableDataCandidate -PathType Container)) {
+        $portableDataDir = $portableDataCandidate
+        break
       }
     }
   }
@@ -105,6 +132,7 @@ foreach ($core in $coreProcesses) {
           PipePath = $pipePath
           SourceRank = 1
           LastWriteUtc = $logFile.LastWriteTimeUtc.ToString('o')
+          PortableDataDir = $portableDataDir
         })
       }
     }
@@ -163,6 +191,7 @@ async function discoverCoreProcesses() {
       pipePath: parsePipePathsFromLog('Using IPC path: ' + String(item.PipePath ?? ''))[0] ?? null,
       sourceRank: Number(item.SourceRank ?? 1),
       lastWriteUtc: String(item.LastWriteUtc ?? ''),
+      portableDataDir: String(item.PortableDataDir ?? ''),
     }))
     .filter((item) => item.pipePath)
     .sort((a, b) =>
@@ -191,12 +220,15 @@ async function inspectProcess(candidate) {
       // Keep the core and topology result visible if the optional Smart extension is unavailable.
     }
   }
+  const profileStore = await inspectPortableProfileStore(candidate.portableDataDir)
   return {
     coreProcess: candidate.name,
     version: normalizeMihomoVersion(versionPayload),
     topology: summarizeProxyTopology(proxiesPayload, weightsByGroup),
     providerInventory: summarizeProxyProviders(providersPayload, proxiesPayload, weightsByGroup),
+    profileInventory: { state: profileStore.state, summary: profileStore.summary },
     localProviderMap: createLocalProviderMap(providersPayload, proxiesPayload),
+    localProfileInventory: profileStore.profiles,
   }
 }
 
@@ -210,10 +242,12 @@ async function main() {
   for (const candidate of candidates) {
     try {
       const report = await inspectProcess(candidate)
-      const { localProviderMap, ...publicReport } = report
+      const { localProviderMap, localProfileInventory, ...publicReport } = report
       if (process.argv.includes('--show-local-provider-map')) {
         console.error('ALAXEE_LOCAL_PROVIDER_MAP — local terminal only; do not share raw names')
         console.error(JSON.stringify(localProviderMap, null, 2))
+        console.error('ALAXEE_LOCAL_PROFILE_INVENTORY — local terminal only; saved profiles and structural counts')
+        console.error(JSON.stringify({ state: report.profileInventory.state, ...report.profileInventory.summary, profiles: localProfileInventory }, null, 2))
       }
       console.log('ALAXEE_NETWORK_ROUTE_DIAGNOSTIC')
       console.log(JSON.stringify({
@@ -222,7 +256,8 @@ async function main() {
         ...publicReport,
         actionsTaken: [],
         speedTestPerformed: false,
-        credentialsRead: false,
+        secretValuesEmitted: false,
+        rawProfileContentEmitted: false,
         configModified: false,
       }, null, 2))
       return

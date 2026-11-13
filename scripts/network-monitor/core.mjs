@@ -144,7 +144,7 @@ export function summarizeProxyTopology(payload, weightsByGroup = {}) {
       .slice(0, 5)
       .map((entry, weightIndex) => ({ rank: weightIndex + 1, weight: entry.weight }))
     return {
-      label: 'Cloudflare Smart ' + (index + 1),
+      label: 'Smart Group ' + (index + 1),
       type: String(item.type ?? 'unknown'),
       memberCount: childNames(item).length,
       hasCurrentSelection: typeof item.now === 'string' && item.now.length > 0,
@@ -212,7 +212,7 @@ export function summarizeProxyTopology(payload, weightsByGroup = {}) {
         : currentOption?.hasSmartGroup && currentOption.independentVlessCount > 0
           ? 'mixed'
           : currentOption?.hasSmartGroup
-            ? 'cloudflare-smart'
+            ? 'smart-group'
             : currentOption?.independentVlessCount > 0
               ? 'vless'
               : currentOption?.sharedVlessCount > 0
@@ -234,10 +234,10 @@ export function summarizeProxyTopology(payload, weightsByGroup = {}) {
   const comparisonSelectors = routeSelectors.filter((group) => group.canCompareSmartAndVless)
   const comparisonReady = comparisonSelectors.length > 0
   const note = comparisonReady
-    ? '发现同时包含底层节点互不重叠的 Cloudflare Smart 和 VLESS 路线的选择组；仍需验证本机测速与恢复行为。'
+    ? '发现同时包含底层节点互不重叠的 Smart Group 和独立 VLESS 路线的选择组；仍需验证本机测速与恢复行为。'
     : smartMemberVlessNames.size > 0 && independentVlessNames.size === 0
-      ? 'Cloudflare Smart 与直连入口引用同一底层 VLESS 节点；当前只有一条实际线路，不能进行双线路对比。'
-      : '未发现同时包含独立 Cloudflare Smart 和独立 VLESS 路线的现有选择组；不启用双线路切换。'
+      ? 'Smart Group 与现有入口引用同一底层 VLESS 节点；当前运行配置不能进行双线路对比。'
+      : '未发现同时包含独立 Smart Group 和独立 VLESS 路线的现有选择组；不启用双线路切换。'
 
   return {
     smartGroups,
@@ -320,14 +320,14 @@ export function createLocalProviderMap(providerPayload, proxyPayload) {
       groupEntryCount: entry.nodes.length - entry.terminalNodes.length,
       duplicateNodeNameCount: duplicates.length,
       hasUpdatedAt: typeof provider.updatedAt === 'string' && provider.updatedAt.length > 0,
-      hasSubscriptionInfo: Boolean(record(provider.subscriptionInfo)),
+      hasSubscriptionUserInfo: Boolean(record(provider.subscriptionInfo)),
     }
   })
 
   const smartMembership = Object.entries(proxyMap)
     .filter(([name, item]) => record(item) && isSmartGroup(name, item))
     .map(([groupName], index) => ({
-      label: 'Cloudflare Smart ' + (index + 1),
+      label: 'Smart Group ' + (index + 1),
       members: [...collectLeafNames(groupName, proxyMap, allTerminalNames)].map((nodeName) => {
         const activeProxy = proxyMap[nodeName]
         const explicitProviderName = typeof activeProxy?.['provider-name'] === 'string'
@@ -530,7 +530,7 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
       }
 
       return {
-        label: 'Cloudflare Smart ' + (index + 1),
+        label: 'Smart Group ' + (index + 1),
         memberCount: directMemberNames.size,
         leafMemberCount: leafMemberNames.size,
         weightEntryCount: weights.length,

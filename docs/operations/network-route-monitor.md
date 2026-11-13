@@ -34,13 +34,13 @@ The diagnostic locates the running `mihomo-smart.exe` / Mihomo process, extracts
 - `GET /providers/proxies` for the complete loaded provider inventory (including nodes not currently selected)
 - `GET /group/{name}/weights` for detected Smart groups
 
-It reports sanitized core version, provider counts, total records versus terminal proxy-node counts, group-entry counts, node-type totals, provider-to-Smart membership derived from terminal descendants and weight entries, the weight response shape, VLESS topology, and selector readiness. Provider labels and node names remain local-only. Smart weights may arrive as an array or object map. It does not read profile YAML, subscription URLs or UUIDs; it does not modify runtime config, change proxy selection, restart Clash Party, or download test data. Node labels, hostnames, IP addresses, UUIDs and credential-like strings are not included in the report.
+It reports sanitized core version, current-runtime provider counts, terminal-node counts, group-entry counts, node-type totals, Smart membership, VLESS topology and selector readiness. It also inspects the Portable profile index and locally cached profile YAML for structural counts only. Profile URLs, credentials, server addresses, UUIDs, raw proxy names and raw profile contents are never emitted. It does not fetch subscription URLs, decrypt Age-encrypted profiles, modify runtime config, change proxy selection, restart Clash Party or download test data.
 
 ## Next implementation gate
 
 The first required runtime proof is the complete provider inventory. The /proxies endpoint is only the active proxy/group view and must not be treated as a complete subscription inventory. The /providers/proxies endpoint lists loaded providers and their provider-owned proxy arrays, including nodes that are not currently selected. Smart membership is correlated against terminal proxy leaves and parsed weight entries, not nested Smart/Selector group records. Where the active proxy object exposes Mihomo's `provider-name`, it is authoritative; name-only fallback is accepted only when exactly one loaded provider owns that name. Duplicate-name ownership without `provider-name` is reported as ambiguous, never assigned to the first provider. The report separates total provider records from terminal node counts and records only the weight response shape/field names (never node names or raw values).
 
-A provider can be identified as the Cloudflare Smart pool only when Smart group membership or weight entries actually map to it. A one-node provider is only a VPS candidate until the owner's existing VLESS provider relationship confirms it. Provider names, node labels, URLs, hosts, IPs and subscription metadata must never leave the local process.
+A runtime provider can be linked to a Smart group only when ownership evidence is unambiguous. That link alone does not establish that the group is Cloudflare EdgeTunnel or that a separate VPS profile is absent. Provider/profile names, node labels, URLs, hosts, IPs and subscription metadata remain local-only.
 
 ## Real-time behavior contract
 
@@ -85,4 +85,23 @@ The default diagnostic JSON intentionally omits provider names. To help the owne
 node scripts/network-monitor/diagnose.mjs --show-local-provider-map
 ```
 
-This optional flag prints `ALAXEE_LOCAL_PROVIDER_MAP` separately to the local terminal (stderr), including sanitized provider labels, `vehicleType`, whether subscription metadata/update timestamps exist, duplicate node-name counts, and Smart-member ownership diagnostics. It never prints raw proxy/node names, subscription URLs, hosts, IPs, or subscription values. The normal `ALAXEE_NETWORK_ROUTE_DIAGNOSTIC` JSON remains anonymized. A `Compatible` vehicle type is distinct from an HTTP provider; do not classify it as a remote subscription from node count alone.
+This optional flag prints `ALAXEE_LOCAL_PROVIDER_MAP` and `ALAXEE_LOCAL_PROFILE_INVENTORY` separately to the local terminal (stderr). The profile inventory shows sanitized saved-profile labels, current-profile match, profile type, URL/key presence booleans and allowlisted structural counts. It never prints profile IDs, raw node names, subscription URLs, hosts, IPs, credentials or source values. The normal `ALAXEE_NETWORK_ROUTE_DIAGNOSTIC` JSON contains only aggregate profile counts. `hasSubscriptionUserInfo=false` means usage metadata was not exposed by the runtime API; it does not mean there is no subscription.
+
+
+## Saved profiles vs the active Mihomo runtime
+
+The runtime API and the saved profile inventory are different scopes:
+
+- `GET /proxies` and `GET /providers/proxies` describe the one profile currently generated and loaded into the running Mihomo core. They cannot enumerate other profiles saved in Clash Party.
+- Clash Party v2.0.4 Portable stores its profile index in `<app-folder>\\data\\profile.yaml` and profile content in `<app-folder>\\data\\profiles\\<id>.yaml`. The profile index has a `current` value; the core is generated from that selected profile. See the version-pinned [Clash Party Portable path implementation](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/utils/dirs.ts), [profile loader](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/config/profile.ts), and [runtime profile generator](https://github.com/mihomo-party-org/clash-party/blob/v2.0.4/src/main/core/factory.ts).
+- The read-only diagnostic therefore inspects the exact Portable data folder derived from the running core's parent executable and the `PORTABLE` marker. It reads only indexed profile files, does not scan the disk, fetch subscription URLs, change the current profile, restart the core or decrypt Age-encrypted profile files.
+- The profile index's profile names and local structural summaries are printed only to the local terminal. URLs, profile IDs, credentials, server addresses, node names and raw profile contents are not emitted. Encrypted profiles are marked `age_encrypted` and are not decrypted.
+
+A profile's saved YAML can establish the existence of cached `proxies`, `proxy-providers` definitions, and Smart/selector groups even when that profile is not selected. A provider definition alone does not mean that its remote node list is currently fetched or available for live measurement. Inactive profiles must not be activated or refreshed just to make the inventory look complete.
+
+## Interpretation guardrails
+
+- `vehicleType=Compatible` is a Mihomo runtime adapter type. It does **not** prove that the source was not a subscription: a downloaded subscription may be materialized as a local YAML profile and then loaded as a compatible provider.
+- Missing `subscriptionInfo` means the runtime API did not expose subscription-usage metadata (commonly parsed from the `subscription-userinfo` response header). It does **not** mean that the profile has no subscription URL or is not a subscription.
+- Smart-group labels in the diagnostic are neutral synthetic labels (`Smart Group N`). A Smart group type or name does not prove that its provider is Cloudflare EdgeTunnel. Cloudflare/VPS identity must come from the separately inventoried saved-profile name/source plus structural/runtime evidence.
+- One VLESS node in the active runtime is not enough to conclude that the owner has only one configured route. It describes only the selected runtime profile.

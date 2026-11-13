@@ -1,0 +1,309 @@
+import { lstat, readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { sanitizeProxyName } from './core.mjs'
+
+const MAX_INDEX_BYTES = 1024 * 1024
+const MAX_PROFILE_BYTES = 12 * 1024 * 1024
+const MAX_PROFILE_ITEMS = 80
+const PROFILE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+const KNOWN_PROXY_TYPES = new Map([
+  ['vless', 'VLESS'], ['vmess', 'VMess'], ['trojan', 'Trojan'],
+  ['shadowsocks', 'Shadowsocks'], ['ss', 'Shadowsocks'],
+  ['hysteria', 'Hysteria'], ['hysteria2', 'Hysteria2'], ['tuic', 'TUIC'],
+  ['socks5', 'SOCKS5'], ['http', 'HTTP'], ['ssh', 'SSH'],
+  ['wireguard', 'WireGuard'], ['anytls', 'AnyTLS'], ['snell', 'Snell'],
+  ['direct', 'Direct'], ['reject', 'Reject'],
+])
+const KNOWN_PROVIDER_TYPES = new Map([
+  ['http', 'HTTP'], ['file', 'File'], ['inline', 'Inline'], ['compatible', 'Compatible'],
+])
+const KNOWN_GROUP_TYPES = new Map([
+  ['select', 'Selector'], ['selector', 'Selector'], ['url-test', 'URLTest'],
+  ['fallback', 'Fallback'], ['load-balance', 'LoadBalance'], ['smart', 'Smart'],
+])
+
+function parseYamlScalar(raw) {
+  const value = String(raw ?? '').trim()
+  if (!value) return ''
+  if (value.startsWith('"')) {
+    const match = value.match(/^"(?:\\.|[^"\\])*"/)
+    if (match) {
+      try { return JSON.parse(match[0]) } catch { return match[0].slice(1, -1) }
+    }
+  }
+  if (value.startsWith("'")) {
+    const match = value.match(/^'(?:''|[^'])*'/)
+    if (match) return match[0].slice(1, -1).replace(/''/g, "'")
+  }
+  return value.replace(/\s+#.*$/, '').trim()
+}
+
+/**
+ * Parse only the public profile index fields needed for inventory. Secret-bearing
+ * fields (URL, auth token, age key, user agent, etc.) are never retained.
+ */
+export function parseProfileIndex(content) {
+  if (typeof content !== 'string' || !content.trim()) {
+    return { recognized: false, current: '', items: [], truncated: false }
+  }
+
+  const lines = content.split(/\r?\n/)
+  let current = ''
+  let inItems = false
+  let recognized = false
+  let item = null
+  let truncated = false
+  const items = []
+
+  for (const line of lines) {
+    if (!inItems) {
+      const currentMatch = line.match(/^current:\s*(.*)$/)
+      if (currentMatch) current = parseYamlScalar(currentMatch[1])
+      if (/^items:\s*(?:#.*)?$/.test(line) || /^items:\s*\[\s*\]\s*(?:#.*)?$/.test(line)) {
+        inItems = true
+        recognized = true
+      }
+      continue
+    }
+
+    if (!line.trim() || /^\s*#/.test(line)) continue
+    if (!/^\s/.test(line)) break
+
+    const entryMatch = line.match(/^ {2}-\s*(?:(?:([A-Za-z0-9_-]+):)\s*(.*))?$/)
+    if (entryMatch) {
+      item = { id: '', type: 'unknown', name: '', hasSubscriptionUrl: false, hasAgeSecretKey: false }
+      if (entryMatch[1]) setIndexField(item, entryMatch[1], entryMatch[2])
+      if (items.length < MAX_PROFILE_ITEMS) items.push(item)
+      else { item = null; truncated = true }
+      continue
+    }
+
+    const fieldMatch = line.match(/^ {4}([A-Za-z0-9_-]+):\s*(.*)$/)
+    if (fieldMatch && item) setIndexField(item, fieldMatch[1], fieldMatch[2])
+  }
+
+  return {
+    recognized,
+    current,
+    items: items.filter((entry) => entry.id),
+    truncated,
+  }
+}
+
+function setIndexField(item, key, rawValue) {
+  const value = parseYamlScalar(rawValue)
+  if (key === 'id') item.id = value
+  else if (key === 'type') item.type = ['remote', 'local', 'plugin'].includes(value) ? value : 'unknown'
+  else if (key === 'name') item.name = value
+  else if (key === 'url') item.hasSubscriptionUrl = Boolean(value)
+  else if (key === 'ageSecretKey') item.hasAgeSecretKey = Boolean(value)
+}
+
+function rootSection(lines, sectionName) {
+  const startPattern = new RegExp('^' + sectionName + ':\\s*(.*)$')
+  const start = lines.findIndex((line) => startPattern.test(line))
+  if (start < 0) return null
+  let end = lines.length
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^[^\s#][^:]*:\s*/.test(lines[index])) {
+      end = index
+      break
+    }
+  }
+  return { header: lines[start], lines: lines.slice(start + 1, end) }
+}
+
+function countSequenceEntries(lines) {
+  return lines.filter((line) => /^ {2}-\s/.test(line)).length
+}
+
+function tallyTypes(lines, knownTypes, indentation = 4) {
+  const typePattern = new RegExp('^ {' + indentation + '}type:\\s*(.*)$')
+  const counts = {}
+  for (const line of lines) {
+    const match = line.match(typePattern)
+    if (!match) continue
+    const normalized = parseYamlScalar(match[1]).toLowerCase()
+    const label = knownTypes.get(normalized) ?? 'Other'
+    counts[label] = (counts[label] ?? 0) + 1
+  }
+  return counts
+}
+
+function countProviderDefinitions(lines) {
+  return lines.filter((line) => /^ {2}(?:"[^"]+"|'[^']+'|[^#\s][^:]*):\s*(?:#.*)?$/.test(line)).length
+}
+
+/**
+ * Count only known Mihomo YAML sections and allowlisted protocol types. This is
+ * intentionally not a general YAML parser and never returns node/provider names,
+ * servers, UUIDs, URLs, or any source values.
+ */
+export function summarizeStoredProfileYaml(content) {
+  if (typeof content !== 'string') return { state: 'unreadable' }
+  if (/^\s*-----BEGIN AGE ENCRYPTED FILE-----/.test(content)) {
+    return { state: 'age_encrypted' }
+  }
+
+  const lines = content.split(/\r?\n/)
+  const proxies = rootSection(lines, 'proxies')
+  const providers = rootSection(lines, 'proxy-providers')
+  const groups = rootSection(lines, 'proxy-groups')
+  if (!proxies && !providers && !groups) return { state: 'unrecognized' }
+
+  const proxyLines = proxies?.lines ?? []
+  const providerLines = providers?.lines ?? []
+  const groupLines = groups?.lines ?? []
+  const proxyTypes = tallyTypes(proxyLines, KNOWN_PROXY_TYPES)
+  const providerTypes = tallyTypes(providerLines, KNOWN_PROVIDER_TYPES)
+  const groupTypes = tallyTypes(groupLines, KNOWN_GROUP_TYPES)
+  const groupEntries = groupLines.filter((line) => /^ {2}-\s/.test(line)).length
+
+  return {
+    state: 'readable',
+    proxyCount: countSequenceEntries(proxyLines),
+    vlessCount: proxyTypes.VLESS ?? 0,
+    proxyTypeCounts: proxyTypes,
+    proxyProviderDefinitionCount: countProviderDefinitions(providerLines),
+    proxyProviderTypeCounts: providerTypes,
+    proxyGroupCount: groupEntries,
+    smartGroupCount: groupTypes.Smart ?? 0,
+  }
+}
+
+async function safeReadRegularFile(filePath, maxBytes) {
+  const info = await lstat(filePath)
+  if (info.isSymbolicLink()) return { state: 'symlink_blocked' }
+  if (!info.isFile()) return { state: 'not_a_file' }
+  if (info.size > maxBytes) return { state: 'too_large', size: info.size }
+  const content = await readFile(filePath, 'utf8')
+  if (Buffer.byteLength(content, 'utf8') > maxBytes) return { state: 'too_large' }
+  return { state: 'readable', content, size: info.size }
+}
+
+/**
+ * Read-only inventory of the exact Clash Party Portable data directory.
+ * The caller must derive this path from the running core's parent executable
+ * and the Portable marker; this function never searches the disk.
+ */
+export async function inspectPortableProfileStore(dataDir) {
+  if (typeof dataDir !== 'string' || !dataDir.trim()) {
+    return { state: 'not_detected', summary: emptySummary(), profiles: [] }
+  }
+
+  let rootInfo
+  try { rootInfo = await lstat(dataDir) } catch (error) {
+    return { state: error?.code === 'ENOENT' ? 'data_dir_missing' : 'unavailable', summary: emptySummary(), profiles: [] }
+  }
+  if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) {
+    return { state: 'unsafe_data_dir', summary: emptySummary(), profiles: [] }
+  }
+
+  let indexFile
+  try {
+    indexFile = await safeReadRegularFile(path.join(dataDir, 'profile.yaml'), MAX_INDEX_BYTES)
+  } catch (error) {
+    return { state: error?.code === 'ENOENT' ? 'index_missing' : 'index_unreadable', summary: emptySummary(), profiles: [] }
+  }
+  if (indexFile.state !== 'readable') {
+    return { state: indexFile.state, summary: emptySummary(), profiles: [] }
+  }
+
+  const index = parseProfileIndex(indexFile.content)
+  if (!index.recognized) {
+    return { state: 'index_unrecognized', summary: emptySummary(), profiles: [] }
+  }
+
+  const profilesDir = path.join(dataDir, 'profiles')
+  let profilesDirInfo
+  try { profilesDirInfo = await lstat(profilesDir) } catch { profilesDirInfo = null }
+  const profilesDirSafe = Boolean(profilesDirInfo && profilesDirInfo.isDirectory() && !profilesDirInfo.isSymbolicLink())
+  const profiles = []
+
+  for (const [indexPosition, entry] of index.items.entries()) {
+    const profileIndex = indexPosition + 1
+    const localName = sanitizeProxyName(entry.name) || 'Profile ' + profileIndex
+    let fileState = 'unavailable'
+    let structure = { state: 'unavailable' }
+
+    if (!PROFILE_ID_PATTERN.test(entry.id) || entry.id === '.' || entry.id === '..') {
+      fileState = 'invalid_profile_id'
+    } else if (!profilesDirSafe) {
+      fileState = 'profiles_dir_unavailable'
+    } else {
+      const profilesRoot = path.resolve(profilesDir)
+      const profilePath = path.resolve(profilesRoot, entry.id + '.yaml')
+      if (!profilePath.startsWith(profilesRoot + path.sep)) {
+        fileState = 'invalid_profile_path'
+      } else {
+        try {
+          const file = await safeReadRegularFile(profilePath, MAX_PROFILE_BYTES)
+          fileState = file.state
+          if (file.state === 'readable') {
+            structure = summarizeStoredProfileYaml(file.content)
+            fileState = structure.state
+          }
+        } catch (error) {
+          fileState = error?.code === 'ENOENT'
+            ? entry.id === 'default' ? 'implicit_default' : 'missing'
+            : 'unreadable'
+        }
+      }
+    }
+
+    profiles.push({
+      profile: 'profile-' + String(profileIndex).padStart(2, '0'),
+      localName,
+      type: entry.type,
+      isCurrent: Boolean(index.current && entry.id === index.current),
+      hasSubscriptionUrl: entry.hasSubscriptionUrl,
+      hasAgeSecretKey: entry.hasAgeSecretKey,
+      fileState,
+      ...(structure.state === 'readable' ? {
+        proxyCount: structure.proxyCount,
+        vlessCount: structure.vlessCount,
+        proxyTypeCounts: structure.proxyTypeCounts,
+        proxyProviderDefinitionCount: structure.proxyProviderDefinitionCount,
+        proxyProviderTypeCounts: structure.proxyProviderTypeCounts,
+        proxyGroupCount: structure.proxyGroupCount,
+        smartGroupCount: structure.smartGroupCount,
+      } : {}),
+    })
+  }
+
+  return {
+    state: 'available',
+    summary: {
+      profileCount: index.items.length,
+      remoteProfileCount: index.items.filter((entry) => entry.type === 'remote').length,
+      profilesWithSubscriptionUrl: index.items.filter((entry) => entry.hasSubscriptionUrl).length,
+      ageKeyConfiguredCount: index.items.filter((entry) => entry.hasAgeSecretKey).length,
+      currentProfileIndex: profiles.find((entry) => entry.isCurrent)?.profile ?? null,
+      currentProfileReferencePresent: Boolean(index.current),
+      currentProfileMatchesSavedItem: profiles.some((entry) => entry.isCurrent),
+      inspectedProfileCount: profiles.length,
+      readableProfileCount: profiles.filter((entry) => entry.fileState === 'readable').length,
+      encryptedProfileCount: profiles.filter((entry) => entry.fileState === 'age_encrypted').length,
+      missingProfileFileCount: profiles.filter((entry) => entry.fileState === 'missing').length,
+      truncated: index.truncated,
+    },
+    profiles,
+  }
+}
+
+function emptySummary() {
+  return {
+    profileCount: 0,
+    remoteProfileCount: 0,
+    profilesWithSubscriptionUrl: 0,
+    ageKeyConfiguredCount: 0,
+    currentProfileIndex: null,
+    currentProfileReferencePresent: false,
+    currentProfileMatchesSavedItem: false,
+    inspectedProfileCount: 0,
+    readableProfileCount: 0,
+    encryptedProfileCount: 0,
+    missingProfileFileCount: 0,
+    truncated: false,
+  }
+}

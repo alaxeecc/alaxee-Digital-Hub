@@ -52,7 +52,7 @@ test('finds a selector containing both Cloudflare Smart and VLESS', () => {
   assert.equal(topology.smartGroups[0].weightsAvailable, true)
   assert.equal(topology.comparisonSelectors[0].smartChoicesCount, 1)
   assert.equal(topology.comparisonSelectors[0].vlessChoicesCount, 1)
-  assert.equal(topology.comparisonSelectors[0].currentSelectionKind, 'cloudflare-smart')
+  assert.equal(topology.comparisonSelectors[0].currentSelectionKind, 'smart-group')
   assert.equal(topology.comparisonSelectors[0].label, 'Selector 1')
   assert.equal(JSON.stringify(topology).includes('CF-1'), false)
   assert.equal(JSON.stringify(topology).includes('VPS VLESS'), false)
@@ -320,7 +320,7 @@ test('local provider map exposes only safe ownership diagnostics and provider so
       groupEntryCount: 1,
       duplicateNodeNameCount: 1,
       hasUpdatedAt: true,
-      hasSubscriptionInfo: true,
+      hasSubscriptionUserInfo: true,
     },
     {
       id: 'provider-02',
@@ -332,11 +332,11 @@ test('local provider map exposes only safe ownership diagnostics and provider so
       groupEntryCount: 0,
       duplicateNodeNameCount: 1,
       hasUpdatedAt: false,
-      hasSubscriptionInfo: false,
+      hasSubscriptionUserInfo: false,
     },
   ])
   assert.deepEqual(localMap.smartMembership, [{
-    label: 'Cloudflare Smart 1',
+    label: 'Smart Group 1',
     members: [{
       activeProxyPresent: true,
       activeProxyProviderNameField: 'missing',
