@@ -5132,3 +5132,19 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing change, speed test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change. PR #28 remains Draft and unmerged.
+
+## 303. Validate anonymous EdgeTunnel group summary on exact feature SHA — 2026-11-13 (America/Los_Angeles)
+
+### Validation
+- Feature branch `feat/home-network-route-monitor`, PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), exact head `6661fb8215ca8779a6a0a283fc670947e81fd2ee`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR remains Open / Draft / unmerged.
+- Exact-SHA CI [43361999838](https://github.com/alaxee99/Alaxee-start/actions/runs/43361999838) passed: 230 unit tests, typecheck and production build.
+- Exact-SHA Virtual QA [43361999834](https://github.com/alaxee99/Alaxee-start/actions/runs/43361999834) passed: 63 Playwright tests. Immutable Preview [https://55e13318.alaxee-start.pages.dev](https://55e13318.alaxee-start.pages.dev) was resolved and its build marker matched the full expected SHA.
+- QA artifact upload step could not store screenshots/report because GitHub Actions artifact storage quota was exhausted. The QA job itself completed successfully; no screenshot artifact is available for manual visual review.
+- Current `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- Owner fast-forwards the Windows feature worktree from `c2342021e5fdbae7fd963933fcd5da3c23287b0a` to `6661fb8215ca8779a6a0a283fc670947e81fd2ee`, preserving untracked `dtest.mjs` / `verify.mjs`, then runs `node .\\scripts\\network-monitor\\diagnose.mjs --show-local-provider-map` once to inspect anonymous EdgeTunnel group topology. Do not repeat checks or run measurement until the group structure and independent route are established.
+
+### Safety
+- PR #28 stays Draft / unmerged. EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing change, speed test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
