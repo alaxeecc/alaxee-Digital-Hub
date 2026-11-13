@@ -59,7 +59,7 @@ const state = {
   lastError: null,
   traffic: { state: 'unknown', bytesPerSecond: null },
   latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
-  downloadSamples: { vpsVless: null, edgeTunnelSmart: null },
+  downloadSamples: { vpsVless: [], edgeTunnelSmart: [] },
 }
 
 let httpServer = null
@@ -628,13 +628,13 @@ async function runDownloadCycle() {
     if (!state.sessionActive || !state.sidecarReady) break
     try {
       const sample = await measureRoute(route, 'download')
-      state.downloadSamples[route] = sample
+      state.downloadSamples[route] = [...(state.downloadSamples[route] ?? []), sample].slice(-3)
       if (!sample.success) { state.lastError = sample.error; pairedSuccess = false }
     } catch (error) {
-      state.downloadSamples[route] = {
+      state.downloadSamples[route] = [...(state.downloadSamples[route] ?? []), {
         success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
         ttfbMs: null, throughputMbps: null, responseBytes: null, error: safeErrorCode(error),
-      }
+      }].slice(-3)
       state.lastError = safeErrorCode(error)
       pairedSuccess = false
     }
@@ -675,7 +675,7 @@ async function startSession() {
   if (state.sessionActive) await stopSession('restart')
   if (runtime) await stopSidecar()
   state.latencySamples = { vpsVless: [], edgeTunnelSmart: [] }
-  state.downloadSamples = { vpsVless: null, edgeTunnelSmart: null }
+  state.downloadSamples = { vpsVless: [], edgeTunnelSmart: [] }
   state.sessionActive = true
   state.lastError = null
   state.traffic = { state: 'unknown', bytesPerSecond: null }

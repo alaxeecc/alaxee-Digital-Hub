@@ -10,11 +10,11 @@ export const LATENCY_HOST = 'www.cloudflare.com'
 export const LATENCY_PATH = '/cdn-cgi/trace'
 export const DOWNLOAD_HOST = 'pdx1-hil.speedtest.network.ovh.net'
 export const DOWNLOAD_PATH = '/files/100Mb.dat'
-export const DOWNLOAD_SAMPLE_BYTES = 2 * 1024 * 1024
+export const DOWNLOAD_SAMPLE_BYTES = 1 * 1024 * 1024
 export const LATENCY_INTERVAL_MS = 10_000
-export const DOWNLOAD_INTERVAL_MS = 120_000
+export const DOWNLOAD_INTERVAL_MS = 15 * 60 * 1000
 export const LATENCY_STALE_AFTER_MS = 30_000
-export const DOWNLOAD_STALE_AFTER_MS = 180_000
+export const DOWNLOAD_STALE_AFTER_MS = 20 * 60 * 1000
 export const SESSION_IDLE_AFTER_MS = 180_000
 export const NETWORK_BUSY_THRESHOLD_BYTES_PER_SECOND = 512 * 1024
 
@@ -95,14 +95,19 @@ export function getRecommendation({ latency, download }, now = Date.now()) {
     return { route: 'unknown', reason: 'waiting_for_fresh_samples', updatedAt: null }
   }
 
+  const vpsDownloadAt = download.vpsVless.sampledAt
+  const edgeDownloadAt = download.edgeTunnelSmart.sampledAt
+  if (!Number.isFinite(vpsDownloadAt) || !Number.isFinite(edgeDownloadAt) ||
+      Math.abs(vpsDownloadAt - edgeDownloadAt) > 120_000) {
+    return { route: 'unknown', reason: 'download_samples_not_paired', updatedAt: null }
+  }
+
   const timestamps = routes.flatMap((route) => [latency[route].sampledAt, download[route].sampledAt])
   const newest = Math.max(...timestamps)
   const oldest = Math.min(...timestamps)
   if (timestamps.some((timestamp) => getFreshness(timestamp, DOWNLOAD_STALE_AFTER_MS, now) !== 'fresh')) {
     return { route: 'unknown', reason: 'samples_stale', updatedAt: null }
   }
-  // A recommendation is valid only when all four values belong to a reasonably
-  // close measurement window, not merely because each one is individually fresh.
   if (!Number.isFinite(oldest) || newest - oldest > DOWNLOAD_STALE_AFTER_MS) {
     return { route: 'unknown', reason: 'samples_not_from_same_window', updatedAt: null }
   }
@@ -111,21 +116,35 @@ export function getRecommendation({ latency, download }, now = Date.now()) {
   const edgeLatency = latency.edgeTunnelSmart.valueMs
   const vpsDownload = download.vpsVless.valueMbps
   const edgeDownload = download.edgeTunnelSmart.valueMbps
-  const edgeWinsLatency = edgeLatency <= vpsLatency * 0.9
-  const vpsWinsLatency = vpsLatency <= edgeLatency * 0.9
   const edgeWinsDownload = edgeDownload >= vpsDownload * 1.1
   const vpsWinsDownload = vpsDownload >= edgeDownload * 1.1
+  const edgeWinsLatency = edgeLatency <= vpsLatency * 0.9
+  const vpsWinsLatency = vpsLatency <= edgeLatency * 0.9
 
-  if (edgeWinsLatency && edgeWinsDownload) {
-    return { route: 'edgeTunnelSmart', reason: 'wins_latency_and_download', updatedAt: newest }
+  // Download throughput is the primary objective. Latency breaks a close
+  // throughput tie; disagreement is surfaced to the UI instead of hiding the
+  // faster-download route behind a generic split result.
+  if (edgeWinsDownload) {
+    return {
+      route: 'edgeTunnelSmart',
+      reason: vpsWinsLatency ? 'edge_download_wins_latency_tradeoff' : 'edge_download_faster',
+      updatedAt: newest,
+    }
   }
-  if (vpsWinsLatency && vpsWinsDownload) {
-    return { route: 'vpsVless', reason: 'wins_latency_and_download', updatedAt: newest }
+  if (vpsWinsDownload) {
+    return {
+      route: 'vpsVless',
+      reason: edgeWinsLatency ? 'vps_download_wins_latency_tradeoff' : 'vps_download_faster',
+      updatedAt: newest,
+    }
   }
-  if ((edgeWinsLatency && vpsWinsDownload) || (vpsWinsLatency && edgeWinsDownload)) {
-    return { route: 'split_advantage', reason: 'latency_and_download_disagree', updatedAt: newest }
+  if (edgeWinsLatency) {
+    return { route: 'edgeTunnelSmart', reason: 'edge_latency_breaks_download_tie', updatedAt: newest }
   }
-  return { route: 'no_clear_winner', reason: 'within_or_below_10_percent_threshold', updatedAt: newest }
+  if (vpsWinsLatency) {
+    return { route: 'vpsVless', reason: 'vps_latency_breaks_download_tie', updatedAt: newest }
+  }
+  return { route: 'no_clear_winner', reason: 'within_10_percent_on_both_metrics', updatedAt: newest }
 }
 
 export function buildSidecarConfig(originalConfig, controllerPort, controllerSecret) {
@@ -219,14 +238,22 @@ export function buildPublicStatus(state, now = Date.now()) {
       sampleCount: latencySamples.length,
     }
 
-    const sample = state.downloadSamples[route]
-    const freshness = state.traffic?.state !== 'safe'
-      ? (state.traffic?.state === 'busy' ? 'stale' : 'unknown')
-      : sample?.success ? getFreshness(sample.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) : 'unknown'
+    const downloadAttempts = state.downloadSamples[route] ?? []
+    const validDownloads = downloadAttempts
+      .filter((sample) => sample?.success && getFreshness(sample.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) === 'fresh')
+      .slice(-3)
+    const latestDownload = validDownloads.at(-1)
+    const previousSuccess = [...downloadAttempts].reverse().find((sample) => sample?.success)
+    const downloadFreshness = latestDownload
+      ? 'fresh'
+      : previousSuccess ? getFreshness(previousSuccess.sampledAt, DOWNLOAD_STALE_AFTER_MS, now) : 'unknown'
     download[route] = {
-      valueMbps: freshness === 'fresh' ? sample.throughputMbps : null,
-      sampledAt: sample?.sampledAt ?? null,
-      freshness,
+      valueMbps: downloadFreshness === 'fresh'
+        ? median(validDownloads.map((sample) => sample.throughputMbps))
+        : null,
+      sampledAt: latestDownload?.sampledAt ?? previousSuccess?.sampledAt ?? null,
+      freshness: downloadFreshness,
+      sampleCount: validDownloads.length,
     }
   }
 

@@ -602,9 +602,10 @@ onUnmounted(() => {
   >
     <div class="home-toolbar">
       <div class="home-context"><span class="pulse-dot"></span><span>YOUR PERSONAL DIGITAL SPACE</span></div>
-      <NetworkRouteMonitor />
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
     </div>
+
+    <NetworkRouteMonitor />
 
     <div class="home-layout-grid">
       <section

@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ALLOWED_ORIGINS,
+  DOWNLOAD_INTERVAL_MS,
+  DOWNLOAD_SAMPLE_BYTES,
+  DOWNLOAD_STALE_AFTER_MS,
   buildPublicStatus,
   buildSidecarConfig,
   getFreshness,
@@ -27,6 +30,12 @@ proxy-groups:
   - name: ♻️ 自动选择(Smart Group)
     type: smart
 `
+
+test('uses a low-bandwidth download cadence with three-sample freshness', () => {
+  assert.equal(DOWNLOAD_SAMPLE_BYTES, 1024 * 1024)
+  assert.equal(DOWNLOAD_INTERVAL_MS, 15 * 60 * 1000)
+  assert.equal(DOWNLOAD_STALE_AFTER_MS, 20 * 60 * 1000)
+})
 
 test('selects one verified live Smart Core by PID and prefers its direct IPC path', () => {
   const fromLog = {
@@ -128,10 +137,10 @@ test('parses fixed-size latency and download results without trusting malformed 
     success: true, failureClass: null, httpStatusCode: 200, ttfbMs: 1250, totalMs: 1300,
     responseBytes: 214, throughputMbps: null,
   })
-  const bytes = 2 * 1024 * 1024
+  const bytes = DOWNLOAD_SAMPLE_BYTES
   const parsed = parseCurlResult(`206|0.2|1|${bytes}`, 'download', bytes)
   assert.equal(parsed.success, true)
-  assert.equal(parsed.throughputMbps, 16.78)
+  assert.equal(parsed.throughputMbps, 8.39)
   assert.equal(parseCurlResult(`206|0.2|1|${bytes - 1}`, 'download', bytes).failureClass, 'range_response_size_mismatch')
   assert.equal(parseCurlResult('200|x|1|10', 'latency').success, false)
 })
@@ -150,9 +159,27 @@ test('recommendation requires fresh paired latency and throughput and avoids sta
   }
   assert.equal(getRecommendation(metrics, now).route, 'edgeTunnelSmart')
   metrics.download.edgeTunnelSmart.valueMbps = 1.0
-  assert.equal(getRecommendation(metrics, now).route, 'split_advantage')
+  assert.equal(getRecommendation(metrics, now).route, 'vpsVless')
+  metrics.download.edgeTunnelSmart.valueMbps = 2.5
+  metrics.download.vpsVless.valueMbps = 2.5
+  assert.equal(getRecommendation(metrics, now).route, 'edgeTunnelSmart')
   metrics.download.edgeTunnelSmart.freshness = 'stale'
   assert.equal(getRecommendation(metrics, now).route, 'unknown')
+})
+
+test('rejects unpaired download samples even when both are individually fresh', () => {
+  const now = 500_000
+  const metrics = {
+    latency: {
+      vpsVless: { valueMs: 150, sampledAt: 499_000, freshness: 'fresh' },
+      edgeTunnelSmart: { valueMs: 170, sampledAt: 499_000, freshness: 'fresh' },
+    },
+    download: {
+      vpsVless: { valueMbps: 20, sampledAt: 300_000, freshness: 'fresh' },
+      edgeTunnelSmart: { valueMbps: 30, sampledAt: 450_000, freshness: 'fresh' },
+    },
+  }
+  assert.equal(getRecommendation(metrics, now).reason, 'download_samples_not_paired')
 })
 
 test('public status exposes only route metrics and freshness, not local paths or secrets', () => {
@@ -166,8 +193,8 @@ test('public status exposes only route metrics and freshness, not local paths or
       edgeTunnelSmart: [{ success: true, sampledAt: 91_000, ttfbMs: 1100 }],
     },
     downloadSamples: {
-      vpsVless: { success: true, sampledAt: 90_000, throughputMbps: 2.5 },
-      edgeTunnelSmart: { success: true, sampledAt: 91_000, throughputMbps: 35 },
+      vpsVless: [{ success: true, sampledAt: 90_000, throughputMbps: 2.5 }],
+      edgeTunnelSmart: [{ success: true, sampledAt: 91_000, throughputMbps: 35 }],
     },
   }, 100_000)
   assert.equal(status.recommendation.route, 'edgeTunnelSmart')
@@ -176,7 +203,37 @@ test('public status exposes only route metrics and freshness, not local paths or
   assert.equal(JSON.stringify(status).includes('UUID'), false)
 })
 
-test('suppresses throughput and recommendation while network activity is busy or unknown', () => {
+test('uses the median of up to three fresh download samples per route', () => {
+  const state = {
+    sessionActive: true,
+    sidecarReady: true,
+    lastError: null,
+    traffic: { state: 'safe', bytesPerSecond: 0 },
+    latencySamples: {
+      vpsVless: [{ success: true, sampledAt: 99_000, ttfbMs: 150 }],
+      edgeTunnelSmart: [{ success: true, sampledAt: 99_100, ttfbMs: 170 }],
+    },
+    downloadSamples: {
+      vpsVless: [
+        { success: true, sampledAt: 80_000, throughputMbps: 10 },
+        { success: true, sampledAt: 90_000, throughputMbps: 30 },
+        { success: true, sampledAt: 95_000, throughputMbps: 20 },
+      ],
+      edgeTunnelSmart: [
+        { success: true, sampledAt: 80_100, throughputMbps: 8 },
+        { success: true, sampledAt: 90_100, throughputMbps: 9 },
+        { success: true, sampledAt: 95_100, throughputMbps: 10 },
+      ],
+    },
+  }
+  const status = buildPublicStatus(state, 100_000)
+  assert.equal(status.download.vpsVless.valueMbps, 20)
+  assert.equal(status.download.vpsVless.sampleCount, 3)
+  assert.equal(status.download.edgeTunnelSmart.valueMbps, 9)
+  assert.equal(status.recommendation.route, 'vpsVless')
+})
+
+test('preserves fresh samples while download testing is paused by busy network activity', () => {
   const state = {
     sessionActive: true, sidecarReady: true, lastError: null, traffic: { state: 'busy', bytesPerSecond: 900_000 },
     latencySamples: {
@@ -184,14 +241,14 @@ test('suppresses throughput and recommendation while network activity is busy or
       edgeTunnelSmart: [{ success: true, sampledAt: 96_000, ttfbMs: 1100 }],
     },
     downloadSamples: {
-      vpsVless: { success: true, sampledAt: 95_000, throughputMbps: 2.5 },
-      edgeTunnelSmart: { success: true, sampledAt: 96_000, throughputMbps: 35 },
+      vpsVless: [{ success: true, sampledAt: 95_000, throughputMbps: 2.5 }],
+      edgeTunnelSmart: [{ success: true, sampledAt: 96_000, throughputMbps: 35 }],
     },
   }
   const busy = buildPublicStatus(state, 100_000)
-  assert.equal(busy.download.vpsVless.valueMbps, null)
-  assert.equal(busy.download.edgeTunnelSmart.valueMbps, null)
-  assert.equal(busy.recommendation.route, 'unknown')
+  assert.equal(busy.download.vpsVless.valueMbps, 2.5)
+  assert.equal(busy.download.edgeTunnelSmart.valueMbps, 35)
+  assert.equal(busy.recommendation.route, 'edgeTunnelSmart')
   state.traffic = { state: 'unknown', bytesPerSecond: null }
   const unknown = buildPublicStatus(state, 100_000)
   assert.equal(unknown.download.vpsVless.freshness, 'unknown')

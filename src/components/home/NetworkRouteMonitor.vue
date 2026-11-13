@@ -15,6 +15,7 @@ type MonitorSnapshot = {
   state: 'active' | 'starting' | 'disconnected'
   updatedAt: string
   sidecarReady: boolean
+  refreshIntervalsMs?: { latency: number; download: number }
   latency: { vpsVless: RouteMetric; edgeTunnelSmart: RouteMetric }
   download: { vpsVless: RouteMetric; edgeTunnelSmart: RouteMetric }
   recommendation: { route: string; reason: string; updatedAt: number | null }
@@ -253,24 +254,88 @@ function formatAge(timestamp: number | null | undefined) {
   return `${Math.floor(seconds / 60)} 分钟前`
 }
 
-const recommendationLabel = computed(() => {
-  switch (snapshot.value?.recommendation?.route) {
-    case 'edgeTunnelSmart': return '推荐 Cloudflare'
-    case 'vpsVless': return '推荐 VPS VLESS'
-    case 'split_advantage': return '两条线路各有优势'
-    case 'no_clear_winner': return '当前没有明显胜者'
-    default: return '等待实时数据'
-  }
-})
-
 const edgeLatency = computed(() => snapshot.value?.latency?.edgeTunnelSmart)
 const vpsLatency = computed(() => snapshot.value?.latency?.vpsVless)
 const edgeDownload = computed(() => snapshot.value?.download?.edgeTunnelSmart)
 const vpsDownload = computed(() => snapshot.value?.download?.vpsVless)
 const trafficState = computed(() => snapshot.value?.traffic?.state ?? 'unknown')
-const trafficMessage = computed(() => trafficState.value === 'busy' ? '检测到用户网络活动，下载测速已暂停' : '无法确认网络空闲状态，下载测速已跳过')
-const measurementTitle = computed(() => `延迟：${formatAge(edgeLatency.value?.sampledAt)}；下载：${formatAge(edgeDownload.value?.sampledAt)}。延迟约每 10 秒更新，下载测速约每 120 秒更新，网络繁忙时自动跳过。`)
+const trafficMessage = computed(() => trafficState.value === 'busy'
+  ? '检测到本机网络正在使用，下载测速暂缓；上次有效样本在过期前继续展示。'
+  : trafficState.value === 'unknown'
+    ? '无法确认本机网络是否空闲，本轮下载测速已跳过。'
+    : '本机网络空闲，等待下一轮下载测速。')
+const measurementIntervalMinutes = computed(() =>
+  Math.round((snapshot.value?.refreshIntervalsMs?.download ?? 900_000) / 60_000),
+)
+const latestDownloadAt = computed(() => Math.max(
+  edgeDownload.value?.sampledAt ?? 0,
+  vpsDownload.value?.sampledAt ?? 0,
+))
+const monitorStatusLabel = computed(() => {
+  if (connecting.value || snapshot.value?.state === 'starting') return '正在启动'
+  if (connected.value) return '自动监测中'
+  if (permissionState.value === 'prompt') return '需要一次浏览器授权'
+  if (permissionState.value === 'denied') return '浏览器权限被拒绝'
+  if (serviceMissing.value) return '等待本机监测器'
+  return '尚未连接'
+})
+const recommendationLabel = computed(() => {
+  if (!connected.value && !snapshot.value) return '等待本机监测器'
+  switch (snapshot.value?.recommendation?.route) {
+    case 'edgeTunnelSmart': return 'Cloudflare 更快'
+    case 'vpsVless': return 'VPS 更快'
+    case 'no_clear_winner': return '暂时没有明显胜者'
+    default: return '正在收集测速数据'
+  }
+})
+const recommendationDetail = computed(() => {
+  const result = snapshot.value?.recommendation
+  if (!connected.value && !snapshot.value) return '打开 Home 后会自动连接；首次使用需要允许浏览器访问本机监测服务。'
+  if (!result || result.route === 'unknown') {
+    if (trafficState.value === 'busy' || trafficState.value === 'unknown') return trafficMessage.value
+    return '需要 Cloudflare 与 VPS 在同一轮完成有效下载测速，才会给出最快线路。'
+  }
+  if (result.route === 'no_clear_winner') return '两条线路的下载速度与网页响应差距都不足 10%，当前没有足够优势支持切换。'
+  const winnerDownload = result.route === 'edgeTunnelSmart' ? edgeDownload.value : vpsDownload.value
+  const otherDownload = result.route === 'edgeTunnelSmart' ? vpsDownload.value : edgeDownload.value
+  const winnerLatency = result.route === 'edgeTunnelSmart' ? edgeLatency.value : vpsLatency.value
+  const otherLatency = result.route === 'edgeTunnelSmart' ? vpsLatency.value : edgeLatency.value
+  const winnerName = result.route === 'edgeTunnelSmart' ? 'Cloudflare' : 'VPS'
+  const downloadLead = winnerDownload?.valueMbps && otherDownload?.valueMbps
+    ? Math.round((winnerDownload.valueMbps / otherDownload.valueMbps - 1) * 100)
+    : null
+  if (result.reason.includes('latency_tradeoff')) {
+    return `${winnerName} 下载速度领先约 ${downloadLead ?? '—'}%，因此按下载优先策略推荐；另一条线路的网页响应更快。`
+  }
+  if (result.reason.includes('latency_breaks_download_tie')) {
+    return `两条线路下载速度接近，${winnerName} 的网页响应更快，因此作为综合推荐。`
+  }
+  const latencyNote = winnerLatency?.valueMs != null && otherLatency?.valueMs != null &&
+      winnerLatency.valueMs > otherLatency.valueMs * 1.1
+    ? '；另一条线路网页响应更快'
+    : ''
+  return `${winnerName} 下载速度领先约 ${downloadLead ?? '—'}%，按下载速度优先推荐${latencyNote}。`
+})
+const routeCards = computed(() => [
+  {
+    key: 'edgeTunnelSmart',
+    label: 'Cloudflare',
+    download: edgeDownload.value,
+    latency: edgeLatency.value,
+    recommended: snapshot.value?.recommendation?.route === 'edgeTunnelSmart',
+  },
+  {
+    key: 'vpsVless',
+    label: 'VPS',
+    download: vpsDownload.value,
+    latency: vpsLatency.value,
+    recommended: snapshot.value?.recommendation?.route === 'vpsVless',
+  },
+])
 const trafficPaused = computed(() => trafficState.value !== 'safe')
+const measurementTitle = computed(() =>
+  `下载测速约每 ${measurementIntervalMinutes.value} 分钟一轮，每条线路 1 MiB；延迟约每 10 秒更新。`,
+)
 
 onMounted(async () => {
   document.addEventListener('visibilitychange', handleVisibilityChange)
@@ -291,54 +356,149 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="network-route-monitor" :class="{ 'is-connected': connected }" aria-label="实时网络线路监测" :title="measurementTitle">
-    <span class="network-monitor-mark" :class="connected ? 'is-live' : 'is-offline'" aria-hidden="true"></span>
-    <span class="network-monitor-title">线路</span>
+  <section class="network-route-monitor" aria-label="网络线路速度比较">
+    <header class="network-monitor-header">
+      <div class="network-monitor-heading">
+        <span class="network-monitor-kicker">NETWORK ROUTE INTELLIGENCE</span>
+        <h2>网络速度比较</h2>
+        <p>在本机实际网络路径上比较 Cloudflare 与 VPS</p>
+      </div>
+      <div class="network-monitor-controls">
+        <span class="network-monitor-status" :class="{ 'is-live': connected }">
+          <span class="network-monitor-mark" :class="connected ? 'is-live' : 'is-offline'" aria-hidden="true"></span>
+          {{ monitorStatusLabel }}
+        </span>
+        <button
+          v-if="connected"
+          class="network-monitor-action"
+          type="button"
+          @click="disconnect()"
+        >暂停监测</button>
+        <button
+          v-else
+          class="network-monitor-action"
+          type="button"
+          :disabled="connecting || permissionState === 'denied'"
+          @click="connect(false)"
+        >{{ connecting ? '连接中…' : permissionState === 'prompt' ? '授权并连接' : '重新连接' }}</button>
+      </div>
+    </header>
 
-    <template v-if="connected && snapshot">
-      <span class="network-monitor-recommendation" :class="{ 'has-winner': ['edgeTunnelSmart', 'vpsVless'].includes(snapshot.recommendation.route) }">
-        {{ recommendationLabel }}
-      </span>
-      <span class="network-monitor-route"><b>Cloudflare</b> {{ formatMs(edgeLatency?.valueMs) }} <i>/</i> {{ formatMbps(edgeDownload?.valueMbps) }}</span>
-      <span class="network-monitor-route"><b>VPS</b> {{ formatMs(vpsLatency?.valueMs) }} <i>/</i> {{ formatMbps(vpsDownload?.valueMbps) }}</span>
-      <span class="network-monitor-time">{{ formatAge(edgeLatency?.sampledAt) }}</span>
-      <button class="network-monitor-action" type="button" @click="disconnect()">暂停</button>
-    </template>
+    <div class="network-monitor-recommendation" :class="{
+      'has-winner': ['edgeTunnelSmart', 'vpsVless'].includes(snapshot?.recommendation?.route ?? ''),
+      'is-pending': !['edgeTunnelSmart', 'vpsVless', 'no_clear_winner'].includes(snapshot?.recommendation?.route ?? ''),
+    }">
+      <div class="network-monitor-result-copy">
+        <span class="network-monitor-result-label">当前最快线路</span>
+        <strong>{{ recommendationLabel }}</strong>
+        <p>{{ recommendationDetail }}</p>
+      </div>
+      <div class="network-monitor-result-meta">
+        <span>排序规则：下载速度优先，网页响应辅助</span>
+        <span>最近下载测速：{{ formatAge(latestDownloadAt) }}</span>
+      </div>
+    </div>
 
-    <template v-else>
-      <span class="network-monitor-message">
-        {{ connecting ? '正在启动独立监测…' : errorMessage || '本机实时监测尚未连接' }}
-      </span>
-      <span v-if="permissionState === 'denied'" class="network-monitor-hint">请在网站设置中允许环回网络访问</span>
-      <span v-else-if="serviceMissing" class="network-monitor-hint">Windows 本机测速器尚未运行</span>
-      <button class="network-monitor-action" type="button" :disabled="connecting || permissionState === 'denied'" @click="connect(false)">
-        {{ connecting ? '连接中' : permissionState === 'prompt' ? '授权并连接' : '连接监测' }}
-      </button>
-    </template>
+    <div class="network-monitor-routes">
+      <article
+        v-for="route in routeCards"
+        :key="route.key"
+        class="network-monitor-route-card"
+        :class="{ 'is-recommended': route.recommended }"
+      >
+        <header class="network-monitor-route-header">
+          <h3>{{ route.label }}</h3>
+          <span v-if="route.recommended" class="network-monitor-winner">当前推荐</span>
+        </header>
 
-    <span v-if="trafficPaused && connected" class="network-monitor-traffic" :title="trafficMessage">{{ trafficState === 'busy' ? '下载测速暂停' : '测速状态未知' }}</span>
+        <div class="network-monitor-download">
+          <span class="network-monitor-metric-label">下载速度</span>
+          <strong>{{ formatMbps(route.download?.valueMbps) }}</strong>
+          <span class="network-monitor-sample-age">
+            {{ route.download?.freshness === 'fresh' ? '有效样本' : route.download?.freshness === 'stale' ? '样本已过期' : '等待测速' }}
+            · {{ formatAge(route.download?.sampledAt) }}
+            <template v-if="route.download?.sampleCount"> · {{ route.download.sampleCount }} 组样本</template>
+          </span>
+        </div>
+
+        <div class="network-monitor-latency">
+          <div>
+            <span class="network-monitor-metric-label">网页响应时间</span>
+            <small>HTTPS TTFB · 非 ICMP Ping</small>
+          </div>
+          <strong>{{ formatMs(route.latency?.valueMs) }}</strong>
+        </div>
+        <div class="network-monitor-latency-age">
+          延迟采样：{{ formatAge(route.latency?.sampledAt) }}
+          <template v-if="route.latency?.sampleCount"> · 最近 {{ route.latency.sampleCount }} 次有效样本</template>
+        </div>
+      </article>
+    </div>
+
+    <footer class="network-monitor-footer">
+      <span>{{ measurementTitle }}</span>
+      <span v-if="connected" :class="{ 'is-warning': trafficPaused }">{{ trafficMessage }}</span>
+      <span v-else>{{ errorMessage || '首次浏览器授权完成后，后续打开 Home 会自动连接。' }}</span>
+    </footer>
   </section>
 </template>
 
 <style scoped>
 .network-route-monitor {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
   min-width: 0;
-  max-width: 760px;
-  flex: 1 1 560px;
-  padding: 5px 9px;
+  margin: 0 0 16px;
+  padding: 18px;
   border: 1px solid var(--border);
-  border-radius: 11px;
-  background: linear-gradient(120deg, rgba(255,255,255,.045), rgba(255,255,255,.012)), var(--surface);
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.2;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 10% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 56%),
+    linear-gradient(135deg, rgba(255,255,255,.045), rgba(255,255,255,.012)),
+    var(--surface);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
-  overflow: hidden;
 }
+.network-monitor-header,
+.network-monitor-controls,
+.network-monitor-route-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.network-monitor-heading { min-width: 0; }
+.network-monitor-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--faint);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .14em;
+}
+.network-monitor-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 720;
+  letter-spacing: -.02em;
+}
+.network-monitor-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.network-monitor-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.network-monitor-status.is-live { color: var(--text); }
 .network-monitor-mark {
   width: 7px;
   height: 7px;
@@ -350,61 +510,15 @@ onUnmounted(() => {
   background: #63c6a4;
   box-shadow: 0 0 9px rgba(99,198,164,.62);
 }
-.network-monitor-title {
-  flex: 0 0 auto;
-  color: var(--faint);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .08em;
-}
-.network-monitor-recommendation {
-  flex: 0 1 auto;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.network-monitor-recommendation.has-winner { color: var(--text); }
-.network-monitor-route {
-  flex: 0 0 auto;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.network-monitor-route b { color: var(--text); font-size: 9px; }
-.network-monitor-route i { margin: 0 3px; color: var(--faint); font-style: normal; }
-.network-monitor-time,
-.network-monitor-hint {
-  flex: 0 1 auto;
-  color: var(--faint);
-  font-size: 9px;
-  white-space: nowrap;
-}
-.network-monitor-message {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.network-monitor-traffic {
-  flex: 0 0 auto;
-  color: #ddb77e;
-  font-size: 9px;
-  white-space: nowrap;
-}
 .network-monitor-action {
   flex: 0 0 auto;
-  padding: 5px 8px;
+  padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 9px;
   background: rgba(255,255,255,.045);
   color: var(--text);
-  font-size: 9px;
-  line-height: 1;
-  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 650;
   cursor: pointer;
   transition: border-color .16s ease, background .16s ease;
 }
@@ -413,17 +527,152 @@ onUnmounted(() => {
   background: var(--surface-strong);
 }
 .network-monitor-action:disabled { opacity: .55; cursor: wait; }
-@media (max-width: 1100px) {
-  .network-route-monitor { gap: 6px; flex-basis: 440px; }
-  .network-monitor-time { display: none; }
+.network-monitor-recommendation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
-@media (max-width: 900px) {
-  :global(.home-toolbar) { flex-wrap: wrap; }
-  .network-route-monitor { order: 3; flex: 1 0 100%; max-width: none; justify-content: flex-start; }
-  .network-monitor-hint { display: none; }
+.network-monitor-recommendation.has-winner {
+  border-color: color-mix(in srgb, #63c6a4 38%, var(--border));
+  background: color-mix(in srgb, #63c6a4 8%, var(--surface));
+}
+.network-monitor-recommendation.is-pending { background: rgba(255,255,255,.025); }
+.network-monitor-result-copy { min-width: 0; }
+.network-monitor-result-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+.network-monitor-result-copy strong {
+  display: block;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 760;
+  letter-spacing: -.03em;
+}
+.network-monitor-result-copy p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.network-monitor-result-meta {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  color: var(--faint);
+  font-size: 10px;
+  text-align: right;
+}
+.network-monitor-routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.network-monitor-route-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: rgba(255,255,255,.025);
+}
+.network-monitor-route-card.is-recommended {
+  border-color: color-mix(in srgb, #63c6a4 42%, var(--border));
+  background: color-mix(in srgb, #63c6a4 5%, var(--surface));
+}
+.network-monitor-route-header h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 720;
+}
+.network-monitor-winner {
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #63c6a4 14%, transparent);
+  color: #63c6a4;
+  font-size: 9px;
+  font-weight: 700;
+}
+.network-monitor-download {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 12px 0 13px;
+}
+.network-monitor-metric-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+.network-monitor-download strong {
+  color: var(--text);
+  font-size: clamp(25px, 3vw, 32px);
+  font-weight: 760;
+  letter-spacing: -.04em;
+  line-height: 1.1;
+}
+.network-monitor-sample-age,
+.network-monitor-latency-age {
+  color: var(--faint);
+  font-size: 9px;
+}
+.network-monitor-latency {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.network-monitor-latency > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.network-monitor-latency small {
+  color: var(--faint);
+  font-size: 9px;
+}
+.network-monitor-latency strong {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 720;
+}
+.network-monitor-latency-age { margin-top: 6px; }
+.network-monitor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.network-monitor-footer .is-warning { color: #d7a85e; }
+@media (max-width: 720px) {
+  .network-monitor-recommendation { align-items: flex-start; flex-direction: column; }
+  .network-monitor-result-meta { align-items: flex-start; text-align: left; }
 }
 @media (max-width: 520px) {
-  .network-monitor-recommendation { display: none; }
-  .network-monitor-route { font-size: 9px; }
+  .network-route-monitor { padding: 13px; border-radius: 14px; }
+  .network-monitor-header { align-items: flex-start; }
+  .network-monitor-controls { align-items: flex-end; flex-direction: column; gap: 7px; }
+  .network-monitor-routes { grid-template-columns: 1fr; }
+  .network-monitor-result-copy strong { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network-monitor-action { transition: none; }
 }
 </style>
