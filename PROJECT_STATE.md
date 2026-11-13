@@ -4735,3 +4735,33 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. No proxy selection changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
+
+## 285. Resolve Smart membership by explicit Provider ownership — 2026-11-13 (America/Los_Angeles)
+
+### Owner-provided local Provider identity evidence
+- The owner ran the local-only map on feature SHA `75b707a4b4f54eadd08eb24328b2325fa6d3db6a` and shared the complete output.
+- Local provider identities: `provider-01` = `default` (5 records; 3 terminal, 2 group entries; 1 terminal VLESS); `provider-02` = `PROXY` (2 terminal entries; 1 VLESS + 1 Direct); `provider-03` = `Smart Group` (1 terminal VLESS).
+- These names are local config labels, not reliable proof by themselves that one provider is the Cloudflare pool or VPS. In particular, `Smart Group` is a Provider label and should not be conflated with the active Smart policy group.
+- Prior public summary mapped the active Smart member to provider-01 by first matching duplicate proxy name. This is potentially incorrect where the same node label is present in more than one provider.
+
+### Evidence-backed correction
+- Official Mihomo API documentation states that a `/proxies` entry can contain `provider-name`, the name of the provider to which the proxy belongs: https://wiki.metacubex.one/en/api/ (Proxy common fields).
+- Changed `scripts/network-monitor/core.mjs` to prefer this explicit provider ownership field. Name-only fallback now works only when exactly one loaded provider owns the terminal proxy name. Duplicate names without `provider-name` become ambiguous rather than being assigned to the first alphabetic Provider.
+- Added `ambiguousNodeCount` / `ambiguousSmartNodeCount` and regression tests for explicit provider ownership and unresolved duplicate names.
+- Updated `docs/operations/network-route-monitor.md` with the ownership precedence.
+
+### Current repository state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28): Open / Draft / unmerged; branch `feat/home-network-route-monitor`; base `main`; latest head `b617744ab7fe80c68d7d9b2239432359cb0369ea`.
+- Latest code read-back confirmed `provider-name` precedence, ambiguity counters, tests, and removal of first-match-only behavior.
+
+### Validation
+- Previous exact head `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`: CI run [43346053312](https://github.com/alaxee99/Alaxee-start/actions/runs/43346053312) passed (223 unit tests, typecheck, build). Virtual QA run [43346053279](https://github.com/alaxee99/Alaxee-start/actions/runs/43346053279) passed against exact Preview `https://150b9309.alaxee-start.pages.dev` with exact build SHA verification.
+- New exact head `b617744ab7fe80c68d7d9b2239432359cb0369ea`: CI / Virtual QA records not yet available at the single status check.
+- Owner Windows mapping run on `75b707a` was read-only success; no speed test, provider refresh, health-check sweep or proxy switching occurred.
+
+### Next action
+- Verify CI / Preview / Virtual QA once for exact SHA `b617744ab7fe80c68d7d9b2239432359cb0369ea`. If successful, rerun the local-only diagnostic once and confirm the active Smart membership resolves to an explicit provider ID or is explicitly marked ambiguous.
+
+### Safety
+- PR #28 remains Draft and unmerged. Do not change proxy selection, trigger provider refresh / mass health-check, or run throughput tests until Cloudflare subscription and VPS Provider identities are confirmed. No local service, cloud resource, DB/schema/RLS, Production, DNS or legacy site changes.
