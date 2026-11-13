@@ -5323,3 +5323,17 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - Alaxee VPS restored per owner report. No new profile switch, subscription refresh, selector/rule change, mass health check, speed test, sidecar process, persistent service, system proxy/TUN/DNS change, database/schema/RLS, Production, DNS record or legacy-site change. PR #28 remains Draft / unmerged.
 
+
+## 312. Correct Portable root discovery for sidecar preflight — 2026-11-13 (Asia/Singapore)
+
+### Owner execution result
+- The read-only sidecar preflight stopped before reading any profile/config/override data because `Win32_Process.ParentProcessId` resolved to a parent without an accessible `ExecutablePath`.
+- No profile/config file was read or written by that attempt; no second core/listener was started; no proxy, route, DNS or TUN state was changed.
+- Root discovery must use the running `mihomo-smart.exe` executable path itself (CIM `ExecutablePath`, then `Get-Process.Path`) and derive the Portable root from the known `resources/sidecar/mihomo-smart.exe` layout. If unavailable, use only the existing Clash Party Start Menu shortcut fallback; do not scan disks or rely on the parent executable path.
+
+### Next action
+- Provide a revised local-only read-only preflight using Smart Core executable-path discovery and a bounded parser for the required YAML index fields; keep the existing VPS-active guard, no generated config, no JS execution, no second core or listener.
+
+### Safety
+- No state changed by the failed preflight. Keep Alaxee VPS active. No profile activation, subscription refresh, runtime edits, core startup, listener, speed test, system proxy/TUN/DNS, database/schema/RLS, Production, DNS records or legacy-site change. PR #28 remains Draft / unmerged.
+
