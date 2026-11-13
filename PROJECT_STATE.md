@@ -5117,3 +5117,18 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - EdgeTunnel remains inactive. No activation, subscription refresh, selector/routing change, speed test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change. PR #28 remains Draft and unmerged.
+
+
+## 302. Start exact-SHA validation for anonymous group summary — 2026-11-13 (America/Los_Angeles)
+
+### Validation state
+- Feature head `6661fb8215ca8779a6a0a283fc670947e81fd2ee` is confirmed on `feat/home-network-route-monitor`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remains Open / Draft / unmerged, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-SHA CI run [43361999838](https://github.com/alaxee99/Alaxee-start/actions/runs/43361999838): `verify` job is in progress at TypeScript typecheck / production build.
+- Exact-SHA Virtual QA run [43361999834](https://github.com/alaxee99/Alaxee-start/actions/runs/43361999834): Chromium QA is in progress installing Chromium; Preview resolution and Playwright stages are pending. No Preview URL or QA pass is claimed yet.
+- This is one status check only; do not re-trigger or repeatedly poll these workflows.
+
+### Next action
+- On the next interaction, check these two exact-SHA runs once. If both pass and the Preview SHA marker is confirmed by Virtual QA, owner fast-forwards Windows to `6661fb8215ca8779a6a0a283fc670947e81fd2ee` and runs the local-only diagnostic once to inspect EdgeTunnel's anonymous group details.
+
+### Safety
+- EdgeTunnel remains inactive. No profile activation, subscription refresh, selector/routing change, speed test, local service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change. PR #28 remains Draft and unmerged.
