@@ -5463,3 +5463,26 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 ### Safety
 - `main` remains `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`. No merge, Production deployment, Profile change, subscription refresh, selector change, main Core stop/restart, TUN/system proxy/DNS/route change, Windows service/task, database/schema/RLS or DNS change.
 
+
+
+## 319. Add automatic background lifecycle for Home route monitor — 2026-11-13 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 11/13/2026, 06:36:55 America/Los_Angeles.
+- Goal: Start the local route monitor without a per-visit button and keep measurements running while the Home browser tab is in the background, while retaining local-only route measurement.
+- Canonical state: `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`; PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28), branch `feat/home-network-route-monitor`, head `cf7ed640025857cf4eafdaa52d353fafb5c252f3`, Open / Draft / unmerged.
+- Completed on the feature branch:
+  - `src/components/home/NetworkRouteMonitor.vue`: do not stop on `visibilitychange=hidden`; poll/heartbeat while mounted; retry local Agent startup; reconnect after an idle session expires; user-facing route label changed from Smart to Cloudflare.
+  - `scripts/network-monitor/agent-core.mjs`: heartbeat fallback increased from 35s to 180s to tolerate background-tab timer throttling.
+  - `scripts/network-monitor/start-agent.ps1`: add hidden current-user logon Task Scheduler install/uninstall options; task runs as standard user and launches the Agent hidden.
+  - `docs/operations/network-route-monitor.md`: document local-vs-cloud boundary, background lifecycle and startup controls.
+  - PR description updated to reflect the actual lifecycle and current validation state.
+- Validation: the previous SHA `a1d54fac978773cdbfa18aaa0019cfe15928b8a8` had CI #509 and Virtual QA #397 pass, but these results do not apply to `cf7ed640025857cf4eafdaa52d353fafb5c252f3`. Fresh CI / Preview / Virtual QA for the current SHA are pending/unverified. Windows PowerShell installer and browser background-tab behavior are not yet owner-device verified.
+- Resource model: while idle, the Agent only exposes its loopback health/status server; active monitoring launches the isolated sidecar. Download testing remains capped at 2 MiB per route every 120s and is skipped above 512 KiB/s. Actual Windows CPU/RAM usage is not yet measured. No GPU processing is involved.
+- Cloud boundary: a Cloudflare Worker/VPS cannot measure the owner's local ISP-to-proxy route. Cloud persistence of sanitized local samples remains a separate, unapproved data-storage change; no cloud upload, database, RLS, schema or Production change was made.
+
+### Next action
+- Check CI, Cloudflare Preview and Virtual QA once for exact feature SHA `cf7ed640025857cf4eafdaa52d353fafb5c252f3`; after passing, update the existing Windows worktree, install hidden logon startup, and verify automatic connection plus hidden-tab continuity.
+
+### Safety
+- PR #28 remains Draft / unmerged. Do not merge, push `main`, deploy Production, modify production database/schema/RLS, DNS, system proxy/TUN/routes, or start cloud metric upload without separate explicit authorization.
