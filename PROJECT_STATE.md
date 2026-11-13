@@ -4991,3 +4991,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 stays Draft / unmerged. No Speedtest, mass health-check, provider refresh, profile switching, selector change, proxy routing modification, local resident service, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
+
+
+## 295. Confirm saved Clash Party profiles on owner Windows — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows evidence
+- Owner fast-forwarded the working copy to exact feature SHA `9d829b48b6f4c3fd95365c25e1af39b1e81c1cdf`; only pre-existing untracked `dtest.mjs` and `verify.mjs` remain. Tracked working tree is clean.
+- Read-only Portable inventory succeeded: 3 saved profiles; 2 are remote profiles with subscription URLs; all 3 indexed profile files are readable; no Age-encrypted or missing files.
+- Current profile is local `Alaxee VPS`: cached YAML has 1 proxy, identified as 1 VLESS, and 1 proxy group.
+- Inactive remote `edgetunnel`: cached YAML has 99 proxy sequence entries and 8 groups, but the current restricted line parser emitted an empty proxy-type map and `vlessCount=0`. Do **not** interpret this as proof that EdgeTunnel has no VLESS nodes; inspect the cached YAML serialization shape using a local-only, values-redacted diagnostic before updating the parser.
+- Inactive remote `一元机场`: cached file is readable but the scanner found 0 proxy entries and 0 groups. This describes the local cached file only; it does not establish the remote subscription's current contents.
+- Current running Mihomo topology still represents only the active Alaxee VPS profile: one VLESS leaf; Smart group is not independently comparable with it. No subscription fetch/refresh, profile switch, selector change, speed test, or config modification occurred.
+
+### Live repository state
+- Feature branch `feat/home-network-route-monitor` and PR [#28](https://github.com/alaxee99/Alaxee-start/pull/28) remain Open / Draft / unmerged at exact head `9d829b48b6f4c3fd95365c25e1af39b1e81c1cdf`, base `main@fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-SHA CI run [43357979498](https://github.com/alaxee99/Alaxee-start/actions/runs/43357979498) succeeded (230 tests, typecheck, build); exact-SHA Virtual QA run [43357979500](https://github.com/alaxee99/Alaxee-start/actions/runs/43357979500) succeeded (63 Playwright passed); matching Preview SHA was verified at [https://2a51be04.alaxee-start.pages.dev](https://2a51be04.alaxee-start.pages.dev). QA artifact upload hit storage quota, so no screenshot artifact/manual visual sign-off is claimed.
+- Default branch `main` remains at `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+
+### Next action
+- Produce one local-only, read-only diagnostic for the cached `edgetunnel` YAML that reports only structural form counts, proxy-type counts from an allowlist, type-field indentation/form statistics, and unclassified-entry totals. Never output node names, servers, URLs, UUIDs, credentials, raw YAML or unknown raw type values. Use that evidence to make the stored-profile parser format-aware; do not activate or refresh the inactive profile.
+
+### Safety
+- PR #28 stays Draft / unmerged. Do not perform profile switching, provider refresh, mass health-check, selector changes, throughput tests, proxy changes, local service installation, cloud resource creation, database/schema/RLS changes, Production changes, DNS changes or legacy-site changes.
