@@ -104,7 +104,7 @@ function collectDescendants(root, map) {
   return result
 }
 
-function collectLeafNames(root, map) {
+function collectLeafNames(root, map, terminalNames = new Set()) {
   const leaves = new Set()
   const visited = new Set()
 
@@ -113,7 +113,7 @@ function collectLeafNames(root, map) {
     visited.add(name)
     const children = childNames(map[name])
     if (children.length === 0) {
-      if (record(map[name])) leaves.add(name)
+      if (record(map[name]) || terminalNames.has(name)) leaves.add(name)
       return
     }
     for (const child of children) visit(child)
@@ -375,11 +375,17 @@ export function summarizeProxyProviders(providerPayload, proxyPayload, weightsBy
     }
   }
 
+  const providerTerminalNames = new Set(
+    providerEntries.flatMap((provider) => [...provider.nodeNames]),
+  )
   const smartGroups = Object.entries(proxyMap)
     .filter(([name, item]) => record(item) && isSmartGroup(name, item))
     .map(([groupName, group], index) => {
       const directMemberNames = new Set(childNames(group))
-      const leafMemberNames = collectLeafNames(groupName, proxyMap)
+      // Provider members can be absent from /proxies when they are inactive.
+      // Treat a referenced name as a leaf only when /providers/proxies proves
+      // that it is a terminal node owned by a loaded provider.
+      const leafMemberNames = collectLeafNames(groupName, proxyMap, providerTerminalNames)
       const weightsPayload = weightsByGroup[groupName]
       const weights = normalizeWeightEntries(weightsPayload)
       const weightDiagnostics = weightPayloadDiagnostics(weightsPayload)
