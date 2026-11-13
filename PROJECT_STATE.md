@@ -4687,3 +4687,36 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Safety
 - PR #28 remains Draft and unmerged. No proxy selection changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site changes.
+
+## 283. Verify live Provider inventory and add local-only provider identity mapping — 2026-11-13 (America/Los_Angeles)
+
+### Owner Windows runtime evidence
+- Owner updated local feature branch to `d8abfb7d798baf06fd3c0d8fefe928d9936210c0` using fast-forward only; existing untracked `dtest.mjs` and `verify.mjs` were preserved.
+- The read-only diagnostic succeeded against `mihomo-smart.exe` / `alpha-smart-77af480` and `/providers/proxies`.
+- Live result: 3 providers, 8 total provider records, 6 terminal proxy records and 2 group entries. All reported records were alive; no dead or unknown-alive records.
+- `provider-01`: 5 records, 3 terminal records (Direct 1, Reject 1, VLESS 1), 2 group entries (Smart 1, Selector 1). `provider-02`: 2 terminal records (VLESS 1, Direct 1). `provider-03`: 1 terminal VLESS record.
+- The active Smart group has 1 direct member and 1 terminal member; 1 Smart weight entry, array-shaped response, top reported weight 100, 0 unmatched Smart members. Its member maps to `provider-01` under the local diagnostic's exact provider-name matching.
+- Active `/proxies` topology still reports only one VLESS leaf and zero independent VLESS leaves; no Smart-vs-VPS comparison selector is available.
+- Provider labels were intentionally not emitted. It is not yet known from the shared anonymized report which of `provider-02` / `provider-03` corresponds to the Cloudflare subscription or the VPS.
+
+### Interpretation
+- Official Mihomo API documentation describes `GET /providers/proxies` as returning all proxy providers and each provider's proxy list; the observed 3-provider / 8-record result is therefore the current local API response, not proof of a larger subscription pool. Source: https://wiki.metacubex.one/en/api/ and https://github.com/mihomo-party-org/clash-party/blob/smart_core/src/main/core/mihomoApi.ts.
+- Do not infer that provider-01 is the whole Cloudflare node pool, nor assign either other provider to the VPS without local identity confirmation. Also do not treat the Smart weight as a speed or latency measurement.
+
+### Completed in this work unit
+- Added optional `--show-local-provider-map` to the feature branch diagnostic. It prints sanitized provider labels and per-provider terminal/VLESS counts to the owner's local terminal only, separately from the anonymized JSON report.
+- The normal diagnostic output remains anonymized; local provider labels are not returned in the public JSON and must not be copied/shared. Only a simple role mapping (for example, provider-02 = Cloudflare subscription) is needed.
+- Added `createLocalProviderMap` and a regression test to ensure normal provider inventory output still omits labels.
+- Files: `scripts/network-monitor/core.mjs`, `scripts/network-monitor/diagnose.mjs`, `tests/network-monitor-diagnostics.test.mjs`, `docs/operations/network-route-monitor.md`.
+- Latest feature head: `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`, PR #28 remains Open / Draft / unmerged.
+
+### Validation
+- Previous exact head `d8abfb7d798baf06fd3c0d8fefe928d9936210c0`: CI passed (222/222 unit tests; typecheck and production build successful); Virtual QA passed and confirmed Preview `https://21a511ab.alaxee-start.pages.dev` included the exact build SHA before Chromium QA.
+- New `--show-local-provider-map` commit `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`: CI / Virtual QA records were not yet available at the single status check.
+- The new command must pass exact-SHA CI before owner runs it. No speed test or proxy switching has been performed.
+
+### Next action
+- Verify CI / Preview / Virtual QA once for exact head `75b707a4b4f54eadd08eb24328b2325fa6d3db6a`. Once CI passes, have the owner run `node scripts/network-monitor/diagnose.mjs --show-local-provider-map` and report only the role mapping by anonymous ID, not the local names.
+
+### Safety
+- PR #28 remains Draft and unmerged. No selector changes, provider refresh, mass health-check, speed test, local service installation, cloud resource, database/schema/RLS, Production, DNS or legacy-site change.
