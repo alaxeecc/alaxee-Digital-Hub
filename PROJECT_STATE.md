@@ -1922,3 +1922,28 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
+
+## 74. Handle failed signal-triggered shutdown without unhandled rejection — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Latest Agent implementation revision: `d020419ebe891b7bc8046a08f95c3a32047e6e00`. This is the exact commit to pin in external integrations; subsequent documentation-only commits must not be substituted.
+
+### Completed
+- Replaced the one-shot SIGINT/SIGTERM listeners with a shared repeatable signal handler.
+- Signal-triggered shutdown now handles both fulfillment and rejection explicitly. Failed cleanup records the sanitized error and leaves the process alive so a later signal or loopback shutdown request can retry.
+- Successful retry sets a successful exit code; a failed attempt cannot create an unhandled rejection from a detached `.finally()` chain.
+- Added source integration assertions for repeatable signal handlers, explicit rejection handling and removal of the unsafe one-shot/finally pattern.
+- Retains the tested retryable operation helper, which coalesces concurrent shutdown calls and caches successful completion while releasing only rejected attempts.
+
+### Validation
+- Remote source review confirms both signal paths use the shared handler and the failure branch explicitly handles the error.
+- The executable Node behavior test is authored but has **not** been executed. Full Node tests, typecheck/build, GitHub Actions and Windows Sidecar stop/retry behavior have **not** been run for `d020419ebe891b7bc8046a08f95c3a32047e6e00`. No runtime pass is claimed.
+- GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Advance the Vertical Monitor pin to this exact Agent commit and include the previous `source-32b5f50a` worktree in the graceful migration allow-list on port 17439. Keep both PRs Draft pending executable and Windows acceptance.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
