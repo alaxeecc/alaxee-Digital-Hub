@@ -25,7 +25,7 @@ test('Agent declares every runtime lifecycle function used by monitoring session
 })
 
 test('session start, cleanup and route guard remain wired to the lifecycle', () => {
-  assert.match(agentSource, /async function startSession\\s*\\([\\s\\S]*?await startSidecar\\(\\)/)
-  assert.match(agentSource, /async function stopSession\\s*\\([\\s\\S]*?await stopSidecar\\(\\)/)
-  assert.match(agentSource, /async function monitorTick\\s*\\([\\s\\S]*?await verifyMainRouteStillVps\\(\\)/)
+  assert.match(agentSource, /async function startSession\s*\([\s\S]*?await startSidecar\(\)/)
+  assert.match(agentSource, /async function stopSession\s*\([\s\S]*?await stopSidecar\(\)/)
+  assert.match(agentSource, /async function monitorTick\s*\([\s\S]*?await verifyMainRouteStillVps\(\)/)
 })
