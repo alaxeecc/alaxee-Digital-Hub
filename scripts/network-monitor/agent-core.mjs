@@ -1,3 +1,18 @@
+export function createRetryableAsyncOperation(operation) {
+  if (typeof operation !== 'function') throw new TypeError('operation_must_be_function')
+  let currentPromise = null
+  return (...args) => {
+    if (currentPromise) return currentPromise
+    const attempt = Promise.resolve().then(() => operation(...args))
+    const trackedAttempt = attempt.catch((error) => {
+      if (currentPromise === trackedAttempt) currentPromise = null
+      throw error
+    })
+    currentPromise = trackedAttempt
+    return trackedAttempt
+  }
+}
+
 export const NETWORK_AGENT_PORT = 17439
 export const MAIN_PROXY_PORT = 7890
 export const SIDECAR_PROXY_PORT = 17890

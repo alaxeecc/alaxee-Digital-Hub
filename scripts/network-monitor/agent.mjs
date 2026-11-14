@@ -43,6 +43,7 @@ import {
   selectUniqueActiveCoreCandidate,
   matchesMihomoCoreIdentity,
   calculateDirectionalTraffic,
+  createRetryableAsyncOperation,
 } from './agent-core.mjs'
 
 const execFileAsync = promisify(execFile)
@@ -77,7 +78,6 @@ let sessionGeneration = 0
 const activeCurlProcesses = new Set()
 let cycleIndex = 0
 let nextDownloadAt = 0
-let shutdownPromise = null
 let shutdownRequested = false
 let sessionMutationQueue = Promise.resolve()
 let directionalTrafficTimer = null
@@ -1039,25 +1039,19 @@ async function startServer() {
   startIdleTimer()
 }
 
-async function shutdown() {
-  if (shutdownPromise) return shutdownPromise
+const shutdownOperation = createRetryableAsyncOperation(async () => {
+  await enqueueSessionMutation(() => stopSession('shutdown'))
+  clearInterval(idleTimer)
+  clearTimeout(tickTimer)
+  if (httpServer) {
+    await new Promise((resolve) => httpServer.close(() => resolve()))
+    httpServer = null
+  }
+})
+
+function shutdown() {
   shutdownRequested = true
-  const attempt = (async () => {
-    await enqueueSessionMutation(() => stopSession('shutdown'))
-    clearInterval(idleTimer)
-    clearTimeout(tickTimer)
-    if (httpServer) {
-      await new Promise((resolve) => httpServer.close(() => resolve()))
-      httpServer = null
-    }
-  })()
-  const trackedAttempt = attempt.catch((error) => {
-    // Keep the start gate closed, but allow a later shutdown request to retry cleanup.
-    if (shutdownPromise === trackedAttempt) shutdownPromise = null
-    throw error
-  })
-  shutdownPromise = trackedAttempt
-  return trackedAttempt
+  return shutdownOperation()
 }
 
 async function main() {

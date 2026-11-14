@@ -1,3 +1,37 @@
+test('retryable async operations coalesce concurrent calls and retry only after rejection', async () => {
+  let attempts = 0
+  let shutdownRequested = false
+  const operation = createRetryableAsyncOperation(async () => {
+    attempts += 1
+    if (attempts === 1) throw new Error('sidecar_stop_unconfirmed')
+    return 'stopped'
+  })
+  const shutdown = () => {
+    shutdownRequested = true
+    return operation()
+  }
+  const startSession = () => {
+    if (shutdownRequested) throw new Error('agent_shutting_down')
+  }
+
+  const first = shutdown()
+  const concurrent = shutdown()
+  assert.strictEqual(concurrent, first, 'concurrent shutdown requests share one in-flight operation')
+  assert.throws(startSession, /agent_shutting_down/)
+  await assert.rejects(first, /sidecar_stop_unconfirmed/)
+  assert.equal(shutdownRequested, true, 'a failed cleanup attempt must not reopen the start gate')
+  assert.equal(attempts, 1)
+
+  const retry = shutdown()
+  const concurrentRetry = shutdown()
+  assert.notStrictEqual(retry, first, 'a rejected operation must be retryable')
+  assert.strictEqual(concurrentRetry, retry, 'concurrent retries must still be coalesced')
+  assert.equal(await retry, 'stopped')
+  assert.equal(attempts, 2)
+  assert.strictEqual(shutdown(), retry, 'a completed shutdown remains idempotent')
+  assert.equal(attempts, 2)
+})
+
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -12,6 +46,7 @@ import {
   buildPublicStatus,
   buildSidecarConfig,
   calculateDirectionalTraffic,
+  createRetryableAsyncOperation,
   aggregateParallelDownloadSamples,
   getFreshness,
   getInjectedRule,
