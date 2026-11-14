@@ -72,6 +72,9 @@ let runtime = null
 let tickTimer = null
 let idleTimer = null
 let tickInFlight = false
+let tickTask = null
+let sessionGeneration = 0
+const activeCurlProcesses = new Set()
 let cycleIndex = 0
 let nextDownloadAt = 0
 let shutdownPromise = null
@@ -83,6 +86,16 @@ let directionalTrafficGeneration = 0
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function isCurrentSession(generation) {
+  return generation === sessionGeneration && state.sessionActive && state.sidecarReady
+}
+
+function cancelActiveMeasurementProcesses() {
+  for (const child of activeCurlProcesses) {
+    try { child.kill() } catch {}
+  }
 }
 
 function jsonResponse(response, statusCode, payload, origin) {
@@ -377,6 +390,7 @@ function runCurlRequest(proxyPort, url, purpose, requestedBytes = 0, streamIndex
     let settled = false
     let requestStartedAtMs = null
     const child = spawn('curl.exe', argumentsList, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
+    activeCurlProcesses.add(child)
     child.once('spawn', () => {
       requestStartedAtMs = Number(process.hrtime.bigint()) / 1_000_000
     })
@@ -387,6 +401,7 @@ function runCurlRequest(proxyPort, url, purpose, requestedBytes = 0, streamIndex
     const finish = (result) => {
       if (settled) return
       settled = true
+      activeCurlProcesses.delete(child)
       clearTimeout(timer)
       resolve({ ...result, requestStartedAtMs })
     }
@@ -443,14 +458,17 @@ function getNextDownloadSampleBytes(route) {
   return getRecommendedDownloadSampleBytes(previousPair?.[route]?.throughputMbps)
 }
 
-async function measureRoute(route, purpose) {
+async function measureRoute(route, purpose, generation = sessionGeneration) {
+  if (!isCurrentSession(generation)) return null
   const isEdge = route === 'edgeTunnelSmart'
   const host = purpose === 'latency' ? LATENCY_HOST : DOWNLOAD_HOST
   const proxyPort = isEdge ? SIDECAR_PROXY_PORT : MAIN_PROXY_PORT
   const before = isEdge ? await getRuleCount(host) : null
+  if (!isCurrentSession(generation)) return null
   const url = nonceUrl(host, route, purpose)
   let sampleBytes = purpose === 'download' ? getNextDownloadSampleBytes(route) : 0
   let result = await runCurl(proxyPort, url, purpose, sampleBytes)
+  if (!isCurrentSession(generation)) return null
 
   // A sudden speed drop can make an adaptive 2 MiB sample exceed its tighter
   // timeout. Retry once at the 1 MiB floor rather than hiding a measurable route.
@@ -458,11 +476,13 @@ async function measureRoute(route, purpose) {
       !result.success && result.failureClass === 'timeout') {
     sampleBytes = DOWNLOAD_SAMPLE_BYTES
     result = await runCurl(proxyPort, url, purpose, sampleBytes)
+    if (!isCurrentSession(generation)) return null
   }
 
   let routeVerified = !isEdge
   if (isEdge) {
     const after = await getRuleCount(host)
+    if (!isCurrentSession(generation)) return null
     routeVerified = before !== null && after !== null && after > before
   }
   const sampledAt = Date.now()
@@ -730,17 +750,19 @@ function pushSample(target, sample, maximum = 5) {
   while (target.length > maximum) target.shift()
 }
 
-async function runLatencyCycle() {
-  if (!state.sessionActive || !state.sidecarReady) return
+async function runLatencyCycle(generation) {
+  if (!isCurrentSession(generation)) return
   const order = cycleIndex % 2 === 0 ? ['vpsVless', 'edgeTunnelSmart'] : ['edgeTunnelSmart', 'vpsVless']
   cycleIndex += 1
   for (const route of order) {
-    if (!state.sessionActive || !state.sidecarReady) break
+    if (!isCurrentSession(generation)) break
     try {
-      const sample = await measureRoute(route, 'latency')
+      const sample = await measureRoute(route, 'latency', generation)
+      if (!isCurrentSession(generation) || !sample) return
       pushSample(state.latencySamples[route], sample)
       if (!sample.success) state.lastError = sample.error
     } catch (error) {
+      if (!isCurrentSession(generation)) return
       pushSample(state.latencySamples[route], {
         success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
         ttfbMs: null, throughputMbps: null, responseBytes: null, error: safeErrorCode(error),
@@ -751,11 +773,11 @@ async function runLatencyCycle() {
   }
 }
 
-async function runDownloadCycle() {
-  if (!state.sessionActive || !state.sidecarReady) return
+async function runDownloadCycle(generation) {
+  if (!isCurrentSession(generation)) return
   const activity = await checkNetworkActivity()
+  if (!isCurrentSession(generation)) return
   state.traffic = activity
-  if (!state.sessionActive || !state.sidecarReady) return
   if (!activity.available || activity.state !== 'safe') {
     state.lastError = activity.state === 'busy' ? null : 'download_test_paused_network_activity_unknown'
     return
@@ -765,12 +787,14 @@ async function runDownloadCycle() {
   const roundSamples = {}
   let pairedSuccess = true
   for (const route of order) {
-    if (!state.sessionActive || !state.sidecarReady) break
+    if (!isCurrentSession(generation)) break
     try {
-      const sample = await measureRoute(route, 'download')
+      const sample = await measureRoute(route, 'download', generation)
+      if (!isCurrentSession(generation) || !sample) return
       roundSamples[route] = sample
       if (!sample.success) { state.lastError = sample.error; pairedSuccess = false }
     } catch (error) {
+      if (!isCurrentSession(generation)) return
       roundSamples[route] = {
         success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
         ttfbMs: null, throughputMbps: null, responseBytes: null, error: safeErrorCode(error),
@@ -783,7 +807,7 @@ async function runDownloadCycle() {
 
   const vpsSample = roundSamples.vpsVless
   const cloudflareSample = roundSamples.edgeTunnelSmart
-  if (state.sessionActive && pairedSuccess && vpsSample?.success && cloudflareSample?.success) {
+  if (isCurrentSession(generation) && pairedSuccess && vpsSample?.success && cloudflareSample?.success) {
     state.downloadPairs = [...(state.downloadPairs ?? []), {
       sampledAt: Math.max(vpsSample.sampledAt, cloudflareSample.sampledAt),
       vpsVless: vpsSample,
@@ -793,29 +817,40 @@ async function runDownloadCycle() {
   }
 }
 
-async function monitorTick() {
-  if (tickInFlight || !state.sessionActive || !state.sidecarReady) return
+async function monitorTick(generation = sessionGeneration) {
+  if (tickInFlight || !isCurrentSession(generation)) return
   tickInFlight = true
-  try {
+  const currentTask = (async () => {
     try {
-      await verifyMainRouteStillVps()
-    } catch (error) {
-      state.lastError = safeErrorCode(error)
-      try { await stopSession('route_guard') } catch { state.lastError = 'sidecar_stop_unconfirmed' }
-      return
+      try {
+        await verifyMainRouteStillVps()
+      } catch (error) {
+        if (!isCurrentSession(generation)) return
+        state.lastError = safeErrorCode(error)
+        try { await stopSession('route_guard', { fromMonitorTick: true }) }
+        catch { state.lastError = 'sidecar_stop_unconfirmed' }
+        return
+      }
+      if (!isCurrentSession(generation)) return
+      await runLatencyCycle(generation)
+      if (isCurrentSession(generation) && Date.now() >= nextDownloadAt) {
+        await runDownloadCycle(generation)
+        if (isCurrentSession(generation)) nextDownloadAt = Date.now() + DOWNLOAD_INTERVAL_MS
+      }
+    } finally {
+      tickInFlight = false
+      if (isCurrentSession(generation)) {
+        clearTimeout(tickTimer)
+        tickTimer = setTimeout(() => { void monitorTick(generation) }, LATENCY_INTERVAL_MS)
+        tickTimer.unref?.()
+      }
     }
-    await runLatencyCycle()
-    if (state.sessionActive && Date.now() >= nextDownloadAt) {
-      await runDownloadCycle()
-      nextDownloadAt = Date.now() + DOWNLOAD_INTERVAL_MS
-    }
+  })()
+  tickTask = currentTask
+  try {
+    await currentTask
   } finally {
-    tickInFlight = false
-    if (state.sessionActive) {
-      clearTimeout(tickTimer)
-      tickTimer = setTimeout(() => { void monitorTick() }, LATENCY_INTERVAL_MS)
-      tickTimer.unref?.()
-    }
+    if (tickTask === currentTask) tickTask = null
   }
 }
 
@@ -823,7 +858,12 @@ async function startSession() {
   state.lastHeartbeatAt = Date.now()
   if (state.sessionActive && state.sidecarReady) return
   if (state.sessionActive) await stopSession('restart')
+  else if (tickTask) {
+    cancelActiveMeasurementProcesses()
+    await tickTask.catch(() => {})
+  }
   if (runtime) await stopSidecar()
+  const generation = ++sessionGeneration
   state.latencySamples = { vpsVless: [], edgeTunnelSmart: [] }
   state.downloadPairs = []
   state.sessionActive = true
@@ -832,27 +872,34 @@ async function startSession() {
   resetDirectionalTraffic()
   try {
     await startSidecar()
-    state.sessionActive = true
+    if (!isCurrentSession(generation)) {
+      await stopSidecar()
+      return
+    }
     startDirectionalTrafficMonitor()
     state.lastHeartbeatAt = Date.now()
     nextDownloadAt = 0
-    void monitorTick()
+    void monitorTick(generation)
   } catch (error) {
     state.sessionActive = false
     state.sidecarReady = false
+    if (sessionGeneration === generation) sessionGeneration += 1
     state.lastError = safeErrorCode(error)
     await stopSidecar()
     throw error
   }
 }
 
-async function stopSession(reason = 'user') {
+async function stopSession(reason = 'user', { fromMonitorTick = false } = {}) {
+  const pendingTick = tickTask
+  sessionGeneration += 1
   state.sessionActive = false
   state.sidecarReady = false
   resetDirectionalTraffic()
   clearTimeout(tickTimer)
   tickTimer = null
-  tickInFlight = false
+  cancelActiveMeasurementProcesses()
+  if (!fromMonitorTick && pendingTick) await pendingTick.catch(() => {})
   await stopSidecar()
   if (reason === 'idle') state.lastError = null
 }

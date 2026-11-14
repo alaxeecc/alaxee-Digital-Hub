@@ -47,3 +47,26 @@ test('download throughput uses four concurrent non-overlapping ranges and aggreg
   assert.match(agentSource, /aggregateParallelDownloadSamples\(streams\)/)
   assert.match(agentSource, /child\.once\('spawn', \(\) => \{[\s\S]*?requestStartedAtMs = Number\(process\.hrtime\.bigint\(\)\)/)
 })
+
+test('measurement work is bound to its session and cannot publish into a replacement session', () => {
+  assert.ok(agentSource.includes('let sessionGeneration = 0'))
+  assert.ok(agentSource.includes('function isCurrentSession(generation)'))
+  assert.ok(agentSource.includes('async function measureRoute(route, purpose, generation = sessionGeneration)'))
+  assert.ok(agentSource.includes("const sample = await measureRoute(route, 'latency', generation)"))
+  assert.ok(agentSource.includes("if (isCurrentSession(generation) && pairedSuccess && vpsSample?.success"))
+  assert.ok(agentSource.includes('void monitorTick(generation)'))
+})
+
+test('session stop cancels owned curl processes and drains the previous tick before Sidecar cleanup', () => {
+  assert.ok(agentSource.includes('const activeCurlProcesses = new Set()'))
+  assert.ok(agentSource.includes('activeCurlProcesses.add(child)'))
+  assert.ok(agentSource.includes('activeCurlProcesses.delete(child)'))
+  assert.ok(agentSource.includes('function cancelActiveMeasurementProcesses()'))
+  const stopStart = agentSource.indexOf('async function stopSession(')
+  const stopEnd = agentSource.indexOf('\nasync function handleRequest', stopStart)
+  const stopBody = agentSource.slice(stopStart, stopEnd)
+  assert.ok(stopBody.indexOf('cancelActiveMeasurementProcesses()') < stopBody.indexOf('await pendingTick.catch'))
+  assert.ok(stopBody.indexOf('await pendingTick.catch') < stopBody.indexOf('await stopSidecar()'))
+  assert.ok(stopBody.includes("stopSidecar()"))
+  assert.ok(agentSource.includes("stopSession('route_guard', { fromMonitorTick: true })"))
+})
