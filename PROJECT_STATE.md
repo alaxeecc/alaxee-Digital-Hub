@@ -1834,3 +1834,28 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - No `main`, merge, deploy, Production, DNS, Supabase schema/data/RLS or legacy site changes.
+
+
+## 69. Serialize Agent session mutations and close start gate during shutdown — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Latest Agent implementation revision: `15c959911288010b7197d0f84880eb22b753c845`. This is the exact commit to pin in external integrations; the branch head may later advance with documentation/checkpoint commits.
+
+### Completed
+- Serializes external `/v1/session/start`, `/v1/session/stop`, idle-stop and shutdown operations through one mutation queue. Two tabs cannot race concurrent Sidecar startup or teardown.
+- Sets the shutdown gate as soon as the no-Origin shutdown request is accepted. Queued or later session starts are rejected with `agent_shutting_down`; shutdown drains through the same mutation queue before process exit.
+- Retains session-generation checks, Agent-owned curl child cancellation and measurement-tick draining from the previous lifecycle commit.
+- Added source-contract assertions covering mutation queue routing and shutdown gate behavior.
+
+### Validation
+- Source-level checks passed for queue initialization/routing, shutdown gate ordering, per-session generation guards, owned child tracking, tick draining, and regression assertions.
+- The Node test runner, typecheck/build, GitHub Actions and Windows runtime tests have **not** executed for `15c959911288010b7197d0f84880eb22b753c845`. Static source assertions are not a test-run pass.
+- GitHub Actions included compute quota remains exhausted; no workflow was triggered or paid overage enabled.
+
+### Next action
+- Keep PR #28 Draft. When compute is available, run the unit suite and Windows session lifecycle acceptance against this exact Agent revision.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
