@@ -1070,8 +1070,18 @@ async function main() {
   }
 }
 
-process.once('SIGINT', () => { void shutdown().finally(() => { process.exitCode = 0 }) })
-process.once('SIGTERM', () => { void shutdown().finally(() => { process.exitCode = 0 }) })
+function handleShutdownSignal() {
+  void shutdown().then(
+    () => { process.exitCode = 0 },
+    (error) => {
+      state.lastError = safeErrorCode(error)
+      process.exitCode = 1
+    },
+  )
+}
+
+process.on('SIGINT', handleShutdownSignal)
+process.on('SIGTERM', handleShutdownSignal)
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === pathToFileURL(SCRIPT_PATH).href) {
   void main()

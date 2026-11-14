@@ -101,8 +101,13 @@ test('curl process errors do not complete measurement until the child close even
   assert.match(curlSource, /const success = exitCode === 0 && !timedOut && !processError && parsed.success/)
 })
  
-test('Agent uses retryable cleanup while retaining the shutdown start gate', () => {
+test('Agent uses retryable cleanup while retaining the shutdown start gate and handles signal failures', () => {
   assert.match(agentSource, /const shutdownOperation = createRetryableAsyncOperation\(async \(\) => \{/)
   assert.match(agentSource, /function shutdown\(\) \{\s*shutdownRequested = true\s*return shutdownOperation\(\)/)
+  assert.match(agentSource, /function handleShutdownSignal\(\) \{\s*void shutdown\(\)\.then\(/)
+  assert.match(agentSource, /process\.on\('SIGINT', handleShutdownSignal\)/)
+  assert.match(agentSource, /process\.on\('SIGTERM', handleShutdownSignal\)/)
+  assert.doesNotMatch(agentSource, /process\.once\('SIG(?:INT|TERM)'/)
+  assert.doesNotMatch(agentSource, /shutdown\(\)\.finally\(/)
   assert.doesNotMatch(agentSource, /shutdownRequested\s*=\s*false/)
 })
