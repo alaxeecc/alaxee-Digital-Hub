@@ -454,6 +454,248 @@ async function measureRoute(route, purpose) {
   }
 }
 
+async function waitForSidecarReady(child, controllerPort) {
+  const deadline = Date.now() + 60_000
+  while (Date.now() < deadline) {
+    if (!child.pid || child.exitCode !== null || child.signalCode !== null) throw new Error('sidecar_exited_before_ready')
+    const [proxyReady, controllerReady] = await Promise.all([
+      probeTcp(SIDECAR_PROXY_PORT, 350),
+      probeTcp(controllerPort, 350),
+    ])
+    if (proxyReady && controllerReady) {
+      const version = await requestControllerVersion(controllerPort, runtime.controllerSecret).catch(() => null)
+      if (version?.version) return version
+    }
+    await delay(300)
+  }
+  throw new Error('sidecar_start_timeout')
+}
+
+async function requestControllerVersion(port, secret) {
+  const response = await fetch(`http://${AGENT_HOST}:${port}/version`, {
+    headers: { Authorization: `Bearer ${secret}` },
+    signal: AbortSignal.timeout(1500),
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error('controller_not_ready')
+  return response.json()
+}
+
+function probeMihomoCoreVersion(candidate) {
+  return new Promise((resolve, reject) => {
+    if (!candidate?.pipePath) {
+      reject(new Error('mihomo_ipc_path_unavailable'))
+      return
+    }
+    const request = requestHttp({
+      socketPath: candidate.pipePath,
+      path: '/version',
+      method: 'GET',
+      headers: { Host: 'localhost', Accept: 'application/json' },
+      timeout: 1800,
+    }, (response) => {
+      let body = ''
+      response.setEncoding('utf8')
+      response.on('data', (chunk) => {
+        if (body.length + chunk.length > 16 * 1024) {
+          request.destroy(new Error('mihomo_version_response_too_large'))
+          return
+        }
+        body += chunk
+      })
+      response.on('end', () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          reject(new Error('mihomo_version_unavailable'))
+          return
+        }
+        try {
+          const payload = JSON.parse(body)
+          if (typeof payload?.version !== 'string' || !payload.version.trim()) {
+            reject(new Error('mihomo_version_invalid'))
+            return
+          }
+          resolve({ ...candidate, version: payload.version })
+        } catch {
+          reject(new Error('mihomo_version_invalid'))
+        }
+      })
+    })
+    request.on('timeout', () => request.destroy(new Error('mihomo_version_timeout')))
+    request.on('error', reject)
+    request.end()
+  })
+}
+
+async function findUniqueActiveSmartCore(candidates) {
+  const smartCandidates = candidates.filter((candidate) => String(candidate.name).toLowerCase() === 'mihomo-smart.exe')
+  const verified = (await Promise.all(smartCandidates.map(async (candidate) => {
+    try {
+      return await probeMihomoCoreVersion(candidate)
+    } catch {
+      return null
+    }
+  }))).filter(Boolean)
+  return selectUniqueActiveCoreCandidate(verified)
+}
+
+async function startSidecar() {
+  if (process.platform !== 'win32') throw new Error('windows_only')
+  const candidates = await discoverCoreProcesses()
+  const mainCore = await findUniqueActiveSmartCore(candidates)
+  if (!Number.isInteger(mainCore.processId) || mainCore.processId <= 0) throw new Error('active_mihomo_pid_unavailable')
+  if (!(await probeTcp(MAIN_PROXY_PORT, 800))) throw new Error('vps_proxy_port_not_ready')
+
+  const profileStore = await inspectPortableProfileStore(mainCore.portableDataDir)
+  if (profileStore.state !== 'available') throw new Error('portable_profile_inventory_unavailable')
+  const currentProfile = profileStore.profiles.filter((profile) => profile.isCurrent)
+  if (currentProfile.length !== 1 || currentProfile[0].localName !== 'Alaxee VPS') {
+    throw new Error('alaxee_vps_must_remain_current_profile')
+  }
+
+  const sidecar = await findSavedSidecar(mainCore.portableDataDir)
+  const portableRoot = path.dirname(mainCore.portableDataDir)
+  const coreExecutable = path.join(portableRoot, 'resources', 'sidecar', 'mihomo-smart.exe')
+  await access(coreExecutable)
+
+  for (const port of [SIDECAR_PROXY_PORT, SIDECAR_DNS_PORT]) {
+    if ((await probeTcp(port, 250)) || !(await probeUdpPortAvailable(port))) {
+      throw new Error('sidecar_required_port_already_in_use')
+    }
+  }
+  const controllerPort = await findAvailableControllerPort()
+  const controllerSecret = randomBytes(32).toString('hex')
+  const originalConfig = await readFile(sidecar.configPath, 'utf8')
+  const temporaryConfig = buildSidecarConfig(originalConfig, controllerPort, controllerSecret)
+  const tempDirectory = await mkdtemp(path.join(os.tmpdir(), 'alaxee-network-monitor-'))
+  const configPath = path.join(tempDirectory, 'config.yaml')
+  await writeFile(configPath, temporaryConfig, { encoding: 'utf8', mode: 0o600 })
+
+  try {
+    await execFileAsync(coreExecutable, ['-t', '-d', sidecar.workDirectory, '-f', configPath], {
+      cwd: sidecar.directory,
+      windowsHide: true,
+      timeout: 30_000,
+      maxBuffer: 256 * 1024,
+    })
+  } catch {
+    await rm(tempDirectory, { recursive: true, force: true })
+    throw new Error('sidecar_config_validation_failed')
+  }
+
+  const child = spawn(coreExecutable, ['-d', sidecar.workDirectory, '-f', configPath], {
+    cwd: sidecar.directory,
+    windowsHide: true,
+    stdio: 'ignore',
+  })
+  runtime = {
+    child,
+    sidecar,
+    configPath,
+    tempDirectory,
+    controllerPort,
+    controllerSecret,
+    mainCoreIdentity: {
+      name: mainCore.name,
+      processId: mainCore.processId,
+      pipePath: mainCore.pipePath,
+      version: mainCore.version,
+    },
+    portableDataDir: mainCore.portableDataDir,
+    sidecarPid: null,
+    currentProfile: 'Alaxee VPS',
+  }
+  runtime.sidecarPid = child.pid ?? null
+  child.once('exit', (code, signal) => {
+    if (runtime?.child === child && state.sessionActive) {
+      state.sessionActive = false
+      state.sidecarReady = false
+      clearTimeout(tickTimer)
+      tickTimer = null
+      state.lastError = code === 0 ? 'sidecar_stopped' : (signal ? 'sidecar_terminated' : 'sidecar_exited')
+    }
+  })
+  child.once('error', () => {
+    if (runtime?.child === child && state.sessionActive) {
+      state.sidecarReady = false
+      state.lastError = 'sidecar_process_error'
+    }
+  })
+
+  try {
+    await waitForSidecarReady(child, controllerPort)
+    const rules = await requestControllerJson('/rules')
+    for (const host of [LATENCY_HOST, DOWNLOAD_HOST]) {
+      const rule = getInjectedRule(rules, host)
+      if (!rule || getRuleHitCount(rule) === null) throw new Error('injected_smart_rule_not_ready')
+    }
+    state.sidecarReady = true
+    state.lastError = null
+    return runtime
+  } catch (error) {
+    await stopSidecar()
+    throw error
+  }
+}
+
+async function stopSidecar() {
+  const current = runtime
+  state.sidecarReady = false
+  if (!current) return
+
+  if (current.child.exitCode === null && current.child.signalCode === null) {
+    try { current.child.kill() } catch {}
+    const exitState = await new Promise((resolve) => {
+      const timer = setTimeout(() => finish(false), 8000)
+      const onExit = () => finish(true)
+      function finish(exited) {
+        clearTimeout(timer)
+        current.child.removeListener('exit', onExit)
+        resolve(exited)
+      }
+      current.child.once('exit', onExit)
+      if (current.child.exitCode !== null || current.child.signalCode !== null) finish(true)
+    })
+    if (!exitState && current.child.exitCode === null && current.child.signalCode === null) {
+      runtime = current
+      state.lastError = 'sidecar_stop_unconfirmed'
+      throw new Error('sidecar_stop_unconfirmed')
+    }
+  }
+
+  runtime = null
+  await rm(current.tempDirectory, { recursive: true, force: true }).catch(() => {})
+  state.sidecarReady = false
+}
+
+async function verifyMainRouteStillVps() {
+  const expectedCore = runtime?.mainCoreIdentity
+  if (!expectedCore?.processId || !expectedCore?.pipePath || !expectedCore?.version || !runtime?.portableDataDir) {
+    throw new Error('vps_core_identity_unavailable')
+  }
+
+  let observedCore
+  try {
+    // Windows may return EPERM for process.kill(pid, 0) when the Agent lacks
+    // rights to open another user's/elevated Core process. Revalidate the exact
+    // named-pipe endpoint and version captured at startup instead.
+    observedCore = await probeMihomoCoreVersion(expectedCore)
+  } catch {
+    throw new Error('vps_core_restarted_or_stopped')
+  }
+  if (!matchesMihomoCoreIdentity(expectedCore, observedCore)) {
+    throw new Error('vps_core_restarted_or_stopped')
+  }
+
+  const profileStore = await inspectPortableProfileStore(runtime.portableDataDir)
+  const currentProfiles = profileStore.state === 'available'
+    ? profileStore.profiles.filter((profile) => profile.isCurrent)
+    : []
+  if (currentProfiles.length !== 1 || currentProfiles[0].localName !== 'Alaxee VPS') {
+    throw new Error('vps_profile_or_core_changed')
+  }
+  if (!(await probeTcp(MAIN_PROXY_PORT, 700))) throw new Error('vps_proxy_port_not_ready')
+}
+
 function pushSample(target, sample, maximum = 5) {
   target.push(sample)
   while (target.length > maximum) target.shift()
