@@ -39,3 +39,11 @@ test('launcher quarantines the broken historical Agent without terminating it', 
   assert.match(launcherSource, /Move-Item -LiteralPath \$pidFile -Destination \$legacyPidFile/)
   assert.doesNotMatch(launcherSource, /Stop-Process|taskkill\.exe/i)
 })
+
+test('download throughput uses four concurrent non-overlapping ranges and aggregate timing', () => {
+  assert.match(agentSource, /Promise\.all\(Array\.from\(\{ length: DOWNLOAD_STREAM_COUNT \}/)
+  assert.match(agentSource, /const rangeStart = streamIndex \* requestedBytes/)
+  assert.match(agentSource, /const rangeEnd = rangeStart \+ requestedBytes - 1/)
+  assert.match(agentSource, /aggregateParallelDownloadSamples\(streams\)/)
+  assert.match(agentSource, /child\.once\('spawn', \(\) => \{[\s\S]*?requestStartedAtMs = Number\(process\.hrtime\.bigint\(\)\)/)
+})

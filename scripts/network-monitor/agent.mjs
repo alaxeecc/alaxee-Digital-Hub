@@ -375,8 +375,11 @@ function runCurlRequest(proxyPort, url, purpose, requestedBytes = 0, streamIndex
     let stdout = ''
     let timedOut = false
     let settled = false
-    const requestStartedAtMs = Number(process.hrtime.bigint()) / 1_000_000
+    let requestStartedAtMs = null
     const child = spawn('curl.exe', argumentsList, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
+    child.once('spawn', () => {
+      requestStartedAtMs = Number(process.hrtime.bigint()) / 1_000_000
+    })
     const timer = setTimeout(() => {
       timedOut = true
       try { child.kill() } catch {}
