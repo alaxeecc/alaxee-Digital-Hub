@@ -1947,3 +1947,22 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
+
+## 75. Run isolated Node verification for retryable shutdown helper — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Agent implementation revision: `d020419ebe891b7bc8046a08f95c3a32047e6e00`. The feature branch also contains documentation-only checkpoints.
+
+### Verification performed
+- Ran a temporary isolated Node test harness on Node `v22.16.0`, using the exact `createRetryableAsyncOperation` helper body from the reviewed Agent core source.
+- Result: 2 tests passed, 0 failed. Covered invalid operation input, concurrent-call coalescing, rejection of the first attempt, releasing the rejected attempt, retry success, persistent start-gate state, and caching the successful result.
+- This verifies the helper's Promise state machine in isolation only. It does **not** represent execution of the repository's actual test file, full `npm test`, Agent process integration, Sidecar lifecycle, signal delivery or Windows runtime behavior.
+
+### Remaining validation
+- The repository Node suite, typecheck/build, GitHub Actions and Windows/TURZX runtime acceptance remain unexecuted. The owner-reported GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+- Next: run the repository test files and Windows lifecycle acceptance when a trusted checkout/runtime is available, then verify the full start/stop/shutdown sequence on the target PC.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
