@@ -1922,3 +1922,27 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
+
+## 73. Exercise retryable shutdown behavior with a cross-platform unit test — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Latest Agent implementation revision: `32b5f50a249cb538ae6d2e3a3e948821d88eb421`. This is the exact commit to pin in external integrations; later documentation-only commits must not be substituted.
+
+### Completed
+- Extracted retryable Promise coalescing into the pure `createRetryableAsyncOperation` helper in `agent-core.mjs`; the Windows Agent uses this helper for shutdown cleanup.
+- Added executable Node unit coverage for concurrent request coalescing, retry after rejection, persistent shutdown start gating, and idempotent reuse after successful shutdown.
+- Retained a source integration contract that confirms the Agent sets the shutdown gate before delegating to the retryable operation.
+- Removed the inline cached-Promise implementation from the Windows Agent so the concurrency/retry state machine can be tested without importing or starting Windows process integrations.
+
+### Validation
+- Source review confirms the Agent delegates shutdown through the tested helper and continues to set `shutdownRequested = true` before each request.
+- The new Node unit test is authored but has **not** been executed. Full Node tests, typecheck/build, GitHub Actions and Windows Sidecar stop/retry behavior have **not** been run for `32b5f50a249cb538ae6d2e3a3e948821d88eb421`. No runtime test pass is claimed.
+- GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Advance the Vertical Monitor pin to this exact Agent commit and include the previous `source-adca99b5` worktree in the graceful migration allow-list on port 17439. Keep both PRs Draft pending executable and Windows acceptance.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
