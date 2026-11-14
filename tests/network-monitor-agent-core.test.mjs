@@ -1,3 +1,30 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  ALLOWED_ORIGINS,
+  NETWORK_AGENT_PORT,
+  DOWNLOAD_INTERVAL_MS,
+  DOWNLOAD_STREAM_COUNT,
+  DOWNLOAD_MAX_SAMPLE_BYTES,
+  DOWNLOAD_SAMPLE_BYTES,
+  DOWNLOAD_STALE_AFTER_MS,
+  getRecommendedDownloadSampleBytes,
+  buildPublicStatus,
+  buildSidecarConfig,
+  calculateDirectionalTraffic,
+  createRetryableAsyncOperation,
+  aggregateParallelDownloadSamples,
+  getFreshness,
+  getInjectedRule,
+  getRecommendation,
+  getRuleHitCount,
+  isAllowedOrigin,
+  median,
+  parseCurlResult,
+  selectUniqueActiveCoreCandidate,
+  matchesMihomoCoreIdentity,
+} from '../scripts/network-monitor/agent-core.mjs'
+
 test('retryable async operations coalesce concurrent calls and retry only after rejection', async () => {
   let attempts = 0
   let shutdownRequested = false
@@ -32,32 +59,6 @@ test('retryable async operations coalesce concurrent calls and retry only after 
   assert.equal(attempts, 2)
 })
 
-import test from 'node:test'
-import assert from 'node:assert/strict'
-import {
-  ALLOWED_ORIGINS,
-  NETWORK_AGENT_PORT,
-  DOWNLOAD_INTERVAL_MS,
-  DOWNLOAD_STREAM_COUNT,
-  DOWNLOAD_MAX_SAMPLE_BYTES,
-  DOWNLOAD_SAMPLE_BYTES,
-  DOWNLOAD_STALE_AFTER_MS,
-  getRecommendedDownloadSampleBytes,
-  buildPublicStatus,
-  buildSidecarConfig,
-  calculateDirectionalTraffic,
-  createRetryableAsyncOperation,
-  aggregateParallelDownloadSamples,
-  getFreshness,
-  getInjectedRule,
-  getRecommendation,
-  getRuleHitCount,
-  isAllowedOrigin,
-  median,
-  parseCurlResult,
-  selectUniqueActiveCoreCandidate,
-  matchesMihomoCoreIdentity,
-} from '../scripts/network-monitor/agent-core.mjs'
 
 const baseConfig = `mixed-port: 17890
 allow-lan: false

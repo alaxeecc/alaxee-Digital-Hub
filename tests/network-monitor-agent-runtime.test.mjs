@@ -102,7 +102,7 @@ test('curl process errors do not complete measurement until the child close even
 })
  
 test('Agent uses retryable cleanup while retaining the shutdown start gate', () => {
-  assert.match(agentSource, /const shutdownOperation = createRetryableAsyncOperation\\(async \\(\\) => \\{/)
-  assert.match(agentSource, /function shutdown\\(\\) \\{\\s*shutdownRequested = true\\s*return shutdownOperation\\(\\)/)
-  assert.doesNotMatch(agentSource, /shutdownRequested\\s*=\\s*false/)
+  assert.match(agentSource, /const shutdownOperation = createRetryableAsyncOperation\(async \(\) => \{/)
+  assert.match(agentSource, /function shutdown\(\) \{\s*shutdownRequested = true\s*return shutdownOperation\(\)/)
+  assert.doesNotMatch(agentSource, /shutdownRequested\s*=\s*false/)
 })
