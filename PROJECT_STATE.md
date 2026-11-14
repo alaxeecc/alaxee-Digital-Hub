@@ -5702,3 +5702,25 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - PR #28 description has been refreshed with the corrected throughput formula, adaptive 1–2 MiB sample behavior, cold HTTPS TTFB semantics, exact-SHA checks, and remaining browser QA failure.
 - Next action: continue with the separate Vertical Monitor PR #5 for the panel's data bindings and safe Agent pin migration. Keep PR #28 Draft; do not install/restart the Windows Agent or merge until its Home QA defect is resolved and user acceptance is obtained.
 - Safety: no changes to main, Production, Windows proxy, TUN, DNS, routes, Mihomo profile, database, RLS or user device state.
+
+## 68. Calibrate local network route download measurement with parallel streams — 2026-11-15 (America/Los_Angeles)
+
+### Current implementation
+- Start feature branch `feat/home-network-route-monitor`; PR #28 remains open / Draft / unmerged at `67c0ee74800b402398d218bcd880a90de0e7a651`.
+- Vertical Monitor branch `fix/network-route-measurement-readout`; PR #5 remains open / Draft / unmerged at `07f2ef44025b6b4c023cc049bbd1a6fbc51bdfc5`. Its bootstrap pins the exact Start Agent source `67c0ee74800b402398d218bcd880a90de0e7a651`.
+- Replaced one 1–2 MiB single-connection range request per route with four concurrent, non-overlapping HTTP Range streams. Each stream samples 1–2 MiB; aggregate throughput uses total response bytes over the wall-clock window from the earliest first body byte to the final body byte. Sample cadence remains 15 minutes.
+- Maximum payload is 8 MiB per route / 16 MiB per paired Cloudflare+VPS round (about 1.5 GiB/day at continuous 24-hour operation, or 512 MiB per 8 hours of active monitoring). Samples remain local/in-memory. UI unit is Mbps, not MB/s.
+- Kept the isolated legacy Agent arrangement: broken `source-e2deb275` stays untouched on port 17438 with its PID record preserved; corrected Agent, Home client and Vertical Monitor forwarding use port 17439.
+
+### Validation and blockers
+- Added unit coverage for four-stream sample sizing, aggregate throughput calculation, invalid/missing stream handling, non-overlapping range offsets and monotonic start timing. Source-level review completed; automated tests/typecheck/build were **not executed** for the exact current Start head.
+- GitHub Actions exact-head CI runs are not available for Start head `67c0ee7`. Vertical Monitor CI run `43627114761` for the prior head failed before Windows or Ubuntu executed any test steps; package job was skipped. No CI pass is claimed.
+- Previous Chromium QA still has one separate Home first-screen fit failure (965 px document height against an 801 px target). This is not resolved by the throughput measurement change.
+- Physical Windows acceptance remains pending: verify that four-stream measurements are stable and reasonably consistent with a multi-connection reference to the same endpoint. Values from other test servers/protocols need not match exactly.
+
+### Next action
+Run one Windows acceptance round on the latest pinned source and compare VPS VLESS and Cloudflare through the same OVH US-West destination with a multi-connection reference. Preserve the old legacy PID; do not use prior test ZIPs.
+
+### Safety
+Keep PR #28 and PR #5 Draft / unmerged. No changes to `main`, Production, DNS, Supabase data/schema/RLS or deployment.
+
