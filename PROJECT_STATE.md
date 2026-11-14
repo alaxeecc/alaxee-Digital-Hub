@@ -5661,3 +5661,20 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - PR #29 remains Open / Draft / unmerged at `0f1198fa831b02cfa0999d3b9cfd0a570e6db0f3`, base `feat/home-network-route-monitor`. It contains the V5 single-SVG dashboard and local OS/CPU/GPU/RAM system metrics endpoint; five targeted unit tests passed locally, but exact-SHA CI/Virtual QA and Windows hardware verification remain unverified.
 - Next action: inspect run `43492066771` once it completes. If the two Home-fit assertions pass, enable CI/Virtual QA for stacked PR bases (currently branch filters only include main/develop/docs) and validate PR #29 against the latest PR #28 base; if either still fails, inspect its exact viewport metrics and adjust only the compact/dense CSS while preserving QA assertions.
 - Do not install/update the owner’s Windows Agent until PR #28 exact-SHA CI, Chromium QA and Preview all pass. Keep both PRs Draft; no main push, merge, Production deploy, system proxy/TUN/DNS/routes, Mihomo changes, database/RLS or startup configuration changes.
+
+## 330. Correct Network Monitor throughput and HTTPS timing metrics — 2026-11-14 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-14 (America/Los_Angeles).
+- Scope: correct the local route-monitor measurement semantics in PR #28 only. No change to `main`, Windows proxy/TUN/DNS/routes, Mihomo configuration, Production, or user device state.
+- PR #28 remains Open / Draft / unmerged. Branch `feat/home-network-route-monitor`; exact current head: `e2deb27564e0348ecb0982f6b65bbf2e9a828046`; base `main` at `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Changed files:
+  - `scripts/network-monitor/agent-core.mjs`: calculate download Mbps from response-body bytes / (curl `time_total - time_starttransfer`), not entire request time; expose cold-connection HTTPS TTFB plus connection setup and post-request wait components; add adaptive 1–2 MiB sampling helper.
+  - `scripts/network-monitor/agent.mjs`: collect curl `time_pretransfer`, adapt the range size from each route's last successful rate, retry an adaptive timeout once at the 1 MiB baseline, and preserve Smart route verification / network-busy pause.
+  - `tests/network-monitor-agent-core.test.mjs`: cover transfer-time throughput, separated timing components, malformed timestamps, sample-size bounds and public status fields.
+  - `src/components/home/NetworkRouteMonitor.vue`: clarify that HTTPS TTFB includes connection setup and is not Ping; display the two component timings.
+  - `docs/operations/network-route-monitor.md`: document the revised calculation, sampling budget and metric meaning.
+- Initial exact-SHA CI run `43570107324` failed in the unit-test step because the parser status-code regex contained an extra escape. Corrected in follow-up commit `e2deb275...`; no other failing test cause has yet been verified.
+- Exact current SHA checks at last inspection: CI `verify` queued (run `43570280911`); Cloudflare Pages in progress (check `132372933599`). The Virtual QA run for prior SHA `fc665aac...` was still in progress and is not evidence for the current SHA. Current-head Virtual QA completion remains unverified.
+- Next action: inspect exact-head CI, Virtual QA and Preview once they complete; fix any reproduced failures, then update the separate Vertical Monitor source pin only after the Agent commit passes its relevant checks.
+- Safety: keep PR #28 Draft; do not merge, update `main`, install/start the Windows Agent, or modify the user's proxy, TUN, DNS, routes, Mihomo Profile, database, RLS or Production settings.
