@@ -47,7 +47,7 @@ if ($InstallAutostart) {
     } catch {}
   }
   if (-not $ready) {
-    throw 'The hidden logon task was registered but the Agent did not become ready. Inspect %LOCALAPPDATA%\ALAXEE\NetworkMonitor\agent.stderr.log.'
+    throw 'The hidden logon task was registered but the Agent did not become ready. Inspect %LOCALAPPDATA%\ALAXEE\NetworkMonitor\agent-17439.stderr.log.'
   }
   Write-Output 'ALAXEE_NETWORK_MONITOR_AUTOSTART_INSTALLED'
   Write-Output 'Trigger: current Windows user logon; hidden; standard-user privileges.'
@@ -71,8 +71,8 @@ if (($major -lt 22) -or (($major -eq 22) -and (($minor -lt 12) -or (($minor -eq 
 $stateDirectory = Join-Path $env:LOCALAPPDATA 'ALAXEE\NetworkMonitor'
 New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
 $pidFile = Join-Path $stateDirectory 'agent.pid'
-$stdoutLog = Join-Path $stateDirectory 'agent.stdout.log'
-$stderrLog = Join-Path $stateDirectory 'agent.stderr.log'
+$stdoutLog = Join-Path $stateDirectory 'agent-17439.stdout.log'
+$stderrLog = Join-Path $stateDirectory 'agent-17439.stderr.log'
 
 if (Test-Path -LiteralPath $pidFile) {
   $savedPid = 0
@@ -119,7 +119,7 @@ if (-not $ready) {
   $process.Refresh()
   if ($process.HasExited) {
     Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
-    throw 'The local monitor did not start. Inspect the sanitized agent.stderr.log in %LOCALAPPDATA%\ALAXEE\NetworkMonitor.'
+    throw 'The local monitor did not start. Inspect the sanitized agent-17439.stderr.log in %LOCALAPPDATA%\ALAXEE\NetworkMonitor.'
   }
   throw 'The local monitor process is running but its loopback health endpoint did not become ready.'
 }
