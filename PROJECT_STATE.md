@@ -1859,3 +1859,29 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - No `main`, merge, deployment, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+
+## 70. Wait for curl child close before releasing measurement ownership — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified at the previous live check).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Agent implementation revision: `2f2e352e58c97a7b2a3b305f99fd035d9ef67a79`. This commit is the integration pin; later branch metadata commits must not be substituted.
+
+### Completed
+- A child-process `error` event no longer settles the curl measurement Promise or removes the child from the owned-process set.
+- Agent now records the error and waits for the subsequent `close` event. Only after the child and stdio streams have closed does it remove the child from tracking and resolve the measurement.
+- Spawn failures are still classified as `curl_not_found` / `curl_process_error`; a failed kill attempt no longer looks like confirmed process termination.
+- Added source-contract regression coverage that verifies the error handler cannot complete the Promise and that cleanup is owned by the close handler.
+
+### Validation
+- Remote source-contract assertions passed for the child error/close separation and the existing session generation, process tracking, mutation queue and shutdown gate.
+- Node runtime test suite, build/typecheck, Actions and Windows process execution have **not** been run for `2f2e352e58c97a7b2a3b305f99fd035d9ef67a79`. No runtime pass is claimed.
+- The Node API distinction was checked against the official Child Process documentation: `error` includes spawn/kill failures; `close` follows process completion and stdio closure.
+- GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Keep PR #28 Draft. Update downstream pin only to this exact Agent implementation revision; await Node tests and Windows lifecycle acceptance when compute and device validation are available.
+
+### Safety
+- No `main`, merge, deploy, Production, DNS, Supabase schema/data/RLS or legacy site changes.
