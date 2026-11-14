@@ -1042,7 +1042,7 @@ async function startServer() {
 async function shutdown() {
   if (shutdownPromise) return shutdownPromise
   shutdownRequested = true
-  shutdownPromise = (async () => {
+  const attempt = (async () => {
     await enqueueSessionMutation(() => stopSession('shutdown'))
     clearInterval(idleTimer)
     clearTimeout(tickTimer)
@@ -1051,7 +1051,13 @@ async function shutdown() {
       httpServer = null
     }
   })()
-  return shutdownPromise
+  const trackedAttempt = attempt.catch((error) => {
+    // Keep the start gate closed, but allow a later shutdown request to retry cleanup.
+    if (shutdownPromise === trackedAttempt) shutdownPromise = null
+    throw error
+  })
+  shutdownPromise = trackedAttempt
+  return trackedAttempt
 }
 
 async function main() {

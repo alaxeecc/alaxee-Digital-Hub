@@ -100,3 +100,16 @@ test('curl process errors do not complete measurement until the child close even
   assert.match(closeHandler, /finish\(/)
   assert.match(curlSource, /const success = exitCode === 0 && !timedOut && !processError && parsed.success/)
 })
+ 
+test('a failed shutdown attempt can be retried without reopening the session start gate', () => {
+  const start = agentSource.indexOf('async function shutdown()')
+  const end = agentSource.indexOf('\\nasync function main()', start)
+  const shutdownBody = agentSource.slice(start, end)
+  assert.ok(start >= 0 && end > start)
+  assert.match(shutdownBody, /shutdownRequested = true/)
+  assert.match(shutdownBody, /const attempt = \\(async \\(\\) => \\{/)
+  assert.match(shutdownBody, /const trackedAttempt = attempt\\.catch\\(/)
+  assert.match(shutdownBody, /if \\(shutdownPromise === trackedAttempt\\) shutdownPromise = null/)
+  assert.match(shutdownBody, /return trackedAttempt/)
+  assert.doesNotMatch(shutdownBody, /shutdownRequested\\s*=\\s*false/)
+})
