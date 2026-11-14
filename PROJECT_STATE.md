@@ -5678,3 +5678,15 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - Exact current SHA checks at last inspection: CI `verify` queued (run `43570280911`); Cloudflare Pages in progress (check `132372933599`). The Virtual QA run for prior SHA `fc665aac...` was still in progress and is not evidence for the current SHA. Current-head Virtual QA completion remains unverified.
 - Next action: inspect exact-head CI, Virtual QA and Preview once they complete; fix any reproduced failures, then update the separate Vertical Monitor source pin only after the Agent commit passes its relevant checks.
 - Safety: keep PR #28 Draft; do not merge, update `main`, install/start the Windows Agent, or modify the user's proxy, TUN, DNS, routes, Mihomo Profile, database, RLS or Production settings.
+
+## 331. Exact-head CI and Preview pass for measurement correction — 2026-11-14 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-14 (America/Los_Angeles).
+- PR #28 remains Open / Draft / unmerged. Feature branch `feat/home-network-route-monitor` is at exact head `e2deb27564e0348ecb0982f6b65bbf2e9a828046`, based on `main` `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-head CI run `43570280911`: **success**. The curl status parser escape defect from the immediately preceding SHA `fc665aac...` is corrected in the current SHA.
+- Exact-head Cloudflare Pages check `132373075885`: **success**.
+- Exact-head Chromium Virtual QA run `43570280892`: **in progress** at the last check. No browser QA conclusion is claimed yet.
+- CI and Preview passing validates the corrected parser/build and Preview publication, but not the full browser regression suite or actual Windows proxy-route throughput. Actual measurement accuracy still requires a later physical comparison on the owner's PC after all source pins are validated.
+- Next action: inspect Chromium Virtual QA run `43570280892` once; if it passes, prepare a separate Vertical Monitor Draft PR to update its exact pinned Agent SHA and display the newly exposed timing breakdown. If it fails, diagnose only the exact failing tests before pin migration.
+- Safety: keep PR #28 Draft; do not merge or install/start the Agent; do not change main, Production, proxy, TUN, DNS, routes, Mihomo config, database or RLS.
