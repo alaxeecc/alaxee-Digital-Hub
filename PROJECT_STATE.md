@@ -1966,3 +1966,15 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
+
+## 76. Verify retryable signal handling in an isolated Node harness — 2026-11-15 (America/Los_Angeles)
+
+### Verification performed
+- Extended the temporary Node `v22.16.0` harness to cover the repeatable SIGINT/SIGTERM handler behavior using a mocked `EventEmitter` process object and the same handler structure as the Agent source.
+- Result: 3 tests passed, 0 failed. Covered helper argument validation, concurrent shutdown coalescing, first-attempt rejection, retry success, persistent start gating, successful-result idempotency, signal error handling, listener persistence and successful retry after a second signal.
+- The harness uses the exact retryable-operation helper body from `agent-core.mjs` and a copied signal-handler body shape. It is not a run of the repository test files and does not deliver native OS signals or spawn the Windows Agent/Sidecar.
+
+### Canonical state and remaining work
+- Agent implementation remains `d020419ebe891b7bc8046a08f95c3a32047e6e00`; this checkpoint is documentation-only.
+- Full repository `npm test`, typecheck/build, PowerShell parsing, native SIGINT/SIGTERM on Windows, Sidecar failure/retry, GitHub Actions and TURZX acceptance remain pending.
+- Both PRs remain Open / Draft / unmerged. No main, merge, deployment, Production, DNS, system proxy, route, DB or RLS changes.
