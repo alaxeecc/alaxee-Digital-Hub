@@ -27,7 +27,7 @@ if (-not $process.CommandLine -or -not $process.CommandLine.Contains($agentScrip
 }
 
 try {
-  $null = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:17438/v1/shutdown' -TimeoutSec 8
+  $null = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:17439/v1/shutdown' -TimeoutSec 8
 } catch {
   throw 'Graceful shutdown could not be requested. The agent was not force-killed, to avoid leaving its EdgeTunnel Core child running.'
 }

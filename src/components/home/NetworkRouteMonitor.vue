@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
-const AGENT_ORIGIN = 'http://127.0.0.1:17438'
+const AGENT_ORIGIN = 'http://127.0.0.1:17439'
 
 type RouteMetric = {
   valueMs?: number | null

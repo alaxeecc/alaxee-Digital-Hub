@@ -1,4 +1,4 @@
-export const NETWORK_AGENT_PORT = 17438
+export const NETWORK_AGENT_PORT = 17439
 export const MAIN_PROXY_PORT = 7890
 export const SIDECAR_PROXY_PORT = 17890
 export const SIDECAR_DNS_PORT = 18000

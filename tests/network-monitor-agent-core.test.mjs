@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ALLOWED_ORIGINS,
+  NETWORK_AGENT_PORT,
   DOWNLOAD_INTERVAL_MS,
   DOWNLOAD_MAX_SAMPLE_BYTES,
   DOWNLOAD_SAMPLE_BYTES,
@@ -364,4 +365,8 @@ test('public status exposes directional rates only, without adapter identifiers 
   assert.equal(JSON.stringify(status).includes('interfaceIndex'), false)
   assert.equal(JSON.stringify(status).includes('private adapter name'), false)
   assert.equal(Object.hasOwn(status.traffic, 'bytesPerSecond'), false)
+})
+
+test('Network Monitor Agent uses a new loopback port to isolate unrecoverable legacy daemons', () => {
+  assert.equal(NETWORK_AGENT_PORT, 17439)
 })

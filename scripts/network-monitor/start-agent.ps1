@@ -42,7 +42,7 @@ if ($InstallAutostart) {
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
     Start-Sleep -Milliseconds 300
     try {
-      $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17438/v1/health' -TimeoutSec 2
+      $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17439/v1/health' -TimeoutSec 2
       if ($response.state -eq 'ready') { $ready = $true; break }
     } catch {}
   }
@@ -80,7 +80,7 @@ if (Test-Path -LiteralPath $pidFile) {
     $existing = Get-CimInstance Win32_Process -Filter "ProcessId = $savedPid" -ErrorAction SilentlyContinue
     if ($existing -and $existing.CommandLine -and $existing.CommandLine.Contains($agentScript)) {
       try {
-        $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17438/v1/health' -TimeoutSec 2
+        $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17439/v1/health' -TimeoutSec 2
         if ($response.state -eq 'ready') {
           Write-Output 'ALAXEE_NETWORK_MONITOR_ALREADY_RUNNING'
           Write-Output ("PID: {0}" -f $savedPid)
@@ -93,8 +93,8 @@ if (Test-Path -LiteralPath $pidFile) {
 }
 
 try {
-  $occupied = Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort 17438 -ErrorAction SilentlyContinue
-  if ($occupied) { throw 'Port 17438 is occupied by a process not verified as this ALAXEE Network Monitor.' }
+  $occupied = Get-NetTCPConnection -State Listen -LocalAddress '127.0.0.1' -LocalPort 17439 -ErrorAction SilentlyContinue
+  if ($occupied) { throw 'Port 17439 is occupied by a process not verified as this ALAXEE Network Monitor.' }
 } catch {
   if ($_.Exception.Message -match 'occupied by a process') { throw }
   # Get-NetTCPConnection may be unavailable on stripped Windows images; the agent
@@ -109,7 +109,7 @@ $ready = $false
 for ($attempt = 0; $attempt -lt 30; $attempt++) {
   Start-Sleep -Milliseconds 300
   try {
-    $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17438/v1/health' -TimeoutSec 2
+    $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17439/v1/health' -TimeoutSec 2
     if ($response.state -eq 'ready') { $ready = $true; break }
   } catch {}
   $process.Refresh()
@@ -126,5 +126,5 @@ if (-not $ready) {
 
 Write-Output 'ALAXEE_NETWORK_MONITOR_STARTED'
 Write-Output ("PID: {0}" -f $process.Id)
-Write-Output 'Home can now connect to http://127.0.0.1:17438.'
+Write-Output 'Home can now connect to http://127.0.0.1:17439.'
 Write-Output 'No Windows service was installed. Use -InstallAutostart to register hidden current-user logon startup.'
