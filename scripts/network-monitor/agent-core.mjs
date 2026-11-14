@@ -11,6 +11,8 @@ export const LATENCY_PATH = '/cdn-cgi/trace'
 export const DOWNLOAD_HOST = 'pdx1-hil.speedtest.network.ovh.net'
 export const DOWNLOAD_PATH = '/files/100Mb.dat'
 export const DOWNLOAD_SAMPLE_BYTES = 1 * 1024 * 1024
+export const DOWNLOAD_MAX_SAMPLE_BYTES = 2 * DOWNLOAD_SAMPLE_BYTES
+export const DOWNLOAD_TARGET_TRANSFER_MS = 150
 export const LATENCY_INTERVAL_MS = 10_000
 export const DOWNLOAD_INTERVAL_MS = 15 * 60 * 1000
 export const LATENCY_STALE_AFTER_MS = 30_000
@@ -81,6 +83,13 @@ export function median(values) {
   return sorted.length % 2 === 1
     ? Number(sorted[middle].toFixed(2))
     : Number(((sorted[middle - 1] + sorted[middle]) / 2).toFixed(2))
+}
+
+export function getRecommendedDownloadSampleBytes(previousThroughputMbps) {
+  if (!Number.isFinite(previousThroughputMbps) || previousThroughputMbps <= 0) return DOWNLOAD_SAMPLE_BYTES
+  const targetBytes = previousThroughputMbps * 1_000_000 / 8 * (DOWNLOAD_TARGET_TRANSFER_MS / 1000)
+  const roundedBytes = Math.ceil(targetBytes / DOWNLOAD_SAMPLE_BYTES) * DOWNLOAD_SAMPLE_BYTES
+  return Math.min(DOWNLOAD_MAX_SAMPLE_BYTES, Math.max(DOWNLOAD_SAMPLE_BYTES, roundedBytes))
 }
 
 export function getRecommendation({ latency, download }, now = Date.now()) {
@@ -195,35 +204,50 @@ export function getRuleHitCount(rule) {
 
 export function parseCurlResult(stdout, purpose, requestedBytes = 0) {
   const parts = typeof stdout === 'string' ? stdout.trim().split('|') : []
-  if (parts.length !== 4 || !/^\d{3}$/.test(parts[0])) {
-    return { success: false, failureClass: 'curl_output_invalid', httpStatusCode: null, ttfbMs: null, totalMs: null, responseBytes: null, throughputMbps: null }
+  const invalid = {
+    success: false, failureClass: 'curl_output_invalid', httpStatusCode: null,
+    connectionSetupMs: null, ttfbMs: null, responseWaitMs: null,
+    totalMs: null, transferMs: null, responseBytes: null, throughputMbps: null,
   }
-  const [statusText, ttfbText, totalText, bytesText] = parts
+  if (parts.length !== 5 || !/^\\d{3}$/.test(parts[0])) return invalid
+
+  const [statusText, setupText, ttfbText, totalText, bytesText] = parts
   const httpStatusCode = Number(statusText)
+  const connectionSetupMs = Number(setupText) * 1000
   const ttfbMs = Number(ttfbText) * 1000
   const totalMs = Number(totalText) * 1000
   const responseBytes = Number(bytesText)
+  const responseWaitMs = ttfbMs - connectionSetupMs
+  const transferMs = totalMs - ttfbMs
   const expectedStatus = purpose === 'latency' ? 200 : 206
   let failureClass = null
+
   if (httpStatusCode !== expectedStatus) failureClass = `http_status_${httpStatusCode}`
-  else if (![ttfbMs, totalMs, responseBytes].every(Number.isFinite) || ttfbMs < 0 || totalMs <= 0 || responseBytes < 0) failureClass = 'curl_metrics_invalid'
-  else if (purpose === 'download' && responseBytes !== requestedBytes) failureClass = 'range_response_size_mismatch'
-  else if (purpose === 'latency' && responseBytes > 65_536) failureClass = 'latency_response_too_large'
+  else if (![connectionSetupMs, ttfbMs, totalMs, responseBytes].every(Number.isFinite) ||
+      connectionSetupMs < 0 || ttfbMs < connectionSetupMs || totalMs < ttfbMs || responseBytes < 0) {
+    failureClass = 'curl_metrics_invalid'
+  } else if (purpose === 'download' && responseBytes !== requestedBytes) {
+    failureClass = 'range_response_size_mismatch'
+  } else if (purpose === 'download' && transferMs <= 0) {
+    failureClass = 'download_transfer_duration_invalid'
+  } else if (purpose === 'latency' && responseBytes > 65_536) {
+    failureClass = 'latency_response_too_large'
+  }
 
   const success = failureClass === null
   return {
-    success,
-    failureClass,
-    httpStatusCode,
+    success, failureClass, httpStatusCode,
+    connectionSetupMs: Number.isFinite(connectionSetupMs) ? Number(connectionSetupMs.toFixed(2)) : null,
     ttfbMs: Number.isFinite(ttfbMs) ? Number(ttfbMs.toFixed(2)) : null,
+    responseWaitMs: Number.isFinite(responseWaitMs) ? Number(responseWaitMs.toFixed(2)) : null,
     totalMs: Number.isFinite(totalMs) ? Number(totalMs.toFixed(2)) : null,
+    transferMs: Number.isFinite(transferMs) && transferMs > 0 ? Number(transferMs.toFixed(3)) : null,
     responseBytes: Number.isFinite(responseBytes) ? responseBytes : null,
     throughputMbps: purpose === 'download' && success
-      ? Number(((responseBytes * 8) / (totalMs / 1000) / 1_000_000).toFixed(2))
+      ? Number(((responseBytes * 8) / (transferMs / 1000) / 1_000_000).toFixed(2))
       : null,
   }
 }
-
 
 export function calculateDirectionalTraffic(previous, current, elapsedMs) {
   const unavailable = { available: false, uploadBytesPerSecond: null, downloadBytesPerSecond: null }
@@ -279,6 +303,8 @@ export function buildPublicStatus(state, now = Date.now()) {
     const latestLatency = latencySamples.at(-1)
     latency[route] = {
       valueMs: latencySamples.length ? median(latencySamples.slice(-3).map((sample) => sample.ttfbMs)) : null,
+      connectionSetupMs: latencySamples.length ? median(latencySamples.slice(-3).map((sample) => sample.connectionSetupMs)) : null,
+      responseWaitMs: latencySamples.length ? median(latencySamples.slice(-3).map((sample) => sample.responseWaitMs)) : null,
       sampledAt: latestLatency?.sampledAt ?? null,
       freshness: latestLatency ? 'fresh' : 'stale',
       sampleCount: latencySamples.length,
@@ -316,6 +342,7 @@ export function buildPublicStatus(state, now = Date.now()) {
       sampledAt: latestPair?.sampledAt ?? previousPair?.sampledAt ?? null,
       freshness: downloadFreshness,
       sampleCount: validPairs.length,
+      sampleBytes: latestPair?.[route]?.sampleBytes ?? previousPair?.[route]?.sampleBytes ?? null,
     }
   }
 
@@ -324,7 +351,7 @@ export function buildPublicStatus(state, now = Date.now()) {
     state: state.sessionActive ? (state.sidecarReady ? 'active' : 'starting') : 'disconnected',
     updatedAt: new Date(now).toISOString(),
     sidecarReady: Boolean(state.sidecarReady),
-    latencyMetric: 'HTTPS TTFB',
+    latencyMetric: 'HTTPS TTFB (cold connection)',
     refreshIntervalsMs: { latency: LATENCY_INTERVAL_MS, download: DOWNLOAD_INTERVAL_MS },
     latency,
     download,

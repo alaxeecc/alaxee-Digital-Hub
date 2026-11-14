@@ -5,7 +5,10 @@ const AGENT_ORIGIN = 'http://127.0.0.1:17438'
 
 type RouteMetric = {
   valueMs?: number | null
+  connectionSetupMs?: number | null
+  responseWaitMs?: number | null
   valueMbps?: number | null
+  sampleBytes?: number | null
   sampledAt?: number | null
   freshness: 'fresh' | 'stale' | 'unknown'
   sampleCount?: number
@@ -334,7 +337,7 @@ const routeCards = computed(() => [
 ])
 const trafficPaused = computed(() => trafficState.value !== 'safe')
 const measurementTitle = computed(() =>
-  `下载测速约每 ${measurementIntervalMinutes.value} 分钟一轮，每条线路 1 MiB；延迟约每 10 秒更新。`,
+  `下载测速约每 ${measurementIntervalMinutes.value} 分钟一轮，每条线路按上一轮速度在 1–2 MiB 间自适应；HTTPS TTFB 每 10 秒更新，包含连接建立时间，不是 Ping。`,
 )
 
 onMounted(async () => {
@@ -427,6 +430,9 @@ onUnmounted(() => {
             <small>HTTPS TTFB · 非 ICMP Ping</small>
           </div>
           <strong>{{ formatMs(route.latency?.valueMs) }}</strong>
+        </div>
+        <div class="network-monitor-latency-detail">
+          连接建立 {{ formatMs(route.latency?.connectionSetupMs) }} · 请求后等待首字节 {{ formatMs(route.latency?.responseWaitMs) }}
         </div>
         <div class="network-monitor-latency-age">
           延迟采样：{{ formatAge(route.latency?.sampledAt) }}
@@ -650,7 +656,15 @@ onUnmounted(() => {
   font-size: 16px;
   font-weight: 720;
 }
-.network-monitor-latency-age { margin-top: 6px; }
+.network-monitor-latency-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 9px;
+}
+.network-monitor-latency-age { margin-top: 4px; }
 .network-monitor-footer {
   display: flex;
   flex-wrap: wrap;

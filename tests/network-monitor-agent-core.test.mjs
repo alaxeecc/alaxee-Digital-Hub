@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import {
   ALLOWED_ORIGINS,
   DOWNLOAD_INTERVAL_MS,
+  DOWNLOAD_MAX_SAMPLE_BYTES,
   DOWNLOAD_SAMPLE_BYTES,
   DOWNLOAD_STALE_AFTER_MS,
+  getRecommendedDownloadSampleBytes,
   buildPublicStatus,
   buildSidecarConfig,
   calculateDirectionalTraffic,
@@ -32,10 +34,16 @@ proxy-groups:
     type: smart
 `
 
-test('uses a low-bandwidth download cadence with three-sample freshness', () => {
+test('keeps the low-bandwidth cadence and adapts payload size within a strict cap', () => {
   assert.equal(DOWNLOAD_SAMPLE_BYTES, 1024 * 1024)
+  assert.equal(DOWNLOAD_MAX_SAMPLE_BYTES, 2 * 1024 * 1024)
   assert.equal(DOWNLOAD_INTERVAL_MS, 15 * 60 * 1000)
   assert.equal(DOWNLOAD_STALE_AFTER_MS, 20 * 60 * 1000)
+  assert.equal(getRecommendedDownloadSampleBytes(null), DOWNLOAD_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(20), DOWNLOAD_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(100), DOWNLOAD_MAX_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(1000), DOWNLOAD_MAX_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(0), DOWNLOAD_SAMPLE_BYTES)
 })
 
 test('selects one verified live Smart Core by PID and prefers its direct IPC path', () => {
@@ -133,17 +141,27 @@ test('matches the exact injected Mihomo DOMAIN rule and hit counter', () => {
   assert.equal(getRuleHitCount({ extra: {} }), null)
 })
 
-test('parses fixed-size latency and download results without trusting malformed values', () => {
-  assert.deepEqual(parseCurlResult('200|1.25|1.30|214', 'latency'), {
-    success: true, failureClass: null, httpStatusCode: 200, ttfbMs: 1250, totalMs: 1300,
-    responseBytes: 214, throughputMbps: null,
+test('separates HTTPS connection setup, response wait and download body transfer time', () => {
+  const latency = parseCurlResult('200|0.45|1.25|1.30|214', 'latency')
+  assert.deepEqual(latency, {
+    success: true, failureClass: null, httpStatusCode: 200,
+    connectionSetupMs: 450, ttfbMs: 1250, responseWaitMs: 800,
+    totalMs: 1300, transferMs: 50, responseBytes: 214, throughputMbps: null,
   })
+
   const bytes = DOWNLOAD_SAMPLE_BYTES
-  const parsed = parseCurlResult(`206|0.2|1|${bytes}`, 'download', bytes)
+  const parsed = parseCurlResult(`206|1.20|1.25|1.30|${bytes}`, 'download', bytes)
   assert.equal(parsed.success, true)
-  assert.equal(parsed.throughputMbps, 8.39)
-  assert.equal(parseCurlResult(`206|0.2|1|${bytes - 1}`, 'download', bytes).failureClass, 'range_response_size_mismatch')
-  assert.equal(parseCurlResult('200|x|1|10', 'latency').success, false)
+  assert.equal(parsed.connectionSetupMs, 1200)
+  assert.equal(parsed.ttfbMs, 1250)
+  assert.equal(parsed.transferMs, 50)
+  assert.equal(parsed.throughputMbps, 167.77)
+  assert.notEqual(parsed.throughputMbps, Number(((bytes * 8) / 1.3 / 1_000_000).toFixed(2)))
+
+  assert.equal(parseCurlResult(`206|1.30|1.25|1.40|${bytes}`, 'download', bytes).failureClass, 'curl_metrics_invalid')
+  assert.equal(parseCurlResult(`206|0.20|1.00|1.00|${bytes}`, 'download', bytes).failureClass, 'download_transfer_duration_invalid')
+  assert.equal(parseCurlResult(`206|0.20|1.00|1.30|${bytes - 1}`, 'download', bytes).failureClass, 'range_response_size_mismatch')
+  assert.equal(parseCurlResult('200|x|1|1.1|10', 'latency').success, false)
 })
 
 test('recommendation requires fresh paired latency and throughput and avoids stale winners', () => {
@@ -190,8 +208,8 @@ test('public status exposes only route metrics and freshness, not local paths or
     lastError: null,
     traffic: { state: 'safe', bytesPerSecond: 100 },
     latencySamples: {
-      vpsVless: [{ success: true, sampledAt: 90_000, ttfbMs: 1500 }],
-      edgeTunnelSmart: [{ success: true, sampledAt: 91_000, ttfbMs: 1100 }],
+      vpsVless: [{ success: true, sampledAt: 90_000, ttfbMs: 1500, connectionSetupMs: 900, responseWaitMs: 600 }],
+      edgeTunnelSmart: [{ success: true, sampledAt: 91_000, ttfbMs: 1100, connectionSetupMs: 500, responseWaitMs: 600 }],
     },
     downloadPairs: [{
       sampledAt: 91_000,
@@ -200,6 +218,11 @@ test('public status exposes only route metrics and freshness, not local paths or
     }],
   }, 100_000)
   assert.equal(status.recommendation.route, 'edgeTunnelSmart')
+  assert.equal(status.latency.vpsVless.connectionSetupMs, 900)
+  assert.equal(status.latency.vpsVless.responseWaitMs, 600)
+  assert.equal(status.latency.edgeTunnelSmart.connectionSetupMs, 500)
+  assert.equal(status.latency.edgeTunnelSmart.responseWaitMs, 600)
+  assert.equal(status.latencyMetric, 'HTTPS TTFB (cold connection)')
   assert.equal(JSON.stringify(status).includes('controllerSecret'), false)
   assert.equal(JSON.stringify(status).includes('127.0.0.1'), false)
   assert.equal(JSON.stringify(status).includes('UUID'), false)
@@ -218,24 +241,26 @@ test('uses the median of up to three fresh download samples per route', () => {
     downloadPairs: [
       {
         sampledAt: 80_100,
-        vpsVless: { success: true, sampledAt: 80_000, throughputMbps: 10 },
-        edgeTunnelSmart: { success: true, sampledAt: 80_100, throughputMbps: 8 },
+        vpsVless: { success: true, sampledAt: 80_000, throughputMbps: 10, sampleBytes: DOWNLOAD_SAMPLE_BYTES },
+        edgeTunnelSmart: { success: true, sampledAt: 80_100, throughputMbps: 8, sampleBytes: DOWNLOAD_SAMPLE_BYTES },
       },
       {
         sampledAt: 90_100,
-        vpsVless: { success: true, sampledAt: 90_000, throughputMbps: 30 },
-        edgeTunnelSmart: { success: true, sampledAt: 90_100, throughputMbps: 9 },
+        vpsVless: { success: true, sampledAt: 90_000, throughputMbps: 30, sampleBytes: DOWNLOAD_MAX_SAMPLE_BYTES },
+        edgeTunnelSmart: { success: true, sampledAt: 90_100, throughputMbps: 9, sampleBytes: DOWNLOAD_MAX_SAMPLE_BYTES },
       },
       {
         sampledAt: 95_100,
-        vpsVless: { success: true, sampledAt: 95_000, throughputMbps: 20 },
-        edgeTunnelSmart: { success: true, sampledAt: 95_100, throughputMbps: 10 },
+        vpsVless: { success: true, sampledAt: 95_000, throughputMbps: 20, sampleBytes: DOWNLOAD_MAX_SAMPLE_BYTES },
+        edgeTunnelSmart: { success: true, sampledAt: 95_100, throughputMbps: 10, sampleBytes: DOWNLOAD_MAX_SAMPLE_BYTES },
       },
     ],
   }
   const status = buildPublicStatus(state, 100_000)
   assert.equal(status.download.vpsVless.valueMbps, 20)
   assert.equal(status.download.vpsVless.sampleCount, 3)
+  assert.equal(status.download.vpsVless.sampleBytes, DOWNLOAD_MAX_SAMPLE_BYTES)
+  assert.equal(status.download.edgeTunnelSmart.sampleBytes, DOWNLOAD_MAX_SAMPLE_BYTES)
   assert.equal(status.download.edgeTunnelSmart.valueMbps, 9)
   assert.equal(status.recommendation.route, 'vpsVless')
 })
