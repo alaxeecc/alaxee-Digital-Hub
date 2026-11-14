@@ -1897,3 +1897,28 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Next action
 - When compute and the target Windows environment are available, execute the exact Agent revision tests and validate concurrent starts/stops, shutdown gating, confirmed curl close, unconfirmed Sidecar stop, Agent migration and physical route readings.
+
+ 
+## 72. Allow shutdown cleanup retry after an unconfirmed stop — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Latest Agent implementation revision: `adca99b55a14ff400df0ed03b34065e19b1b4068`. This is the exact commit to pin in external integrations; subsequent documentation-only commits must not be substituted.
+
+### Completed
+- A rejected Agent shutdown attempt no longer remains cached forever in `shutdownPromise`.
+- When an attempt fails, it clears the cached promise only if the cache still references that exact attempt. A later no-Origin `/v1/shutdown` request can retry Sidecar/session cleanup.
+- `shutdownRequested` remains true after failure. New session starts continue to reject with `agent_shutting_down`; the retry path does not reopen the start gate.
+- Added a source-contract regression assertion for retryable shutdown failure and persistent start gating.
+
+### Validation
+- Source-level review confirms the rejection handler is attached to the exact in-flight attempt, clears only that cached attempt, and does not reset the shutdown gate.
+- The Node test runner, typecheck/build, GitHub Actions and Windows Sidecar stop/retry behavior have **not** been executed for `adca99b55a14ff400df0ed03b34065e19b1b4068`. No runtime test pass is claimed.
+- GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Update Vertical Monitor's exact Agent pin and graceful migration list to this revision. Keep both PRs Draft; complete runtime retry acceptance when compute and the target Windows environment are available.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
