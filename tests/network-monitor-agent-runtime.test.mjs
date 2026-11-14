@@ -83,3 +83,20 @@ test('Agent serializes external session mutations and blocks starts after shutdo
   assert.ok(agentSource.includes('shutdownRequested = true'))
   assert.ok(agentSource.includes("await enqueueSessionMutation(() => stopSession('shutdown'))"))
 })
+
+
+test('curl process errors do not complete measurement until the child close event confirms cleanup', () => {
+  const start = agentSource.indexOf('function runCurlRequest(')
+  const end = agentSource.indexOf('\nasync function runCurl(', start)
+  const curlSource = agentSource.slice(start, end)
+  const errorHandlerStart = curlSource.indexOf("child.once('error', (error) => {")
+  const closeHandlerStart = curlSource.indexOf("child.once('close', (exitCode) => {")
+  const errorHandler = curlSource.slice(errorHandlerStart, closeHandlerStart)
+  const closeHandler = curlSource.slice(closeHandlerStart)
+  assert.ok(errorHandlerStart >= 0 && closeHandlerStart > errorHandlerStart)
+  assert.match(errorHandler, /processError = error/)
+  assert.doesNotMatch(errorHandler, /finish\(/)
+  assert.match(closeHandler, /activeCurlProcesses.delete\(child\)/)
+  assert.match(closeHandler, /finish\(/)
+  assert.match(curlSource, /const success = exitCode === 0 && !timedOut && !processError && parsed.success/)
+})

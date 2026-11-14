@@ -397,6 +397,7 @@ function runCurlRequest(proxyPort, url, purpose, requestedBytes = 0, streamIndex
     let timedOut = false
     let settled = false
     let requestStartedAtMs = null
+    let processError = null
     const child = spawn('curl.exe', argumentsList, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
     activeCurlProcesses.add(child)
     child.once('spawn', () => {
@@ -409,25 +410,35 @@ function runCurlRequest(proxyPort, url, purpose, requestedBytes = 0, streamIndex
     const finish = (result) => {
       if (settled) return
       settled = true
-      activeCurlProcesses.delete(child)
       clearTimeout(timer)
       resolve({ ...result, requestStartedAtMs })
     }
     child.stdout.setEncoding('utf8')
     child.stdout.on('data', (chunk) => { if (stdout.length < 4096) stdout += chunk })
+    // An error can mean either spawn failure or a failed attempt to kill a child.
+    // Keep it tracked and wait for 'close' before allowing session teardown to drain.
     child.once('error', (error) => {
-      finish({ success: false, failureClass: error.code === 'ENOENT' ? 'curl_not_found' : 'curl_process_error' })
+      processError = error
     })
     child.once('close', (exitCode) => {
+      activeCurlProcesses.delete(child)
+      if (processError && child.pid === undefined) {
+        finish({
+          success: false,
+          failureClass: processError.code === 'ENOENT' ? 'curl_not_found' : 'curl_process_error',
+        })
+        return
+      }
       const parsed = parseCurlResult(stdout, purpose, purpose === 'download' ? requestedBytes : 0)
       let failureClass = parsed.failureClass
       if (timedOut || exitCode === 28) failureClass = 'timeout'
+      else if (processError) failureClass = 'curl_process_error'
       else if (exitCode === 5) failureClass = 'proxy_resolution_failure'
       else if (exitCode === 6) failureClass = 'destination_dns_failure'
       else if (exitCode === 7) failureClass = 'proxy_or_destination_connect_failure'
       else if ([35, 60].includes(exitCode)) failureClass = 'tls_failure'
       else if (exitCode !== 0 && !failureClass) failureClass = 'curl_error'
-      const success = exitCode === 0 && !timedOut && parsed.success
+      const success = exitCode === 0 && !timedOut && !processError && parsed.success
       finish({ ...parsed, success, failureClass: success ? null : failureClass ?? 'curl_exit_unknown', curlExitCode: exitCode, timedOut })
     })
   })
