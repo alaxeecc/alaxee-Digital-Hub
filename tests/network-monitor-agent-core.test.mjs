@@ -4,6 +4,7 @@ import {
   ALLOWED_ORIGINS,
   NETWORK_AGENT_PORT,
   DOWNLOAD_INTERVAL_MS,
+  DOWNLOAD_STREAM_COUNT,
   DOWNLOAD_MAX_SAMPLE_BYTES,
   DOWNLOAD_SAMPLE_BYTES,
   DOWNLOAD_STALE_AFTER_MS,
@@ -11,6 +12,7 @@ import {
   buildPublicStatus,
   buildSidecarConfig,
   calculateDirectionalTraffic,
+  aggregateParallelDownloadSamples,
   getFreshness,
   getInjectedRule,
   getRecommendation,
@@ -35,14 +37,17 @@ proxy-groups:
     type: smart
 `
 
-test('keeps the low-bandwidth cadence and adapts payload size within a strict cap', () => {
+test('uses four parallel streams and adapts each stream payload within a strict cap', () => {
+  assert.equal(DOWNLOAD_STREAM_COUNT, 4)
   assert.equal(DOWNLOAD_SAMPLE_BYTES, 1024 * 1024)
   assert.equal(DOWNLOAD_MAX_SAMPLE_BYTES, 2 * 1024 * 1024)
   assert.equal(DOWNLOAD_INTERVAL_MS, 15 * 60 * 1000)
   assert.equal(DOWNLOAD_STALE_AFTER_MS, 20 * 60 * 1000)
   assert.equal(getRecommendedDownloadSampleBytes(null), DOWNLOAD_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(20), DOWNLOAD_SAMPLE_BYTES)
-  assert.equal(getRecommendedDownloadSampleBytes(100), DOWNLOAD_MAX_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(100), DOWNLOAD_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(400), DOWNLOAD_MAX_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(547), DOWNLOAD_MAX_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(1000), DOWNLOAD_MAX_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(0), DOWNLOAD_SAMPLE_BYTES)
 })
@@ -163,6 +168,25 @@ test('separates HTTPS connection setup, response wait and download body transfer
   assert.equal(parseCurlResult(`206|0.20|1.00|1.00|${bytes}`, 'download', bytes).failureClass, 'download_transfer_duration_invalid')
   assert.equal(parseCurlResult(`206|0.20|1.00|1.30|${bytes - 1}`, 'download', bytes).failureClass, 'range_response_size_mismatch')
   assert.equal(parseCurlResult('200|x|1|1.1|10', 'latency').success, false)
+})
+
+test('aggregates four parallel range streams over their shared body-transfer window', () => {
+  const bytes = 2 * 1024 * 1024
+  const samples = [
+    { success: true, requestStartedAtMs: 0, ttfbMs: 100, totalMs: 300, responseBytes: bytes },
+    { success: true, requestStartedAtMs: 1, ttfbMs: 101, totalMs: 301, responseBytes: bytes },
+    { success: true, requestStartedAtMs: 2, ttfbMs: 99, totalMs: 299, responseBytes: bytes },
+    { success: true, requestStartedAtMs: 3, ttfbMs: 102, totalMs: 302, responseBytes: bytes },
+  ]
+  const aggregate = aggregateParallelDownloadSamples(samples)
+  assert.equal(aggregate.success, true)
+  assert.equal(aggregate.responseBytes, bytes * DOWNLOAD_STREAM_COUNT)
+  assert.equal(aggregate.transferMs, 204)
+  assert.equal(aggregate.throughputMbps, 328.97)
+  assert.equal(aggregateParallelDownloadSamples(samples.slice(0, 3)).failureClass, 'download_stream_count_mismatch')
+  assert.equal(aggregateParallelDownloadSamples(samples.map((sample, index) =>
+    index === 2 ? { ...sample, totalMs: sample.ttfbMs } : sample,
+  )).failureClass, 'download_metrics_invalid')
 })
 
 test('recommendation requires fresh paired latency and throughput and avoids stale winners', () => {

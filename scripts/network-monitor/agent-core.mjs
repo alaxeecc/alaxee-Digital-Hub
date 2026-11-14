@@ -10,6 +10,7 @@ export const LATENCY_HOST = 'www.cloudflare.com'
 export const LATENCY_PATH = '/cdn-cgi/trace'
 export const DOWNLOAD_HOST = 'pdx1-hil.speedtest.network.ovh.net'
 export const DOWNLOAD_PATH = '/files/100Mb.dat'
+export const DOWNLOAD_STREAM_COUNT = 4
 export const DOWNLOAD_SAMPLE_BYTES = 1 * 1024 * 1024
 export const DOWNLOAD_MAX_SAMPLE_BYTES = 2 * DOWNLOAD_SAMPLE_BYTES
 export const DOWNLOAD_TARGET_TRANSFER_MS = 150
@@ -87,9 +88,44 @@ export function median(values) {
 
 export function getRecommendedDownloadSampleBytes(previousThroughputMbps) {
   if (!Number.isFinite(previousThroughputMbps) || previousThroughputMbps <= 0) return DOWNLOAD_SAMPLE_BYTES
-  const targetBytes = previousThroughputMbps * 1_000_000 / 8 * (DOWNLOAD_TARGET_TRANSFER_MS / 1000)
-  const roundedBytes = Math.ceil(targetBytes / DOWNLOAD_SAMPLE_BYTES) * DOWNLOAD_SAMPLE_BYTES
+  const targetTotalBytes = previousThroughputMbps * 1_000_000 / 8 * (DOWNLOAD_TARGET_TRANSFER_MS / 1000)
+  const targetPerStreamBytes = targetTotalBytes / DOWNLOAD_STREAM_COUNT
+  const roundedBytes = Math.ceil(targetPerStreamBytes / DOWNLOAD_SAMPLE_BYTES) * DOWNLOAD_SAMPLE_BYTES
   return Math.min(DOWNLOAD_MAX_SAMPLE_BYTES, Math.max(DOWNLOAD_SAMPLE_BYTES, roundedBytes))
+}
+
+export function aggregateParallelDownloadSamples(samples) {
+  if (!Array.isArray(samples) || samples.length !== DOWNLOAD_STREAM_COUNT) {
+    return { success: false, failureClass: 'download_stream_count_mismatch' }
+  }
+  if (samples.some((sample) => !sample || sample.success !== true)) {
+    const failed = samples.find((sample) => !sample || sample.success !== true)
+    return { success: false, failureClass: failed?.failureClass ?? 'download_stream_failed' }
+  }
+
+  const valid = samples.every((sample) =>
+    Number.isFinite(sample.requestStartedAtMs) &&
+    Number.isFinite(sample.ttfbMs) && sample.ttfbMs >= 0 &&
+    Number.isFinite(sample.totalMs) && sample.totalMs > sample.ttfbMs &&
+    Number.isFinite(sample.responseBytes) && sample.responseBytes > 0,
+  )
+  if (!valid) return { success: false, failureClass: 'download_metrics_invalid' }
+
+  const firstBodyByteAt = Math.min(...samples.map((sample) => sample.requestStartedAtMs + sample.ttfbMs))
+  const finalBodyByteAt = Math.max(...samples.map((sample) => sample.requestStartedAtMs + sample.totalMs))
+  const transferMs = finalBodyByteAt - firstBodyByteAt
+  const responseBytes = samples.reduce((total, sample) => total + sample.responseBytes, 0)
+  if (!Number.isFinite(transferMs) || transferMs <= 0 || !Number.isSafeInteger(responseBytes)) {
+    return { success: false, failureClass: 'download_transfer_duration_invalid' }
+  }
+
+  return {
+    success: true,
+    failureClass: null,
+    responseBytes,
+    transferMs: Number(transferMs.toFixed(3)),
+    throughputMbps: Number(((responseBytes * 8) / (transferMs / 1000) / 1_000_000).toFixed(2)),
+  }
 }
 
 export function getRecommendation({ latency, download }, now = Date.now()) {

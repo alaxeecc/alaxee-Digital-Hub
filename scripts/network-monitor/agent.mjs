@@ -20,6 +20,8 @@ import {
   DOWNLOAD_INTERVAL_MS,
   DOWNLOAD_PATH,
   DOWNLOAD_SAMPLE_BYTES,
+  DOWNLOAD_STREAM_COUNT,
+  aggregateParallelDownloadSamples,
   getRecommendedDownloadSampleBytes,
   LATENCY_HOST,
   LATENCY_INTERVAL_MS,
@@ -46,8 +48,8 @@ import {
 const execFileAsync = promisify(execFile)
 const AGENT_HOST = '127.0.0.1'
 const MAX_CURL_LATENCY_MS = 12_000
-const MAX_CURL_DOWNLOAD_MS = 35_000
-const MAX_CURL_ADAPTIVE_DOWNLOAD_MS = 20_000
+const MAX_CURL_DOWNLOAD_MS = 40_000
+const MAX_CURL_ADAPTIVE_DOWNLOAD_MS = 40_000
 const REQUIRED_WORK_FILES = [
   'country.mmdb', 'geoip.metadb', 'geoip.dat', 'geosite.dat',
   'ASN.mmdb', 'BundleMRS.7z', 'Model.bin',
@@ -350,8 +352,7 @@ async function getRuleCount(host) {
   return rule ? getRuleHitCount(rule) : null
 }
 
-async function runCurl(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE_BYTES) {
-  const range = purpose === 'download' ? `0-${requestedBytes - 1}` : null
+function runCurlRequest(proxyPort, url, purpose, requestedBytes = 0, streamIndex = 0) {
   const maximumTime = purpose === 'download'
     ? (requestedBytes > DOWNLOAD_SAMPLE_BYTES ? MAX_CURL_ADAPTIVE_DOWNLOAD_MS : MAX_CURL_DOWNLOAD_MS)
     : MAX_CURL_LATENCY_MS
@@ -363,28 +364,35 @@ async function runCurl(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE
     '--http1.1', '--header', 'Accept-Encoding: identity',
     '--header', 'Cache-Control: no-cache', '--header', 'Pragma: no-cache',
   ]
-  if (range) argumentsList.push('--range', range)
+  if (purpose === 'download') {
+    const rangeStart = streamIndex * requestedBytes
+    const rangeEnd = rangeStart + requestedBytes - 1
+    argumentsList.push('--range', `${rangeStart}-${rangeEnd}`)
+  }
   argumentsList.push('--write-out', '%{http_code}|%{time_pretransfer}|%{time_starttransfer}|%{time_total}|%{size_download}', url)
 
   return new Promise((resolve) => {
     let stdout = ''
-    let stderr = ''
     let timedOut = false
-    const child = spawn('curl.exe', argumentsList, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    let settled = false
+    const requestStartedAtMs = Number(process.hrtime.bigint()) / 1_000_000
+    const child = spawn('curl.exe', argumentsList, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
     const timer = setTimeout(() => {
       timedOut = true
       try { child.kill() } catch {}
     }, maximumTime + 2500)
-    child.stdout.setEncoding('utf8')
-    child.stderr.setEncoding('utf8')
-    child.stdout.on('data', (chunk) => { if (stdout.length < 4096) stdout += chunk })
-    child.stderr.on('data', (chunk) => { if (stderr.length < 2048) stderr += chunk })
-    child.once('error', (error) => {
+    const finish = (result) => {
+      if (settled) return
+      settled = true
       clearTimeout(timer)
-      resolve({ success: false, failureClass: error.code === 'ENOENT' ? 'curl_not_found' : 'curl_process_error' })
+      resolve({ ...result, requestStartedAtMs })
+    }
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => { if (stdout.length < 4096) stdout += chunk })
+    child.once('error', (error) => {
+      finish({ success: false, failureClass: error.code === 'ENOENT' ? 'curl_not_found' : 'curl_process_error' })
     })
     child.once('close', (exitCode) => {
-      clearTimeout(timer)
       const parsed = parseCurlResult(stdout, purpose, purpose === 'download' ? requestedBytes : 0)
       let failureClass = parsed.failureClass
       if (timedOut || exitCode === 28) failureClass = 'timeout'
@@ -394,9 +402,27 @@ async function runCurl(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE
       else if ([35, 60].includes(exitCode)) failureClass = 'tls_failure'
       else if (exitCode !== 0 && !failureClass) failureClass = 'curl_error'
       const success = exitCode === 0 && !timedOut && parsed.success
-      resolve({ ...parsed, success, failureClass: success ? null : failureClass ?? 'curl_exit_unknown', curlExitCode: exitCode, timedOut })
+      finish({ ...parsed, success, failureClass: success ? null : failureClass ?? 'curl_exit_unknown', curlExitCode: exitCode, timedOut })
     })
   })
+}
+
+async function runCurl(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE_BYTES) {
+  if (purpose !== 'download') return runCurlRequest(proxyPort, url, purpose)
+  const streams = await Promise.all(Array.from({ length: DOWNLOAD_STREAM_COUNT }, (_, streamIndex) =>
+    runCurlRequest(proxyPort, url, purpose, requestedBytes, streamIndex),
+  ))
+  const failed = streams.find((sample) => !sample.success)
+  if (failed) return { success: false, failureClass: failed.failureClass ?? 'download_stream_failed' }
+
+  const aggregate = aggregateParallelDownloadSamples(streams)
+  if (!aggregate.success) return aggregate
+  return {
+    ...streams[0],
+    ...aggregate,
+    curlExitCode: 0,
+    timedOut: false,
+  }
 }
 
 function nonceUrl(host, route, purpose) {
@@ -448,7 +474,7 @@ async function measureRoute(route, purpose) {
     responseWaitMs: valid && purpose === 'latency' ? result.responseWaitMs : null,
     throughputMbps: valid && purpose === 'download' ? result.throughputMbps : null,
     transferMs: valid && purpose === 'download' ? result.transferMs : null,
-    sampleBytes: valid && purpose === 'download' ? sampleBytes : null,
+    sampleBytes: valid && purpose === 'download' ? sampleBytes * DOWNLOAD_STREAM_COUNT : null,
     responseBytes: valid ? result.responseBytes : null,
     error,
   }
