@@ -1885,3 +1885,15 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - No `main`, merge, deploy, Production, DNS, Supabase schema/data/RLS or legacy site changes.
+
+
+## 71. Downstream Vertical Monitor pin updated to close-confirmed Agent revision — 2026-11-15 (America/Los_Angeles)
+
+- Latest Agent implementation revision is `2f2e352e58c97a7b2a3b305f99fd035d9ef67a79` on PR #28. Its curl child error handler retains process ownership until the `close` event confirms the child and stdio have ended.
+- Vertical Monitor PR #5 now pins this exact commit at `source-2f2e352e`. The prior revisions `source-15c95991`, `source-36c81fc9` and `source-67c0ee74` are recognized for graceful shutdown on port 17439; the broken `source-e2deb275` legacy process remains quarantined without force termination.
+- PR #28 and PR #5 remain open / Draft / unmerged. Main branches are unchanged by this work.
+- Only remote source consistency checks have been performed. No Node test suite, typecheck/build, PowerShell parse, hosted CI, Preview, browser QA or Windows/TURZX runtime acceptance has run. The included Actions quota remains exhausted.
+- No main, merge, deployment, Production, DNS, proxy, route, database, RLS or legacy-site changes.
+
+### Next action
+- When compute and the target Windows environment are available, execute the exact Agent revision tests and validate concurrent starts/stops, shutdown gating, confirmed curl close, unconfirmed Sidecar stop, Agent migration and physical route readings.
