@@ -5690,3 +5690,15 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 - CI and Preview passing validates the corrected parser/build and Preview publication, but not the full browser regression suite or actual Windows proxy-route throughput. Actual measurement accuracy still requires a later physical comparison on the owner's PC after all source pins are validated.
 - Next action: inspect Chromium Virtual QA run `43570280892` once; if it passes, prepare a separate Vertical Monitor Draft PR to update its exact pinned Agent SHA and display the newly exposed timing breakdown. If it fails, diagnose only the exact failing tests before pin migration.
 - Safety: keep PR #28 Draft; do not merge or install/start the Agent; do not change main, Production, proxy, TUN, DNS, routes, Mihomo config, database or RLS.
+
+## 332. Chromium QA conclusion for network measurement correction — 2026-11-14 (America/Los_Angeles)
+
+### Checkpoint
+- Last checked: 2026-11-14 (America/Los_Angeles).
+- PR #28 remains Open / Draft / unmerged. Feature branch `feat/home-network-route-monitor` remains at exact head `e2deb27564e0348ecb0982f6b65bbf2e9a828046`; base `main` `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6`.
+- Exact-head CI `43570280911`: success. Exact-head Cloudflare Pages Preview check `132373075885`: success.
+- Exact-head Chromium Virtual QA run `43570280892`: **62/63 passed, 1 failed**. The failed test is `Home fits the first screen with six private services and four quick links on desktop`; measured document height 965px vs expected maximum 801px. The failing test's assertion is a Home first-screen layout condition, not the Network Monitor Agent unit test or throughput parser. Keep it visible as a blocking Home QA defect; do not relax the assertion or claim full browser QA success.
+- The browser QA log also records the report-artifact upload hitting GitHub Actions artifact storage quota. That is a separate infrastructure limit and neither explains nor waives the failed layout assertion.
+- PR #28 description has been refreshed with the corrected throughput formula, adaptive 1–2 MiB sample behavior, cold HTTPS TTFB semantics, exact-SHA checks, and remaining browser QA failure.
+- Next action: continue with the separate Vertical Monitor PR #5 for the panel's data bindings and safe Agent pin migration. Keep PR #28 Draft; do not install/restart the Windows Agent or merge until its Home QA defect is resolved and user acceptance is obtained.
+- Safety: no changes to main, Production, Windows proxy, TUN, DNS, routes, Mihomo profile, database, RLS or user device state.
