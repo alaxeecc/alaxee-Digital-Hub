@@ -5714,7 +5714,7 @@ Keep PR #27 Draft and unmerged. No `main` push, merge, Production, DNS, Supabase
 
 ### Validation and blockers
 - Added unit coverage for four-stream sample sizing, aggregate throughput calculation, invalid/missing stream handling, non-overlapping range offsets and monotonic start timing. Source-level review completed; automated tests/typecheck/build were **not executed** for the exact current Start head.
-- GitHub Actions exact-head CI runs are not available for Start head `67c0ee7`. Vertical Monitor CI run `43627114761` for the prior head failed before Windows or Ubuntu executed any test steps; package job was skipped. No CI pass is claimed.
+- GitHub Actions has no exact-head workflow run visible for Start head `67c0ee7`. Vertical Monitor CI run `43627327469` for its current head `07f2ef4` failed before either Windows or Ubuntu executed a test step; package job was skipped. No CI pass is claimed.
 - Previous Chromium QA still has one separate Home first-screen fit failure (965 px document height against an 801 px target). This is not resolved by the throughput measurement change.
 - Physical Windows acceptance remains pending: verify that four-stream measurements are stable and reasonably consistent with a multi-connection reference to the same endpoint. Values from other test servers/protocols need not match exactly.
 
