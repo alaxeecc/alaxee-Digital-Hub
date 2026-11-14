@@ -29,3 +29,13 @@ test('session start, cleanup and route guard remain wired to the lifecycle', () 
   assert.match(agentSource, /async function stopSession\s*\([\s\S]*?await stopSidecar\(\)/)
   assert.match(agentSource, /async function monitorTick\s*\([\s\S]*?await verifyMainRouteStillVps\(\)/)
 })
+
+test('launcher quarantines the broken historical Agent without terminating it', async () => {
+  const launcherPath = fileURLToPath(new URL('../scripts/network-monitor/start-agent.ps1', import.meta.url))
+  const launcherSource = await readFile(launcherPath, 'utf8')
+  assert.match(launcherSource, /agent\.legacy-e2deb275\.pid/)
+  assert.match(launcherSource, /source-e2deb275/)
+  assert.match(launcherSource, /17439/)
+  assert.match(launcherSource, /Move-Item -LiteralPath \$pidFile -Destination \$legacyPidFile/)
+  assert.doesNotMatch(launcherSource, /Stop-Process|taskkill\.exe/i)
+})

@@ -76,9 +76,28 @@ $stderrLog = Join-Path $stateDirectory 'agent-17439.stderr.log'
 
 if (Test-Path -LiteralPath $pidFile) {
   $savedPid = 0
-  if ([int]::TryParse((Get-Content -LiteralPath $pidFile -Raw).Trim(), [ref]$savedPid)) {
+  $legacyPidQuarantined = $false
+  if ([int]::TryParse((Get-Content -LiteralPath $pidFile -Raw).Trim(), [ref]$savedPid) -and $savedPid -gt 0) {
     $existing = Get-CimInstance Win32_Process -Filter "ProcessId = $savedPid" -ErrorAction SilentlyContinue
-    if ($existing -and $existing.CommandLine -and $existing.CommandLine.Contains($agentScript)) {
+    $legacyAgentScript = Join-Path $stateDirectory 'source-e2deb275\scripts\network-monitor\agent.mjs'
+    if ($existing -and $existing.Name -eq 'node.exe' -and $existing.CommandLine -and
+        $existing.CommandLine.IndexOf($legacyAgentScript, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+      # This historical Agent has undefined startSidecar()/stopSidecar() calls.
+      # Preserve its PID and leave the process untouched on port 17438.
+      $legacyPidFile = Join-Path $stateDirectory 'agent.legacy-e2deb275.pid'
+      if (Test-Path -LiteralPath $legacyPidFile -PathType Leaf) {
+        $recordedLegacyPid = 0
+        if (-not [int]::TryParse((Get-Content -LiteralPath $legacyPidFile -Raw).Trim(), [ref]$recordedLegacyPid) -or
+            $recordedLegacyPid -ne $savedPid) {
+          throw 'A different legacy e2deb275 PID is already recorded; refusing to overwrite its recovery record.'
+        }
+        Remove-Item -LiteralPath $pidFile -Force
+      } else {
+        Move-Item -LiteralPath $pidFile -Destination $legacyPidFile
+      }
+      $legacyPidQuarantined = $true
+    } elseif ($existing -and $existing.Name -eq 'node.exe' -and $existing.CommandLine -and
+        $existing.CommandLine.Contains($agentScript)) {
       try {
         $response = Invoke-RestMethod -Uri 'http://127.0.0.1:17439/v1/health' -TimeoutSec 2
         if ($response.state -eq 'ready') {
@@ -89,7 +108,9 @@ if (Test-Path -LiteralPath $pidFile) {
       } catch {}
     }
   }
-  Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
+  if (-not $legacyPidQuarantined) {
+    Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
+  }
 }
 
 try {
