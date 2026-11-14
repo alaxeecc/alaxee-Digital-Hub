@@ -209,7 +209,7 @@ export function parseCurlResult(stdout, purpose, requestedBytes = 0) {
     connectionSetupMs: null, ttfbMs: null, responseWaitMs: null,
     totalMs: null, transferMs: null, responseBytes: null, throughputMbps: null,
   }
-  if (parts.length !== 5 || !/^\\d{3}$/.test(parts[0])) return invalid
+  if (parts.length !== 5 || !/^\d{3}$/.test(parts[0])) return invalid
 
   const [statusText, setupText, ttfbText, totalText, bytesText] = parts
   const httpStatusCode = Number(statusText)
