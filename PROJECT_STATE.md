@@ -1809,3 +1809,28 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 ### Safety
 - Merge authorization: explicitly granted by the owner in this conversation; merge only PR #1 at the reviewed head after required checks pass.
 - Do not change DNS, Supabase database/schema/RLS, or legacy `alaxee.cc`.
+
+
+## 68. Network Monitor Agent session lifecycle isolation — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (verified before this checkpoint update).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Companion Agent source revision: `36c81fc94e683f18d1bd25afa23d30aa7fbc6873`. The branch may advance with documentation/checkpoint commits; integrations must continue pinning this exact code commit unless a new Agent code revision is explicitly approved and tested.
+
+### Completed
+- Bound each measurement cycle and route measurement to a monotonically increasing session generation. Late completions from a stopped generation cannot append telemetry or schedule another tick for a replacement session.
+- Track only `curl.exe` children started by this Agent. Stop cancels those owned measurements and drains the existing tick before Sidecar cleanup; a replacement session waits for any prior tick to finish.
+- Route-guard shutdown uses an internal path that does not await its own monitor tick, avoiding a self-deadlock.
+- Runtime source-contract assertions were added to `tests/network-monitor-agent-runtime.test.mjs`.
+
+### Validation
+- Source review and static source-contract checks passed for generation guards, curl ownership tracking, tick draining, replacement-session wait, route-guard self-await avoidance and test coverage.
+- `npm test`, build/typecheck, Actions and Windows runtime checks have **not** been executed for `36c81fc`. The result is not represented as a runtime test pass.
+- The owner-reported included GitHub Actions compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Keep PR #28 Draft. When hosted compute is available, run the exact source revision through the relevant unit tests and Windows lifecycle acceptance before any Agent pin is advanced again.
+
+### Safety
+- No `main`, merge, deploy, Production, DNS, Supabase schema/data/RLS or legacy site changes.
