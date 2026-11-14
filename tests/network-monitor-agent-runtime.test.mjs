@@ -70,3 +70,16 @@ test('session stop cancels owned curl processes and drains the previous tick bef
   assert.ok(stopBody.includes("stopSidecar()"))
   assert.ok(agentSource.includes("stopSession('route_guard', { fromMonitorTick: true })"))
 })
+
+
+test('Agent serializes external session mutations and blocks starts after shutdown is requested', () => {
+  assert.ok(agentSource.includes('let shutdownRequested = false'))
+  assert.ok(agentSource.includes('let sessionMutationQueue = Promise.resolve()'))
+  assert.ok(agentSource.includes('function enqueueSessionMutation(operation)'))
+  assert.ok(agentSource.includes('await enqueueSessionMutation(() => {'))
+  assert.ok(agentSource.includes("if (shutdownRequested) throw new Error('agent_shutting_down')"))
+  assert.ok(agentSource.includes("await enqueueSessionMutation(() => stopSession('user'))"))
+  assert.ok(agentSource.includes("enqueueSessionMutation(() => stopSession('idle'))"))
+  assert.ok(agentSource.includes('shutdownRequested = true'))
+  assert.ok(agentSource.includes("await enqueueSessionMutation(() => stopSession('shutdown'))"))
+})

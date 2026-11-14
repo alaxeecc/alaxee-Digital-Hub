@@ -78,6 +78,8 @@ const activeCurlProcesses = new Set()
 let cycleIndex = 0
 let nextDownloadAt = 0
 let shutdownPromise = null
+let shutdownRequested = false
+let sessionMutationQueue = Promise.resolve()
 let directionalTrafficTimer = null
 let directionalTrafficInFlight = false
 let previousAdapterCounters = null
@@ -86,6 +88,12 @@ let directionalTrafficGeneration = 0
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function enqueueSessionMutation(operation) {
+  const next = sessionMutationQueue.then(operation, operation)
+  sessionMutationQueue = next.catch(() => {})
+  return next
 }
 
 function isCurrentSession(generation) {
@@ -918,6 +926,7 @@ async function handleRequest(request, response) {
     return
   }
   if (request.method === 'POST' && url.pathname === '/v1/shutdown' && !origin) {
+    shutdownRequested = true
     jsonResponse(response, 200, { state: 'shutting_down' })
     setImmediate(() => {
       void shutdown().then(() => process.exit(0)).catch(() => {
@@ -957,7 +966,10 @@ async function handleRequest(request, response) {
     try {
       const body = await readRequestBody(request)
       if (body.trim() && body.trim() !== '{}') throw new Error('unexpected_request_body')
-      await startSession()
+      await enqueueSessionMutation(() => {
+        if (shutdownRequested) throw new Error('agent_shutting_down')
+        return startSession()
+      })
       jsonResponse(response, 200, buildPublicStatus(state), origin)
     } catch (error) {
       jsonResponse(response, 503, {
@@ -977,7 +989,7 @@ async function handleRequest(request, response) {
     try {
       const body = await readRequestBody(request)
       if (body.trim() && body.trim() !== '{}') throw new Error('unexpected_request_body')
-      await stopSession('user')
+      await enqueueSessionMutation(() => stopSession('user'))
       jsonResponse(response, 200, buildPublicStatus(state), origin)
     } catch (error) {
       jsonResponse(response, 500, { state: 'error', reason: safeErrorCode(error) }, origin)
@@ -991,7 +1003,7 @@ function startIdleTimer() {
   clearInterval(idleTimer)
   idleTimer = setInterval(() => {
     if (state.sessionActive && state.sidecarReady && Date.now() - state.lastHeartbeatAt > SESSION_IDLE_AFTER_MS) {
-      void stopSession('idle').catch(() => { state.lastError = 'sidecar_stop_unconfirmed' })
+      void enqueueSessionMutation(() => stopSession('idle')).catch(() => { state.lastError = 'sidecar_stop_unconfirmed' })
     }
   }, 5000)
   idleTimer.unref?.()
@@ -1018,8 +1030,9 @@ async function startServer() {
 
 async function shutdown() {
   if (shutdownPromise) return shutdownPromise
+  shutdownRequested = true
   shutdownPromise = (async () => {
-    await stopSession('shutdown')
+    await enqueueSessionMutation(() => stopSession('shutdown'))
     clearInterval(idleTimer)
     clearTimeout(tickTimer)
     if (httpServer) {
