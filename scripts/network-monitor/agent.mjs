@@ -24,6 +24,7 @@ import {
   DOWNLOAD_SAMPLE_BYTES,
   DOWNLOAD_STREAM_COUNT,
   aggregateParallelDownloadSamples,
+  aggregateSingleDownloadSample,
   getRecommendedDownloadSampleBytes,
   getDownloadRetrySampleBytes,
   getDownloadRetryDelayMs,
@@ -70,6 +71,7 @@ const state = {
   directionalTraffic: { state: 'unknown', uploadBytesPerSecond: null, downloadBytesPerSecond: null, sampledAt: null },
   latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
   downloadPairs: [],
+  lastMeasurement: null,
 }
 
 let httpServer = null
@@ -449,19 +451,34 @@ function runCurlRequest(proxyPort, url, purpose, requestedBytes = 0, streamIndex
   })
 }
 
-async function runCurl(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE_BYTES) {
+async function runCurl(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE_BYTES, streamCount = DOWNLOAD_STREAM_COUNT) {
   if (purpose !== 'download') return runCurlRequest(proxyPort, url, purpose)
-  const streams = await Promise.all(Array.from({ length: DOWNLOAD_STREAM_COUNT }, (_, streamIndex) =>
+  const count = Number.isSafeInteger(streamCount) && streamCount > 0 ? streamCount : DOWNLOAD_STREAM_COUNT
+  const streams = await Promise.all(Array.from({ length: count }, (_, streamIndex) =>
     runCurlRequest(proxyPort, url, purpose, requestedBytes, streamIndex),
   ))
   const failed = streams.find((sample) => !sample.success)
-  if (failed) return { success: false, failureClass: failed.failureClass ?? 'download_stream_failed' }
+  if (failed) {
+    return {
+      success: false,
+      failureClass: failed.failureClass ?? 'download_stream_failed',
+      failedStreamCount: streams.filter((sample) => !sample.success).length,
+      failedStreams: streams.filter((sample) => !sample.success).map((sample) => ({
+        failureClass: sample.failureClass ?? 'download_stream_failed',
+        curlExitCode: Number.isInteger(sample.curlExitCode) ? sample.curlExitCode : null,
+        timedOut: sample.timedOut === true,
+        httpStatusCode: Number.isInteger(sample.httpStatusCode) ? sample.httpStatusCode : null,
+      })),
+    }
+  }
+  if (count === 1) return aggregateSingleDownloadSample(streams[0])
 
   const aggregate = aggregateParallelDownloadSamples(streams)
   if (!aggregate.success) return aggregate
   return {
     ...streams[0],
     ...aggregate,
+    streamCount: count,
     curlExitCode: 0,
     timedOut: false,
   }
@@ -491,16 +508,37 @@ async function measureRoute(route, purpose, generation = sessionGeneration, down
   if (!isCurrentSession(generation)) return null
   const url = nonceUrl(host, route, purpose)
   let sampleBytes = purpose === 'download' ? getNextDownloadSampleBytes(route) : 0
-  let result = await runCurl(proxyPort, url, purpose, sampleBytes)
+  let streamCount = DOWNLOAD_STREAM_COUNT
+  const attempts = []
+  const executeSample = async () => {
+    const startedAt = Date.now()
+    const sample = await runCurl(proxyPort, url, purpose, sampleBytes, streamCount)
+    attempts.push({
+      streamCount,
+      bytesPerStream: sampleBytes,
+      durationMs: Date.now() - startedAt,
+      failureClass: sample.success ? null : (sample.failureClass ?? 'download_stream_failed'),
+      failedStreamCount: Number.isSafeInteger(sample.failedStreamCount) ? sample.failedStreamCount : 0,
+    })
+    return sample
+  }
+  let result = await executeSample()
   if (!isCurrentSession(generation)) return null
 
-  // Shrink every timed-out download sample, including the first-ever baseline.
-  // Each retry remains four parallel, non-overlapping ranges against the same URL.
+  // Shrink every timed-out parallel sample, including the first-ever baseline.
+  // If all four streams still time out at the minimum size, try one independent
+  // range request so a single slow connection cannot discard every usable sample.
   while (purpose === 'download' && !result.success && result.failureClass === 'timeout') {
     const retryBytes = getDownloadRetrySampleBytes(sampleBytes)
     if (retryBytes === null) break
     sampleBytes = retryBytes
-    result = await runCurl(proxyPort, url, purpose, sampleBytes)
+    result = await executeSample()
+    if (!isCurrentSession(generation)) return null
+  }
+  if (purpose === 'download' && !result.success && result.failureClass === 'timeout' && streamCount > 1) {
+    streamCount = 1
+    sampleBytes = DOWNLOAD_MIN_SAMPLE_BYTES
+    result = await executeSample()
     if (!isCurrentSession(generation)) return null
   }
 
@@ -513,17 +551,32 @@ async function measureRoute(route, purpose, generation = sessionGeneration, down
   const sampledAt = Date.now()
   const valid = result.success && routeVerified
   const error = !result.success ? result.failureClass : (!routeVerified ? 'smart_route_not_verified' : null)
+  if (purpose === 'download') {
+    state.lastMeasurement = {
+      purpose,
+      route,
+      targetHost: host,
+      streamCount,
+      bytesPerStream: sampleBytes,
+      sampleBytes: valid ? sampleBytes * streamCount : null,
+      attemptCount: attempts.length,
+      attempts,
+      failureClass: error,
+      sampledAt,
+    }
+  }
   return {
     success: valid,
     routeVerified,
     sampledAt,
     targetHost: purpose === 'download' ? host : null,
+    streamCount: purpose === 'download' ? streamCount : null,
     ttfbMs: valid && purpose === 'latency' ? result.ttfbMs : null,
     connectionSetupMs: valid && purpose === 'latency' ? result.connectionSetupMs : null,
     responseWaitMs: valid && purpose === 'latency' ? result.responseWaitMs : null,
     throughputMbps: valid && purpose === 'download' ? result.throughputMbps : null,
     transferMs: valid && purpose === 'download' ? result.transferMs : null,
-    sampleBytes: valid && purpose === 'download' ? sampleBytes * DOWNLOAD_STREAM_COUNT : null,
+    sampleBytes: valid && purpose === 'download' ? sampleBytes * streamCount : null,
     responseBytes: valid ? result.responseBytes : null,
     error,
   }
@@ -923,6 +976,7 @@ async function startSession() {
   const generation = ++sessionGeneration
   state.latencySamples = { vpsVless: [], edgeTunnelSmart: [] }
   state.downloadPairs = []
+  state.lastMeasurement = null
   downloadFailureCount = 0
   state.sessionActive = true
   state.lastError = null
