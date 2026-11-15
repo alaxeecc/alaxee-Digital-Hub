@@ -48,6 +48,15 @@ test('download throughput uses four concurrent non-overlapping ranges and aggreg
   assert.match(agentSource, /child\.once\('spawn', \(\) => \{[\s\S]*?requestStartedAtMs = Number\(process\.hrtime\.bigint\(\)\)/)
 })
 
+test('download timeout recovery shrinks baseline chunks and keeps fallback route pairs on one OVH target', () => {
+  assert.ok(agentSource.includes('getDownloadRetrySampleBytes'))
+  assert.match(agentSource, /while \(purpose === 'download' && !result\.success && result\.failureClass === 'timeout'\)/)
+  assert.match(agentSource, /for \(const downloadHost of DOWNLOAD_HOSTS\)/)
+  assert.match(agentSource, /measureRoute\(route, 'download', generation, downloadHost\)/)
+  assert.match(agentSource, /targetHost: downloadHost/)
+  assert.match(agentSource, /for \(const host of \[LATENCY_HOST, \.\.\.DOWNLOAD_HOSTS\]\)/)
+})
+
 test('measurement work is bound to its session and cannot publish into a replacement session', () => {
   assert.ok(agentSource.includes('let sessionGeneration = 0'))
   assert.ok(agentSource.includes('function isCurrentSession(generation)'))

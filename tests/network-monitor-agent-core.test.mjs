@@ -5,10 +5,14 @@ import {
   NETWORK_AGENT_PORT,
   DOWNLOAD_INTERVAL_MS,
   DOWNLOAD_STREAM_COUNT,
+  DOWNLOAD_HOST,
+  DOWNLOAD_HOSTS,
   DOWNLOAD_MAX_SAMPLE_BYTES,
+  DOWNLOAD_MIN_SAMPLE_BYTES,
   DOWNLOAD_SAMPLE_BYTES,
   DOWNLOAD_STALE_AFTER_MS,
   getRecommendedDownloadSampleBytes,
+  getDownloadRetrySampleBytes,
   buildPublicStatus,
   buildSidecarConfig,
   calculateDirectionalTraffic,
@@ -75,17 +79,40 @@ proxy-groups:
 
 test('uses four parallel streams and adapts each stream payload within a strict cap', () => {
   assert.equal(DOWNLOAD_STREAM_COUNT, 4)
-  assert.equal(DOWNLOAD_SAMPLE_BYTES, 1024 * 1024)
+  assert.equal(DOWNLOAD_SAMPLE_BYTES, 256 * 1024)
+  assert.equal(DOWNLOAD_MIN_SAMPLE_BYTES, 64 * 1024)
   assert.equal(DOWNLOAD_MAX_SAMPLE_BYTES, 2 * 1024 * 1024)
+  assert.deepEqual(DOWNLOAD_HOSTS, [DOWNLOAD_HOST, 'was1-vin.speedtest.network.ovh.net'])
   assert.equal(DOWNLOAD_INTERVAL_MS, 15 * 60 * 1000)
   assert.equal(DOWNLOAD_STALE_AFTER_MS, 20 * 60 * 1000)
   assert.equal(getRecommendedDownloadSampleBytes(null), DOWNLOAD_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(20), DOWNLOAD_SAMPLE_BYTES)
-  assert.equal(getRecommendedDownloadSampleBytes(100), DOWNLOAD_SAMPLE_BYTES)
+  assert.equal(getRecommendedDownloadSampleBytes(100), 3 * DOWNLOAD_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(400), DOWNLOAD_MAX_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(547), DOWNLOAD_MAX_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(1000), DOWNLOAD_MAX_SAMPLE_BYTES)
   assert.equal(getRecommendedDownloadSampleBytes(0), DOWNLOAD_SAMPLE_BYTES)
+})
+
+test('download timeouts progressively reduce every baseline and adaptive sample to a 64 KiB floor', () => {
+  const sequence = []
+  let current = DOWNLOAD_MAX_SAMPLE_BYTES
+  while (current !== null) {
+    sequence.push(current)
+    current = getDownloadRetrySampleBytes(current)
+  }
+  assert.deepEqual(sequence, [
+    2 * 1024 * 1024,
+    1024 * 1024,
+    512 * 1024,
+    256 * 1024,
+    128 * 1024,
+    64 * 1024,
+  ])
+  assert.equal(getDownloadRetrySampleBytes(DOWNLOAD_SAMPLE_BYTES), 128 * 1024)
+  assert.equal(getDownloadRetrySampleBytes(DOWNLOAD_MIN_SAMPLE_BYTES), null)
+  assert.equal(getDownloadRetrySampleBytes(0), null)
+  assert.equal(getDownloadRetrySampleBytes(12345), null)
 })
 
 test('selects one verified live Smart Core by PID and prefers its direct IPC path', () => {
@@ -169,6 +196,7 @@ test('injects only fixed host rules and a loopback-only controller', () => {
   assert.match(generated, /external-controller: '127\.0\.0\.1:18123'/)
   assert.match(generated, /DOMAIN,www\.cloudflare\.com,♻️ 自动选择\(Smart Group\)/)
   assert.match(generated, /DOMAIN,pdx1-hil\.speedtest\.network\.ovh\.net,♻️ 自动选择\(Smart Group\)/)
+  assert.match(generated, /DOMAIN,was1-vin\.speedtest\.network\.ovh\.net,♻️ 自动选择\(Smart Group\)/)
   assert.match(generated, /mode: rule/)
   assert.match(generated, /allow-lan: false/)
   assert.throws(() => buildSidecarConfig(baseConfig.replace('allow-lan: false', 'allow-lan: true'), 18123, 'a'.repeat(64)), /lan_exposure/)
@@ -179,6 +207,8 @@ test('matches the exact injected Mihomo DOMAIN rule and hit counter', () => {
   const rule = { type: 'DOMAIN', payload: 'www.cloudflare.com', proxy: '♻️ 自动选择(Smart Group)', extra: { hitCount: 4 } }
   assert.equal(getInjectedRule({ rules: [rule] }, 'www.cloudflare.com'), rule)
   assert.equal(getInjectedRule({ rules: [rule] }, 'pdx1-hil.speedtest.network.ovh.net'), null)
+  const backupRule = { ...rule, payload: 'was1-vin.speedtest.network.ovh.net' }
+  assert.equal(getInjectedRule({ rules: [backupRule] }, 'was1-vin.speedtest.network.ovh.net'), backupRule)
   assert.equal(getRuleHitCount(rule), 4)
   assert.equal(getRuleHitCount({ extra: {} }), null)
 })
