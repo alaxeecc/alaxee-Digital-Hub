@@ -57,6 +57,14 @@ test('download timeout recovery shrinks baseline chunks and keeps fallback route
   assert.match(agentSource, /for \(const host of \[LATENCY_HOST, \.\.\.DOWNLOAD_HOSTS\]\)/)
 })
 
+test('failed and busy download cycles schedule a bounded retry rather than waiting a full interval', () => {
+  assert.match(agentSource, /const result = await runDownloadCycle\(generation\)/)
+  assert.match(agentSource, /result\?\.status === 'success'[\s\S]*?DOWNLOAD_INTERVAL_MS/)
+  assert.match(agentSource, /result\?\.status === 'paused'[\s\S]*?DOWNLOAD_BUSY_RETRY_INTERVAL_MS/)
+  assert.match(agentSource, /downloadFailureCount \+= 1[\s\S]*?getDownloadRetryDelayMs\(downloadFailureCount\)/)
+  assert.match(agentSource, /downloadFailureCount = 0/)
+})
+
 test('measurement work is bound to its session and cannot publish into a replacement session', () => {
   assert.ok(agentSource.includes('let sessionGeneration = 0'))
   assert.ok(agentSource.includes('function isCurrentSession(generation)'))

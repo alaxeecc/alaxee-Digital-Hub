@@ -36,6 +36,15 @@ export const DOWNLOAD_MAX_SAMPLE_BYTES = 2 * 1024 * 1024
 export const DOWNLOAD_TARGET_TRANSFER_MS = 250
 export const LATENCY_INTERVAL_MS = 10_000
 export const DOWNLOAD_INTERVAL_MS = 15 * 60 * 1000
+export const DOWNLOAD_BUSY_RETRY_INTERVAL_MS = 60_000
+export const DOWNLOAD_RETRY_BASE_INTERVAL_MS = 30_000
+export const DOWNLOAD_RETRY_MAX_INTERVAL_MS = 5 * 60 * 1000
+
+export function getDownloadRetryDelayMs(failureCount) {
+  const count = Number.isSafeInteger(failureCount) && failureCount > 0 ? failureCount : 1
+  const exponent = Math.min(count - 1, 4)
+  return Math.min(DOWNLOAD_RETRY_MAX_INTERVAL_MS, DOWNLOAD_RETRY_BASE_INTERVAL_MS * 2 ** exponent)
+}
 export const LATENCY_STALE_AFTER_MS = 30_000
 export const DOWNLOAD_STALE_AFTER_MS = 20 * 60 * 1000
 export const SESSION_IDLE_AFTER_MS = 180_000

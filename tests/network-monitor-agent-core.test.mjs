@@ -4,6 +4,9 @@ import {
   ALLOWED_ORIGINS,
   NETWORK_AGENT_PORT,
   DOWNLOAD_INTERVAL_MS,
+  DOWNLOAD_BUSY_RETRY_INTERVAL_MS,
+  DOWNLOAD_RETRY_BASE_INTERVAL_MS,
+  DOWNLOAD_RETRY_MAX_INTERVAL_MS,
   DOWNLOAD_STREAM_COUNT,
   DOWNLOAD_HOST,
   DOWNLOAD_HOSTS,
@@ -13,6 +16,7 @@ import {
   DOWNLOAD_STALE_AFTER_MS,
   getRecommendedDownloadSampleBytes,
   getDownloadRetrySampleBytes,
+  getDownloadRetryDelayMs,
   buildPublicStatus,
   buildSidecarConfig,
   calculateDirectionalTraffic,
@@ -113,6 +117,18 @@ test('download timeouts progressively reduce every baseline and adaptive sample 
   assert.equal(getDownloadRetrySampleBytes(DOWNLOAD_MIN_SAMPLE_BYTES), null)
   assert.equal(getDownloadRetrySampleBytes(0), null)
   assert.equal(getDownloadRetrySampleBytes(12345), null)
+})
+
+test('download failures use bounded exponential retry and busy-network cooldown', () => {
+  assert.equal(DOWNLOAD_BUSY_RETRY_INTERVAL_MS, 60_000)
+  assert.equal(DOWNLOAD_RETRY_BASE_INTERVAL_MS, 30_000)
+  assert.equal(DOWNLOAD_RETRY_MAX_INTERVAL_MS, 5 * 60_000)
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6, 100].map(getDownloadRetryDelayMs),
+    [30_000, 60_000, 120_000, 240_000, 300_000, 300_000, 300_000],
+  )
+  assert.equal(getDownloadRetryDelayMs(0), 30_000)
+  assert.equal(getDownloadRetryDelayMs(Number.NaN), 30_000)
 })
 
 test('selects one verified live Smart Core by PID and prefers its direct IPC path', () => {

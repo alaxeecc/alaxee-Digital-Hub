@@ -19,12 +19,14 @@ import {
   DOWNLOAD_HOST,
   DOWNLOAD_HOSTS,
   DOWNLOAD_INTERVAL_MS,
+  DOWNLOAD_BUSY_RETRY_INTERVAL_MS,
   DOWNLOAD_PATH,
   DOWNLOAD_SAMPLE_BYTES,
   DOWNLOAD_STREAM_COUNT,
   aggregateParallelDownloadSamples,
   getRecommendedDownloadSampleBytes,
   getDownloadRetrySampleBytes,
+  getDownloadRetryDelayMs,
   LATENCY_HOST,
   LATENCY_INTERVAL_MS,
   LATENCY_PATH,
@@ -80,6 +82,7 @@ let sessionGeneration = 0
 const activeCurlProcesses = new Set()
 let cycleIndex = 0
 let nextDownloadAt = 0
+let downloadFailureCount = 0
 let shutdownRequested = false
 let sessionMutationQueue = Promise.resolve()
 let directionalTrafficTimer = null
@@ -797,13 +800,20 @@ async function runLatencyCycle(generation) {
 }
 
 async function runDownloadCycle(generation) {
-  if (!isCurrentSession(generation)) return
-  const activity = await checkNetworkActivity()
-  if (!isCurrentSession(generation)) return
+  if (!isCurrentSession(generation)) return { status: 'cancelled' }
+  let activity
+  try {
+    activity = await checkNetworkActivity()
+  } catch (error) {
+    if (!isCurrentSession(generation)) return { status: 'cancelled' }
+    state.lastError = safeErrorCode(error)
+    return { status: 'paused' }
+  }
+  if (!isCurrentSession(generation)) return { status: 'cancelled' }
   state.traffic = activity
   if (!activity.available || activity.state !== 'safe') {
     state.lastError = activity.state === 'busy' ? null : 'download_test_paused_network_activity_unknown'
-    return
+    return { status: 'paused' }
   }
 
   const order = cycleIndex % 2 === 0 ? ['vpsVless', 'edgeTunnelSmart'] : ['edgeTunnelSmart', 'vpsVless']
@@ -812,10 +822,10 @@ async function runDownloadCycle(generation) {
     const roundSamples = {}
     let pairedSuccess = true
     for (const route of order) {
-      if (!isCurrentSession(generation)) return
+      if (!isCurrentSession(generation)) return { status: 'cancelled' }
       try {
         const sample = await measureRoute(route, 'download', generation, downloadHost)
-        if (!isCurrentSession(generation) || !sample) return
+        if (!isCurrentSession(generation) || !sample) return { status: 'cancelled' }
         roundSamples[route] = sample
         if (!sample.success) {
           state.lastError = sample.error
@@ -823,7 +833,7 @@ async function runDownloadCycle(generation) {
           pairedSuccess = false
         }
       } catch (error) {
-        if (!isCurrentSession(generation)) return
+        if (!isCurrentSession(generation)) return { status: 'cancelled' }
         const failure = safeErrorCode(error)
         roundSamples[route] = {
           success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
@@ -847,10 +857,11 @@ async function runDownloadCycle(generation) {
         edgeTunnelSmart: cloudflareSample,
       }].slice(-3)
       state.lastError = null
-      return
+      return { status: 'success', targetHost: downloadHost }
     }
   }
   if (isCurrentSession(generation) && lastFailure) state.lastError = lastFailure
+  return { status: 'failed', error: lastFailure }
 }
 
 async function monitorTick(generation = sessionGeneration) {
@@ -870,8 +881,18 @@ async function monitorTick(generation = sessionGeneration) {
       if (!isCurrentSession(generation)) return
       await runLatencyCycle(generation)
       if (isCurrentSession(generation) && Date.now() >= nextDownloadAt) {
-        await runDownloadCycle(generation)
-        if (isCurrentSession(generation)) nextDownloadAt = Date.now() + DOWNLOAD_INTERVAL_MS
+        const result = await runDownloadCycle(generation)
+        if (isCurrentSession(generation)) {
+          if (result?.status === 'success') {
+            downloadFailureCount = 0
+            nextDownloadAt = Date.now() + DOWNLOAD_INTERVAL_MS
+          } else if (result?.status === 'paused') {
+            nextDownloadAt = Date.now() + DOWNLOAD_BUSY_RETRY_INTERVAL_MS
+          } else {
+            downloadFailureCount += 1
+            nextDownloadAt = Date.now() + getDownloadRetryDelayMs(downloadFailureCount)
+          }
+        }
       }
     } finally {
       tickInFlight = false
@@ -902,6 +923,7 @@ async function startSession() {
   const generation = ++sessionGeneration
   state.latencySamples = { vpsVless: [], edgeTunnelSmart: [] }
   state.downloadPairs = []
+  downloadFailureCount = 0
   state.sessionActive = true
   state.lastError = null
   state.traffic = { state: 'unknown', bytesPerSecond: null }
