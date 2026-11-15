@@ -120,6 +120,31 @@ test('download timeouts progressively reduce every baseline and adaptive sample 
   assert.equal(getDownloadRetrySampleBytes(12345), null)
 })
 
+test('public status exposes only the latest sanitized download attempt diagnostics', () => {
+  const lastMeasurement = {
+    purpose: 'download',
+    route: 'vpsVless',
+    targetHost: 'pdx1-hil.speedtest.network.ovh.net',
+    streamCount: 1,
+    bytesPerStream: 65536,
+    sampleBytes: 65536,
+    attemptCount: 4,
+    attempts: [{ streamCount: 4, bytesPerStream: 262144, durationMs: 8000, failureClass: 'timeout', failedStreamCount: 1 }],
+    failureClass: 'timeout',
+    sampledAt: 1_000,
+  }
+  const status = buildPublicStatus({
+    sessionActive: true,
+    sidecarReady: true,
+    latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
+    downloadPairs: [],
+    directionalTraffic: {},
+    lastError: 'timeout',
+    lastMeasurement,
+  }, 1_000)
+  assert.deepEqual(status.lastMeasurement, lastMeasurement)
+})
+
 test('single-stream download fallback calculates body throughput and rejects invalid samples', () => {
   const sample = { success: true, ttfbMs: 125, totalMs: 375, responseBytes: 65536 }
   assert.deepEqual(
