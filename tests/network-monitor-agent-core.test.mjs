@@ -141,6 +141,7 @@ test('public status exposes only the latest sanitized download attempt diagnosti
     startupStageStartedAt,
     latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
     downloadPairs: [],
+    traffic: { available: true, state: 'busy', bytesPerSecond: 900_000 },
     directionalTraffic: {},
     lastError: 'timeout',
     lastMeasurement,
@@ -148,6 +149,7 @@ test('public status exposes only the latest sanitized download attempt diagnosti
   assert.deepEqual(status.lastMeasurement, lastMeasurement)
   assert.equal(status.startupStage, 'waiting_for_sidecar')
   assert.equal(status.startupStageStartedAt, startupStageStartedAt)
+  assert.deepEqual(status.networkActivity, { available: true, state: 'busy', bytesPerSecond: 900_000 })
 })
 
 test('single-stream download fallback calculates body throughput and rejects invalid samples', () => {
