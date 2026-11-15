@@ -459,6 +459,7 @@ export function buildPublicStatus(state, now = Date.now()) {
       sampledAt: Number.isFinite(state.directionalTraffic?.sampledAt)
         ? state.directionalTraffic.sampledAt : null,
     },
+    lastMeasurement: state.lastMeasurement ?? null,
     lastError: state.lastError,
   }
 }
