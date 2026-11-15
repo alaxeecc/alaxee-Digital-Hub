@@ -443,6 +443,8 @@ export function buildPublicStatus(state, now = Date.now()) {
     state: state.sessionActive ? (state.sidecarReady ? 'active' : 'starting') : 'disconnected',
     updatedAt: new Date(now).toISOString(),
     sidecarReady: Boolean(state.sidecarReady),
+    startupStage: state.startupStage ?? null,
+    startupStageStartedAt: Number.isFinite(state.startupStageStartedAt) ? state.startupStageStartedAt : null,
     latencyMetric: 'HTTPS TTFB (cold connection)',
     refreshIntervalsMs: { latency: LATENCY_INTERVAL_MS, download: DOWNLOAD_INTERVAL_MS },
     latency,
