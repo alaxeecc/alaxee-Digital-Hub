@@ -24,11 +24,16 @@ export const SMART_GROUP_NAME = '♻️ 自动选择(Smart Group)'
 export const LATENCY_HOST = 'www.cloudflare.com'
 export const LATENCY_PATH = '/cdn-cgi/trace'
 export const DOWNLOAD_HOST = 'pdx1-hil.speedtest.network.ovh.net'
+export const DOWNLOAD_HOSTS = Object.freeze([
+  DOWNLOAD_HOST,
+  'was1-vin.speedtest.network.ovh.net',
+])
 export const DOWNLOAD_PATH = '/files/100Mb.dat'
 export const DOWNLOAD_STREAM_COUNT = 4
-export const DOWNLOAD_SAMPLE_BYTES = 1 * 1024 * 1024
-export const DOWNLOAD_MAX_SAMPLE_BYTES = 2 * DOWNLOAD_SAMPLE_BYTES
-export const DOWNLOAD_TARGET_TRANSFER_MS = 150
+export const DOWNLOAD_SAMPLE_BYTES = 256 * 1024
+export const DOWNLOAD_MIN_SAMPLE_BYTES = 64 * 1024
+export const DOWNLOAD_MAX_SAMPLE_BYTES = 2 * 1024 * 1024
+export const DOWNLOAD_TARGET_TRANSFER_MS = 250
 export const LATENCY_INTERVAL_MS = 10_000
 export const DOWNLOAD_INTERVAL_MS = 15 * 60 * 1000
 export const LATENCY_STALE_AFTER_MS = 30_000
@@ -107,6 +112,15 @@ export function getRecommendedDownloadSampleBytes(previousThroughputMbps) {
   const targetPerStreamBytes = targetTotalBytes / DOWNLOAD_STREAM_COUNT
   const roundedBytes = Math.ceil(targetPerStreamBytes / DOWNLOAD_SAMPLE_BYTES) * DOWNLOAD_SAMPLE_BYTES
   return Math.min(DOWNLOAD_MAX_SAMPLE_BYTES, Math.max(DOWNLOAD_SAMPLE_BYTES, roundedBytes))
+}
+
+export function getDownloadRetrySampleBytes(currentBytes) {
+  if (!Number.isSafeInteger(currentBytes) || currentBytes <= DOWNLOAD_MIN_SAMPLE_BYTES) return null
+  const nextBytes = Math.max(
+    DOWNLOAD_MIN_SAMPLE_BYTES,
+    Math.floor(currentBytes / 2 / DOWNLOAD_MIN_SAMPLE_BYTES) * DOWNLOAD_MIN_SAMPLE_BYTES,
+  )
+  return nextBytes < currentBytes ? nextBytes : null
 }
 
 export function aggregateParallelDownloadSamples(samples) {
@@ -228,7 +242,7 @@ export function buildSidecarConfig(originalConfig, controllerPort, controllerSec
   const insertAt = rulesMatch.index + rulesMatch[0].length + (originalConfig[rulesMatch.index + rulesMatch[0].length] === '\n' ? 1 : 0)
   const injectedRules = [
     `  - 'DOMAIN,${LATENCY_HOST},${SMART_GROUP_NAME}'`,
-    `  - 'DOMAIN,${DOWNLOAD_HOST},${SMART_GROUP_NAME}'`,
+    ...DOWNLOAD_HOSTS.map((host) => `  - 'DOMAIN,${host},${SMART_GROUP_NAME}'`),
   ].join('\r\n') + '\r\n'
   let result = originalConfig.slice(0, insertAt) + injectedRules + originalConfig.slice(insertAt)
   result = result.replace(/^external-controller:[^\r\n]*(?:\r?\n|$)/gm, '')

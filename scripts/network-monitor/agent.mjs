@@ -17,12 +17,14 @@ import {
   CONTROLLER_PORT_END,
   CONTROLLER_PORT_START,
   DOWNLOAD_HOST,
+  DOWNLOAD_HOSTS,
   DOWNLOAD_INTERVAL_MS,
   DOWNLOAD_PATH,
   DOWNLOAD_SAMPLE_BYTES,
   DOWNLOAD_STREAM_COUNT,
   aggregateParallelDownloadSamples,
   getRecommendedDownloadSampleBytes,
+  getDownloadRetrySampleBytes,
   LATENCY_HOST,
   LATENCY_INTERVAL_MS,
   LATENCY_PATH,
@@ -49,8 +51,8 @@ import {
 const execFileAsync = promisify(execFile)
 const AGENT_HOST = '127.0.0.1'
 const MAX_CURL_LATENCY_MS = 12_000
-const MAX_CURL_DOWNLOAD_MS = 40_000
-const MAX_CURL_ADAPTIVE_DOWNLOAD_MS = 40_000
+const MAX_CURL_DOWNLOAD_MS = 12_000
+const MAX_CURL_ADAPTIVE_DOWNLOAD_MS = 20_000
 const REQUIRED_WORK_FILES = [
   'country.mmdb', 'geoip.metadb', 'geoip.dat', 'geosite.dat',
   'ASN.mmdb', 'BundleMRS.7z', 'Model.bin',
@@ -477,10 +479,10 @@ function getNextDownloadSampleBytes(route) {
   return getRecommendedDownloadSampleBytes(previousPair?.[route]?.throughputMbps)
 }
 
-async function measureRoute(route, purpose, generation = sessionGeneration) {
+async function measureRoute(route, purpose, generation = sessionGeneration, downloadHost = DOWNLOAD_HOST) {
   if (!isCurrentSession(generation)) return null
   const isEdge = route === 'edgeTunnelSmart'
-  const host = purpose === 'latency' ? LATENCY_HOST : DOWNLOAD_HOST
+  const host = purpose === 'latency' ? LATENCY_HOST : downloadHost
   const proxyPort = isEdge ? SIDECAR_PROXY_PORT : MAIN_PROXY_PORT
   const before = isEdge ? await getRuleCount(host) : null
   if (!isCurrentSession(generation)) return null
@@ -489,11 +491,12 @@ async function measureRoute(route, purpose, generation = sessionGeneration) {
   let result = await runCurl(proxyPort, url, purpose, sampleBytes)
   if (!isCurrentSession(generation)) return null
 
-  // A sudden speed drop can make an adaptive 2 MiB sample exceed its tighter
-  // timeout. Retry once at the 1 MiB floor rather than hiding a measurable route.
-  if (purpose === 'download' && sampleBytes > DOWNLOAD_SAMPLE_BYTES &&
-      !result.success && result.failureClass === 'timeout') {
-    sampleBytes = DOWNLOAD_SAMPLE_BYTES
+  // Shrink every timed-out download sample, including the first-ever baseline.
+  // Each retry remains four parallel, non-overlapping ranges against the same URL.
+  while (purpose === 'download' && !result.success && result.failureClass === 'timeout') {
+    const retryBytes = getDownloadRetrySampleBytes(sampleBytes)
+    if (retryBytes === null) break
+    sampleBytes = retryBytes
     result = await runCurl(proxyPort, url, purpose, sampleBytes)
     if (!isCurrentSession(generation)) return null
   }
@@ -511,6 +514,7 @@ async function measureRoute(route, purpose, generation = sessionGeneration) {
     success: valid,
     routeVerified,
     sampledAt,
+    targetHost: purpose === 'download' ? host : null,
     ttfbMs: valid && purpose === 'latency' ? result.ttfbMs : null,
     connectionSetupMs: valid && purpose === 'latency' ? result.connectionSetupMs : null,
     responseWaitMs: valid && purpose === 'latency' ? result.responseWaitMs : null,
@@ -692,7 +696,7 @@ async function startSidecar() {
   try {
     await waitForSidecarReady(child, controllerPort)
     const rules = await requestControllerJson('/rules')
-    for (const host of [LATENCY_HOST, DOWNLOAD_HOST]) {
+    for (const host of [LATENCY_HOST, ...DOWNLOAD_HOSTS]) {
       const rule = getInjectedRule(rules, host)
       if (!rule || getRuleHitCount(rule) === null) throw new Error('injected_smart_rule_not_ready')
     }
@@ -803,37 +807,50 @@ async function runDownloadCycle(generation) {
   }
 
   const order = cycleIndex % 2 === 0 ? ['vpsVless', 'edgeTunnelSmart'] : ['edgeTunnelSmart', 'vpsVless']
-  const roundSamples = {}
-  let pairedSuccess = true
-  for (const route of order) {
-    if (!isCurrentSession(generation)) break
-    try {
-      const sample = await measureRoute(route, 'download', generation)
-      if (!isCurrentSession(generation) || !sample) return
-      roundSamples[route] = sample
-      if (!sample.success) { state.lastError = sample.error; pairedSuccess = false }
-    } catch (error) {
+  let lastFailure = null
+  for (const downloadHost of DOWNLOAD_HOSTS) {
+    const roundSamples = {}
+    let pairedSuccess = true
+    for (const route of order) {
       if (!isCurrentSession(generation)) return
-      roundSamples[route] = {
-        success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
-        ttfbMs: null, throughputMbps: null, responseBytes: null, error: safeErrorCode(error),
+      try {
+        const sample = await measureRoute(route, 'download', generation, downloadHost)
+        if (!isCurrentSession(generation) || !sample) return
+        roundSamples[route] = sample
+        if (!sample.success) {
+          state.lastError = sample.error
+          lastFailure = sample.error
+          pairedSuccess = false
+        }
+      } catch (error) {
+        if (!isCurrentSession(generation)) return
+        const failure = safeErrorCode(error)
+        roundSamples[route] = {
+          success: false, routeVerified: route !== 'edgeTunnelSmart', sampledAt: Date.now(),
+          targetHost: downloadHost, ttfbMs: null, throughputMbps: null,
+          responseBytes: null, error: failure,
+        }
+        state.lastError = failure
+        lastFailure = failure
+        pairedSuccess = false
       }
-      state.lastError = safeErrorCode(error)
-      pairedSuccess = false
+      await delay(350)
     }
-    await delay(350)
-  }
 
-  const vpsSample = roundSamples.vpsVless
-  const cloudflareSample = roundSamples.edgeTunnelSmart
-  if (isCurrentSession(generation) && pairedSuccess && vpsSample?.success && cloudflareSample?.success) {
-    state.downloadPairs = [...(state.downloadPairs ?? []), {
-      sampledAt: Math.max(vpsSample.sampledAt, cloudflareSample.sampledAt),
-      vpsVless: vpsSample,
-      edgeTunnelSmart: cloudflareSample,
-    }].slice(-3)
-    state.lastError = null
+    const vpsSample = roundSamples.vpsVless
+    const cloudflareSample = roundSamples.edgeTunnelSmart
+    if (isCurrentSession(generation) && pairedSuccess && vpsSample?.success && cloudflareSample?.success) {
+      state.downloadPairs = [...(state.downloadPairs ?? []), {
+        sampledAt: Math.max(vpsSample.sampledAt, cloudflareSample.sampledAt),
+        targetHost: downloadHost,
+        vpsVless: vpsSample,
+        edgeTunnelSmart: cloudflareSample,
+      }].slice(-3)
+      state.lastError = null
+      return
+    }
   }
+  if (isCurrentSession(generation) && lastFailure) state.lastError = lastFailure
 }
 
 async function monitorTick(generation = sessionGeneration) {
