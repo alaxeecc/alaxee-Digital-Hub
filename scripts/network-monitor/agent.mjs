@@ -68,6 +68,8 @@ const state = {
   sidecarReady: false,
   lastHeartbeatAt: 0,
   lastError: null,
+  startupStage: null,
+  startupStageStartedAt: null,
   traffic: { state: 'unknown', bytesPerSecond: null },
   directionalTraffic: { state: 'unknown', uploadBytesPerSecond: null, downloadBytesPerSecond: null, sampledAt: null },
   latencySamples: { vpsVless: [], edgeTunnelSmart: [] },
@@ -96,6 +98,11 @@ let directionalTrafficGeneration = 0
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function setStartupStage(stage) {
+  state.startupStage = stage
+  state.startupStageStartedAt = stage ? Date.now() : null
 }
 
 function enqueueSessionMutation(operation) {
@@ -669,11 +676,14 @@ async function findUniqueActiveSmartCore(candidates) {
 
 async function startSidecar() {
   if (process.platform !== 'win32') throw new Error('windows_only')
+  setStartupStage('discovering_core')
   const candidates = await discoverCoreProcesses()
+  setStartupStage('verifying_vps_proxy')
   const mainCore = await findUniqueActiveSmartCore(candidates)
   if (!Number.isInteger(mainCore.processId) || mainCore.processId <= 0) throw new Error('active_mihomo_pid_unavailable')
   if (!(await probeTcp(MAIN_PROXY_PORT, 800))) throw new Error('vps_proxy_port_not_ready')
 
+  setStartupStage('reading_profile')
   const profileStore = await inspectPortableProfileStore(mainCore.portableDataDir)
   if (profileStore.state !== 'available') throw new Error('portable_profile_inventory_unavailable')
   const currentProfile = profileStore.profiles.filter((profile) => profile.isCurrent)
@@ -681,16 +691,19 @@ async function startSidecar() {
     throw new Error('alaxee_vps_must_remain_current_profile')
   }
 
+  setStartupStage('locating_sidecar_resources')
   const sidecar = await findSavedSidecar(mainCore.portableDataDir)
   const portableRoot = path.dirname(mainCore.portableDataDir)
   const coreExecutable = path.join(portableRoot, 'resources', 'sidecar', 'mihomo-smart.exe')
   await access(coreExecutable)
 
+  setStartupStage('checking_sidecar_ports')
   for (const port of [SIDECAR_PROXY_PORT, SIDECAR_DNS_PORT]) {
     if ((await probeTcp(port, 250)) || !(await probeUdpPortAvailable(port))) {
       throw new Error('sidecar_required_port_already_in_use')
     }
   }
+  setStartupStage('preparing_sidecar_config')
   const controllerPort = await findAvailableControllerPort()
   const controllerSecret = randomBytes(32).toString('hex')
   const originalConfig = await readFile(sidecar.configPath, 'utf8')
@@ -699,6 +712,7 @@ async function startSidecar() {
   const configPath = path.join(tempDirectory, 'config.yaml')
   await writeFile(configPath, temporaryConfig, { encoding: 'utf8', mode: 0o600 })
 
+  setStartupStage('validating_sidecar_config')
   try {
     await execFileAsync(coreExecutable, ['-t', '-d', sidecar.workDirectory, '-f', configPath], {
       cwd: sidecar.directory,
@@ -711,6 +725,7 @@ async function startSidecar() {
     throw new Error('sidecar_config_validation_failed')
   }
 
+  setStartupStage('launching_sidecar')
   const child = spawn(coreExecutable, ['-d', sidecar.workDirectory, '-f', configPath], {
     cwd: sidecar.directory,
     windowsHide: true,
@@ -751,7 +766,9 @@ async function startSidecar() {
   })
 
   try {
+    setStartupStage('waiting_for_sidecar')
     await waitForSidecarReady(child, controllerPort)
+    setStartupStage('verifying_smart_routes')
     const rules = await requestControllerJson('/rules')
     for (const host of [LATENCY_HOST, ...DOWNLOAD_HOSTS]) {
       const rule = getInjectedRule(rules, host)
@@ -759,6 +776,7 @@ async function startSidecar() {
     }
     state.sidecarReady = true
     state.lastError = null
+    setStartupStage('ready')
     return runtime
   } catch (error) {
     await stopSidecar()
@@ -981,6 +999,7 @@ async function startSession() {
   downloadFailureCount = 0
   state.sessionActive = true
   state.lastError = null
+  setStartupStage('discovering_core')
   state.traffic = { state: 'unknown', bytesPerSecond: null }
   resetDirectionalTraffic()
   try {
@@ -991,6 +1010,7 @@ async function startSession() {
     }
     startDirectionalTrafficMonitor()
     state.lastHeartbeatAt = Date.now()
+    setStartupStage(null)
     nextDownloadAt = 0
     void monitorTick(generation)
   } catch (error) {
@@ -998,12 +1018,14 @@ async function startSession() {
     state.sidecarReady = false
     if (sessionGeneration === generation) sessionGeneration += 1
     state.lastError = safeErrorCode(error)
+    setStartupStage('failed')
     await stopSidecar()
     throw error
   }
 }
 
 async function stopSession(reason = 'user', { fromMonitorTick = false } = {}) {
+  setStartupStage(null)
   const pendingTick = tickTask
   sessionGeneration += 1
   state.sessionActive = false
