@@ -450,6 +450,12 @@ export function buildPublicStatus(state, now = Date.now()) {
     latency,
     download,
     recommendation,
+    networkActivity: {
+      available: state.traffic?.available === true,
+      state: ['busy', 'safe'].includes(state.traffic?.state) ? state.traffic.state : 'unknown',
+      bytesPerSecond: Number.isFinite(state.traffic?.bytesPerSecond) && state.traffic.bytesPerSecond >= 0
+        ? state.traffic.bytesPerSecond : null,
+    },
     traffic: {
       state: state.directionalTraffic?.state === 'available' ? 'available' : 'unknown',
       uploadBytesPerSecond: Number.isFinite(state.directionalTraffic?.uploadBytesPerSecond) &&
