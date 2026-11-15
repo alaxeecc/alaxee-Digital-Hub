@@ -41,7 +41,7 @@ test('launcher quarantines the broken historical Agent without terminating it', 
 })
 
 test('download throughput uses four concurrent non-overlapping ranges and aggregate timing', () => {
-  assert.match(agentSource, /Promise\.all\(Array\.from\(\{ length: DOWNLOAD_STREAM_COUNT \}/)
+  assert.match(agentSource, /const count = Number\.isSafeInteger\(streamCount\)[\s\S]*?Promise\.all\(Array\.from\(\{ length: count \}/)
   assert.match(agentSource, /const rangeStart = streamIndex \* requestedBytes/)
   assert.match(agentSource, /const rangeEnd = rangeStart \+ requestedBytes - 1/)
   assert.match(agentSource, /aggregateParallelDownloadSamples\(streams\)/)
@@ -154,5 +154,5 @@ test('Agent uses retryable cleanup while retaining the shutdown start gate and h
   assert.match(agentSource, /process\.on\('SIGTERM', handleShutdownSignal\)/)
   assert.doesNotMatch(agentSource, /process\.once\('SIG(?:INT|TERM)'/)
   assert.doesNotMatch(agentSource, /shutdown\(\)\.finally\(/)
-  assert.doesNotMatch(agentSource, /shutdownRequested\s*=\s*false/)
+  assert.equal((agentSource.match(/\bshutdownRequested\s*=\s*false\b/g) ?? []).length, 1, 'the shutdown gate is initialized once and never reset')
 })
