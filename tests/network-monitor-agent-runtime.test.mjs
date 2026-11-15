@@ -57,6 +57,25 @@ test('download timeout recovery shrinks baseline chunks and keeps fallback route
   assert.match(agentSource, /for \(const host of \[LATENCY_HOST, \.\.\.DOWNLOAD_HOSTS\]\)/)
 })
 
+test('Sidecar startup reports explicit bounded phases instead of a generic wait', () => {
+  for (const stage of [
+    'discovering_core',
+    'verifying_vps_proxy',
+    'reading_profile',
+    'locating_sidecar_resources',
+    'checking_sidecar_ports',
+    'preparing_sidecar_config',
+    'validating_sidecar_config',
+    'launching_sidecar',
+    'waiting_for_sidecar',
+    'verifying_smart_routes',
+    'ready',
+    'failed',
+  ]) assert.ok(agentSource.includes("'"+stage+"'"), "missing startup phase "+stage)
+  assert.match(agentSource, /function setStartupStage\(stage\)/)
+  assert.match(agentSource, /startupStageStartedAt: Number\.isFinite\(state\.startupStageStartedAt\)/)
+})
+
 test('timed out four-stream downloads fall back to one minimum-size range request', () => {
   assert.match(agentSource, /async function runCurl\(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE_BYTES, streamCount = DOWNLOAD_STREAM_COUNT\)/)
   assert.match(agentSource, /if \(count === 1\) return aggregateSingleDownloadSample\(streams\[0\]\)/)
