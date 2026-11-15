@@ -467,11 +467,16 @@ async function runCurl(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE
   ))
   const failed = streams.find((sample) => !sample.success)
   if (failed) {
+    const failedStreams = streams.filter((sample) => !sample.success)
+    const timedOutStreamCount = failedStreams.filter((sample) =>
+      sample.timedOut === true || sample.failureClass === 'timeout',
+    ).length
     return {
       success: false,
-      failureClass: failed.failureClass ?? 'download_stream_failed',
-      failedStreamCount: streams.filter((sample) => !sample.success).length,
-      failedStreams: streams.filter((sample) => !sample.success).map((sample) => ({
+      failureClass: timedOutStreamCount > 0 ? 'timeout' : (failed.failureClass ?? 'download_stream_failed'),
+      failedStreamCount: failedStreams.length,
+      timedOutStreamCount,
+      failedStreams: failedStreams.map((sample) => ({
         failureClass: sample.failureClass ?? 'download_stream_failed',
         curlExitCode: Number.isInteger(sample.curlExitCode) ? sample.curlExitCode : null,
         timedOut: sample.timedOut === true,
