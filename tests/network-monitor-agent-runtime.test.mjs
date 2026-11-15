@@ -62,7 +62,7 @@ test('timed out four-stream downloads fall back to one minimum-size range reques
   assert.match(agentSource, /if \(count === 1\) return aggregateSingleDownloadSample\(streams\[0\]\)/)
   assert.match(agentSource, /if \(purpose === 'download' && !result\.success && result\.failureClass === 'timeout' && streamCount > 1\)[\s\S]*?streamCount = 1[\s\S]*?sampleBytes = DOWNLOAD_MIN_SAMPLE_BYTES[\s\S]*?executeSample\(\)/)
   assert.match(agentSource, /state\.lastMeasurement = \{[\s\S]*?targetHost: host[\s\S]*?attemptCount: attempts\.length[\s\S]*?failureClass: error/)
-  assert.match(agentSource, /lastMeasurement: state\.lastMeasurement/)
+  assert.match(agentSource, /state\.lastMeasurement = \{[\s\S]*?targetHost: host[\s\S]*?attemptCount: attempts\.length[\s\S]*?failureClass: error/)
 })
 
 test('failed and busy download cycles schedule a bounded retry rather than waiting a full interval', () => {
