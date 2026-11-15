@@ -132,6 +132,24 @@ export function getDownloadRetrySampleBytes(currentBytes) {
   return nextBytes < currentBytes ? nextBytes : null
 }
 
+export function aggregateSingleDownloadSample(sample) {
+  if (!sample || sample.success !== true) {
+    return { success: false, failureClass: sample?.failureClass ?? 'download_stream_failed' }
+  }
+  const valid = Number.isFinite(sample.ttfbMs) && sample.ttfbMs >= 0 &&
+    Number.isFinite(sample.totalMs) && sample.totalMs > sample.ttfbMs &&
+    Number.isFinite(sample.responseBytes) && sample.responseBytes > 0
+  if (!valid) return { success: false, failureClass: 'download_metrics_invalid' }
+  const transferMs = sample.totalMs - sample.ttfbMs
+  return {
+    ...sample,
+    success: true,
+    failureClass: null,
+    transferMs: Number(transferMs.toFixed(3)),
+    throughputMbps: Number(((sample.responseBytes * 8) / (transferMs / 1000) / 1_000_000).toFixed(2)),
+  }
+}
+
 export function aggregateParallelDownloadSamples(samples) {
   if (!Array.isArray(samples) || samples.length !== DOWNLOAD_STREAM_COUNT) {
     return { success: false, failureClass: 'download_stream_count_mismatch' }
