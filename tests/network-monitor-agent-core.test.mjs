@@ -22,6 +22,7 @@ import {
   calculateDirectionalTraffic,
   createRetryableAsyncOperation,
   aggregateParallelDownloadSamples,
+  aggregateSingleDownloadSample,
   getFreshness,
   getInjectedRule,
   getRecommendation,
@@ -117,6 +118,19 @@ test('download timeouts progressively reduce every baseline and adaptive sample 
   assert.equal(getDownloadRetrySampleBytes(DOWNLOAD_MIN_SAMPLE_BYTES), null)
   assert.equal(getDownloadRetrySampleBytes(0), null)
   assert.equal(getDownloadRetrySampleBytes(12345), null)
+})
+
+test('single-stream download fallback calculates body throughput and rejects invalid samples', () => {
+  const sample = { success: true, ttfbMs: 125, totalMs: 375, responseBytes: 65536 }
+  assert.deepEqual(
+    aggregateSingleDownloadSample(sample),
+    { ...sample, success: true, failureClass: null, transferMs: 250, throughputMbps: 2.1 },
+  )
+  assert.deepEqual(
+    aggregateSingleDownloadSample({ success: false, failureClass: 'timeout' }),
+    { success: false, failureClass: 'timeout' },
+  )
+  assert.equal(aggregateSingleDownloadSample({ success: true, ttfbMs: 500, totalMs: 500, responseBytes: 100 }).failureClass, 'download_metrics_invalid')
 })
 
 test('download failures use bounded exponential retry and busy-network cooldown', () => {
