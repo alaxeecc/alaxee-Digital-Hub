@@ -22,6 +22,7 @@ import {
   DOWNLOAD_BUSY_RETRY_INTERVAL_MS,
   DOWNLOAD_PATH,
   DOWNLOAD_SAMPLE_BYTES,
+  DOWNLOAD_MIN_SAMPLE_BYTES,
   DOWNLOAD_STREAM_COUNT,
   aggregateParallelDownloadSamples,
   aggregateSingleDownloadSample,
