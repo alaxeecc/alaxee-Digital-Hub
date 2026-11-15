@@ -94,7 +94,9 @@ test('failed and busy download cycles schedule a bounded retry rather than waiti
 test('measurement work is bound to its session and cannot publish into a replacement session', () => {
   assert.ok(agentSource.includes('let sessionGeneration = 0'))
   assert.ok(agentSource.includes('function isCurrentSession(generation)'))
-  assert.ok(agentSource.includes('async function measureRoute(route, purpose, generation = sessionGeneration)'))
+  assert.match(agentSource, /async function measureRoute\(route, purpose, generation = sessionGeneration, downloadHost = DOWNLOAD_HOST\)/)
+  assert.match(agentSource, /const host = purpose === 'latency' \? LATENCY_HOST : downloadHost/)
+  assert.ok(agentSource.includes('async function measureRoute(route, purpose, generation = sessionGeneration, downloadHost = DOWNLOAD_HOST)'))
   assert.ok(agentSource.includes("const sample = await measureRoute(route, 'latency', generation)"))
   assert.ok(agentSource.includes("if (isCurrentSession(generation) && pairedSuccess && vpsSample?.success"))
   assert.ok(agentSource.includes('void monitorTick(generation)'))
