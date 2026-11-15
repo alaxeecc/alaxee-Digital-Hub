@@ -57,6 +57,14 @@ test('download timeout recovery shrinks baseline chunks and keeps fallback route
   assert.match(agentSource, /for \(const host of \[LATENCY_HOST, \.\.\.DOWNLOAD_HOSTS\]\)/)
 })
 
+test('timed out four-stream downloads fall back to one minimum-size range request', () => {
+  assert.match(agentSource, /async function runCurl\(proxyPort, url, purpose, requestedBytes = DOWNLOAD_SAMPLE_BYTES, streamCount = DOWNLOAD_STREAM_COUNT\)/)
+  assert.match(agentSource, /if \(count === 1\) return aggregateSingleDownloadSample\(streams\[0\]\)/)
+  assert.match(agentSource, /if \(purpose === 'download' && !result\.success && result\.failureClass === 'timeout' && streamCount > 1\)[\s\S]*?streamCount = 1[\s\S]*?sampleBytes = DOWNLOAD_MIN_SAMPLE_BYTES[\s\S]*?executeSample\(\)/)
+  assert.match(agentSource, /state\.lastMeasurement = \{[\s\S]*?targetHost: host[\s\S]*?attemptCount: attempts\.length[\s\S]*?failureClass: error/)
+  assert.match(agentSource, /lastMeasurement: state\.lastMeasurement/)
+})
+
 test('failed and busy download cycles schedule a bounded retry rather than waiting a full interval', () => {
   assert.match(agentSource, /const result = await runDownloadCycle\(generation\)/)
   assert.match(agentSource, /result\?\.status === 'success'[\s\S]*?DOWNLOAD_INTERVAL_MS/)
