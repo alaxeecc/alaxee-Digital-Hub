@@ -1809,3 +1809,172 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 ### Safety
 - Merge authorization: explicitly granted by the owner in this conversation; merge only PR #1 at the reviewed head after required checks pass.
 - Do not change DNS, Supabase database/schema/RLS, or legacy `alaxee.cc`.
+
+
+## 68. Network Monitor Agent session lifecycle isolation — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (verified before this checkpoint update).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Companion Agent source revision: `36c81fc94e683f18d1bd25afa23d30aa7fbc6873`. The branch may advance with documentation/checkpoint commits; integrations must continue pinning this exact code commit unless a new Agent code revision is explicitly approved and tested.
+
+### Completed
+- Bound each measurement cycle and route measurement to a monotonically increasing session generation. Late completions from a stopped generation cannot append telemetry or schedule another tick for a replacement session.
+- Track only `curl.exe` children started by this Agent. Stop cancels those owned measurements and drains the existing tick before Sidecar cleanup; a replacement session waits for any prior tick to finish.
+- Route-guard shutdown uses an internal path that does not await its own monitor tick, avoiding a self-deadlock.
+- Runtime source-contract assertions were added to `tests/network-monitor-agent-runtime.test.mjs`.
+
+### Validation
+- Source review and static source-contract checks passed for generation guards, curl ownership tracking, tick draining, replacement-session wait, route-guard self-await avoidance and test coverage.
+- `npm test`, build/typecheck, Actions and Windows runtime checks have **not** been executed for `36c81fc`. The result is not represented as a runtime test pass.
+- The owner-reported included GitHub Actions compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Keep PR #28 Draft. When hosted compute is available, run the exact source revision through the relevant unit tests and Windows lifecycle acceptance before any Agent pin is advanced again.
+
+### Safety
+- No `main`, merge, deploy, Production, DNS, Supabase schema/data/RLS or legacy site changes.
+
+
+## 69. Serialize Agent session mutations and close start gate during shutdown — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Latest Agent implementation revision: `15c959911288010b7197d0f84880eb22b753c845`. This is the exact commit to pin in external integrations; the branch head may later advance with documentation/checkpoint commits.
+
+### Completed
+- Serializes external `/v1/session/start`, `/v1/session/stop`, idle-stop and shutdown operations through one mutation queue. Two tabs cannot race concurrent Sidecar startup or teardown.
+- Sets the shutdown gate as soon as the no-Origin shutdown request is accepted. Queued or later session starts are rejected with `agent_shutting_down`; shutdown drains through the same mutation queue before process exit.
+- Retains session-generation checks, Agent-owned curl child cancellation and measurement-tick draining from the previous lifecycle commit.
+- Added source-contract assertions covering mutation queue routing and shutdown gate behavior.
+
+### Validation
+- Source-level checks passed for queue initialization/routing, shutdown gate ordering, per-session generation guards, owned child tracking, tick draining, and regression assertions.
+- The Node test runner, typecheck/build, GitHub Actions and Windows runtime tests have **not** executed for `15c959911288010b7197d0f84880eb22b753c845`. Static source assertions are not a test-run pass.
+- GitHub Actions included compute quota remains exhausted; no workflow was triggered or paid overage enabled.
+
+### Next action
+- Keep PR #28 Draft. When compute is available, run the unit suite and Windows session lifecycle acceptance against this exact Agent revision.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, Supabase schema/data/RLS or legacy `alaxee.cc` changes.
+
+
+## 70. Wait for curl child close before releasing measurement ownership — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified at the previous live check).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Agent implementation revision: `2f2e352e58c97a7b2a3b305f99fd035d9ef67a79`. This commit is the integration pin; later branch metadata commits must not be substituted.
+
+### Completed
+- A child-process `error` event no longer settles the curl measurement Promise or removes the child from the owned-process set.
+- Agent now records the error and waits for the subsequent `close` event. Only after the child and stdio streams have closed does it remove the child from tracking and resolve the measurement.
+- Spawn failures are still classified as `curl_not_found` / `curl_process_error`; a failed kill attempt no longer looks like confirmed process termination.
+- Added source-contract regression coverage that verifies the error handler cannot complete the Promise and that cleanup is owned by the close handler.
+
+### Validation
+- Remote source-contract assertions passed for the child error/close separation and the existing session generation, process tracking, mutation queue and shutdown gate.
+- Node runtime test suite, build/typecheck, Actions and Windows process execution have **not** been run for `2f2e352e58c97a7b2a3b305f99fd035d9ef67a79`. No runtime pass is claimed.
+- The Node API distinction was checked against the official Child Process documentation: `error` includes spawn/kill failures; `close` follows process completion and stdio closure.
+- GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Keep PR #28 Draft. Update downstream pin only to this exact Agent implementation revision; await Node tests and Windows lifecycle acceptance when compute and device validation are available.
+
+### Safety
+- No `main`, merge, deploy, Production, DNS, Supabase schema/data/RLS or legacy site changes.
+
+
+## 71. Downstream Vertical Monitor pin updated to close-confirmed Agent revision — 2026-11-15 (America/Los_Angeles)
+
+- Latest Agent implementation revision is `2f2e352e58c97a7b2a3b305f99fd035d9ef67a79` on PR #28. Its curl child error handler retains process ownership until the `close` event confirms the child and stdio have ended.
+- Vertical Monitor PR #5 now pins this exact commit at `source-2f2e352e`. The prior revisions `source-15c95991`, `source-36c81fc9` and `source-67c0ee74` are recognized for graceful shutdown on port 17439; the broken `source-e2deb275` legacy process remains quarantined without force termination.
+- PR #28 and PR #5 remain open / Draft / unmerged. Main branches are unchanged by this work.
+- Only remote source consistency checks have been performed. No Node test suite, typecheck/build, PowerShell parse, hosted CI, Preview, browser QA or Windows/TURZX runtime acceptance has run. The included Actions quota remains exhausted.
+- No main, merge, deployment, Production, DNS, proxy, route, database, RLS or legacy-site changes.
+
+### Next action
+- When compute and the target Windows environment are available, execute the exact Agent revision tests and validate concurrent starts/stops, shutdown gating, confirmed curl close, unconfirmed Sidecar stop, Agent migration and physical route readings.
+
+ 
+## 72. Allow shutdown cleanup retry after an unconfirmed stop — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Latest Agent implementation revision: `adca99b55a14ff400df0ed03b34065e19b1b4068`. This is the exact commit to pin in external integrations; subsequent documentation-only commits must not be substituted.
+
+### Completed
+- A rejected Agent shutdown attempt no longer remains cached forever in `shutdownPromise`.
+- When an attempt fails, it clears the cached promise only if the cache still references that exact attempt. A later no-Origin `/v1/shutdown` request can retry Sidecar/session cleanup.
+- `shutdownRequested` remains true after failure. New session starts continue to reject with `agent_shutting_down`; the retry path does not reopen the start gate.
+- Added a source-contract regression assertion for retryable shutdown failure and persistent start gating.
+
+### Validation
+- Source-level review confirms the rejection handler is attached to the exact in-flight attempt, clears only that cached attempt, and does not reset the shutdown gate.
+- The Node test runner, typecheck/build, GitHub Actions and Windows Sidecar stop/retry behavior have **not** been executed for `adca99b55a14ff400df0ed03b34065e19b1b4068`. No runtime test pass is claimed.
+- GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Update Vertical Monitor's exact Agent pin and graceful migration list to this revision. Keep both PRs Draft; complete runtime retry acceptance when compute and the target Windows environment are available.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
+
+## 74. Handle failed signal-triggered shutdown without unhandled rejection — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Latest Agent implementation revision: `d020419ebe891b7bc8046a08f95c3a32047e6e00`. This is the exact commit to pin in external integrations; subsequent documentation-only commits must not be substituted.
+
+### Completed
+- Replaced the one-shot SIGINT/SIGTERM listeners with a shared repeatable signal handler.
+- Signal-triggered shutdown now handles both fulfillment and rejection explicitly. Failed cleanup records the sanitized error and leaves the process alive so a later signal or loopback shutdown request can retry.
+- Successful retry sets a successful exit code; a failed attempt cannot create an unhandled rejection from a detached `.finally()` chain.
+- Added source integration assertions for repeatable signal handlers, explicit rejection handling and removal of the unsafe one-shot/finally pattern.
+- Retains the tested retryable operation helper, which coalesces concurrent shutdown calls and caches successful completion while releasing only rejected attempts.
+
+### Validation
+- Remote source review confirms both signal paths use the shared handler and the failure branch explicitly handles the error.
+- The executable Node behavior test is authored but has **not** been executed. Full Node tests, typecheck/build, GitHub Actions and Windows Sidecar stop/retry behavior have **not** been run for `d020419ebe891b7bc8046a08f95c3a32047e6e00`. No runtime pass is claimed.
+- GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+
+### Next action
+- Advance the Vertical Monitor pin to this exact Agent commit and include the previous `source-32b5f50a` worktree in the graceful migration allow-list on port 17439. Keep both PRs Draft pending executable and Windows acceptance.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
+
+## 75. Run isolated Node verification for retryable shutdown helper — 2026-11-15 (America/Los_Angeles)
+
+### Canonical state
+- `main`: `fe2b54a212d4bdd25a73f8e8f6c3bc9726be63b6` (last verified before this checkpoint).
+- PR #28: `feat/home-network-route-monitor`, base `main`, open / Draft / unmerged.
+- Agent implementation revision: `d020419ebe891b7bc8046a08f95c3a32047e6e00`. The feature branch also contains documentation-only checkpoints.
+
+### Verification performed
+- Ran a temporary isolated Node test harness on Node `v22.16.0`, using the exact `createRetryableAsyncOperation` helper body from the reviewed Agent core source.
+- Result: 2 tests passed, 0 failed. Covered invalid operation input, concurrent-call coalescing, rejection of the first attempt, releasing the rejected attempt, retry success, persistent start-gate state, and caching the successful result.
+- This verifies the helper's Promise state machine in isolation only. It does **not** represent execution of the repository's actual test file, full `npm test`, Agent process integration, Sidecar lifecycle, signal delivery or Windows runtime behavior.
+
+### Remaining validation
+- The repository Node suite, typecheck/build, GitHub Actions and Windows/TURZX runtime acceptance remain unexecuted. The owner-reported GitHub Actions included compute quota remains exhausted; no workflow or paid overage was triggered.
+- Next: run the repository test files and Windows lifecycle acceptance when a trusted checkout/runtime is available, then verify the full start/stop/shutdown sequence on the target PC.
+
+### Safety
+- No `main`, merge, deployment, Production, DNS, system proxy, route, Supabase schema/data/RLS or legacy-site changes.
+
+## 76. Verify retryable signal handling in an isolated Node harness — 2026-11-15 (America/Los_Angeles)
+
+### Verification performed
+- Extended the temporary Node `v22.16.0` harness to cover the repeatable SIGINT/SIGTERM handler behavior using a mocked `EventEmitter` process object and the same handler structure as the Agent source.
+- Result: 3 tests passed, 0 failed. Covered helper argument validation, concurrent shutdown coalescing, first-attempt rejection, retry success, persistent start gating, successful-result idempotency, signal error handling, listener persistence and successful retry after a second signal.
+- The harness uses the exact retryable-operation helper body from `agent-core.mjs` and a copied signal-handler body shape. It is not a run of the repository test files and does not deliver native OS signals or spawn the Windows Agent/Sidecar.
+
+### Canonical state and remaining work
+- Agent implementation remains `d020419ebe891b7bc8046a08f95c3a32047e6e00`; this checkpoint is documentation-only.
+- Full repository `npm test`, typecheck/build, PowerShell parsing, native SIGINT/SIGTERM on Windows, Sidecar failure/retry, GitHub Actions and TURZX acceptance remain pending.
+- Both PRs remain Open / Draft / unmerged. No main, merge, deployment, Production, DNS, system proxy, route, DB or RLS changes.

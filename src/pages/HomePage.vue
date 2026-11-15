@@ -9,6 +9,7 @@ import { useDialogFocus } from '../lib/dialog-focus'
 import { invalidateUserSettings, loadUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import WidgetHost from '../components/widgets/WidgetHost.vue'
+import NetworkRouteMonitor from '../components/home/NetworkRouteMonitor.vue'
 import { getDashboardWidgetDefinition, isDashboardWidgetRegistered } from '../core/modules/registry'
 import type { WidgetComponentProps } from '../core/modules/contract'
 import type { Json, SearchProvider } from '../lib/database.types'
@@ -138,7 +139,7 @@ function observeHomeFit() {
   const homeElement = homeViewRef.value
   if (!homeElement) return
 
-  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card'
+  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card, .network-route-monitor'
   const observedTargets = new WeakSet<Element>()
 
   const observeHomeFitTree = (node: Node) => {
@@ -603,6 +604,8 @@ onUnmounted(() => {
       <div class="home-context"><span class="pulse-dot"></span><span>YOUR PERSONAL DIGITAL SPACE</span></div>
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
     </div>
+
+    <NetworkRouteMonitor />
 
     <div class="home-layout-grid">
       <section
