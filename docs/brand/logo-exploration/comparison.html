@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALAXEE Start · 4 时段 Logo 形态对照 · Phase 1</title>
+<style>
+  :root{ --bg:#131327; --card:#1c1c34; --fg:#f8f4ea; --muted:#9a9ab8; --line:#33334d; --accent:#FFD88A; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+       -webkit-font-smoothing:antialiased;}
+  header{max-width:1120px;margin:0 auto;padding:40px 24px 12px;}
+  h1{font-size:22px;font-weight:600;letter-spacing:.5px;margin:0 0 6px}
+  p.lead{margin:0;color:var(--muted);max-width:760px;line-height:1.6;font-size:14px}
+  .hard{margin-top:14px;font-size:13px;color:#ffd88a}
+  .wrap{max-width:1120px;margin:0 auto;padding:24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+  .card .ph{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .card .name{font-size:15px;margin:6px 0 2px;font-weight:600}
+  .card .dyn{font-size:12px;color:#b9b9d6;margin-top:8px;line-height:1.5}
+  .card svg{display:block;margin:0 auto}
+  section{margin-top:40px}
+  h2{font-size:16px;font-weight:600;border-left:3px solid var(--accent);padding-left:10px}
+  footer{max-width:1120px;margin:0 auto;padding:24px;color:var(--muted);font-size:12px;line-height:1.6}
+  @media (prefers-reduced-motion:reduce){ svg{animation:none !important;} svg *{animation:none !important;} }
+</style>
+</head>
+<body>
+  <header>
+    <h1>ALAXEE Start · 4 时段 Logo 形态对照</h1>
+    <p class="lead">4 时段 × 4 套独立形态与独立动态。每时段一种 Logo 形态，配其专属动态。曦光语义 + X 形态在任一时段均可读出。</p>
+    <p class="hard">硬约束（不可协商）：① 曦关联必留（曦/初日光寓意）② X 关联必留（可辨 X 形态）③ 几何硬核 X 已替换为光/弧/环/星尘 形态</p>
+  </header>
+  <div class="wrap">
+    <section>
+      <h2>形态草案（Phase 1）</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="ph">01 · 晨曦 dawn</div>
+          <div class="name">曦光交织带</div>
+          <object type="image/svg+xml" src="1-dawn-lightband.svg" width="150" height="150"></object>
+          <div class="dyn">动态：光带呼吸明灭 + 粒子缓流</div>
+        </div>
+        <div class="card">
+          <div class="ph">02 · 正午 noon</div>
+          <div class="name">曦之核光球</div>
+          <object type="image/svg+xml" src="2-noon-lightorb.svg" width="150" height="150"></object>
+          <div class="dyn">动态：光爆扩散 + 核心强闪烁</div>
+        </div>
+        <div class="card">
+          <div class="ph">03 · 暮光 dusk</div>
+          <div class="name">星球环绕环流</div>
+          <object type="image/svg+xml" src="3-dusk-orbital-flow.svg" width="150" height="150"></object>
+          <div class="dyn">动态：环流旋转 + 涟漪环外扩</div>
+        </div>
+        <div class="card">
+          <div class="ph">04 · 星夜 night</div>
+          <div class="name">星辰 / 星尘</div>
+          <object type="image/svg+xml" src="4-night-stardust.svg" width="150" height="150"></object>
+          <div class="dyn">动态：星尘随机闪烁 + 缓慢旋转</div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>流星可选层对照</h2>
+      <div class="grid">
+        <div class="card" style="grid-column:1/-1;max-width:380px">
+          <div class="ph">optional layer</div>
+          <div class="name">流星 Meteor（默认关闭）</div>
+          <object type="image/svg+xml" src="5-meteor-onoff.svg" width="360" height="225"></object>
+          <div class="dyn">流星为可选层，默认关闭；仅开启时渲染，不作为常驻/全局效果</div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <p>目录：`docs/brand/logo-exploration/`（与 `src/assets/images/` 隔离，未修改）。</p>
+    <p>下一步：Phase 2 — 将 5 个主题变量（ambient / motion-rhythm 等）接入 `src/lib/theme.ts`；Phase 3 — Logo 随时间相位切换形态，每形态独立动态；Phase 4 — 运行 CI / TypeScript / Virtual QA（含 reduce-motion 与性能检查）。</p>
+  </footer>
+</body>
+</html>

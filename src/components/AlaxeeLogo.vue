@@ -1,38 +1,113 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { computed, reactive, watch } from 'vue'
+import { getTimePhase, setMorphProgress } from '../lib/theme'
+
+const props = defineProps<{
   size?: 'compact' | 'large'
   markOnly?: boolean
-}>(), {
-  size: 'compact',
-  markOnly: false,
+}>()
+
+// Ordered list of phased forms (blueprint §2.2 / Phase 1 concepts).
+const PHASES = ['dawn', 'noon', 'dusk', 'night']
+// The currently-relevant form, so the active one stays visible on load.
+const PHASE = getTimePhase() as 'dawn' | 'noon' | 'dusk' | 'night'
+
+// Morph targets per time phase. Each form is a distinct SVG on a shared
+// 0 0 48 48 grid, making them valid morph crossfade partners.
+const FORMS: Record<string, { file: string }> = {
+  dawn: { file: '01-lightband-interwoven' },
+  noon: { file: '02-particle-convergence' },
+  dusk: { file: '04-lightstream-gradient' },
+  night: { file: '09-cosmic-dust-x' },
+}
+
+// Optional meteor layer, OFF by default. `meteorThreshold` bounds how often
+// morph is re-evaluated (blueprint §3.3: avoid overly slow transitions).
+const state = reactive({ meteor: false, meteorThreshold: 24000 })
+
+const srcs = reactive<Record<string, string>>({})
+let morphProgress = 0
+
+async function loadForm(phase: string): Promise<string | null> {
+  const { file } = FORMS[phase]
+  const res = await import(`../../docs/brand/logo-concepts/${file}.svg`)
+  const text = typeof res.default === 'string' ? res.default : (res as { text?: string }).text ?? ''
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`
+}
+
+async function syncForms(): Promise<void> {
+  const phase = getTimePhase()
+  void phase
+  const keys = Object.keys(FORMS)
+  await Promise.all(keys.map(async (p) => {
+    const src = await loadForm(p)
+    srcs[p] = src ?? ''
+  }))
+  void updateProgress()
+}
+
+let lastPhase = getTimePhase()
+let lastTs = performance.now()
+function updateProgress(): void {
+  const phase = getTimePhase()
+  if (phase !== lastPhase) {
+    const now = performance.now()
+    morphProgress = Math.min(1, morphProgress + (now - lastTs) / state.meteorThreshold)
+    lastPhase = phase
+    lastTs = now
+  }
+  setMorphProgress(morphProgress)
+}
+
+function startMorph(): void {
+  lastPhase = getTimePhase()
+  lastTs = performance.now()
+  void syncForms()
+}
+
+const meteor = computed(() => {
+  if (!state.meteor) return null
+  return { src: srcs['night'] ?? '' }
 })
+
+watch(() => getTimePhase(), () => startMorph())
+startMorph()
 </script>
 
 <template>
   <span
     class="alaxee-logo"
-    :class="[`alaxee-logo--${size}`, { 'alaxee-logo--mark-only': markOnly }]"
+    :class="['alaxee-logo--' + props.size, { 'alaxee-logo--mark-only': props.markOnly }]"
     role="img"
     aria-label="ALAXEE Start"
   >
-    <svg class="alaxee-logo__symbol" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="alaxee-xee-gradient" x1="9" y1="9" x2="41" y2="40" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#FFD88A" />
-          <stop offset=".48" stop-color="#D99CFF" />
-          <stop offset="1" stop-color="#69DDF2" />
-        </linearGradient>
-        <linearGradient id="alaxee-orbit-gradient" x1="7" y1="39" x2="43" y2="13" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#8D8CFF" />
-          <stop offset=".55" stop-color="#F2BC9B" />
-          <stop offset="1" stop-color="#8AE8FF" />
-        </linearGradient>
-      </defs>
-      <path d="M13 12.5 35 35.5M35 12.5 13 35.5" class="alaxee-logo__cross" stroke="url(#alaxee-xee-gradient)" stroke-width="4.25" stroke-linecap="round" />
-      <path d="M6.5 35.2c7.1 8.3 29.3 8.3 35.2-18.7" class="alaxee-logo__orbit" stroke="url(#alaxee-orbit-gradient)" stroke-width="1.75" stroke-linecap="round" />
-      <path d="M37.2 7.2v6.1m-3.05-3.05h6.1" class="alaxee-logo__flare" stroke="#FFE5B6" stroke-width="1.25" stroke-linecap="round" />
-      <circle cx="37.2" cy="10.25" r="1.7" class="alaxee-logo__flare-core" fill="#FFF8E9" />
-      <path d="M7.5 13.2c1.4-2 3.2-3.15 5.45-3.7" stroke="#9EDBEF" stroke-opacity=".62" stroke-width="1.25" stroke-linecap="round" />
+    <svg
+      class="alaxee-logo__symbol"
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden="true"
+      :style="{ '--morph-progress': morphProgress }"
+    >
+      <!-- Four phased forms render independently (blueprint §2.2):
+           dawn→lightband, noon→particle-convergence, dusk→lightstream,
+           night→cosmic-dust. The active form stays fully visible; the next
+           form fades in via --morph-progress as the phase advances. -->
+      <img
+        v-for="phase in PHASES"
+        :key="phase"
+        :class="['alaxee-logo__form', 'alaxee-logo__form--' + phase]"
+        :src="srcs[phase]"
+        :style="{ '--form-opacity': phase === PHASE ? 1 : morphProgress }"
+        alt=""
+      />
+      <!-- Optional meteor layer, OFF by default (blueprint: optional layer). -->
+      <img
+        v-if="meteor && morphProgress < 1"
+        class="alaxee-logo__meteor"
+        :src="meteor.src"
+        aria-hidden="true"
+        alt=""
+      />
     </svg>
     <span v-if="!markOnly" class="alaxee-logo__wordmark">
       <span class="alaxee-logo__ala">ALA</span><span class="alaxee-logo__xee">XEE</span>
@@ -58,6 +133,18 @@ withDefaults(defineProps<{
   flex: 0 0 auto;
   overflow: visible;
   filter: drop-shadow(0 5px 12px rgba(120, 133, 231, .24));
+}
+/* Morph forms: each phased SVG renders on the shared 48×48 grid,
+   opacity driven by --form-opacity (active form = 1, next form = morphProgress). */
+.alaxee-logo__form {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: var(--form-opacity, 0);
+  transition: opacity 600ms ease;
+  will-change: opacity;
 }
 .alaxee-logo__wordmark {
   display: inline-flex;
@@ -124,5 +211,14 @@ withDefaults(defineProps<{
   .alaxee-logo__flare,
   .alaxee-logo__flare-core { animation: none; }
 }
-
+/* Optional meteor layer, OFF by default (blueprint: optional layer). */
+.alaxee-logo__meteor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  opacity: .0;
+}
 </style>

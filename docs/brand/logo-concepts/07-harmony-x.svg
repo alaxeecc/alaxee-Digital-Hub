@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="480" height="480" role="img" aria-label="ALAXEE Concept 07 — Harmony X">
+  <title>07 · 和谐之 X Harmony X</title>
+  <defs>
+    <linearGradient id="petal07a" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFD88A"/>
+      <stop offset="1" stop-color="#69DDF2"/>
+    </linearGradient>
+    <linearGradient id="petal07b" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#9575CD"/>
+      <stop offset="1" stop-color="#FFD88A"/>
+    </linearGradient>
+    <filter id="glow07" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#glow07)" fill="url(#petal07a)" stroke="none">
+    <!-- lens one, 45deg -->
+    <path d="M11 11 A17 17 0 0 1 37 37 A17 17 0 0 1 11 11 Z" fill="url(#petal07a)"/>
+  </g>
+  <g filter="url(#glow07)" fill="url(#petal07b)" stroke="none">
+    <!-- lens two, -45deg, overlapping harmoniously -->
+    <path d="M11 37 A17 17 0 0 1 37 11 A17 17 0 0 1 11 37 Z" fill="url(#petal07b)"/>
+  </g>
+  <circle cx="24" cy="24" r="2.4" fill="#FFF8E9">
+    <animate attributeName="r" values="2.1;2.7;2.1" dur="3.4s" repeatCount="indefinite"/>
+  </circle>
+</svg>

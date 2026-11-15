@@ -295,9 +295,13 @@ This step is the **Workspace layout-template work** and is **separate from** the
 
 Adapt the existing layout profiles to the shared span domain `3 | 4 | 6 | 8 | 12`. Verify all templates, saved order, visibility, density and span values before adding new widget types. Verify span `3` is not mapped to span `4`, and that unknown widget IDs are preserved. Apply the read/write rules in §8 (migration to `balanced`, code-owned defaults for other templates, Analytics hidden by default, merge-based writes).
 
-### Step 7 — First real integration
+### Step 7 — Priority practical integration: VPS Monitor (planned)
 
-Only after the runtime is proven should we select a first new integration such as GitHub Actions status or Cloudflare usage. Choose based on API stability, credential needs, practical value and how clearly it validates the contract.
+VPS Monitor is the prioritized personal-infrastructure integration for the Workspace / Personal Center overview. It should begin after the Widget Runtime contracts/status semantics and Workspace layout compatibility/persistence foundations required by this plan are verified. It is a Workspace feature integration, not a reason to migrate all existing Workspace summary cards into WidgetHost: those cards currently render directly in WorkspacePage.vue and should retain that path unless the local agent identifies an evidence-based reason to change it.
+
+The authoritative product brief is docs/product/vps-monitor-blueprint.md. It defines the desired card contents, product quality, safety boundaries and completion criteria. It deliberately does not prescribe a collector, monitoring vendor, protocol, API topology, database, deployment model or implementation sequence. The local AI coding agent must inspect the real VPS and current Start implementation, research maintained options, choose the appropriate approach and execute it. Do not treat prior conversational examples or hypothetical tools as a technology decision.
+
+Keep the existing Cloudflare Workers Analytics integration distinct from VPS provider billing and quota. Any proposed paid service, production infrastructure change, proxy interruption, firewall/DNS change, production data/schema/RLS/permission change or irreversible operation requires the owner's approval under AGENTS.md. Other optional integrations remain separate priorities.
 
 ### Tests and acceptance (required before merge)
 

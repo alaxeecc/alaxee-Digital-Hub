@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="360" height="360" role="img" aria-label="ALAXEE Concept 1 — 晨曦 dawn lightband forming a soft X">
+  <title>1 · 晨曦 dawn — 曦光交织带 Soft Dawn Lightband</title>
+  <desc>曦光语义：初日暖色光带。X 形态：两条柔和光带交叉成可辨的 X，无硬锐角。</desc>
+  <defs>
+    <linearGradient id="dawnA" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#FFD88A"/>
+      <stop offset="0.5" stop-color="#FFB74D"/>
+      <stop offset="1" stop-color="#FF9E6D"/>
+    </linearGradient>
+    <linearGradient id="dawnB" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#FFE3B0"/>
+      <stop offset="0.5" stop-color="#FFC47A"/>
+      <stop offset="1" stop-color="#FFB877"/>
+    </linearGradient>
+    <radialGradient id="dawnCore" cx="0.5" cy="0.5" r="0.5">
+      <stop stop-color="#FFF8E9"/>
+      <stop offset="0.5" stop-color="#FFD88A" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#FFD88A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softDawn" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.2"/>
+    </filter>
+  </defs>
+  <!-- warm sun glow core (曦 meaning) -->
+  <circle cx="100" cy="100" r="42" fill="url(#dawnCore)">
+    <animate attributeName="r" values="38;46;38" dur="4.6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.8;1;0.8" dur="4.6s" repeatCount="indefinite"/>
+  </circle>
+  <!-- two soft light bands crossing into a soft, readable X -->
+  <g fill="none" stroke-linecap="round" filter="url(#softDawn)">
+    <path d="M44 156 C72 124 96 96 150 48" stroke="url(#dawnB)" stroke-width="14" opacity="0.9">
+      <animate attributeName="stroke-dasharray" values="220;230;220" dur="5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M48 48 C84 92 116 120 156 158" stroke="url(#dawnA)" stroke-width="14">
+      <animate attributeName="stroke-dasharray" values="224;216;224" dur="5.4s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <!-- slow breathing particles along the bands -->
+  <circle cx="72" cy="132" r="3.4" fill="#FFD88A" filter="url(#softDawn)">
+    <animate attributeName="opacity" values="0.4;1;0.4" dur="3.2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="128" cy="68" r="3.4" fill="#FFB877" filter="url(#softDawn)">
+    <animate attributeName="opacity" values="1;0.4;1" dur="3.6s" repeatCount="indefinite"/>
+  </circle>
+</svg>

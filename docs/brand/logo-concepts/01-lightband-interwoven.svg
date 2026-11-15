@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="480" height="480" role="img" aria-label="ALAXEE Concept 01 — Lightband Interwoven">
+  <title>01 · 光带交织 Lightband Interwoven</title>
+  <defs>
+    <linearGradient id="x01" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD88A"/>
+      <stop offset="0.5"/>
+      <stop offset="1" stop-color="#69DDF2"/>
+      <stop offset="0.5" stop-color="#D99CFF"/>
+    </linearGradient>
+    <linearGradient id="x01b" x1="6" y1="42" x2="42" y2="6" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD88A"/>
+      <stop offset="0.5" stop-color="#D99CFF"/>
+      <stop offset="1" stop-color="#69DDF2"/>
+    </linearGradient>
+    <filter id="glow01" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#glow01)" fill="none" stroke-linecap="round">
+    <!-- band B (descending) passes under in the middle: drawn full, A resumes on top after -->
+    <path d="M9 10 C15 16.5 19.5 20.5 23 23.5" stroke="url(#x01b)" stroke-width="5.2"/>
+    <path d="M25 25.5 C29 29.5 33.5 34 39 40" stroke="url(#x01b)" stroke-width="5.2"/>
+    <!-- band A (ascending) drawn on top, interweaving over B -->
+    <path d="M9 38 C16 30 21 25 23.5 23" stroke="url(#x01)" stroke-width="5.2"/>
+    <path d="M24.5 22 C28 18.5 32.5 14 39 7" stroke="url(#x01)" stroke-width="5.2"/>
+  </g>
+  <!-- flare core at the crossing -->
+  <circle cx="24" cy="24" r="1.7" fill="#FFF8E9" filter="url(#glow01)">
+    <animate attributeName="r" values="1.5;2;1.5" dur="3.6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.75;1;0.75" dur="3.6s" repeatCount="indefinite"/>
+  </circle>
+</svg>
