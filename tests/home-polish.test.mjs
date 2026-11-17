@@ -34,7 +34,7 @@ test('the redesigned Home keeps a compact feature row and turns service data int
   assert.ok(bookmarks.includes('to="/workspace" class="personal-services-more"'))
 })
 
-test('short desktop viewports compact Home to account for browser chrome and the bookmarks toolbar', () => {
+test('short desktop viewports compact and recompose Home to account for browser chrome', () => {
   const compactStyles = styles.slice(
     styles.indexOf('@media (min-width: 901px) and (max-height: 980px)'),
     styles.indexOf('@media (min-width: 901px) and (max-height: 720px)'),
@@ -43,6 +43,9 @@ test('short desktop viewports compact Home to account for browser chrome and the
   assert.match(compactStyles, /min-height:\s*128px/)
   assert.match(compactStyles, /height:\s*50px/)
   assert.doesNotMatch(compactStyles, /overflow-y:\s*(?:hidden|clip)|height:\s*100dvh/)
+  assert.match(styles, /@media \(min-width: 1201px\) and \(max-height: 980px\)[\s\S]*?widget-search\s*\{[^}]*grid-column: 10 \/ span 3 !important/)
+  assert.match(styles, /--alaxee-glass-surface: rgba\(16, 24, 43, \.82\)/)
+  assert.match(styles, /:root\[data-theme='light'\] #app \.app-shell-home[\s\S]*?--alaxee-glass-surface: rgba\(247, 249, 255, \.84\)/)
   assert.match(styles, /@media \(min-width: 901px\) and \(max-height: 720px\)[\s\S]*?min-height:\s*112px/)
 })
 

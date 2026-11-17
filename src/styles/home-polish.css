@@ -1,4 +1,22 @@
 /* ALAXEE Start — a scrollable editorial launchpad, not a fixed dashboard canvas. */
+#app .app-shell-home {
+  --alaxee-glass-surface: rgba(16, 24, 43, .82);
+  --alaxee-glass-surface-raised: rgba(24, 35, 59, .76);
+  --alaxee-glass-highlight: rgba(255, 255, 255, .10);
+  --alaxee-glass-border: rgba(198, 212, 246, .27);
+  --alaxee-glass-shadow: 0 16px 38px rgba(2, 7, 22, .24), 0 1px 0 rgba(255, 255, 255, .10) inset;
+  --alaxee-glass-blur: blur(24px) saturate(1.08);
+}
+
+:root[data-theme='light'] #app .app-shell-home {
+  --alaxee-glass-surface: rgba(247, 249, 255, .84);
+  --alaxee-glass-surface-raised: rgba(255, 255, 255, .78);
+  --alaxee-glass-highlight: rgba(255, 255, 255, .86);
+  --alaxee-glass-border: rgba(65, 82, 133, .23);
+  --alaxee-glass-shadow: 0 14px 32px rgba(36, 52, 91, .13), 0 1px 0 rgba(255, 255, 255, .88) inset;
+  --alaxee-glass-blur: blur(22px) saturate(1.04);
+}
+
 #app .app-shell-home .home-view {
   width: min(100%, 1400px);
   align-self: center;
@@ -1244,5 +1262,115 @@
 
   #app .app-shell-home .personal-service-card {
     min-height: 40px;
+  }
+}
+
+/* Compact landscape composition: use the wide row instead of stacking search. */
+@media (min-width: 1201px) and (max-height: 980px) {
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero {
+    grid-column: 1 / span 6 !important;
+    grid-row: 1;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather {
+    grid-column: 7 / span 3 !important;
+    grid-row: 1;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search {
+    grid-column: 10 / span 3 !important;
+    grid-row: 1;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-bookmarks {
+    grid-column: 1 / span 8 !important;
+    grid-row: 2;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-workspace {
+    grid-column: 9 / span 4 !important;
+    grid-row: 2;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-module {
+    display: block;
+    padding: 0;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-module-heading {
+    display: none;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel {
+    height: 50px;
+    min-height: 50px;
+    padding-inline: 10px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel select {
+    min-height: 32px;
+    max-width: 68px;
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-submit {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .weather-card {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  #app .app-shell-home .weather-main strong {
+    font-size: 34px;
+  }
+
+  #app .app-shell-home .weather-main span {
+    font-size: 10px;
+  }
+
+  #app .app-shell-home .weather-placeholder .weather-high-low {
+    display: none;
+  }
+
+  #app .app-shell-home .weather-placeholder-city {
+    margin: 0;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+
+  #app .app-shell-home .weather-search {
+    gap: 6px;
+    margin-top: 0;
+  }
+
+  #app .app-shell-home .weather-search input,
+  #app .app-shell-home .weather-search button {
+    min-height: 30px;
+    height: 30px;
+  }
+
+  #app .app-shell-home .weather-search button {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  #app .app-shell-home .weather-card > .inline-error {
+    margin: 0;
+    font-size: 9px;
+    line-height: 1.25;
+  }
+}
+
+@media (min-width: 1201px) and (max-height: 720px) {
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel {
+    height: 44px;
+    min-height: 44px;
   }
 }

@@ -931,9 +931,11 @@ for (const densityCase of bookmarkDensityCases) {
       const compactMetrics = await page.evaluate(() => ({
         heroMinHeight: getComputedStyle(document.querySelector('.widget-hero .hero-card')!).minHeight,
         searchHeight: getComputedStyle(document.querySelector('.widget-search .search-panel')!).height,
+        searchGridColumn: getComputedStyle(document.querySelector('.widget-search')!).gridColumn,
       }))
       expect(compactMetrics.heroMinHeight).toBe(viewport.height <= 720 ? '112px' : '128px')
       expect(compactMetrics.searchHeight).toBe(viewport.height <= 720 ? '44px' : '50px')
+      if (viewport.width >= 1201) expect(compactMetrics.searchGridColumn).toBe('10 / span 3')
     }
 
     const homeMetrics = await page.locator('.shortcut-grid').evaluate((element) => {
