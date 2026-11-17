@@ -50,7 +50,7 @@ export default defineConfig({
     },
     {
       name: 'chromium-virtual-qa',
-      testMatch: 'visual-qa.spec.ts',
+      testMatch: ['visual-qa.spec.ts', 'home-progressive-loading.spec.ts'],
       dependencies: ['qa-auth-setup'],
       use: {
         storageState: authFile,

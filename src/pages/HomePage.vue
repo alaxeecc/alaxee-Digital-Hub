@@ -42,6 +42,16 @@ const pendingTodoCount = computed(() => homeTodos.value.filter((todo) => !todo.i
 const bookmarks = ref<Bookmark[]>([])
 const homeTodos = ref<FocusTodo[]>([])
 const homeNotes = ref<HomeNote[]>([])
+const bookmarksLoading = ref(false)
+const todosLoading = ref(false)
+const notesLoading = ref(false)
+const homeSettingsLoading = ref(true)
+let homeRequestSequence = 0
+let initializedHomeUserKey = ''
+let initializingHomeUserKey = ''
+let bookmarksRequestSequence = 0
+let todosRequestSequence = 0
+let notesRequestSequence = 0
 const workspacePreferences = ref<WorkspacePreferences>(createWorkspacePreferences())
 const weatherCity = ref('')
 const weatherInput = ref('')
@@ -251,59 +261,191 @@ async function changeProvider(value: SearchProvider) {
   else localStorage.setItem('alaxee-search-provider:guest', value)
 }
 
-async function loadPersonalSettings() {
-  if (!isLoggedIn.value || !user.value) {
-    bookmarks.value = []
-    homeTodos.value = []
-    homeNotes.value = []
-    return
+function isCurrentHomeRequest(userId: string, sequence: number) {
+  return sequence === homeRequestSequence
+    && isLoggedIn.value
+    && user.value?.id === userId
+}
+
+async function loadBookmarksForUser(userId: string, sequence: number, showLoading = false) {
+  const requestSequence = ++bookmarksRequestSequence
+  if (showLoading) bookmarksLoading.value = true
+  try {
+    const { data, error } = await supabase.from('bookmarks')
+      .select('id,title,url,icon,category,is_public')
+      .eq('user_id', userId)
+      .order('sort_order')
+    if (!isCurrentHomeRequest(userId, sequence) || requestSequence !== bookmarksRequestSequence) return
+    if (error) throw error
+    bookmarks.value = (data ?? []) as Bookmark[]
+  } catch (error) {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === bookmarksRequestSequence) {
+      console.warn('Could not load Home bookmarks:', error)
+    }
+  } finally {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === bookmarksRequestSequence) {
+      bookmarksLoading.value = false
+    }
   }
-  const currentUserId = user.value.id
+}
+
+async function loadTodosForUser(userId: string, sequence: number, showLoading = false) {
+  const requestSequence = ++todosRequestSequence
+  if (showLoading) todosLoading.value = true
+  try {
+    const { data, error } = await supabase.from('todos')
+      .select('id,title,is_completed,priority,due_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(50)
+    if (!isCurrentHomeRequest(userId, sequence) || requestSequence !== todosRequestSequence) return
+    if (error) throw error
+    homeTodos.value = (data ?? []) as FocusTodo[]
+  } catch (error) {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === todosRequestSequence) {
+      console.warn('Could not load Home todos:', error)
+    }
+  } finally {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === todosRequestSequence) {
+      todosLoading.value = false
+    }
+  }
+}
+
+async function loadNotesForUser(userId: string, sequence: number, showLoading = false) {
+  const requestSequence = ++notesRequestSequence
+  if (showLoading) notesLoading.value = true
+  try {
+    const { data, error } = await supabase.from('notes')
+      .select('id,title,content,is_pinned,updated_at')
+      .eq('user_id', userId)
+      .order('is_pinned', { ascending: false })
+      .order('updated_at', { ascending: false })
+      .limit(20)
+    if (!isCurrentHomeRequest(userId, sequence) || requestSequence !== notesRequestSequence) return
+    if (error) throw error
+    homeNotes.value = (data ?? []) as HomeNote[]
+  } catch (error) {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === notesRequestSequence) {
+      console.warn('Could not load Home notes:', error)
+    }
+  } finally {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === notesRequestSequence) {
+      notesLoading.value = false
+    }
+  }
+}
+
+function applyDefaultPersonalSettings() {
+  layoutMetadata.value = {}
+  workspacePreferences.value = createWorkspacePreferences()
+  layoutProfiles.value = createLayoutSettings()
+  layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
+  provider.value = 'google'
+  weatherCity.value = ''
+}
+
+async function initializeHome() {
+  const currentUserId = isLoggedIn.value ? user.value?.id : undefined
+  const userKey = currentUserId ? `user:${currentUserId}` : 'guest'
+  if (initializedHomeUserKey === userKey || initializingHomeUserKey === userKey) return
+
+  const sequence = ++homeRequestSequence
+  initializingHomeUserKey = userKey
+  initializedHomeUserKey = ''
+  homeSettingsLoading.value = Boolean(currentUserId)
   bookmarks.value = []
   homeTodos.value = []
   homeNotes.value = []
-  workspacePreferences.value = createWorkspacePreferences()
-  const [bookmarkResult, settingsResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
-    loadUserSettings(currentUserId),
-    supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
-    supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
-  ])
-  if (user.value?.id !== currentUserId) return
-  if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
-  if (!todoResult.error && todoResult.data) homeTodos.value = todoResult.data as FocusTodo[]
-  if (!noteResult.error && noteResult.data) homeNotes.value = noteResult.data as HomeNote[]
-  if (!settingsResult.error && settingsResult.data) {
+  bookmarksLoading.value = Boolean(currentUserId)
+  todosLoading.value = Boolean(currentUserId)
+  notesLoading.value = Boolean(currentUserId)
+  weatherRequestSequence += 1
+  weather.value = null
+  weatherCity.value = ''
+  weatherBusy.value = false
+  weatherError.value = ''
+  applyDefaultPersonalSettings()
+
+  if (!currentUserId) {
+    const savedProvider = localStorage.getItem('alaxee-search-provider:guest')
+    provider.value = savedProvider && ['google', 'bing', 'baidu', 'duckduckgo'].includes(savedProvider)
+      ? savedProvider as SearchProvider
+      : 'google'
+    weatherCity.value = localStorage.getItem('alaxee-weather-city:guest') || ''
+    const savedLayout = localStorage.getItem('alaxee-layout:guest')
+    const savedWorkspacePreferences = localStorage.getItem(WORKSPACE_PREFERENCES_GUEST_KEY)
+    let parsedSavedLayout: unknown = null
+    try {
+      parsedSavedLayout = savedLayout ? JSON.parse(savedLayout) : null
+    } catch {
+      localStorage.removeItem('alaxee-layout:guest')
+    }
+    layoutMetadata.value = readLayoutMetadata(parsedSavedLayout)
+    workspacePreferences.value = readWorkspacePreferences(parsedSavedLayout)
+    if (savedWorkspacePreferences) {
+      try {
+        workspacePreferences.value = normalizeWorkspacePreferences(JSON.parse(savedWorkspacePreferences))
+      } catch {
+        localStorage.removeItem(WORKSPACE_PREFERENCES_GUEST_KEY)
+      }
+    }
+    try {
+      layoutProfiles.value = normalizeLayoutSettings(parsedSavedLayout)
+      layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
+    } catch {
+      layoutProfiles.value = createLayoutSettings()
+      layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
+      localStorage.removeItem('alaxee-layout:guest')
+    }
+    bookmarksLoading.value = false
+    todosLoading.value = false
+    notesLoading.value = false
+    homeSettingsLoading.value = false
+    initializedHomeUserKey = userKey
+    initializingHomeUserKey = ''
+    if (weatherCity.value) void loadWeather(weatherCity.value, false)
+    return
+  }
+
+  let settingsResult: Awaited<ReturnType<typeof loadUserSettings>> | null = null
+  try {
+    settingsResult = await loadUserSettings(currentUserId)
+  } catch (error) {
+    if (!isCurrentHomeRequest(currentUserId, sequence)) return
+    console.warn('Could not load Home settings:', error)
+  }
+  if (!isCurrentHomeRequest(currentUserId, sequence)) return
+
+  if (settingsResult && !settingsResult.error && settingsResult.data) {
     layoutMetadata.value = readLayoutMetadata(settingsResult.data.layout)
     workspacePreferences.value = readWorkspacePreferences(settingsResult.data.layout)
-    provider.value = settingsResult.data.search_provider || provider.value
+    provider.value = settingsResult.data.search_provider || 'google'
     layoutProfiles.value = normalizeLayoutSettings(settingsResult.data.layout)
     layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
-    if (settingsResult.data.weather_city) {
-      weatherCity.value = settingsResult.data.weather_city
-      // Weather is useful but not critical to first paint. Load it in the background.
-      void loadWeather(settingsResult.data.weather_city, false)
-    }
-  } else if (!settingsResult.error) {
-    layoutMetadata.value = {}
-    workspacePreferences.value = createWorkspacePreferences()
-    layoutProfiles.value = createLayoutSettings()
-    layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
+    if (settingsResult.data.weather_city) weatherCity.value = settingsResult.data.weather_city
+  } else {
+    applyDefaultPersonalSettings()
   }
+
+  // The saved layout and search provider are now applied. The three content
+  // collections hydrate independently and never gate one another.
+  homeSettingsLoading.value = false
+  initializedHomeUserKey = userKey
+  initializingHomeUserKey = ''
+  if (weatherCity.value) void loadWeather(weatherCity.value, false)
+  void loadBookmarksForUser(currentUserId, sequence, true)
+  void loadTodosForUser(currentUserId, sequence, true)
+  void loadNotesForUser(currentUserId, sequence, true)
 }
 
 async function refreshWorkspaceContent() {
   const currentUserId = user.value?.id
   if (!currentUserId || !isLoggedIn.value) return
-  const [bookmarkResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
-    supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
-    supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
-  ])
-  if (user.value?.id !== currentUserId) return
-  if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
-  if (!todoResult.error && todoResult.data) homeTodos.value = todoResult.data as FocusTodo[]
-  if (!noteResult.error && noteResult.data) homeNotes.value = noteResult.data as HomeNote[]
+  const sequence = homeRequestSequence
+  void loadBookmarksForUser(currentUserId, sequence)
+  void loadTodosForUser(currentUserId, sequence)
+  void loadNotesForUser(currentUserId, sequence)
 }
 
 function handleWorkspaceDataUpdated() {
@@ -398,6 +540,7 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
+  isLoading: bookmarksLoading.value,
   services: personalServices.value,
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
@@ -408,6 +551,8 @@ const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
 
 const workspaceWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
+  isTodosLoading: todosLoading.value,
+  isNotesLoading: notesLoading.value,
   pendingTodoCount: pendingTodoCount.value,
   pinnedNotes: pinnedNotes.value,
   focusTodos: focusTodos.value,
@@ -529,39 +674,6 @@ function resetLayout() {
   draftLayout.value = cloneLayout(balanced)
 }
 
-async function initializeHome() {
-  if (isLoggedIn.value) {
-    await loadPersonalSettings()
-  } else {
-    bookmarks.value = []
-    homeTodos.value = []
-    homeNotes.value = []
-    const savedProvider = localStorage.getItem('alaxee-search-provider:guest')
-    provider.value = savedProvider && ['google', 'bing', 'baidu', 'duckduckgo'].includes(savedProvider)
-      ? savedProvider as SearchProvider
-      : 'google'
-    weatherCity.value = localStorage.getItem('alaxee-weather-city:guest') || ''
-    const savedLayout = localStorage.getItem('alaxee-layout:guest')
-    const savedWorkspacePreferences = localStorage.getItem(WORKSPACE_PREFERENCES_GUEST_KEY)
-    let parsedSavedLayout: unknown = null
-    try { parsedSavedLayout = savedLayout ? JSON.parse(savedLayout) : null } catch { localStorage.removeItem('alaxee-layout:guest') }
-    layoutMetadata.value = readLayoutMetadata(parsedSavedLayout)
-    workspacePreferences.value = readWorkspacePreferences(parsedSavedLayout)
-    if (savedWorkspacePreferences) {
-      try { workspacePreferences.value = normalizeWorkspacePreferences(JSON.parse(savedWorkspacePreferences)) } catch { localStorage.removeItem(WORKSPACE_PREFERENCES_GUEST_KEY) }
-    }
-    try {
-      layoutProfiles.value = normalizeLayoutSettings(parsedSavedLayout)
-      layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
-    } catch {
-      layoutProfiles.value = createLayoutSettings()
-      layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
-      localStorage.removeItem('alaxee-layout:guest')
-    }
-    if (weatherCity.value) await loadWeather(weatherCity.value, false)
-  }
-}
-
 watch(() => user.value?.id, () => { void initializeHome() })
 onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
@@ -575,6 +687,7 @@ onMounted(async () => {
   scheduleHomeFitCheck()
 })
 onUnmounted(() => {
+  homeRequestSequence += 1
   weatherRequestSequence += 1
   homeFitDisposed = true
   homeFitObserver?.disconnect()
@@ -604,7 +717,14 @@ onUnmounted(() => {
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
     </div>
 
-    <div class="home-layout-grid">
+    <div v-if="homeSettingsLoading" class="home-layout-grid home-layout-loading" aria-label="正在恢复主页布局" aria-busy="true">
+      <div class="home-widget" style="grid-column: span 7"><div class="home-loading-surface home-loading-hero"></div></div>
+      <div class="home-widget" style="grid-column: span 5"><div class="home-loading-surface home-loading-weather"></div></div>
+      <div class="home-widget" style="grid-column: span 12"><div class="home-loading-surface home-loading-search"></div></div>
+      <div class="home-widget" style="grid-column: span 8"><div class="home-loading-surface home-loading-bookmarks"></div></div>
+      <div class="home-widget" style="grid-column: span 4"><div class="home-loading-surface home-loading-workspace"></div></div>
+    </div>
+    <div v-else class="home-layout-grid">
       <section
         v-for="widget in visibleWidgets"
         :key="widget.id"
@@ -676,3 +796,49 @@ onUnmounted(() => {
     </div>
   </section>
 </template>
+
+
+<style scoped>
+.home-layout-loading {
+  align-items: stretch;
+}
+.home-loading-surface {
+  min-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background:
+    linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--surface-strong) 62%, transparent) 48%, transparent 66%),
+    color-mix(in srgb, var(--surface) 82%, transparent);
+  background-size: 220% 100%, 100% 100%;
+  animation: home-loading-shimmer 1.7s ease-in-out infinite;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.home-loading-hero,
+.home-loading-weather {
+  min-height: 188px;
+}
+.home-loading-search {
+  min-height: 80px;
+}
+.home-loading-bookmarks,
+.home-loading-workspace {
+  min-height: 214px;
+}
+@keyframes home-loading-shimmer {
+  to { background-position: -220% 0, 0 0; }
+}
+@media (max-width: 900px) {
+  .home-layout-loading .home-widget {
+    grid-column: span 12 !important;
+  }
+  .home-loading-hero,
+  .home-loading-weather {
+    min-height: 148px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-loading-surface { animation: none; }
+}
+</style>
