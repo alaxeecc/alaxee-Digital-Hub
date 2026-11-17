@@ -16,12 +16,22 @@ test('home refresh is isolated to the Home shell and is loaded after existing st
   assert.ok(styles.includes('var(--alaxee-glass-surface)'))
 })
 
-test('the redesigned Home has a featured welcome scene, a named search section and open launchpad tiles', () => {
+test('the redesigned Home keeps a compact feature row and turns service data into progressive disclosure', async () => {
   assert.match(styles, /widget-hero \.hero-card::before/)
   assert.match(styles, /\.search-module\s*\{[^}]*grid-template-columns/)
-  assert.match(styles, /widget-search \.search-panel\s*\{[^}]*height:\s*78px/)
-  assert.match(styles, /\.shortcut-widget \.shortcut-card\s*\{[^}]*min-height:\s*84px/)
-  assert.match(styles, /\.shortcut-widget \.section-heading h3/)
+  assert.match(styles, /widget-search \.search-panel\s*\{[^}]*height:\s*62px/)
+  assert.match(styles, /\.shortcut-widget \.shortcut-card\s*\{[^}]*min-height:\s*60px/)
+  assert.match(styles, /shortcut-widget:has\(\.personal-services-block\)[\s\S]*?grid-template-columns: minmax\(230px, \.75fr\) minmax\(0, 1\.25fr\)/)
+
+  const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
+  const bookmarks = await readFile(new URL('../src/modules/workspace/bookmarks/BookmarksWidget.vue', import.meta.url), 'utf8')
+  assert.ok(home.includes('personalServices.value.slice(0, 3)'))
+  assert.ok(home.includes('servicesOverflowCount: Math.max(0, personalServices.value.length - 3)'))
+  assert.ok(home.includes('selectFocusTodos(homeTodos.value, 2)'))
+  assert.ok(home.includes('.filter((note) => note.is_pinned).slice(0, 1)'))
+  assert.match(styles, /@media \(min-width: 901px\) and \(max-width: 1200px\)[\s\S]*?workspace-focus-columns\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/)
+  assert.ok(bookmarks.includes('servicesOverflowCount'))
+  assert.ok(bookmarks.includes('to="/workspace" class="personal-services-more"'))
 })
 
 test('home refresh includes tablet, mobile, narrow-phone and reduced-motion treatments', () => {

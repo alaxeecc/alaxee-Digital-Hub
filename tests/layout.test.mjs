@@ -19,8 +19,8 @@ test('default templates contain all five supported widgets', () => {
     if (template === 'balanced') {
       assert.equal(layout.widgets.find((widget) => widget.id === 'hero')?.span, 8)
       assert.equal(layout.widgets.find((widget) => widget.id === 'weather')?.span, 4)
-      assert.equal(layout.widgets.find((widget) => widget.id === 'bookmarks')?.span, 12)
-      assert.equal(layout.widgets.find((widget) => widget.id === 'workspace')?.span, 12)
+      assert.equal(layout.widgets.find((widget) => widget.id === 'bookmarks')?.span, 8)
+      assert.equal(layout.widgets.find((widget) => widget.id === 'workspace')?.span, 4)
     }
     assert.deepEqual(new Set(layout.widgets.map((widget) => widget.id)), new Set(['hero', 'weather', 'search', 'bookmarks', 'workspace']))
   }
@@ -89,7 +89,7 @@ test('each template profile is saved and restored independently', () => {
   assert.equal(switchLayoutTemplate(profiles, 'minimal').layouts.minimal.widgets.find((widget) => widget.id === 'search').visible, false)
 })
 
-test('known untouched balanced defaults migrate to the new full-width section composition', () => {
+test('known untouched balanced defaults migrate to the compact two-column composition', () => {
   const previousBalanced = { version: 1, template: 'balanced', density: 'comfortable', widgets: [
     { id: 'hero', visible: true, span: 7 }, { id: 'weather', visible: true, span: 5 },
     { id: 'search', visible: true, span: 12 }, { id: 'bookmarks', visible: true, span: 8 },

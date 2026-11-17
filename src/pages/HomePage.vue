@@ -110,8 +110,8 @@ const personalServices = computed<PersonalServiceLink[]>(() => bookmarks.value
 const displayedBookmarks = computed(() => isLoggedIn.value
   ? rankBookmarks(bookmarks.value.filter((bookmark) => !isPrivatePersonalServiceBookmark(bookmark)), workspacePreferences.value).slice(0, 8)
   : guestBookmarks)
-const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 3))
-const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 2))
+const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 2))
+const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 1))
 const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmarkIds.filter((id) => bookmarks.value.some((item) => item.id === id)).length)
 
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
@@ -411,7 +411,8 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
   isLoading: bookmarksLoading.value,
-  services: personalServices.value,
+  services: personalServices.value.slice(0, 3),
+  servicesOverflowCount: Math.max(0, personalServices.value.length - 3),
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
   recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
@@ -576,8 +577,8 @@ onUnmounted(() => {
       <div class="home-widget" style="grid-column: span 8"><div class="home-loading-surface home-loading-hero"></div></div>
       <div class="home-widget" style="grid-column: span 4"><div class="home-loading-surface home-loading-weather"></div></div>
       <div class="home-widget" style="grid-column: span 12"><div class="home-loading-surface home-loading-search"></div></div>
-      <div class="home-widget" style="grid-column: span 12"><div class="home-loading-surface home-loading-bookmarks"></div></div>
-      <div class="home-widget" style="grid-column: span 12"><div class="home-loading-surface home-loading-workspace"></div></div>
+      <div class="home-widget" style="grid-column: span 8"><div class="home-loading-surface home-loading-bookmarks"></div></div>
+      <div class="home-widget" style="grid-column: span 4"><div class="home-loading-surface home-loading-workspace"></div></div>
     </div>
     <div v-else class="home-layout-grid">
       <section
@@ -672,14 +673,14 @@ onUnmounted(() => {
 }
 .home-loading-hero,
 .home-loading-weather {
-  min-height: 188px;
+  min-height: 164px;
 }
 .home-loading-search {
-  min-height: 80px;
+  min-height: 62px;
 }
 .home-loading-bookmarks,
 .home-loading-workspace {
-  min-height: 214px;
+  min-height: 142px;
 }
 @keyframes home-loading-shimmer {
   to { background-position: -220% 0, 0 0; }

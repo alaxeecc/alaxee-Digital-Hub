@@ -23,6 +23,7 @@ type PersonalServiceItem = {
 const props = defineProps<{
   isLoggedIn: boolean
   services: PersonalServiceItem[]
+  servicesOverflowCount: number
   items: BookmarkItem[]
   favoriteBookmarkIds: string[]
   recentBookmarkIds: string[]
@@ -44,7 +45,12 @@ const emit = defineEmits<{
           <span class="eyebrow">ALAXEE NETWORK</span>
           <h3>个人服务</h3>
         </div>
-        <p>只显示当前账户中标记为私人的入口。</p>
+        <div class="personal-services-actions">
+          <p>仅自己可见</p>
+          <RouterLink v-if="servicesOverflowCount" to="/workspace" class="personal-services-more">
+            还有 {{ servicesOverflowCount }} 个 <ArrowUpRight :size="13" />
+          </RouterLink>
+        </div>
       </div>
       <div class="personal-service-grid">
         <a

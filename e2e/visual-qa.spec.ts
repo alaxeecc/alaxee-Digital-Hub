@@ -642,7 +642,9 @@ test('Home keeps its redesigned content in document flow and scrolls to every se
   await page.goto('/', { waitUntil: 'domcontentloaded' })
 
   await expect(page.locator('.home-view')).toBeVisible()
-  await expect(page.locator('.personal-service-card')).toHaveCount(6, { timeout: 20_000 })
+  await expect(page.locator('.personal-service-card')).toHaveCount(3, { timeout: 20_000 })
+  await expect(page.locator('.personal-services-more')).toHaveText(/还有 3 个/)
+  await expect(page.locator('.personal-services-more')).toHaveAttribute('href', '/workspace')
   await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
   await expect(page.locator('.workspace-teaser')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -697,7 +699,9 @@ test('Home preserves a stacked custom layout and scrolls through twelve private 
 
   const home = page.locator('.home-view')
   await expect(home).toBeVisible()
-  await expect(page.locator('.personal-service-card')).toHaveCount(12, { timeout: 20_000 })
+  await expect(page.locator('.personal-service-card')).toHaveCount(3, { timeout: 20_000 })
+  await expect(page.locator('.personal-services-more')).toHaveText(/还有 9 个/)
+  await expect(page.locator('.personal-services-more')).toHaveAttribute('href', '/workspace')
   await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
   await expect(page.locator('.home-widget')).toHaveCount(5)
   await page.evaluate(() => document.fonts.ready)
