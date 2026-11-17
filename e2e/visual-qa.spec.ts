@@ -933,15 +933,20 @@ for (const densityCase of bookmarkDensityCases) {
         heroMinHeight: getComputedStyle(document.querySelector('.widget-hero .hero-card')!).minHeight,
         searchHeight: getComputedStyle(document.querySelector('.widget-search .search-panel')!).height,
         searchGridColumn: getComputedStyle(document.querySelector('.widget-search')!).gridColumn,
+        searchPanelWidth: document.querySelector('.widget-search .search-panel')!.getBoundingClientRect().width,
+        gridWidth: document.querySelector('.home-layout-grid')!.getBoundingClientRect().width,
+        shortcutCardWidth: document.querySelector('.widget-bookmarks .shortcut-card')!.getBoundingClientRect().width,
         widgetRows: Object.fromEntries(['hero', 'weather', 'search', 'bookmarks', 'workspace'].map((id) => [
           id, getComputedStyle(document.querySelector(`.widget-${id}`)!).gridRow,
         ])),
       }))
       expect(compactMetrics.heroMinHeight).toBe(viewport.height <= 720 ? '112px' : '128px')
-      expect(compactMetrics.searchHeight).toBe(viewport.height <= 720 ? '44px' : '50px')
+      expect(compactMetrics.searchHeight).toBe(viewport.height <= 720 ? '44px' : '54px')
       if (viewport.width >= 1201) {
-        expect(compactMetrics.searchGridColumn).toBe('10 / span 3')
-        expect(compactMetrics.widgetRows).toEqual({ hero: '1', weather: '1', search: '1', bookmarks: '2', workspace: '2' })
+        expect(compactMetrics.searchGridColumn).toBe('1 / span 12')
+        expect(compactMetrics.widgetRows).toEqual({ hero: '2', weather: '2', search: '1', bookmarks: '3', workspace: '3' })
+        expect(compactMetrics.searchPanelWidth).toBeGreaterThan(compactMetrics.gridWidth * 0.7)
+        expect(compactMetrics.shortcutCardWidth).toBeGreaterThan(180)
       }
     }
 

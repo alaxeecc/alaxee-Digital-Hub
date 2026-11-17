@@ -1,16 +1,16 @@
 /* ALAXEE Start — a scrollable editorial launchpad, not a fixed dashboard canvas. */
 #app .app-shell-home {
-  --alaxee-glass-surface: rgba(16, 24, 43, .82);
-  --alaxee-glass-surface-raised: rgba(24, 35, 59, .76);
+  --alaxee-glass-surface: rgba(16, 24, 43, .88);
+  --alaxee-glass-surface-raised: rgba(24, 35, 59, .84);
   --alaxee-glass-highlight: rgba(255, 255, 255, .10);
-  --alaxee-glass-border: rgba(198, 212, 246, .27);
+  --alaxee-glass-border: rgba(198, 212, 246, .31);
   --alaxee-glass-shadow: 0 16px 38px rgba(2, 7, 22, .24), 0 1px 0 rgba(255, 255, 255, .10) inset;
   --alaxee-glass-blur: blur(24px) saturate(1.08);
 }
 
 :root[data-theme='light'] #app .app-shell-home {
-  --alaxee-glass-surface: rgba(247, 249, 255, .84);
-  --alaxee-glass-surface-raised: rgba(255, 255, 255, .78);
+  --alaxee-glass-surface: rgba(247, 249, 255, .91);
+  --alaxee-glass-surface-raised: rgba(255, 255, 255, .87);
   --alaxee-glass-highlight: rgba(255, 255, 255, .86);
   --alaxee-glass-border: rgba(65, 82, 133, .23);
   --alaxee-glass-shadow: 0 14px 32px rgba(36, 52, 91, .13), 0 1px 0 rgba(255, 255, 255, .88) inset;
@@ -1265,106 +1265,138 @@
   }
 }
 
-/* Compact landscape composition: use a true two-row layout instead of stacking search. */
+/* Browser-aware desktop layout: keep the primary search usable and stop
+   bookmark titles from collapsing into tiny cards at the screenshot scale. */
 @media (min-width: 1201px) and (max-height: 1100px) {
-  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero {
-    grid-column: 1 / span 6 !important;
-    grid-row: 1;
-  }
-
-  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather {
-    grid-column: 7 / span 3 !important;
-    grid-row: 1;
-  }
-
   #app .app-shell-home .home-layout-grid > .home-widget.widget-search {
-    grid-column: 10 / span 3 !important;
+    grid-column: 1 / span 12 !important;
     grid-row: 1;
   }
 
-  #app .app-shell-home .home-layout-grid > .home-widget.widget-bookmarks {
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero {
     grid-column: 1 / span 8 !important;
     grid-row: 2;
   }
 
-  #app .app-shell-home .home-layout-grid > .home-widget.widget-workspace {
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather {
     grid-column: 9 / span 4 !important;
     grid-row: 2;
   }
 
-  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-module {
-    display: block;
-    padding: 0;
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-bookmarks {
+    grid-column: 1 / span 8 !important;
+    grid-row: 3;
   }
 
-  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-module-heading {
-    display: none;
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-workspace {
+    grid-column: 9 / span 4 !important;
+    grid-row: 3;
   }
 
   #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel {
-    height: 50px;
-    min-height: 50px;
-    padding-inline: 10px;
-    gap: 6px;
-    border-radius: 14px;
+    height: 54px;
+    min-height: 54px;
+    padding-inline: 14px;
+    gap: 10px;
+    border-radius: 15px;
   }
 
   #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel select {
-    min-height: 32px;
-    max-width: 68px;
-    padding-inline: 6px;
-    font-size: 10px;
+    min-height: 36px;
+    max-width: 110px;
+    padding-inline: 9px;
+    font-size: 12px;
   }
 
   #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-submit {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget:has(.personal-services-block) {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 12px;
+  }
+
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .personal-services-block {
+    grid-column: 1;
+    grid-row: auto;
+    gap: 8px;
+    padding: 11px 12px;
+  }
+
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) > .section-heading,
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) > .shortcut-grid,
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) > .shortcut-footnote,
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) > .empty-state {
+    grid-column: 1;
+  }
+
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) > .section-heading {
+    grid-row: auto;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-card {
+    min-height: 58px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-icon {
     width: 32px;
     height: 32px;
-    border-radius: 10px;
+    flex-basis: 32px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-title {
+    font-size: 12px;
   }
 
   #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .weather-card {
-    gap: 6px;
-    padding: 10px 12px;
+    gap: 8px;
+    padding: 12px 15px;
   }
 
   #app .app-shell-home .weather-main strong {
-    font-size: 34px;
+    font-size: 38px;
   }
 
   #app .app-shell-home .weather-main span {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   #app .app-shell-home .weather-placeholder .weather-high-low {
-    display: none;
+    display: block;
   }
 
   #app .app-shell-home .weather-placeholder-city {
-    margin: 0;
-    font-size: 10px;
-    line-height: 1.2;
+    margin: 2px 0 0;
+    font-size: 11px;
+    line-height: 1.35;
   }
 
   #app .app-shell-home .weather-search {
-    gap: 6px;
-    margin-top: 0;
+    gap: 7px;
+    margin-top: 3px;
   }
 
   #app .app-shell-home .weather-search input,
   #app .app-shell-home .weather-search button {
-    min-height: 30px;
-    height: 30px;
+    min-height: 34px;
+    height: 34px;
   }
 
   #app .app-shell-home .weather-search button {
-    padding-inline: 8px;
+    padding-inline: 9px;
     white-space: nowrap;
   }
 
   #app .app-shell-home .weather-card > .inline-error {
     margin: 0;
-    font-size: 9px;
-    line-height: 1.25;
+    font-size: 10px;
+    line-height: 1.35;
   }
 }
 
