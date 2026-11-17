@@ -806,6 +806,7 @@ const bookmarkDensityCases = [
   { count: 12, viewport: { width: 1440, height: 900 } },
   { count: 20, viewport: { width: 1440, height: 900 } },
   { count: 8, viewport: { width: 1440, height: 720 } },
+  { count: 8, viewport: { width: 1568, height: 990 } },
   { count: 5, viewport: { width: 390, height: 844 } },
   { count: 20, viewport: { width: 390, height: 844 } },
 ] as const
@@ -927,15 +928,21 @@ for (const densityCase of bookmarkDensityCases) {
     const homeCards = page.locator('.shortcut-card')
     const expectedHomeCount = Math.min(count, 8)
     await expect(homeCards).toHaveCount(expectedHomeCount, { timeout: 20_000 })
-    if (viewport.width >= 901 && viewport.height <= 980) {
+    if (viewport.width >= 901 && viewport.height <= 1100) {
       const compactMetrics = await page.evaluate(() => ({
         heroMinHeight: getComputedStyle(document.querySelector('.widget-hero .hero-card')!).minHeight,
         searchHeight: getComputedStyle(document.querySelector('.widget-search .search-panel')!).height,
         searchGridColumn: getComputedStyle(document.querySelector('.widget-search')!).gridColumn,
+        widgetRows: Object.fromEntries(['hero', 'weather', 'search', 'bookmarks', 'workspace'].map((id) => [
+          id, getComputedStyle(document.querySelector(`.widget-${id}`)!).gridRow,
+        ])),
       }))
       expect(compactMetrics.heroMinHeight).toBe(viewport.height <= 720 ? '112px' : '128px')
       expect(compactMetrics.searchHeight).toBe(viewport.height <= 720 ? '44px' : '50px')
-      if (viewport.width >= 1201) expect(compactMetrics.searchGridColumn).toBe('10 / span 3')
+      if (viewport.width >= 1201) {
+        expect(compactMetrics.searchGridColumn).toBe('10 / span 3')
+        expect(compactMetrics.widgetRows).toEqual({ hero: '1', weather: '1', search: '1', bookmarks: '2', workspace: '2' })
+      }
     }
 
     const homeMetrics = await page.locator('.shortcut-grid').evaluate((element) => {

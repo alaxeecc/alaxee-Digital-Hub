@@ -990,9 +990,9 @@
   }
 }
 
-/* Browser chrome and a visible bookmarks toolbar reduce the usable page height.
-   Tighten vertical rhythm on short desktop viewports without clipping content. */
-@media (min-width: 901px) and (max-height: 980px) {
+/* Browser chrome and visible bookmarks bars reduce usable height. Account for
+   browser zoom/DPI differences and preserve normal document scrolling. */
+@media (min-width: 901px) and (max-height: 1100px) {
   #app .app-shell-home > .topbar {
     min-height: 48px;
     margin-top: 8px;
@@ -1265,8 +1265,8 @@
   }
 }
 
-/* Compact landscape composition: use the wide row instead of stacking search. */
-@media (min-width: 1201px) and (max-height: 980px) {
+/* Compact landscape composition: use a true two-row layout instead of stacking search. */
+@media (min-width: 1201px) and (max-height: 1100px) {
   #app .app-shell-home .home-layout-grid > .home-widget.widget-hero {
     grid-column: 1 / span 6 !important;
     grid-row: 1;
