@@ -36,7 +36,7 @@ test('the redesigned Home keeps a compact feature row and turns service data int
 
 test('short desktop viewports compact Home to account for browser chrome and the bookmarks toolbar', () => {
   const compactStyles = styles.slice(
-    styles.indexOf('@media (min-width: 901px) and (max-height: 860px)'),
+    styles.indexOf('@media (min-width: 901px) and (max-height: 980px)'),
     styles.indexOf('@media (min-width: 901px) and (max-height: 720px)'),
   )
   assert.match(compactStyles, /\.home-view\s*\{[^}]*padding-top:\s*8px/)

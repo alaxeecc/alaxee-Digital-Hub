@@ -974,7 +974,7 @@
 
 /* Browser chrome and a visible bookmarks toolbar reduce the usable page height.
    Tighten vertical rhythm on short desktop viewports without clipping content. */
-@media (min-width: 901px) and (max-height: 860px) {
+@media (min-width: 901px) and (max-height: 980px) {
   #app .app-shell-home > .topbar {
     min-height: 48px;
     margin-top: 8px;
@@ -1063,9 +1063,12 @@
     font-size: 19px;
   }
 
-  #app .app-shell-home .search-module-heading p {
-    margin-top: 3px;
-    font-size: 9px;
+  #app .app-shell-home .search-module-heading p,
+  #app .app-shell-home .search-module-heading .eyebrow,
+  #app .app-shell-home .shortcut-widget .eyebrow,
+  #app .app-shell-home .workspace-teaser .eyebrow,
+  #app .app-shell-home .shortcut-widget .shortcut-footnote {
+    display: none;
   }
 
   #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel {
@@ -1084,7 +1087,9 @@
   }
 
   #app .app-shell-home .shortcut-widget .section-heading h3,
+  #app .app-shell-home .personal-services-heading h3,
   #app .app-shell-home .workspace-focus-head h3 {
+    margin-top: 0;
     font-size: 18px;
   }
 

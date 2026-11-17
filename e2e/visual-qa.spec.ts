@@ -927,13 +927,13 @@ for (const densityCase of bookmarkDensityCases) {
     const homeCards = page.locator('.shortcut-card')
     const expectedHomeCount = Math.min(count, 8)
     await expect(homeCards).toHaveCount(expectedHomeCount, { timeout: 20_000 })
-    if (viewport.width >= 901 && viewport.height <= 860) {
+    if (viewport.width >= 901 && viewport.height <= 980) {
       const compactMetrics = await page.evaluate(() => ({
         heroMinHeight: getComputedStyle(document.querySelector('.widget-hero .hero-card')!).minHeight,
         searchHeight: getComputedStyle(document.querySelector('.widget-search .search-panel')!).height,
       }))
-      expect(compactMetrics.heroMinHeight).toBe('112px')
-      expect(compactMetrics.searchHeight).toBe('44px')
+      expect(compactMetrics.heroMinHeight).toBe(viewport.height <= 720 ? '112px' : '128px')
+      expect(compactMetrics.searchHeight).toBe(viewport.height <= 720 ? '44px' : '50px')
     }
 
     const homeMetrics = await page.locator('.shortcut-grid').evaluate((element) => {
