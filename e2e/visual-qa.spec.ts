@@ -806,7 +806,7 @@ const bookmarkDensityCases = [
   { count: 12, viewport: { width: 1440, height: 900 } },
   { count: 20, viewport: { width: 1440, height: 900 } },
   { count: 8, viewport: { width: 1440, height: 720 } },
-  { count: 8, viewport: { width: 1568, height: 990 } },
+  { count: 8, viewport: { width: 2048, height: 1032 } },
   { count: 5, viewport: { width: 390, height: 844 } },
   { count: 20, viewport: { width: 390, height: 844 } },
 ] as const
