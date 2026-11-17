@@ -16,17 +16,18 @@ test('home refresh is isolated to the Home shell and is loaded after existing st
   assert.ok(styles.includes('var(--alaxee-glass-surface)'))
 })
 
-test('home refresh improves the main information hierarchy and touch targets', () => {
-  assert.match(styles, /\.hero-card \.clock-display\s*\{[^}]*font-size:\s*clamp\(58px/)
-  assert.match(styles, /widget-search \.search-panel\s*\{[^}]*height:\s*72px/)
-  assert.match(styles, /\.shortcut-widget \.shortcut-card\s*\{[^}]*min-height:\s*72px/)
-  assert.match(styles, /\.weather-current-emoji\s*\{[^}]*width:\s*48px/)
+test('the redesigned Home has a featured welcome scene, a named search section and open launchpad tiles', () => {
+  assert.match(styles, /widget-hero \.hero-card::before/)
+  assert.match(styles, /\.search-module\s*\{[^}]*grid-template-columns/)
+  assert.match(styles, /widget-search \.search-panel\s*\{[^}]*height:\s*78px/)
+  assert.match(styles, /\.shortcut-widget \.shortcut-card\s*\{[^}]*min-height:\s*84px/)
+  assert.match(styles, /\.shortcut-widget \.section-heading h3/)
 })
 
 test('home refresh includes tablet, mobile, narrow-phone and reduced-motion treatments', () => {
-  for (const rule of ['@media (max-width: 900px)', '@media (max-width: 760px)', '@media (max-width: 420px)', '@media (prefers-reduced-motion: reduce)']) {
+  for (const rule of ['@media (max-width: 900px)', '@media (max-width: 600px)', '@media (max-width: 380px)', '@media (prefers-reduced-motion: reduce)']) {
     assert.ok(styles.includes(rule), `missing responsive/accessibility rule: ${rule}`)
   }
-  assert.match(styles, /max-width:\s*420px[\s\S]*?grid-template-columns:\s*1fr/)
+  assert.match(styles, /max-width:\s*380px[\s\S]*?grid-template-columns:\s*1fr/)
   assert.match(styles, /prefers-reduced-motion:\s*reduce[\s\S]*?transition:\s*none/)
 })

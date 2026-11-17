@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   ArrowDown, Check, ChevronDown, ChevronUp,
   Eye, EyeOff, GripVertical, SlidersHorizontal, X,
@@ -70,140 +70,6 @@ const layoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const layoutMetadata = ref<Record<string, unknown>>({})
 const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
-const homeViewRef = ref<HTMLElement | null>(null)
-const homeFitLevel = ref(0)
-let homeFitObserver: ResizeObserver | null = null
-let homeFitMutationObserver: MutationObserver | null = null
-let homeFitFrame: number | null = null
-let homeFitChecking = false
-let homeFitCheckRequested = false
-let homeFitDisposed = false
-
-const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
-  hero: 7,
-  weather: 5,
-  search: 12,
-  bookmarks: 8,
-  workspace: 4,
-}
-
-function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
-  return homeFitLevel.value > 0
-    ? compactHomeSpans[widget.id] ?? widget.span
-    : widget.span
-}
-
-function finishHomeFitCheck() {
-  homeFitChecking = false
-  if (homeFitCheckRequested) {
-    homeFitCheckRequested = false
-    if (!homeFitDisposed && window.innerWidth > 900) scheduleHomeFitCheck()
-  }
-}
-
-function measureHomeFit() {
-  const homeElement = homeViewRef.value
-  if (
-    homeFitDisposed
-    || !homeElement
-    || window.innerWidth <= 900
-    || homeFitLevel.value >= 2
-    || homeElement.scrollHeight <= homeElement.clientHeight + 1
-  ) {
-    finishHomeFitCheck()
-    return
-  }
-
-  homeFitLevel.value += 1
-  void nextTick(() => {
-    if (homeFitDisposed) return
-    homeFitFrame = window.requestAnimationFrame(() => {
-      homeFitFrame = null
-      measureHomeFit()
-    })
-  })
-}
-
-function scheduleHomeFitCheck() {
-  if (homeFitDisposed || window.innerWidth <= 900) return
-  if (homeFitChecking || homeFitFrame !== null) {
-    homeFitCheckRequested = true
-    return
-  }
-
-  homeFitCheckRequested = false
-  homeFitFrame = window.requestAnimationFrame(() => {
-    homeFitFrame = null
-    homeFitChecking = true
-    measureHomeFit()
-  })
-}
-
-function handleHomeViewportResize() {
-  homeFitLevel.value = 0
-  scheduleHomeFitCheck()
-}
-
-function observeHomeFit() {
-  const homeElement = homeViewRef.value
-  if (!homeElement) return
-
-  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card'
-  const observedTargets = new WeakSet<Element>()
-
-  const observeHomeFitTree = (node: Node) => {
-    if (!(node instanceof Element) || !homeFitObserver) return
-
-    if (node.matches(homeFitTargetSelector) && !observedTargets.has(node)) {
-      homeFitObserver.observe(node)
-      observedTargets.add(node)
-    }
-
-    node.querySelectorAll<HTMLElement>(homeFitTargetSelector).forEach((target) => {
-      if (observedTargets.has(target)) return
-      homeFitObserver?.observe(target)
-      observedTargets.add(target)
-    })
-  }
-
-  const unobserveHomeFitTree = (node: Node) => {
-    if (!(node instanceof Element) || !homeFitObserver) return
-
-    if (observedTargets.has(node)) {
-      homeFitObserver.unobserve(node)
-      observedTargets.delete(node)
-    }
-
-    node.querySelectorAll<HTMLElement>(homeFitTargetSelector).forEach((target) => {
-      if (!observedTargets.has(target)) return
-      homeFitObserver?.unobserve(target)
-      observedTargets.delete(target)
-    })
-  }
-
-  if (typeof ResizeObserver !== 'undefined') {
-    homeFitObserver = new ResizeObserver(scheduleHomeFitCheck)
-    homeFitObserver.observe(homeElement)
-    observeHomeFitTree(homeElement)
-  }
-
-  homeFitMutationObserver = new MutationObserver((records) => {
-    // Only inserted/removed subtrees can add or remove resize targets.
-    // Character-data changes still request an overflow check, but do not rescan Home.
-    for (const record of records) {
-      record.addedNodes.forEach(observeHomeFitTree)
-      record.removedNodes.forEach(unobserveHomeFitTree)
-    }
-    scheduleHomeFitCheck()
-  })
-  homeFitMutationObserver.observe(homeElement, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-  })
-  scheduleHomeFitCheck()
-}
-
 useDialogFocus(editorOpen, layoutEditorDialog, () => {
   editorOpen.value = false
 })
@@ -250,9 +116,9 @@ const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmark
 
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
-  balanced: '首屏简洁，天气与工作台保持可见。推荐日常使用。',
+  balanced: '时间与天气并排，搜索、快捷入口和今日重点分区展开。',
   minimal: '突出时间、搜索和快捷入口，隐藏辅助模块。',
-  dashboard: '信息密度更高，适合希望一屏看到更多内容。',
+  dashboard: '信息密度更高，适合想同时浏览更多模块的场景。',
 }
 
 async function changeProvider(value: SearchProvider) {
@@ -685,23 +551,11 @@ onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
-  window.addEventListener('resize', handleHomeViewportResize, { passive: true })
-  await nextTick()
-  observeHomeFit()
   await initializeHome()
-  await nextTick()
-  scheduleHomeFitCheck()
 })
 onUnmounted(() => {
   homeRequestSequence += 1
   weatherRequestSequence += 1
-  homeFitDisposed = true
-  homeFitObserver?.disconnect()
-  homeFitMutationObserver?.disconnect()
-  homeFitChecking = false
-  homeFitCheckRequested = false
-  if (homeFitFrame !== null) window.cancelAnimationFrame(homeFitFrame)
-  window.removeEventListener('resize', handleHomeViewportResize)
   window.removeEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
@@ -710,25 +564,20 @@ onUnmounted(() => {
 
 <template>
   <section
-    ref="homeViewRef"
     class="home-view"
-    :class="[
-      `density-${layout.density}`,
-      { 'home-fit-compact': homeFitLevel > 0, 'home-fit-dense': homeFitLevel > 1 },
-    ]"
-    :data-home-fit-level="homeFitLevel"
+    :class="`density-${layout.density}`"
   >
     <div class="home-toolbar">
-      <div class="home-context"><span class="pulse-dot"></span><span>YOUR PERSONAL DIGITAL SPACE</span></div>
+      <div class="home-context"><span class="pulse-dot"></span><span>ALAXEE / START</span><span aria-hidden="true">·</span><span>你的个人起点</span></div>
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
     </div>
 
     <div v-if="homeSettingsLoading" class="home-layout-grid home-layout-loading" aria-label="正在恢复主页布局" aria-busy="true">
-      <div class="home-widget" style="grid-column: span 7"><div class="home-loading-surface home-loading-hero"></div></div>
-      <div class="home-widget" style="grid-column: span 5"><div class="home-loading-surface home-loading-weather"></div></div>
+      <div class="home-widget" style="grid-column: span 8"><div class="home-loading-surface home-loading-hero"></div></div>
+      <div class="home-widget" style="grid-column: span 4"><div class="home-loading-surface home-loading-weather"></div></div>
       <div class="home-widget" style="grid-column: span 12"><div class="home-loading-surface home-loading-search"></div></div>
-      <div class="home-widget" style="grid-column: span 8"><div class="home-loading-surface home-loading-bookmarks"></div></div>
-      <div class="home-widget" style="grid-column: span 4"><div class="home-loading-surface home-loading-workspace"></div></div>
+      <div class="home-widget" style="grid-column: span 12"><div class="home-loading-surface home-loading-bookmarks"></div></div>
+      <div class="home-widget" style="grid-column: span 12"><div class="home-loading-surface home-loading-workspace"></div></div>
     </div>
     <div v-else class="home-layout-grid">
       <section
@@ -736,7 +585,7 @@ onUnmounted(() => {
         :key="widget.id"
         class="home-widget"
         :class="[`widget-${widget.id}`, { 'widget-wide': widget.span === 12 }]"
-        :style="{ gridColumn: `span ${getHomeWidgetSpan(widget)}` }"
+        :style="{ gridColumn: `span ${widget.span}` }"
       >
         <WidgetHost
           :widget="getDashboardWidgetDefinition(widget.id)"
@@ -757,7 +606,7 @@ onUnmounted(() => {
 
         <div class="template-grid">
           <button v-for="template in templateOptions" :key="template" type="button" class="template-card" :class="{ active: draftLayout.template === template }" @click="applyTemplate(template)">
-            <span class="template-preview" :class="`preview-${template}`"><i></i><i></i><i></i><i></i></span>
+            <span class="template-preview" :class="`preview-${template}`"><i></i><i></i><i></i><i></i><i></i></span>
             <strong>{{ template === 'balanced' ? '融合平衡' : template === 'minimal' ? '极简模式' : '信息仪表盘' }}</strong>
             <small>{{ templateDescriptions[template] }}</small>
           </button>

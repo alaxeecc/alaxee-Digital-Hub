@@ -41,9 +41,9 @@ onUnmounted(() => {
   <div class="hero-card glass-panel" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
     <span class="hero-pointer-aura" aria-hidden="true"></span>
     <div class="hero-copy">
-      <div class="eyebrow"><span class="pulse-dot"></span> ALAXEE START</div>
-      <h2 class="greeting">{{ props.isLoggedIn ? `欢迎回来，${props.displayName || '朋友'}` : '欢迎来到 Alaxee Start' }}</h2>
-      <p class="greeting-sub">{{ props.isLoggedIn ? '你的空间已经准备好了。' : clockDisplay.greeting }}</p>
+      <div class="eyebrow"><span class="pulse-dot"></span> {{ props.isLoggedIn ? 'YOUR DAY, IN ONE PLACE' : 'A FRESH START, EVERY DAY' }}</div>
+      <h2 class="greeting">{{ props.isLoggedIn ? `欢迎回来，${props.displayName || '朋友'}` : '让今天，从容开始。' }}</h2>
+      <p class="greeting-sub">{{ props.isLoggedIn ? '常用入口、今日计划与灵感，都在这里。' : `${clockDisplay.greeting} 把常用入口和今日重点，放在手边。` }}</p>
     </div>
     <div class="hero-time-block">
       <h1 class="clock-display">{{ clockDisplay.timeLabel }}</h1>

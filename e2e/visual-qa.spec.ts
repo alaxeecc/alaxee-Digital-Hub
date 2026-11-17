@@ -620,7 +620,7 @@ for (const viewport of [
 
 
 
-test('Home fits the first screen with six private services and four quick links on desktop', async ({ page }) => {
+test('Home keeps its redesigned content in document flow and scrolls to every section', async ({ page }) => {
   const privateServices = Array.from({ length: 6 }, (_, index) => ({
     id: `qa-private-service-${index + 1}`,
     title: `Private Service ${index + 1}`,
@@ -638,87 +638,43 @@ test('Home fits the first screen with six private services and four quick links 
   await mockBookmarkCollection(page, 0, [...privateServices, ...quickLinks])
   await mockBalancedDashboardLayout(page)
   await stabilizePage(page)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
 
-  for (const viewport of [
-    { id: 'wide-desktop-1920x1080', width: 1920, height: 1080 },
-    { id: 'desktop-1440x900', width: 1440, height: 900 },
-    { id: 'short-desktop-1280x800', width: 1280, height: 800 },
-    { id: 'short-1440x768', width: 1440, height: 768 },
-    { id: 'low-1280x720', width: 1280, height: 720 },
-    { id: 'narrow-1024x768', width: 1024, height: 768 },
-  ]) {
-    await page.setViewportSize({ width: viewport.width, height: viewport.height })
-    await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await expect(page.locator('.home-view')).toBeVisible()
-    await expect(page.locator('.personal-service-card')).toHaveCount(6, { timeout: 20_000 })
-    await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
-    await expect(page.locator('.workspace-teaser')).toBeVisible()
-    await expect(page.locator('.app-shell')).toHaveClass(/app-shell-home/)
-    await page.evaluate(() => document.fonts.ready)
+  await expect(page.locator('.home-view')).toBeVisible()
+  await expect(page.locator('.personal-service-card')).toHaveCount(6, { timeout: 20_000 })
+  await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
+  await expect(page.locator('.workspace-teaser')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
 
-    const metrics = await page.evaluate(() => {
-      const shell = document.querySelector<HTMLElement>('.app-shell')
-      const main = document.querySelector<HTMLElement>('.app-shell > .main-content')
-      const home = document.querySelector<HTMLElement>('.home-view')
-      const serviceCards = Array.from(document.querySelectorAll<HTMLElement>('.personal-service-card'))
-      const shortcutCards = Array.from(document.querySelectorAll<HTMLElement>('.shortcut-card'))
-      const workspace = document.querySelector<HTMLElement>('.workspace-teaser')
-      const footer = document.querySelector<HTMLElement>('.footer')
-      const homeRect = home?.getBoundingClientRect()
-      const homeContent = Array.from(document.querySelectorAll<HTMLElement>(
-        '.home-view .home-toolbar, .home-view .home-widget, .home-view .personal-service-card, .home-view .shortcut-card, .app-shell-home > .footer',
-      ))
-      const homeContentOutsideViewport = homeContent.filter((element) => {
-        const rect = element.getBoundingClientRect()
-        return rect.top < -1 || rect.bottom > window.innerHeight + 1
-      }).length
-      const homeChildrenOutsideBounds = homeContent.filter((element) => {
-        if (!homeRect || !element.closest('.home-view')) return false
-        const rect = element.getBoundingClientRect()
-        return rect.top < homeRect.top - 1 || rect.bottom > homeRect.bottom + 1
-      }).length
-      const bottoms = [...serviceCards, ...shortcutCards, ...(workspace ? [workspace] : []), ...(footer ? [footer] : [])]
-        .map((element) => Math.round(element.getBoundingClientRect().bottom))
-      return {
-        viewportHeight: window.innerHeight,
-        documentHeight: document.documentElement.scrollHeight,
-        documentClientHeight: document.documentElement.clientHeight,
-        bodyHeight: document.body.scrollHeight,
-        shellHeight: shell?.getBoundingClientRect().height ?? 0,
-        mainHeight: main?.clientHeight ?? 0,
-        mainScrollHeight: main?.scrollHeight ?? 0,
-        homeHeight: home?.clientHeight ?? 0,
-        homeScrollHeight: home?.scrollHeight ?? 0,
-        homeFitLevel: Number(home?.dataset.homeFitLevel ?? 0),
-        homeContentOutsideViewport,
-        homeChildrenOutsideBounds,
-        footerBottom: Math.round(footer?.getBoundingClientRect().bottom ?? 0),
-        lowestContentBottom: Math.max(...bottoms),
-        scrollTop: window.scrollY,
-      }
-    })
-    console.log(`[home-viewport-lock:${viewport.id}] ${JSON.stringify(metrics)}`)
-    expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.documentClientHeight + 1)
-    expect(metrics.bodyHeight).toBeLessThanOrEqual(metrics.viewportHeight + 1)
-    expect(metrics.mainScrollHeight).toBeLessThanOrEqual(metrics.mainHeight + 1)
-    expect(metrics.homeScrollHeight).toBeLessThanOrEqual(metrics.homeHeight + 1)
-    expect(metrics.homeFitLevel).toBeGreaterThanOrEqual(0)
-    expect(metrics.homeFitLevel).toBeLessThanOrEqual(2)
-    expect(metrics.homeContentOutsideViewport, 'Every Home widget, service tile, shortcut and footer must remain inside the viewport.')
-      .toBe(0)
-    expect(metrics.homeChildrenOutsideBounds, 'No Home child may be clipped by the fixed-height Home container.')
-      .toBe(0)
-    expect(metrics.lowestContentBottom).toBeLessThanOrEqual(metrics.viewportHeight + 1)
-    expect(metrics.scrollTop).toBe(0)
+  const flow = await page.evaluate(() => {
+    const shell = document.querySelector<HTMLElement>('.app-shell-home')
+    const main = document.querySelector<HTMLElement>('.app-shell-home > .main-content')
+    return {
+      documentHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight,
+      shellOverflowY: shell ? getComputedStyle(shell).overflowY : '',
+      mainOverflowY: main ? getComputedStyle(main).overflowY : '',
+      horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+    }
+  })
+  expect(flow.documentHeight, 'The page should grow naturally when its content exceeds the viewport.')
+    .toBeGreaterThan(flow.viewportHeight)
+  expect(flow.shellOverflowY).not.toBe('hidden')
+  expect(flow.mainOverflowY).not.toBe('hidden')
+  expect(flow.horizontalOverflow).toBe(false)
 
-    await page.mouse.move(viewport.width / 2, viewport.height - 8)
-    await page.mouse.wheel(0, 500)
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
-  }
+  await page.locator('.footer').scrollIntoViewIfNeeded()
+  await expect(page.locator('.footer')).toBeInViewport()
+  expect(await page.evaluate(() => window.scrollY), 'Scrolling to the footer should move the document viewport.')
+    .toBeGreaterThan(0)
+
+  await page.locator('.home-toolbar').scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => window.scrollY), 'The page should scroll back to the top normally.')
+    .toBe(0)
 })
 
-
-test('Home auto-reflows a stacked custom layout and keeps twelve private services visible', async ({ page }) => {
+test('Home preserves a stacked custom layout and scrolls through twelve private services', async ({ page }) => {
   const privateServices = Array.from({ length: 12 }, (_, index) => ({
     id: `qa-stacked-private-service-${index + 1}`,
     title: `Private Service ${index + 1}`,
@@ -745,66 +701,29 @@ test('Home auto-reflows a stacked custom layout and keeps twelve private service
   await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
   await expect(page.locator('.home-widget')).toHaveCount(5)
   await page.evaluate(() => document.fonts.ready)
-  await expect(home).toHaveAttribute('data-home-fit-level', /^[12]$/)
-  await expect.poll(
-    () => home.evaluate((element) => element.scrollHeight - element.clientHeight),
-    { message: 'The adaptive Home density pass must finish with no internal vertical overflow.', timeout: 5_000 },
-  ).toBeLessThanOrEqual(1)
+  const flow = await page.evaluate(() => ({
+    documentHeight: document.documentElement.scrollHeight,
+    viewportHeight: window.innerHeight,
+    homeHeight: document.querySelector<HTMLElement>('.home-view')?.clientHeight ?? 0,
+    homeScrollHeight: document.querySelector<HTMLElement>('.home-view')?.scrollHeight ?? 0,
+    documentWidth: document.documentElement.scrollWidth,
+    viewportWidth: window.innerWidth,
+  }))
+  expect(flow.documentHeight, 'Twelve service tiles should extend the normal document flow, not be clipped.')
+    .toBeGreaterThan(flow.viewportHeight)
+  expect(flow.homeScrollHeight).toBeLessThanOrEqual(flow.homeHeight + 1)
+  expect(flow.documentWidth).toBeLessThanOrEqual(flow.viewportWidth + 1)
 
-  const metrics = await page.evaluate(() => {
-    const shell = document.querySelector<HTMLElement>('.app-shell')
-    const main = document.querySelector<HTMLElement>('.app-shell > .main-content')
-    const homeElement = document.querySelector<HTMLElement>('.home-view')
-    const footer = document.querySelector<HTMLElement>('.app-shell-home > .footer')
-    const cards = Array.from(document.querySelectorAll<HTMLElement>(
-      '.personal-service-card, .shortcut-card, .home-widget, .home-toolbar, .app-shell-home > .footer',
-    ))
-    const viewportHeight = window.innerHeight
-    const documentHeight = document.documentElement.scrollHeight
-    const homeChildrenOutsideViewport = cards.filter((element) => {
-      const rect = element.getBoundingClientRect()
-      return rect.top < -1 || rect.bottom > viewportHeight + 1
-    }).length
-    const homeRect = homeElement?.getBoundingClientRect()
-    const homeChildrenOutsideBounds = cards.filter((element) => {
-      if (!homeRect || !element.closest('.home-view')) return false
-      const rect = element.getBoundingClientRect()
-      return rect.top < homeRect.top - 1 || rect.bottom > homeRect.bottom + 1
-    }).length
-    return {
-      viewportHeight,
-      documentHeight,
-      documentClientHeight: document.documentElement.clientHeight,
-      mainHeight: main?.clientHeight ?? 0,
-      mainScrollHeight: main?.scrollHeight ?? 0,
-      homeHeight: homeElement?.clientHeight ?? 0,
-      homeScrollHeight: homeElement?.scrollHeight ?? 0,
-      homeFitLevel: Number(homeElement?.dataset.homeFitLevel ?? 0),
-      footerBottom: Math.round(footer?.getBoundingClientRect().bottom ?? 0),
-      homeChildrenOutsideViewport,
-      homeChildrenOutsideBounds,
-      scrollTop: window.scrollY,
-      shellHeight: shell?.getBoundingClientRect().height ?? 0,
-    }
-  })
-  console.log(`[home-stacked-layout-fit:1280x720] ${JSON.stringify(metrics)}`)
-  expect(metrics.documentHeight).toBeLessThanOrEqual(metrics.documentClientHeight + 1)
-  expect(metrics.mainScrollHeight).toBeLessThanOrEqual(metrics.mainHeight + 1)
-  expect(metrics.homeScrollHeight).toBeLessThanOrEqual(metrics.homeHeight + 1)
-  expect(metrics.homeFitLevel).toBeGreaterThanOrEqual(1)
-  expect(metrics.homeFitLevel).toBeLessThanOrEqual(2)
-  expect(metrics.homeChildrenOutsideViewport).toBe(0)
-  expect(metrics.homeChildrenOutsideBounds).toBe(0)
-  expect(metrics.footerBottom).toBeLessThanOrEqual(metrics.viewportHeight + 1)
-  expect(metrics.scrollTop).toBe(0)
-
-  const compactSpans = await page.locator('.home-widget').evaluateAll((elements) =>
+  const savedSpans = await page.locator('.home-widget').evaluateAll((elements) =>
     elements.map((element) => (element as HTMLElement).style.gridColumn),
   )
-  expect(compactSpans).toEqual(['span 7', 'span 5', 'span 12', 'span 8', 'span 4'])
-  await page.mouse.move(640, 710)
-  await page.mouse.wheel(0, 500)
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  expect(savedSpans).toEqual(['span 12', 'span 12', 'span 12', 'span 12', 'span 12'])
+
+  await page.locator('.personal-service-card').last().scrollIntoViewIfNeeded()
+  await expect(page.locator('.personal-service-card').last()).toBeInViewport()
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await page.locator('.footer').scrollIntoViewIfNeeded()
+  await expect(page.locator('.footer')).toBeInViewport()
 })
 
 test('Home personal services only render private account bookmarks, with consistent navigation typography', async ({ page }, testInfo) => {
@@ -965,11 +884,11 @@ async function mockBalancedDashboardLayout(page: Page, forceStackedWidgets = fal
                     { id: 'workspace', visible: true, span: 12 },
                   ]
                 : [
-                    { id: 'hero', visible: true, span: 7 },
-                    { id: 'weather', visible: true, span: 5 },
+                    { id: 'hero', visible: true, span: 8 },
+                    { id: 'weather', visible: true, span: 4 },
                     { id: 'search', visible: true, span: 12 },
-                    { id: 'bookmarks', visible: true, span: 8 },
-                    { id: 'workspace', visible: true, span: 4 },
+                    { id: 'bookmarks', visible: true, span: 12 },
+                    { id: 'workspace', visible: true, span: 12 },
                   ],
             },
           },
