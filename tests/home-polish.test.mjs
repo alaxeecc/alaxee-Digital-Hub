@@ -34,6 +34,18 @@ test('the redesigned Home keeps a compact feature row and turns service data int
   assert.ok(bookmarks.includes('to="/workspace" class="personal-services-more"'))
 })
 
+test('short desktop viewports compact Home to account for browser chrome and the bookmarks toolbar', () => {
+  const compactStyles = styles.slice(
+    styles.indexOf('@media (min-width: 901px) and (max-height: 860px)'),
+    styles.indexOf('@media (min-width: 901px) and (max-height: 720px)'),
+  )
+  assert.match(compactStyles, /\.home-view\s*\{[^}]*padding-top:\s*8px/)
+  assert.match(compactStyles, /min-height:\s*128px/)
+  assert.match(compactStyles, /height:\s*50px/)
+  assert.doesNotMatch(compactStyles, /overflow-y:\s*(?:hidden|clip)|height:\s*100dvh/)
+  assert.match(styles, /@media \(min-width: 901px\) and \(max-height: 720px\)[\s\S]*?min-height:\s*112px/)
+})
+
 test('home refresh includes tablet, mobile, narrow-phone and reduced-motion treatments', () => {
   for (const rule of ['@media (max-width: 900px)', '@media (max-width: 600px)', '@media (max-width: 380px)', '@media (prefers-reduced-motion: reduce)']) {
     assert.ok(styles.includes(rule), `missing responsive/accessibility rule: ${rule}`)

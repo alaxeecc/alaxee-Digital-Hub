@@ -2,11 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [mainCss, layoutCss] = await Promise.all([
-  readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8'),
-  readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
-])
-const css = `${mainCss}\n${layoutCss}`
+const css = await readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8')
 const settings = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
 const workspace = await readFile(new URL('../src/pages/WorkspacePage.vue', import.meta.url), 'utf8')
@@ -40,10 +36,9 @@ test('avatar files are uploaded to private storage and database keeps a storage 
   assert.doesNotMatch(settings, /avatar_url:\s*cleanAvatar/)
 })
 
-test('workspace bookmark collections grow with their content instead of creating a nested scroll region', () => {
+test('workspace uses a wide responsive layout and prevents bookmark lists from stretching sibling cards', () => {
   assert.match(css, /\.main-content[\s\S]*?width:\s*min\(1920px/)
-  assert.match(css, /\.bookmark-managed-list\s*\{[\s\S]*?display:\s*grid;[\s\S]*?max-height:\s*none;[\s\S]*?overflow:\s*visible/)
-  assert.doesNotMatch(css, /\.bookmark-managed-list\s*\{[^}]*max-height:\s*(?:min\(|\d)/)
+  assert.match(css, /\.bookmark-managed-list\s*\{[\s\S]*?display:\s*grid;[\s\S]*?max-height:/)
   assert.match(css, /\.workspace-grid\s*\{[\s\S]*?align-items:\s*start/)
   assert.match(css, /\.todo-panel \.managed-list[\s\S]*?max-height:/)
   assert.match(workspace, /class="managed-list bookmark-managed-list"/)

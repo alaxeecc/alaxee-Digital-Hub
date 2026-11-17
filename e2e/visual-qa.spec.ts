@@ -805,6 +805,7 @@ const bookmarkDensityCases = [
   { count: 8, viewport: { width: 1440, height: 900 } },
   { count: 12, viewport: { width: 1440, height: 900 } },
   { count: 20, viewport: { width: 1440, height: 900 } },
+  { count: 8, viewport: { width: 1440, height: 720 } },
   { count: 5, viewport: { width: 390, height: 844 } },
   { count: 20, viewport: { width: 390, height: 844 } },
 ] as const
@@ -916,7 +917,7 @@ async function mockBalancedDashboardLayout(page: Page, forceStackedWidgets = fal
 }
 
 for (const densityCase of bookmarkDensityCases) {
-  test(`bookmark density: ${densityCase.count} items at ${densityCase.viewport.width}px`, async ({ page }, testInfo) => {
+  test(`bookmark density: ${densityCase.count} items at ${densityCase.viewport.width}×${densityCase.viewport.height}px`, async ({ page }, testInfo) => {
     const { count, viewport } = densityCase
     await page.setViewportSize(viewport)
     await mockBookmarkCollection(page, count)
@@ -926,6 +927,14 @@ for (const densityCase of bookmarkDensityCases) {
     const homeCards = page.locator('.shortcut-card')
     const expectedHomeCount = Math.min(count, 8)
     await expect(homeCards).toHaveCount(expectedHomeCount, { timeout: 20_000 })
+    if (viewport.width >= 901 && viewport.height <= 860) {
+      const compactMetrics = await page.evaluate(() => ({
+        heroMinHeight: getComputedStyle(document.querySelector('.widget-hero .hero-card')!).minHeight,
+        searchHeight: getComputedStyle(document.querySelector('.widget-search .search-panel')!).height,
+      }))
+      expect(compactMetrics.heroMinHeight).toBe('112px')
+      expect(compactMetrics.searchHeight).toBe('44px')
+    }
 
     const homeMetrics = await page.locator('.shortcut-grid').evaluate((element) => {
       const grid = element as HTMLElement
@@ -973,8 +982,6 @@ for (const densityCase of bookmarkDensityCases) {
         clientWidth: list.clientWidth,
         scrollHeight: list.scrollHeight,
         clientHeight: list.clientHeight,
-        overflowY: getComputedStyle(list).overflowY,
-        maxHeight: getComputedStyle(list).maxHeight,
         columns: getComputedStyle(list).gridTemplateColumns,
         cardBounds: bounds,
         cardHeights: bounds.map((rect) => rect.bottom - rect.top),
@@ -984,10 +991,10 @@ for (const densityCase of bookmarkDensityCases) {
     expect(workspaceMetrics.scrollWidth, 'Workspace bookmark collection should not overflow horizontally.')
       .toBeLessThanOrEqual(workspaceMetrics.clientWidth + 1)
     expect(Math.max(...workspaceMetrics.cardHeights) - Math.min(...workspaceMetrics.cardHeights), 'Workspace bookmark tiles should share one consistent height.').toBeLessThanOrEqual(1)
-    expect(workspaceMetrics.scrollHeight, 'Bookmark collections should expand in document flow rather than create a nested scroll region.')
-      .toBeLessThanOrEqual(workspaceMetrics.clientHeight + 1)
-    expect(workspaceMetrics.overflowY, 'Bookmark cards should not have a nested vertical scrollbar.').toBe('visible')
-    expect(workspaceMetrics.maxHeight, 'Bookmark list height should be content-driven.').toBe('none')
+    if (count === 20) {
+      expect(workspaceMetrics.scrollHeight, 'Long bookmark collections should be scrollable inside their list region.')
+        .toBeGreaterThan(workspaceMetrics.clientHeight)
+    }
 
     await testInfo.attach('bookmark-density-layout', {
       body: Buffer.from(JSON.stringify({
@@ -1009,7 +1016,7 @@ for (const densityCase of bookmarkDensityCases) {
 
 
 
-test('Workspace bookmark cards use document scrolling and keep dragging limited to the handle', async ({ page }) => {
+test('Workspace bookmark cards scroll by wheel while dragging is limited to the handle', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockBookmarkCollection(page, 20)
   await stabilizePage(page)
@@ -1021,31 +1028,21 @@ test('Workspace bookmark cards use document scrolling and keep dragging limited 
   await expect(firstCard).not.toHaveAttribute('draggable', 'true')
   await expect(firstCard.locator('.drag-handle')).toHaveAttribute('draggable', 'true')
 
-  const listFlow = await list.evaluate((element) => {
+  const canScroll = await list.evaluate((element) => {
     const container = element as HTMLElement
-    const styles = getComputedStyle(container)
-    return {
-      overflowY: styles.overflowY,
-      maxHeight: styles.maxHeight,
-      scrollHeight: container.scrollHeight,
-      clientHeight: container.clientHeight,
-    }
+    return container.scrollHeight > container.clientHeight
   })
-  expect(listFlow.overflowY, 'Bookmark lists should not create a nested vertical scrollbar.').toBe('visible')
-  expect(listFlow.maxHeight, 'Bookmark list height should follow its content.').toBe('none')
-  expect(listFlow.scrollHeight).toBeLessThanOrEqual(listFlow.clientHeight + 1)
+  expect(canScroll, 'The bookmark list fixture should create a scrollable collection.').toBe(true)
 
   const content = firstCard.locator('.managed-main')
   const bounds = await content.boundingBox()
   expect(bounds, 'The bookmark card content should be visible for a wheel-scroll interaction.').not.toBeNull()
   if (!bounds) throw new Error('Bookmark card content has no visible bounds.')
 
-  await page.evaluate(() => window.scrollTo(0, 0))
-  const pageBeforeWheel = await page.evaluate(() => window.scrollY)
   await page.mouse.move(bounds.x + Math.min(bounds.width / 2, 100), bounds.y + bounds.height / 2)
   await page.mouse.wheel(0, 480)
-  await expect.poll(() => page.evaluate(() => window.scrollY))
-    .toBeGreaterThan(pageBeforeWheel)
+  await expect.poll(() => list.evaluate((element) => (element as HTMLElement).scrollTop))
+    .toBeGreaterThan(0)
 })
 
 
@@ -1082,12 +1079,16 @@ test('Workspace wheel scrolling chains from bookmark cards and todo priority sel
 
   const bookmarkList = page.locator('.bookmark-managed-list')
   await expect(bookmarkList.locator('.bookmark-managed-item')).toHaveCount(20, { timeout: 20_000 })
-  const firstBookmarkContent = bookmarkList.locator('.bookmark-managed-item .managed-main').first()
-  await firstBookmarkContent.scrollIntoViewIfNeeded()
-  const bookmarkBounds = await firstBookmarkContent.boundingBox()
-  expect(bookmarkBounds, 'The first bookmark card should be visible for document-wheel scrolling.').not.toBeNull()
-  if (!bookmarkBounds) throw new Error('First bookmark card content has no visible bounds.')
+  await bookmarkList.evaluate((element) => {
+    const list = element as HTMLElement
+    list.scrollTop = list.scrollHeight
+  })
+  const lastBookmarkContent = bookmarkList.locator('.bookmark-managed-item .managed-main').last()
+  const bookmarkBounds = await lastBookmarkContent.boundingBox()
+  expect(bookmarkBounds, 'The final bookmark card should be visible at the list boundary.').not.toBeNull()
+  if (!bookmarkBounds) throw new Error('Final bookmark card content has no visible bounds.')
 
+  await page.evaluate(() => window.scrollTo(0, 0))
   const pageBeforeBookmarkWheel = await page.evaluate(() => window.scrollY)
   await page.mouse.move(bookmarkBounds.x + Math.min(bookmarkBounds.width / 2, 100), bookmarkBounds.y + bookmarkBounds.height / 2)
   await page.mouse.wheel(0, 420)
@@ -1096,16 +1097,16 @@ test('Workspace wheel scrolling chains from bookmark cards and todo priority sel
 
   const todoList = page.locator('.todo-panel .managed-list')
   await expect(todoList.locator('.todo-priority-select')).toHaveCount(todos.length)
-  const lastTodoSelect = todoList.locator('.todo-priority-select').last()
-  await lastTodoSelect.scrollIntoViewIfNeeded()
   await todoList.evaluate((element) => {
     const list = element as HTMLElement
     list.scrollTop = list.scrollHeight
   })
+  const lastTodoSelect = todoList.locator('.todo-priority-select').last()
   const selectBounds = await lastTodoSelect.boundingBox()
   expect(selectBounds, 'The final todo priority dropdown should be visible at the list boundary.').not.toBeNull()
   if (!selectBounds) throw new Error('Final todo priority select has no visible bounds.')
 
+  await page.evaluate(() => window.scrollTo(0, 0))
   const pageBeforeSelectWheel = await page.evaluate(() => window.scrollY)
   await page.mouse.move(selectBounds.x + selectBounds.width / 2, selectBounds.y + selectBounds.height / 2)
   await page.mouse.wheel(0, 420)

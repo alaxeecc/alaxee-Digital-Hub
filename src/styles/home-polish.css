@@ -971,3 +971,273 @@
     transform: none;
   }
 }
+
+/* Browser chrome and a visible bookmarks toolbar reduce the usable page height.
+   Tighten vertical rhythm on short desktop viewports without clipping content. */
+@media (min-width: 901px) and (max-height: 860px) {
+  #app .app-shell-home > .topbar {
+    min-height: 48px;
+    margin-top: 8px;
+    padding-block: 5px;
+  }
+
+  #app .app-shell-home .home-view {
+    gap: 10px;
+    padding-top: 8px;
+    padding-bottom: 10px;
+  }
+
+  #app .app-shell-home .home-toolbar {
+    min-height: 36px;
+    padding-bottom: 4px;
+  }
+
+  #app .app-shell-home .home-toolbar .customize-button {
+    min-height: 34px;
+    padding-inline: 12px;
+  }
+
+  #app .app-shell-home .home-layout-grid {
+    row-gap: 8px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .widget-host > *,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .hero-card,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 128px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .hero-card {
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 20px;
+  }
+
+  #app .app-shell-home .hero-card .greeting {
+    margin: 7px 0 4px;
+    font-size: clamp(20px, 1.8vw, 26px);
+  }
+
+  #app .app-shell-home .hero-card .clock-display {
+    font-size: clamp(42px, 4vw, 58px);
+  }
+
+  #app .app-shell-home .hero-card .date-line {
+    margin-top: 4px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .weather-card {
+    gap: 7px;
+    padding: 11px 14px;
+    border-radius: 18px;
+  }
+
+  #app .app-shell-home .weather-current-row {
+    gap: 9px;
+    margin-top: 0;
+  }
+
+  #app .app-shell-home .weather-current-emoji {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border-radius: 11px;
+    font-size: 20px;
+  }
+
+  #app .app-shell-home .weather-main {
+    gap: 8px;
+  }
+
+  #app .app-shell-home .search-module {
+    gap: 12px;
+  }
+
+  #app .app-shell-home .search-module-heading h2 {
+    margin-top: 3px;
+    font-size: 19px;
+  }
+
+  #app .app-shell-home .search-module-heading p {
+    margin-top: 3px;
+    font-size: 9px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel {
+    height: 50px;
+    min-height: 50px;
+    border-radius: 14px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
+    gap: 8px;
+  }
+
+  #app .app-shell-home .shortcut-widget .section-heading {
+    min-height: 36px;
+    padding-bottom: 5px;
+  }
+
+  #app .app-shell-home .shortcut-widget .section-heading h3,
+  #app .app-shell-home .workspace-focus-head h3 {
+    font-size: 18px;
+  }
+
+  #app .app-shell-home .shortcut-widget .section-heading .subtle-link {
+    min-height: 30px;
+  }
+
+  #app .app-shell-home .personal-services-block {
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 14px;
+  }
+
+  #app .app-shell-home .personal-service-card {
+    min-height: 46px;
+    padding: 6px 7px;
+    border-radius: 11px;
+  }
+
+  #app .app-shell-home .personal-service-mark {
+    width: 27px;
+    height: 27px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-grid {
+    gap: 6px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-card {
+    min-height: 50px;
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-icon {
+    width: 29px;
+    height: 29px;
+    flex-basis: 29px;
+    border-radius: 9px;
+    font-size: 15px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-title {
+    font-size: 11px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-footnote {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  #app .app-shell-home .workspace-focus-head {
+    gap: 9px;
+  }
+
+  #app .app-shell-home .workspace-focus-head h3 {
+    margin: 2px 0 3px;
+  }
+
+  #app .app-shell-home .workspace-focus-head p {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  #app .app-shell-home .workspace-focus-head .primary-button {
+    min-height: 32px;
+    padding-inline: 10px;
+    font-size: 10px;
+  }
+
+  #app .app-shell-home .workspace-focus-columns {
+    gap: 8px;
+    margin-top: 7px;
+    padding-top: 6px;
+  }
+
+  #app .app-shell-home .workspace-focus-list {
+    gap: 5px;
+  }
+
+  #app .app-shell-home .workspace-focus-list > strong {
+    font-size: 10px;
+  }
+
+  #app .app-shell-home .workspace-focus-item {
+    min-height: 30px;
+    padding: 4px 7px;
+    gap: 6px;
+    border-radius: 9px;
+    font-size: 10px;
+  }
+
+  #app .app-shell-home .workspace-focus-item small,
+  #app .app-shell-home .workspace-focus-empty {
+    font-size: 9px;
+  }
+
+  #app .app-shell-home > .footer {
+    margin-top: 8px;
+    margin-bottom: 8px;
+    padding-top: 8px;
+  }
+}
+
+@media (min-width: 901px) and (max-height: 720px) {
+  #app .app-shell-home .home-view {
+    gap: 7px;
+    padding-top: 4px;
+    padding-bottom: 6px;
+  }
+
+  #app .app-shell-home .home-layout-grid {
+    row-gap: 6px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .widget-host > *,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .hero-card,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 112px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .hero-card {
+    padding: 11px 15px;
+  }
+
+  #app .app-shell-home .hero-card .clock-display {
+    font-size: 40px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-card {
+    min-height: 44px;
+    padding: 5px 7px;
+  }
+
+  #app .app-shell-home .personal-service-card {
+    min-height: 40px;
+  }
+}

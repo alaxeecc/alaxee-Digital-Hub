@@ -821,7 +821,11 @@ select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   align-content: start;
   gap: 10px;
+  max-height: min(58vh, 560px);
+  overflow: auto;
+  overscroll-behavior-y: auto;
   padding: 3px 7px 5px 2px;
+  scrollbar-gutter: stable;
 }
 .bookmark-managed-item {
   display: grid;
@@ -916,7 +920,7 @@ select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible
   .workspace-grid > .todo-panel,
   .workspace-grid > .notes-panel,
   .workspace-grid > .account-panel { grid-column: 1 / -1; }
-  .bookmark-managed-list { grid-template-columns: minmax(0, 1fr); }
+  .bookmark-managed-list { grid-template-columns: minmax(0, 1fr); max-height: 48vh; }
   .todo-panel .managed-list, .notes-panel .notes-list { max-height: 42vh; }
   .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-grid > .content-card,
