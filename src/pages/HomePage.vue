@@ -35,7 +35,7 @@ type PersonalServiceLink = {
 }
 type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
-const { user, isLoggedIn } = useAuth()
+const { user, isLoggedIn, ready } = useAuth()
 const provider = ref<SearchProvider>('google')
 const welcomeName = computed(() => user.value?.user_metadata?.display_name || user.value?.email?.split('@')[0] || '朋友')
 const pendingTodoCount = computed(() => homeTodos.value.filter((todo) => !todo.is_completed).length)
@@ -346,6 +346,10 @@ function applyDefaultPersonalSettings() {
 }
 
 async function initializeHome() {
+  // Do not initialize a guest dashboard while Supabase is still restoring a
+  // persisted session; the auth store's `ready` state is the source of truth.
+  if (!ready.value) return
+
   const currentUserId = isLoggedIn.value ? user.value?.id : undefined
   const userKey = currentUserId ? `user:${currentUserId}` : 'guest'
   if (initializedHomeUserKey === userKey || initializingHomeUserKey === userKey) return
@@ -674,7 +678,9 @@ function resetLayout() {
   draftLayout.value = cloneLayout(balanced)
 }
 
-watch(() => user.value?.id, () => { void initializeHome() })
+watch(() => [ready.value, user.value?.id] as const, ([isReady]) => {
+  if (isReady) void initializeHome()
+})
 onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)

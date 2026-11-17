@@ -114,6 +114,13 @@ async function installPrivateReadMocks(page: Page) {
   }
 }
 
+async function releaseHomeReads(mocks: Awaited<ReturnType<typeof installPrivateReadMocks>>) {
+  mocks.settingsGate.resolve()
+  mocks.todoGate.resolve()
+  mocks.bookmarkGate.resolve()
+  mocks.noteGate.resolve()
+}
+
 for (const viewport of loadingViewports) {
   test(`Home hydrates content independently and clears private data on sign-out (${viewport.name})`, async ({ page }, testInfo) => {
     const mocks = await installPrivateReadMocks(page)
@@ -172,12 +179,26 @@ for (const viewport of loadingViewports) {
       await expect(page.getByText('QA stale private note', { exact: true })).toHaveCount(0)
       await expect(page.locator('.home-widget.widget-bookmarks .shortcut-card')).toHaveCount(3)
     } finally {
-      // Release pending mocked requests even when an assertion fails, so traces
-      // close cleanly and no handler remains blocked.
-      mocks.settingsGate.resolve()
-      mocks.todoGate.resolve()
-      mocks.bookmarkGate.resolve()
-      mocks.noteGate.resolve()
+      await releaseHomeReads(mocks)
     }
   })
 }
+
+test('authenticated Home restores every saved section after a full refresh', async ({ page }) => {
+  const mocks = await installPrivateReadMocks(page)
+  await releaseHomeReads(mocks)
+
+  const expectHomeContent = async () => {
+    await expect(page.locator('.home-layout-grid')).toBeVisible()
+    await expect(page.getByRole('textbox', { name: '搜索网页或输入网址' })).toBeVisible()
+    await expect(page.getByText('QA progressive bookmark', { exact: true })).toBeVisible()
+    await expect(page.getByText('QA progressive todo', { exact: true })).toBeVisible()
+    await expect(page.getByText('QA stale private note', { exact: true })).toBeVisible()
+  }
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expectHomeContent()
+
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expectHomeContent()
+})
