@@ -18,7 +18,7 @@
 }
 
 #app .app-shell-home .home-view {
-  width: min(100%, 1400px);
+  width: min(100%, 1600px);
   align-self: center;
   flex: 0 0 auto;
   min-height: auto;
@@ -1268,18 +1268,18 @@
 /* Browser-aware desktop layout: keep the primary search usable and stop
    bookmark titles from collapsing into tiny cards at the screenshot scale. */
 @media (min-width: 1201px) and (max-height: 1100px) {
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero {
+    grid-column: 1 / span 7 !important;
+    grid-row: 1 / span 2;
+  }
+
   #app .app-shell-home .home-layout-grid > .home-widget.widget-search {
-    grid-column: 1 / span 12 !important;
+    grid-column: 8 / span 5 !important;
     grid-row: 1;
   }
 
-  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero {
-    grid-column: 1 / span 8 !important;
-    grid-row: 2;
-  }
-
   #app .app-shell-home .home-layout-grid > .home-widget.widget-weather {
-    grid-column: 9 / span 4 !important;
+    grid-column: 8 / span 5 !important;
     grid-row: 2;
   }
 
