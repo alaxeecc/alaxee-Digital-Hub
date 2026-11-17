@@ -593,8 +593,10 @@
 .bookmark-managed-list {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 8px;
-  max-height: min(56vh, 520px);
+  max-height: none;
+  overflow: visible;
   padding: 2px 5px 4px 1px;
+  scrollbar-gutter: auto;
 }
 
 .bookmark-managed-item {
@@ -996,7 +998,8 @@
 
   .bookmark-managed-list {
     grid-template-columns: minmax(0, 1fr);
-    max-height: 46vh;
+    max-height: none;
+    overflow: visible;
   }
 
   .bookmark-managed-item {
