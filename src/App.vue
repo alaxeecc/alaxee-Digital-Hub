@@ -24,6 +24,11 @@ const accountAvatar = ref('')
 const accountMenuRef = ref<HTMLElement | null>(null)
 const showNav = computed(() => route.path !== '/login' && route.path !== '/register' && route.path !== '/reset-password')
 
+let appStartupSequence = 0
+let appStartupReady = false
+let appStartupUserId: string | undefined
+let appStartupIdentityInitialized = false
+
 const commandPaletteComponent = shallowRef<Component | null>(null)
 const quickActionModalComponent = shallowRef<Component | null>(null)
 const resourceLibraryDrawerComponent = shallowRef<Component | null>(null)
@@ -123,7 +128,13 @@ function onStartupInteraction() {
 
 watch(() => route.path, (path) => {
   if (path !== '/') {
-    delete document.documentElement.dataset.appStartupInteracted
+    const root = document.documentElement
+    delete root.dataset.appStartupInteracted
+    delete root.dataset.homeSearchStartupFocusUsed
+    appStartupSequence += 1
+    appStartupReady = false
+    appStartupIdentityInitialized = false
+    root.dataset.appStartupReady = 'false'
   }
 }, { immediate: true, flush: 'sync' })
 
@@ -272,8 +283,6 @@ async function refreshAccountProfile() {
 }
 
 let accountProfileLoad: Promise<void> = Promise.resolve()
-let appStartupSequence = 0
-let appStartupReady = false
 
 watch(() => [ready.value, user.value?.id] as const, ([isReady]) => {
   if (!isReady) return
@@ -283,9 +292,21 @@ watch(() => [ready.value, user.value?.id] as const, ([isReady]) => {
 
 watch(() => [ready.value, user.value?.id, route.path] as const,
   async ([isReady, userId, path]) => {
-    if (!isReady || path !== '/' || appStartupReady) return
+    if (!isReady || path !== '/') return
+    if (
+      appStartupReady
+      && appStartupIdentityInitialized
+      && appStartupUserId === userId
+    ) return
 
     const sequence = ++appStartupSequence
+    const root = document.documentElement
+    appStartupReady = false
+    appStartupUserId = userId
+    appStartupIdentityInitialized = true
+    delete root.dataset.homeSearchStartupFocusUsed
+    root.dataset.appStartupReady = 'false'
+
     await Promise.allSettled([latestAppearanceLoad, accountProfileLoad])
 
     if (
@@ -296,7 +317,7 @@ watch(() => [ready.value, user.value?.id, route.path] as const,
     ) return
 
     appStartupReady = true
-    document.documentElement.dataset.appStartupReady = 'true'
+    root.dataset.appStartupReady = 'true'
     window.dispatchEvent(new Event('alaxee:app-startup-ready'))
   },
   { immediate: true },

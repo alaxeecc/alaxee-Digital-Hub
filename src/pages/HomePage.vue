@@ -569,6 +569,9 @@ watch(() => [ready.value, user.value?.id] as const, async ([authReady]) => {
   if (!authReady) return
 
   const sequence = ++homeInitializationSequence
+  homeStartupReady = false
+  document.documentElement.dataset.homeStartupReady = 'false'
+
   try {
     await initializeHome()
   } catch (error) {
@@ -577,11 +580,9 @@ watch(() => [ready.value, user.value?.id] as const, async ([authReady]) => {
   await nextTick()
 
   if (sequence !== homeInitializationSequence) return
-  if (!homeStartupReady) {
-    homeStartupReady = true
-    document.documentElement.dataset.homeStartupReady = 'true'
-    window.dispatchEvent(new Event('alaxee:home-startup-ready'))
-  }
+  homeStartupReady = true
+  document.documentElement.dataset.homeStartupReady = 'true'
+  window.dispatchEvent(new Event('alaxee:home-startup-ready'))
   scheduleHomeFitCheck()
 }, { immediate: true })
 

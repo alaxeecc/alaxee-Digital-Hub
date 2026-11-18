@@ -50,7 +50,12 @@ function tryFocusAfterStartup() {
   }
 }
 
-function onStartupReady() {
+function onAppStartupReady() {
+  startupFocusResolved = false
+  tryFocusAfterStartup()
+}
+
+function onHomeStartupReady() {
   tryFocusAfterStartup()
 }
 
@@ -59,16 +64,16 @@ function onVisibilityChange() {
 }
 
 onMounted(() => {
-  window.addEventListener('alaxee:app-startup-ready', onStartupReady)
-  window.addEventListener('alaxee:home-startup-ready', onStartupReady)
+  window.addEventListener('alaxee:app-startup-ready', onAppStartupReady)
+  window.addEventListener('alaxee:home-startup-ready', onHomeStartupReady)
   window.addEventListener('focus', onStartupReady)
   document.addEventListener('visibilitychange', onVisibilityChange)
   tryFocusAfterStartup()
 })
 
 onUnmounted(() => {
-  window.removeEventListener('alaxee:app-startup-ready', onStartupReady)
-  window.removeEventListener('alaxee:home-startup-ready', onStartupReady)
+  window.removeEventListener('alaxee:app-startup-ready', onAppStartupReady)
+  window.removeEventListener('alaxee:home-startup-ready', onHomeStartupReady)
   window.removeEventListener('focus', onStartupReady)
   document.removeEventListener('visibilitychange', onVisibilityChange)
 })

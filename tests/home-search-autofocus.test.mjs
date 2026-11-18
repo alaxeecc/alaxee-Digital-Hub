@@ -15,10 +15,21 @@ test('Home startup waits for account profile and wallpaper before announcing rea
   assert.match(appShell, /dataset\.appStartupReady = 'true'/)
 })
 
-test('Home startup announces readiness only after authenticated content and layout settle', () => {
+test('Home startup re-arms its readiness barrier for each authenticated identity', () => {
   assert.match(homePage, /\[ready\.value, user\.value\?\.id\]/)
-  assert.match(homePage, /await initializeHome\(\)[\s\S]*await nextTick\(\)[\s\S]*dataset\.homeStartupReady = 'true'/)
+  assert.match(homePage, /homeStartupReady = false[\s\S]*dataset\.homeStartupReady = 'false'/)
+  assert.match(homePage, /await initializeHome\(\)[\s\S]*await nextTick\(\)[\s\S]*dataset\.homeStartupReady = 'true'[\s\S]*alaxee:home-startup-ready/)
+  assert.doesNotMatch(homePage, /if \(!homeStartupReady\)/)
   assert.doesNotMatch(homePage, /onMounted\(async \(\) => \{[\s\S]*?await initializeHome\(\)/)
+})
+
+test('App startup barrier resets on Home re-entry and authenticated identity changes', () => {
+  assert.match(appShell, /delete root\.dataset\.homeSearchStartupFocusUsed/)
+  assert.match(appShell, /appStartupIdentityInitialized = false/)
+  assert.match(appShell, /appStartupUserId === userId/)
+  assert.match(appShell, /appStartupUserId = userId/)
+  assert.match(appShell, /root\.dataset\.appStartupReady = 'false'/)
+  assert.match(appShell, /Promise\.allSettled\(\[latestAppearanceLoad, accountProfileLoad\]\)/)
 })
 
 test('Search waits for both startup barriers and never refocuses after user interaction', () => {
@@ -27,6 +38,8 @@ test('Search waits for both startup barriers and never refocuses after user inte
   assert.match(searchWidget, /dataset\.appStartupInteracted === 'true'/)
   assert.match(searchWidget, /activeElement !== document\.body/)
   assert.match(searchWidget, /homeSearchStartupFocusUsed = 'true'/)
+  assert.match(searchWidget, /function onAppStartupReady\(\)[\s\S]*startupFocusResolved = false/)
+  assert.match(searchWidget, /onAppStartupReady\)/)
   assert.match(searchWidget, /input\.focus\(\{ preventScroll: true \}\)/)
   assert.doesNotMatch(searchWidget, /\bautofocus\b/)
 })
