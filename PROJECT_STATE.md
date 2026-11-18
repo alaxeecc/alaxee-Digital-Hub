@@ -1863,3 +1863,23 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - Do not trigger GitHub Actions. Do not open a PR merely to run QA. Do not merge or modify `main`, Production, DNS, Supabase data/schema/RLS, secrets or the legacy `alaxee.cc` site.
+
+
+## 70. Confirm Home search autofocus after authenticated login on exact Preview — 2026-11-18 (Asia/Singapore)
+
+### Owner verification
+- Exact code-bearing Preview: https://5ccc7101.alaxee-start.pages.dev, deployed successfully for branch head `fa2c4fb8801e753f48b7f6696da8642feed0956f`.
+- Owner manually verified the reported login-to-Home flow on this exact Preview: after signing in, the Home search field receives focus automatically. This confirms the originally reported authenticated-navigation failure is resolved in the Preview.
+
+### Targeted source regression
+- Re-fetched `src/App.vue`, `src/pages/HomePage.vue` and `src/modules/core/search/SearchWidget.vue` from the exact branch and re-evaluated all 28 corresponding source-contract assertions: **28/28 passed**.
+- Coverage includes appearance/profile readiness, per-identity and Home re-entry readiness resets, focus-guard re-arming, preservation of user interaction, normal window-focus handling and route-transition marker cleanup.
+
+### Remaining verification limits
+- The actual `npm test` command, `npm run build` (TypeScript typecheck + Vite production build), and Playwright/Virtual QA suite were **not run** in this work unit; this session has no local repository checkout or dependency installation environment.
+- The repository workflows confirm CI runs on pushes to `main`/`develop` or qualifying pull requests, and Virtual QA runs on qualifying pull requests. This feature branch has no PR; no GitHub Actions workflow was triggered and none was opened to avoid triggering Actions.
+- Cloudflare Preview deployment succeeded for the exact reviewed code SHA. No result from an older SHA is being reused.
+
+### Current disposition
+- Feature branch remains unmerged; `main` remains unchanged at `d530e2e0244c7d17c05073e91d37570b9a07e475`.
+- Keep the fix on `fix/home-search-focus-after-hydration`. Do not merge, open a PR, trigger Actions, or change Production without separate authorization.
