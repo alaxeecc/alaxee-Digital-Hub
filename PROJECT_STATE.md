@@ -1809,3 +1809,35 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 ### Safety
 - Merge authorization: explicitly granted by the owner in this conversation; merge only PR #1 at the reviewed head after required checks pass.
 - Do not change DNS, Supabase database/schema/RLS, or legacy `alaxee.cc`.
+
+## 68. Fix Home search focus after authenticated navigation — 2026-11-18 (Asia/Singapore)
+
+### Verified starting point
+- `main`: `d530e2e0244c7d17c05073e91d37570b9a07e475`; unchanged.
+- Feature branch: `fix/home-search-focus-after-hydration`; code head before this checkpoint: `9876a5aabd94bb753077351e355b6f221934558d`.
+- No PR exists for this feature branch. The existing PR #1 is unrelated and remains separate.
+- The last immutable Cloudflare Preview was `https://76526e1d.alaxee-start.pages.dev` for the earlier code head `6cadc6a`.
+
+### Owner observation and diagnosis
+- Owner reported: search autofocus works on the guest Home page but not after signing in.
+- Confirmed source-level cause: the app shell captured pointer and keyboard input on every route. Login form interaction set `data-app-startup-interacted=true`; the marker survived the route transition to Home, where SearchWidget intentionally declined to steal focus.
+- This explains the login-flow case. A direct reload of an already-authenticated session still needs owner/browser verification.
+
+### Implementation
+- `src/App.vue`: record interaction only while the active route is Home; synchronously clear the marker whenever navigation leaves Home. Login-page input therefore does not suppress the next Home startup focus.
+- `tests/home-search-autofocus.test.mjs`: add a regression contract for route-scoped interaction and marker reset.
+- No production, database, auth policy, storage, DNS or `main` changes.
+
+### Validation and blockers
+- Remote read-back verified both changed files on the feature branch.
+- The source/test change is committed as `ef75d8a609ccfba6f77c53dc397102657b4c8503` and `9876a5aabd94bb753077351e355b6f221934558d`.
+- Unit tests, typecheck/build and authenticated Chromium execution have not been run in this work unit.
+- GitHub Actions were not triggered; the CI push workflow only targets `main` and `develop`, and no PR was opened.
+- At checkpoint time, the new code SHA `9876a5a` had no completed Cloudflare status/check run. Exact new Preview deployment remains pending/unverified; the existing immutable Preview is not evidence for the new code.
+- Owner-reported authenticated focus failure remains unresolved until retested on the new exact Preview.
+
+### Next action
+- Verify the Cloudflare deployment for the latest feature-branch head, then have the owner retest the login-to-Home flow. Keep the branch unmerged until that retest and required code checks pass.
+
+### Safety
+- Do not modify or merge `main`. Do not trigger GitHub Actions. Do not recharge TinyFish. Keep production, DNS, database/RLS, secrets and the legacy site untouched.
