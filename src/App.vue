@@ -115,8 +115,17 @@ function onBookmarkVisited(event: Event) {
 }
 
 function onStartupInteraction() {
+  // Only Home startup interactions should suppress the Home search autofocus.
+  // Typing or clicking through the login route must not poison the next Home visit.
+  if (route.path !== '/') return
   document.documentElement.dataset.appStartupInteracted = 'true'
 }
+
+watch(() => route.path, (path) => {
+  if (path !== '/') {
+    delete document.documentElement.dataset.appStartupInteracted
+  }
+}, { immediate: true, flush: 'sync' })
 
 window.addEventListener('pointerdown', onStartupInteraction, true)
 window.addEventListener('keydown', onStartupInteraction, true)
