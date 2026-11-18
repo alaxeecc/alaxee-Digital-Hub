@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 import { ArrowUpRight, Search } from '@lucide/vue'
 import type { SearchProvider } from '../../../lib/database.types'
@@ -13,6 +13,12 @@ const emit = defineEmits<{
 }>()
 
 const query = ref('')
+const searchInput = ref<HTMLInputElement | null>(null)
+
+// SearchWidget is loaded asynchronously by WidgetHost, so focus after it mounts.
+onMounted(() => {
+  searchInput.value?.focus({ preventScroll: true })
+})
 
 const searchUrls: Record<SearchProvider, string> = {
   google: 'https://www.google.com/search?q=',
@@ -47,6 +53,8 @@ function onProviderChange(event: Event) {
     <span class="search-pointer-aura" aria-hidden="true"></span>
     <Search :size="21" class="search-icon" />
     <input
+      ref="searchInput"
+      autofocus
       v-model="query"
       placeholder="搜索网页，或直接输入网址…"
       aria-label="搜索网页或输入网址"
