@@ -1841,3 +1841,25 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 
 ### Safety
 - Do not modify or merge `main`. Do not trigger GitHub Actions. Do not recharge TinyFish. Keep production, DNS, database/RLS, secrets and the legacy site untouched.
+
+
+## 69. Re-arm Home search autofocus after authentication changes — 2026-11-18 (Asia/Singapore)
+
+### Verified implementation
+- Working branch: `fix/home-search-focus-after-hydration`; code commit: `1b7754e38b24738b28f16a7af9a0a826e2b4c362`.
+- `src/App.vue`: startup readiness is now scoped to the current Home visit and authenticated user. Leaving Home invalidates in-flight startup work and clears the prior search-focus-used marker. A changed account identity starts a fresh appearance/profile readiness barrier.
+- `src/pages/HomePage.vue`: every auth-ready identity initialization resets Home readiness and emits a fresh ready event only after account-specific Home data and Vue's next render tick settle.
+- `src/modules/core/search/SearchWidget.vue`: the one-shot focus guard is re-armed on each new app startup event. Window-focus handling remains separate and does not override the user's interaction guard.
+- `tests/home-search-autofocus.test.mjs`: regression contracts cover identity-scoped readiness, route re-entry, focus-guard rearming and normal window-focus behavior.
+- Targeted source-contract checks were evaluated against the exact code commit: all 9 checks passed. This is source-level verification only; Node unit tests, TypeScript/build and authenticated browser execution have not been run in this connector-only session.
+
+### Deployment and workflow status
+- GitHub Actions were not triggered. The repository CI and Virtual QA workflows are pull-request-only for this feature branch; no PR was opened.
+- Cloudflare Pages reported an in-progress check for the code commit at the single observed snapshot. A completed deployment and immutable Preview URL are not yet verified.
+- No PR exists for this feature branch. The branch remains unmerged; `main` is unchanged.
+
+### Next action
+- Verify the exact final branch-head Cloudflare Preview when its deployment completes, then test both guest and authenticated first-Home-entry flows. Do not mark the fix complete until authenticated browser focus is confirmed.
+
+### Safety
+- Do not trigger GitHub Actions. Do not open a PR merely to run QA. Do not merge or modify `main`, Production, DNS, Supabase data/schema/RLS, secrets or the legacy `alaxee.cc` site.
