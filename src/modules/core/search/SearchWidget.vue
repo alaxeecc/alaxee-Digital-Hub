@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 import { ArrowUpRight, Search } from '@lucide/vue'
 import type { SearchProvider } from '../../../lib/database.types'
@@ -15,9 +15,71 @@ const emit = defineEmits<{
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
 
-// SearchWidget is loaded asynchronously by WidgetHost, so focus after it mounts.
+let startupFocusResolved = false
+
+function tryFocusAfterStartup() {
+  if (startupFocusResolved) return
+
+  const root = document.documentElement
+  if (root.dataset.homeSearchStartupFocusUsed === 'true') {
+    startupFocusResolved = true
+    return
+  }
+  if (root.dataset.appStartupReady !== 'true' || root.dataset.homeStartupReady !== 'true') return
+  if (document.visibilityState !== 'visible' || !document.hasFocus()) return
+
+  // Do not steal focus if the owner interacted while account/Home data loaded.
+  if (root.dataset.appStartupInteracted === 'true') {
+    startupFocusResolved = true
+    return
+  }
+
+  const input = searchInput.value
+  if (!input?.isConnected) return
+
+  const activeElement = document.activeElement
+  if (activeElement !== document.body && activeElement !== root && activeElement !== input) {
+    startupFocusResolved = true
+    return
+  }
+
+  input.focus({ preventScroll: true })
+  if (document.activeElement === input) {
+    startupFocusResolved = true
+    root.dataset.homeSearchStartupFocusUsed = 'true'
+  }
+}
+
+function onAppStartupReady() {
+  startupFocusResolved = false
+  tryFocusAfterStartup()
+}
+
+function onHomeStartupReady() {
+  tryFocusAfterStartup()
+}
+
+function onWindowFocus() {
+  tryFocusAfterStartup()
+}
+
+function onVisibilityChange() {
+  if (!document.hidden) tryFocusAfterStartup()
+}
+
 onMounted(() => {
-  searchInput.value?.focus({ preventScroll: true })
+  window.addEventListener('alaxee:app-startup-ready', onAppStartupReady)
+  window.addEventListener('alaxee:home-startup-ready', onHomeStartupReady)
+  window.addEventListener('focus', onWindowFocus)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  tryFocusAfterStartup()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('alaxee:app-startup-ready', onAppStartupReady)
+  window.removeEventListener('alaxee:home-startup-ready', onHomeStartupReady)
+  window.removeEventListener('focus', onWindowFocus)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 
 const searchUrls: Record<SearchProvider, string> = {
@@ -54,7 +116,6 @@ function onProviderChange(event: Event) {
     <Search :size="21" class="search-icon" />
     <input
       ref="searchInput"
-      autofocus
       v-model="query"
       placeholder="搜索网页，或直接输入网址…"
       aria-label="搜索网页或输入网址"

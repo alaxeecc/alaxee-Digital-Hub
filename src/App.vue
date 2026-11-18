@@ -24,6 +24,11 @@ const accountAvatar = ref('')
 const accountMenuRef = ref<HTMLElement | null>(null)
 const showNav = computed(() => route.path !== '/login' && route.path !== '/register' && route.path !== '/reset-password')
 
+let appStartupSequence = 0
+let appStartupReady = false
+let appStartupUserId: string | undefined
+let appStartupIdentityInitialized = false
+
 const commandPaletteComponent = shallowRef<Component | null>(null)
 const quickActionModalComponent = shallowRef<Component | null>(null)
 const resourceLibraryDrawerComponent = shallowRef<Component | null>(null)
@@ -114,6 +119,28 @@ function onBookmarkVisited(event: Event) {
   }).catch((error) => console.warn('Could not save recent bookmark:', error))
 }
 
+function onStartupInteraction() {
+  // Only Home startup interactions should suppress the Home search autofocus.
+  // Typing or clicking through the login route must not poison the next Home visit.
+  if (route.path !== '/') return
+  document.documentElement.dataset.appStartupInteracted = 'true'
+}
+
+watch(() => route.path, (path) => {
+  if (path !== '/') {
+    const root = document.documentElement
+    delete root.dataset.appStartupInteracted
+    delete root.dataset.homeSearchStartupFocusUsed
+    appStartupSequence += 1
+    appStartupReady = false
+    appStartupIdentityInitialized = false
+    root.dataset.appStartupReady = 'false'
+  }
+}, { immediate: true, flush: 'sync' })
+
+window.addEventListener('pointerdown', onStartupInteraction, true)
+window.addEventListener('keydown', onStartupInteraction, true)
+
 onMounted(() => {
   window.addEventListener('alaxee:bookmark-visited', onBookmarkVisited)
   window.addEventListener('pointerdown', onGlobalPointerDown)
@@ -126,6 +153,8 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('alaxee:bookmark-visited', onBookmarkVisited)
+  window.removeEventListener('pointerdown', onStartupInteraction, true)
+  window.removeEventListener('keydown', onStartupInteraction, true)
   window.removeEventListener('pointerdown', onGlobalPointerDown)
   window.removeEventListener('keydown', onGlobalKeydown)
   window.removeEventListener('alaxee:open-command-palette', onCommandPaletteRequested)
@@ -139,6 +168,7 @@ onUnmounted(() => {
 let appearanceLoadSequence = 0
 let appearanceLoaded = false
 let appearanceUserId: string | undefined
+let latestAppearanceLoad: Promise<void> = Promise.resolve()
 
 function onAppearanceLoadSuperseded() {
   // Settings owns its own initial read; don't let an older shell request overwrite
@@ -212,10 +242,13 @@ async function loadAppearance(userId: string | undefined) {
   }
 }
 watch(() => [user.value?.id, route.path] as const, ([userId, path]) => {
-  // Apply local appearance immediately on public routes; authenticated
-  // preferences replace it when session restoration identifies the user.
-  // Settings owns its own first read and must not race the app-shell request.
-  if (path !== '/settings') void loadAppearance(userId)
+  // Apply local appearance immediately; authenticated preferences replace it
+  // after session restoration. Track this read so Home focus waits for wallpaper.
+  if (path !== '/settings') {
+    latestAppearanceLoad = loadAppearance(userId).catch((error) => {
+      console.warn('Could not finish loading app appearance:', error)
+    })
+  }
 }, { immediate: true })
 
 function onVisualPreferencesUpdated() {
@@ -249,11 +282,46 @@ async function refreshAccountProfile() {
   }
 }
 
+let accountProfileLoad: Promise<void> = Promise.resolve()
+
 watch(() => [ready.value, user.value?.id] as const, ([isReady]) => {
   if (!isReady) return
   accountMenuOpen.value = false
-  void refreshAccountProfile()
+  accountProfileLoad = refreshAccountProfile()
 }, { immediate: true })
+
+watch(() => [ready.value, user.value?.id, route.path] as const,
+  async ([isReady, userId, path]) => {
+    if (!isReady || path !== '/') return
+    if (
+      appStartupReady
+      && appStartupIdentityInitialized
+      && appStartupUserId === userId
+    ) return
+
+    const sequence = ++appStartupSequence
+    const root = document.documentElement
+    appStartupReady = false
+    appStartupUserId = userId
+    appStartupIdentityInitialized = true
+    delete root.dataset.homeSearchStartupFocusUsed
+    root.dataset.appStartupReady = 'false'
+
+    await Promise.allSettled([latestAppearanceLoad, accountProfileLoad])
+
+    if (
+      sequence !== appStartupSequence
+      || !ready.value
+      || user.value?.id !== userId
+      || route.path !== '/'
+    ) return
+
+    appStartupReady = true
+    root.dataset.appStartupReady = 'true'
+    window.dispatchEvent(new Event('alaxee:app-startup-ready'))
+  },
+  { immediate: true },
+)
 
 function onProfileUpdated() {
   void refreshAccountProfile()

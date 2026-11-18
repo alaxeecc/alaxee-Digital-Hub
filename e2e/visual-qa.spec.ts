@@ -1684,3 +1684,16 @@ test('OS reduced-motion preference overrides the selected full-motion preset', a
   expect(metrics.widgetIterationCount).toBe('1')
   expect(metrics.backdropIterationCount).toBe('1')
 })
+
+
+test('Home search is focused after authenticated startup hydration', async ({ page }) => {
+  await page.goto('/')
+  const search = page.getByRole('textbox', { name: '搜索网页或输入网址' })
+
+  await expect(page.locator('html')).toHaveAttribute('data-app-startup-ready', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-home-startup-ready', 'true')
+  await expect(page.locator('.account-trigger')).toBeVisible()
+  await expect(page.locator('.home-widget.widget-search .search-panel')).toBeVisible()
+  await expect(search).toBeFocused()
+  await expect(page.locator('html')).toHaveAttribute('data-home-search-startup-focus-used', 'true')
+})

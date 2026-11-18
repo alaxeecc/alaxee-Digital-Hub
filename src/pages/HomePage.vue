@@ -35,7 +35,7 @@ type PersonalServiceLink = {
 }
 type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
-const { user, isLoggedIn } = useAuth()
+const { user, isLoggedIn, ready } = useAuth()
 const provider = ref<SearchProvider>('google')
 const welcomeName = computed(() => user.value?.user_metadata?.display_name || user.value?.email?.split('@')[0] || '朋友')
 const pendingTodoCount = computed(() => homeTodos.value.filter((todo) => !todo.is_completed).length)
@@ -558,11 +558,34 @@ async function initializeHome() {
       layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
       localStorage.removeItem('alaxee-layout:guest')
     }
-    if (weatherCity.value) await loadWeather(weatherCity.value, false)
+    if (weatherCity.value) void loadWeather(weatherCity.value, false)
   }
 }
 
-watch(() => user.value?.id, () => { void initializeHome() })
+let homeInitializationSequence = 0
+let homeStartupReady = false
+
+watch(() => [ready.value, user.value?.id] as const, async ([authReady]) => {
+  if (!authReady) return
+
+  const sequence = ++homeInitializationSequence
+  homeStartupReady = false
+  document.documentElement.dataset.homeStartupReady = 'false'
+
+  try {
+    await initializeHome()
+  } catch (error) {
+    console.warn('Could not finish loading Home content:', error)
+  }
+  await nextTick()
+
+  if (sequence !== homeInitializationSequence) return
+  homeStartupReady = true
+  document.documentElement.dataset.homeStartupReady = 'true'
+  window.dispatchEvent(new Event('alaxee:home-startup-ready'))
+  scheduleHomeFitCheck()
+}, { immediate: true })
+
 onMounted(async () => {
   window.addEventListener('alaxee:open-layout-editor', onOpenLayoutEditorEvent)
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
@@ -570,9 +593,7 @@ onMounted(async () => {
   window.addEventListener('resize', handleHomeViewportResize, { passive: true })
   await nextTick()
   observeHomeFit()
-  await initializeHome()
-  await nextTick()
-  scheduleHomeFitCheck()
+  if (homeStartupReady) scheduleHomeFitCheck()
 })
 onUnmounted(() => {
   weatherRequestSequence += 1
