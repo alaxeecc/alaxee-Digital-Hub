@@ -40,11 +40,13 @@ test('Search waits for both startup barriers and never refocuses after user inte
   assert.match(searchWidget, /homeSearchStartupFocusUsed = 'true'/)
   assert.match(searchWidget, /function onAppStartupReady\(\)[\s\S]*startupFocusResolved = false/)
   assert.match(searchWidget, /onAppStartupReady\)/)
+  assert.match(searchWidget, /function onWindowFocus\(\)[\s\S]*tryFocusAfterStartup\(\)/)
+  assert.doesNotMatch(searchWidget, /addEventListener\('focus', onAppStartupReady\)/)
   assert.match(searchWidget, /input\.focus\(\{ preventScroll: true \}\)/)
   assert.doesNotMatch(searchWidget, /\bautofocus\b/)
 })
 
 test('Login-route interactions do not suppress Home autofocus after sign-in', () => {
   assert.match(appShell, /if \(route\.path !== '\/'\) return/)
-  assert.match(appShell, /watch\(\(\) => route\.path, \(path\) => \{[\s\S]*?delete document\.documentElement\.dataset\.appStartupInteracted[\s\S]*?\}, \{ immediate: true, flush: 'sync' \}\)/)
+  assert.match(appShell, /watch\(\(\) => route\.path, \(path\) => \{[\s\S]*?delete root\.dataset\.appStartupInteracted[\s\S]*?delete root\.dataset\.homeSearchStartupFocusUsed[\s\S]*?\}, \{ immediate: true, flush: 'sync' \}\)/)
 })

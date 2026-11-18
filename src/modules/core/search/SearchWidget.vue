@@ -59,6 +59,10 @@ function onHomeStartupReady() {
   tryFocusAfterStartup()
 }
 
+function onWindowFocus() {
+  tryFocusAfterStartup()
+}
+
 function onVisibilityChange() {
   if (!document.hidden) tryFocusAfterStartup()
 }
@@ -66,7 +70,7 @@ function onVisibilityChange() {
 onMounted(() => {
   window.addEventListener('alaxee:app-startup-ready', onAppStartupReady)
   window.addEventListener('alaxee:home-startup-ready', onHomeStartupReady)
-  window.addEventListener('focus', onStartupReady)
+  window.addEventListener('focus', onWindowFocus)
   document.addEventListener('visibilitychange', onVisibilityChange)
   tryFocusAfterStartup()
 })
@@ -74,7 +78,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('alaxee:app-startup-ready', onAppStartupReady)
   window.removeEventListener('alaxee:home-startup-ready', onHomeStartupReady)
-  window.removeEventListener('focus', onStartupReady)
+  window.removeEventListener('focus', onWindowFocus)
   document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 
