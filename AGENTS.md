@@ -170,7 +170,7 @@ This section applies to owner-authorized coding tasks performed in the local VS 
 ### Default development target
 
 - PR #1 was merged on 2026-11-06. Its former branch `docs/v0.4-architecture-foundation` is historical and has diverged from the current `main`; do not use it as the default coding or checkpoint branch.
-- For a task with an explicit authorized branch, use that branch. Otherwise create a dedicated non-production feature branch from the latest `main` and keep the work in a Draft PR. The designated shared-checkpoint branch must be managed separately under the rule above.
+- For a task with an explicit authorized branch, use that branch. Otherwise do not infer a coding branch: use a task-specific branch only when the task prompt supplies its branch/base or the owner explicitly authorizes isolated work. Keep implementation work in a Draft PR. The designated shared-checkpoint branch is documentation-only and must not be used as an application-code branch.
 - Never commit or push to `main`.
 - Do not create a new branch or PR automatically. Use a separate feature branch only when the task prompt gives the exact branch and base, or the owner explicitly requests isolation.
 
