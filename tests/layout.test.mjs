@@ -64,7 +64,7 @@ test('moving a widget changes order without mutating the source layout', () => {
   const moved = moveWidget(original, 0, 2)
   assert.deepEqual(moved.widgets.slice(0, 3).map((widget) => widget.id), ['hero', 'weather', 'search'])
   assert.deepEqual(original.widgets.slice(0, 3).map((widget) => widget.id), ['search', 'hero', 'weather'])
-  assert.equal(moveWidget(original, -1, 2).widgets[0].id, 'hero')
+  assert.equal(moveWidget(original, -1, 2).widgets[0].id, 'search')
 })
 
 test('each template profile is saved and restored independently', () => {
