@@ -17,6 +17,8 @@ defineProps<{
   pendingTodoCount: number
   pinnedNotes: NotePreview[]
   focusTodos: FocusTodo[]
+  isTodosLoading?: boolean
+  isNotesLoading?: boolean
 }>()
 </script>
 
@@ -37,6 +39,10 @@ defineProps<{
       <div class="workspace-focus-columns">
         <section class="workspace-focus-list">
           <strong>优先待办</strong>
+          <div v-if="isTodosLoading" class="workspace-focus-skeleton-list" aria-label="正在加载待办" aria-busy="true">
+            <span v-for="index in 3" :key="index" class="workspace-focus-skeleton-item"></span>
+          </div>
+          <template v-else>
           <RouterLink
             v-for="todo in focusTodos"
             :key="todo.id"
@@ -50,9 +56,14 @@ defineProps<{
             <small>{{ formatDueDate(todo.due_at) }}</small>
           </RouterLink>
           <p v-if="!focusTodos.length" class="workspace-focus-empty">目前没有未完成任务。</p>
+          </template>
         </section>
         <section class="workspace-focus-list">
           <strong>置顶笔记</strong>
+          <div v-if="isNotesLoading" class="workspace-focus-skeleton-list" aria-label="正在加载笔记" aria-busy="true">
+            <span v-for="index in 2" :key="index" class="workspace-focus-skeleton-item"></span>
+          </div>
+          <template v-else>
           <RouterLink
             v-for="note in pinnedNotes"
             :key="note.id"
@@ -66,8 +77,35 @@ defineProps<{
             <small>打开</small>
           </RouterLink>
           <p v-if="!pinnedNotes.length" class="workspace-focus-empty">在工作台置顶重要笔记。</p>
+          </template>
         </section>
       </div>
     </template>
   </section>
 </template>
+
+
+<style scoped>
+.workspace-focus-skeleton-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+}
+.workspace-focus-skeleton-item {
+  display: block;
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background:
+    linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--surface-strong) 52%, transparent) 48%, transparent 68%),
+    color-mix(in srgb, var(--surface) 88%, transparent);
+  background-size: 220% 100%, 100% 100%;
+  animation: workspace-skeleton-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes workspace-skeleton-shimmer {
+  to { background-position: -220% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-focus-skeleton-item { animation: none; }
+}
+</style>

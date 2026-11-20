@@ -22,6 +22,7 @@ type PersonalServiceItem = {
 
 const props = defineProps<{
   isLoggedIn: boolean
+  isLoading?: boolean
   services: PersonalServiceItem[]
   items: BookmarkItem[]
   favoriteBookmarkIds: string[]
@@ -72,7 +73,10 @@ const emit = defineEmits<{
       <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
       <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
     </div>
-    <div v-if="items.length" class="shortcut-grid">
+    <div v-if="isLoading" class="shortcut-grid shortcut-grid-loading" aria-label="正在加载快捷入口" aria-busy="true">
+      <span v-for="index in 6" :key="index" class="shortcut-card shortcut-card-skeleton"></span>
+    </div>
+    <div v-else-if="items.length" class="shortcut-grid">
       <a
         v-for="item in items"
         :key="item.id"
@@ -91,9 +95,31 @@ const emit = defineEmits<{
         <ArrowUpRight :size="14" class="shortcut-arrow" />
       </a>
     </div>
-    <p v-if="isLoggedIn" class="shortcut-footnote">
+    <p v-if="isLoggedIn && !isLoading && !items.length" class="empty-state">还没有快捷入口，去工作台添加常用网站吧。</p>
+    <p v-if="isLoggedIn && !isLoading" class="shortcut-footnote">
       {{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问
     </p>
-    <p v-else class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
+    <p v-else-if="!isLoggedIn" class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
   </section>
 </template>
+
+
+<style scoped>
+.shortcut-card-skeleton {
+  min-height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background:
+    linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--surface-strong) 52%, transparent) 48%, transparent 68%),
+    color-mix(in srgb, var(--surface) 88%, transparent);
+  background-size: 220% 100%, 100% 100%;
+  animation: shortcut-skeleton-shimmer 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes shortcut-skeleton-shimmer {
+  to { background-position: -220% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-card-skeleton { animation: none; }
+}
+</style>

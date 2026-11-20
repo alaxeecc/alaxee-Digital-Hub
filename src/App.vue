@@ -213,8 +213,8 @@ async function loadAppearance(userId: string | undefined) {
     return
   }
 
-  // Do not clear a working wallpaper just because a signed URL is being renewed.
-  // Only clear immediately when moving directly from one authenticated account to another.
+  // Apply saved visual settings immediately. Private wallpaper IO is decorative
+  // and must not hold the search field or Home interaction hostage.
   if (accountChanged) applyVisualPreferences(visual, null)
   else applyVisualPreferences(visual, undefined, true)
 
@@ -224,26 +224,31 @@ async function loadAppearance(userId: string | undefined) {
     return
   }
 
-  let candidateUrl = ''
-  try {
-    candidateUrl = await getCachedStorageSignedUrl('wallpapers', userId, path, 86_400)
-  } catch (error) {
-    console.warn('Could not load private wallpaper:', error)
-  }
-  const wallpaperLoaded = candidateUrl ? await preloadWallpaperImage(candidateUrl) : false
+  void (async () => {
+    let candidateUrl = ''
+    try {
+      candidateUrl = await getCachedStorageSignedUrl('wallpapers', userId, path, 86_400)
+    } catch (error) {
+      console.warn('Could not load private wallpaper:', error)
+    }
+    let wallpaperLoaded = false
+    try {
+      wallpaperLoaded = candidateUrl ? await preloadWallpaperImage(candidateUrl) : false
+    } catch (error) {
+      console.warn('Could not decode private wallpaper:', error)
+    }
 
-  if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
-  if (wallpaperLoaded) {
-    applyVisualPreferences(visual, candidateUrl)
-  } else if (accountChanged) {
-    // The previous account's private image was already removed; keep the themed
-    // ambient backdrop rather than exposing stale content or a broken image.
-    applyVisualPreferences(visual, null)
-  }
+    if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
+    if (wallpaperLoaded) {
+      applyVisualPreferences(visual, candidateUrl)
+    } else if (accountChanged) {
+      applyVisualPreferences(visual, null)
+    }
+  })()
 }
 watch(() => [user.value?.id, route.path] as const, ([userId, path]) => {
-  // Apply local appearance immediately; authenticated preferences replace it
-  // after session restoration. Track this read so Home focus waits for wallpaper.
+  // Apply local appearance immediately; only the settings read gates Home startup.
+  // Private wallpaper signing and image decoding continue in the background.
   if (path !== '/settings') {
     latestAppearanceLoad = loadAppearance(userId).catch((error) => {
       console.warn('Could not finish loading app appearance:', error)
@@ -270,12 +275,11 @@ async function refreshAccountProfile() {
   if (isAvatarStorageReference(storedAvatar)) {
     const path = getAvatarStoragePath(storedAvatar)
     if (path) {
-      try {
-        const url = await getCachedStorageSignedUrl('avatars', userId, path, 86_400)
-        if (user.value?.id === userId) accountAvatar.value = url
-      } catch (error) {
-        console.warn('Could not load account avatar:', error)
-      }
+      void getCachedStorageSignedUrl('avatars', userId, path, 86_400)
+        .then((url) => {
+          if (user.value?.id === userId) accountAvatar.value = url
+        })
+        .catch((error) => console.warn('Could not load account avatar:', error))
     }
   } else {
     accountAvatar.value = storedAvatar
@@ -307,7 +311,7 @@ watch(() => [ready.value, user.value?.id, route.path] as const,
     delete root.dataset.homeSearchStartupFocusUsed
     root.dataset.appStartupReady = 'false'
 
-    await Promise.allSettled([latestAppearanceLoad, accountProfileLoad])
+    await latestAppearanceLoad
 
     if (
       sequence !== appStartupSequence

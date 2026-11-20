@@ -42,6 +42,13 @@ const pendingTodoCount = computed(() => homeTodos.value.filter((todo) => !todo.i
 const bookmarks = ref<Bookmark[]>([])
 const homeTodos = ref<FocusTodo[]>([])
 const homeNotes = ref<HomeNote[]>([])
+const bookmarksLoading = ref(false)
+const todosLoading = ref(false)
+const notesLoading = ref(false)
+let homeRequestSequence = 0
+let bookmarksRequestSequence = 0
+let todosRequestSequence = 0
+let notesRequestSequence = 0
 const workspacePreferences = ref<WorkspacePreferences>(createWorkspacePreferences())
 const weatherCity = ref('')
 const weatherInput = ref('')
@@ -251,59 +258,131 @@ async function changeProvider(value: SearchProvider) {
   else localStorage.setItem('alaxee-search-provider:guest', value)
 }
 
-async function loadPersonalSettings() {
-  if (!isLoggedIn.value || !user.value) {
-    bookmarks.value = []
-    homeTodos.value = []
-    homeNotes.value = []
-    return
+function isCurrentHomeRequest(userId: string, sequence: number) {
+  return sequence === homeRequestSequence
+    && isLoggedIn.value
+    && user.value?.id === userId
+}
+
+async function loadBookmarksForUser(userId: string, sequence: number, showLoading = false) {
+  const requestSequence = ++bookmarksRequestSequence
+  if (showLoading) bookmarksLoading.value = true
+  try {
+    const { data, error } = await supabase.from('bookmarks')
+      .select('id,title,url,icon,category,is_public')
+      .eq('user_id', userId)
+      .order('sort_order')
+    if (!isCurrentHomeRequest(userId, sequence) || requestSequence !== bookmarksRequestSequence) return
+    if (error) throw error
+    bookmarks.value = (data ?? []) as Bookmark[]
+  } catch (error) {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === bookmarksRequestSequence) console.warn('Could not load Home bookmarks:', error)
+  } finally {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === bookmarksRequestSequence) bookmarksLoading.value = false
   }
-  const currentUserId = user.value.id
+}
+
+async function loadTodosForUser(userId: string, sequence: number, showLoading = false) {
+  const requestSequence = ++todosRequestSequence
+  if (showLoading) todosLoading.value = true
+  try {
+    const { data, error } = await supabase.from('todos')
+      .select('id,title,is_completed,priority,due_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(50)
+    if (!isCurrentHomeRequest(userId, sequence) || requestSequence !== todosRequestSequence) return
+    if (error) throw error
+    homeTodos.value = (data ?? []) as FocusTodo[]
+  } catch (error) {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === todosRequestSequence) console.warn('Could not load Home todos:', error)
+  } finally {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === todosRequestSequence) todosLoading.value = false
+  }
+}
+
+async function loadNotesForUser(userId: string, sequence: number, showLoading = false) {
+  const requestSequence = ++notesRequestSequence
+  if (showLoading) notesLoading.value = true
+  try {
+    const { data, error } = await supabase.from('notes')
+      .select('id,title,content,is_pinned,updated_at')
+      .eq('user_id', userId)
+      .order('is_pinned', { ascending: false })
+      .order('updated_at', { ascending: false })
+      .limit(20)
+    if (!isCurrentHomeRequest(userId, sequence) || requestSequence !== notesRequestSequence) return
+    if (error) throw error
+    homeNotes.value = (data ?? []) as HomeNote[]
+  } catch (error) {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === notesRequestSequence) console.warn('Could not load Home notes:', error)
+  } finally {
+    if (isCurrentHomeRequest(userId, sequence) && requestSequence === notesRequestSequence) notesLoading.value = false
+  }
+}
+
+function applyDefaultPersonalSettings() {
+  layoutMetadata.value = {}
+  workspacePreferences.value = createWorkspacePreferences()
+  layoutProfiles.value = createLayoutSettings()
+  layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
+  provider.value = 'google'
+  weatherCity.value = ''
+}
+
+async function loadPersonalSettings(sequence: number) {
+  const currentUserId = user.value?.id
+  if (!currentUserId || !isLoggedIn.value) return
+
   bookmarks.value = []
   homeTodos.value = []
   homeNotes.value = []
+  bookmarksLoading.value = true
+  todosLoading.value = true
+  notesLoading.value = true
   workspacePreferences.value = createWorkspacePreferences()
-  const [bookmarkResult, settingsResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
-    loadUserSettings(currentUserId),
-    supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
-    supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
-  ])
-  if (user.value?.id !== currentUserId) return
-  if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
-  if (!todoResult.error && todoResult.data) homeTodos.value = todoResult.data as FocusTodo[]
-  if (!noteResult.error && noteResult.data) homeNotes.value = noteResult.data as HomeNote[]
-  if (!settingsResult.error && settingsResult.data) {
+  weatherRequestSequence += 1
+  weather.value = null
+  weatherCity.value = ''
+  weatherBusy.value = false
+  weatherError.value = ''
+
+  let settingsResult: Awaited<ReturnType<typeof loadUserSettings>> | null = null
+  try {
+    settingsResult = await loadUserSettings(currentUserId)
+  } catch (error) {
+    if (!isCurrentHomeRequest(currentUserId, sequence)) return
+    console.warn('Could not load Home settings:', error)
+  }
+  if (!isCurrentHomeRequest(currentUserId, sequence)) return
+
+  if (settingsResult && !settingsResult.error && settingsResult.data) {
     layoutMetadata.value = readLayoutMetadata(settingsResult.data.layout)
     workspacePreferences.value = readWorkspacePreferences(settingsResult.data.layout)
-    provider.value = settingsResult.data.search_provider || provider.value
+    provider.value = settingsResult.data.search_provider || 'google'
     layoutProfiles.value = normalizeLayoutSettings(settingsResult.data.layout)
     layout.value = cloneLayout(layoutProfiles.value.layouts[layoutProfiles.value.activeTemplate])
-    if (settingsResult.data.weather_city) {
-      weatherCity.value = settingsResult.data.weather_city
-      // Weather is useful but not critical to first paint. Load it in the background.
-      void loadWeather(settingsResult.data.weather_city, false)
-    }
-  } else if (!settingsResult.error) {
-    layoutMetadata.value = {}
-    workspacePreferences.value = createWorkspacePreferences()
-    layoutProfiles.value = createLayoutSettings()
-    layout.value = cloneLayout(layoutProfiles.value.layouts.balanced)
+    if (settingsResult.data.weather_city) weatherCity.value = settingsResult.data.weather_city
+  } else {
+    if (settingsResult?.error) console.warn('Could not restore Home settings:', settingsResult.error.message)
+    applyDefaultPersonalSettings()
   }
+
+  // Only account settings gate Home readiness. The content collections hydrate
+  // independently, so a slow notes response cannot delay search or bookmarks.
+  if (weatherCity.value) void loadWeather(weatherCity.value, false)
+  void loadBookmarksForUser(currentUserId, sequence, true)
+  void loadTodosForUser(currentUserId, sequence, true)
+  void loadNotesForUser(currentUserId, sequence, true)
 }
 
 async function refreshWorkspaceContent() {
   const currentUserId = user.value?.id
   if (!currentUserId || !isLoggedIn.value) return
-  const [bookmarkResult, todoResult, noteResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category,is_public').eq('user_id', currentUserId).order('sort_order'),
-    supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(50),
-    supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(20),
-  ])
-  if (user.value?.id !== currentUserId) return
-  if (!bookmarkResult.error && bookmarkResult.data) bookmarks.value = bookmarkResult.data as Bookmark[]
-  if (!todoResult.error && todoResult.data) homeTodos.value = todoResult.data as FocusTodo[]
-  if (!noteResult.error && noteResult.data) homeNotes.value = noteResult.data as HomeNote[]
+  const sequence = homeRequestSequence
+  void loadBookmarksForUser(currentUserId, sequence)
+  void loadTodosForUser(currentUserId, sequence)
+  void loadNotesForUser(currentUserId, sequence)
 }
 
 function handleWorkspaceDataUpdated() {
@@ -398,6 +477,7 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
+  isLoading: bookmarksLoading.value,
   services: personalServices.value,
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
@@ -408,6 +488,8 @@ const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
 
 const workspaceWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
+  isTodosLoading: todosLoading.value,
+  isNotesLoading: notesLoading.value,
   pendingTodoCount: pendingTodoCount.value,
   pinnedNotes: pinnedNotes.value,
   focusTodos: focusTodos.value,
@@ -530,12 +612,25 @@ function resetLayout() {
 }
 
 async function initializeHome() {
-  if (isLoggedIn.value) {
-    await loadPersonalSettings()
+  const sequence = ++homeRequestSequence
+  if (isLoggedIn.value && user.value) {
+    await loadPersonalSettings(sequence)
   } else {
+    // Invalidate private requests before switching to guest data.
+    bookmarksRequestSequence += 1
+    todosRequestSequence += 1
+    notesRequestSequence += 1
+    bookmarksLoading.value = false
+    todosLoading.value = false
+    notesLoading.value = false
     bookmarks.value = []
     homeTodos.value = []
     homeNotes.value = []
+    weatherRequestSequence += 1
+    weather.value = null
+    weatherBusy.value = false
+    weatherError.value = ''
+    weatherCity.value = ''
     const savedProvider = localStorage.getItem('alaxee-search-provider:guest')
     provider.value = savedProvider && ['google', 'bing', 'baidu', 'duckduckgo'].includes(savedProvider)
       ? savedProvider as SearchProvider
@@ -596,6 +691,10 @@ onMounted(async () => {
   if (homeStartupReady) scheduleHomeFitCheck()
 })
 onUnmounted(() => {
+  homeRequestSequence += 1
+  bookmarksRequestSequence += 1
+  todosRequestSequence += 1
+  notesRequestSequence += 1
   weatherRequestSequence += 1
   homeFitDisposed = true
   homeFitObserver?.disconnect()
