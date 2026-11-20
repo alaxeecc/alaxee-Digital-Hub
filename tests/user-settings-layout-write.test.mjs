@@ -61,6 +61,7 @@ test('a compare-and-set conflict reapplies the transform to the newest row', asy
   store.compareAndSet = async (input) => {
     if (first) {
       first = false
+      store.writes.push(structuredClone(input))
       store.replace({
         layout: { workspace: { favoriteBookmarkIds: ['a', 'b'] }, visual: { preset: 'moonlit' } },
         updated_at: '2026-11-20T10:00:01.000Z',

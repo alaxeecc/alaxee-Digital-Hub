@@ -1,4 +1,5 @@
 import { createUserSettingsLoader } from './user-settings-cache.mjs'
+import type { Json } from './database.types'
 import { createUserSettingsRowWriter, type UserSettingsWriteFields, type UserSettingsWriteOptions } from './user-settings-layout-write'
 import { supabase } from './supabase'
 
@@ -40,7 +41,7 @@ export function invalidateUserSettings(userId?: string) {
 
 export async function updateUserSettings(
   userId: string,
-  transformLayout: (currentLayout: import('./database.types').Json) => import('./database.types').Json,
+  transformLayout: (currentLayout: Json) => Json,
   fields: UserSettingsWriteFields = {},
   options: UserSettingsWriteOptions = {},
 ) {
