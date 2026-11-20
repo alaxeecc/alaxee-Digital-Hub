@@ -37,5 +37,6 @@ test('each Home collection has an independent loading placeholder', () => {
 test('private wallpaper and avatar media do not gate the Home startup barrier', () => {
   assert.match(app, /void \(async \(\) => \{[\s\S]*getCachedStorageSignedUrl\('wallpapers'/)
   assert.match(app, /getCachedStorageSignedUrl\('avatars'[\s\S]*?\.then\(\(url\)/)
-  assert.match(app, /await Promise\.allSettled\(\[latestAppearanceLoad, accountProfileLoad\]\)/)
+  assert.match(app, /await latestAppearanceLoad/)
+  assert.doesNotMatch(app, /await Promise\.allSettled\(\[latestAppearanceLoad, accountProfileLoad\]\)/)
 })

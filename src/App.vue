@@ -231,7 +231,12 @@ async function loadAppearance(userId: string | undefined) {
     } catch (error) {
       console.warn('Could not load private wallpaper:', error)
     }
-    const wallpaperLoaded = candidateUrl ? await preloadWallpaperImage(candidateUrl) : false
+    let wallpaperLoaded = false
+    try {
+      wallpaperLoaded = candidateUrl ? await preloadWallpaperImage(candidateUrl) : false
+    } catch (error) {
+      console.warn('Could not decode private wallpaper:', error)
+    }
 
     if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
     if (wallpaperLoaded) {
@@ -306,7 +311,7 @@ watch(() => [ready.value, user.value?.id, route.path] as const,
     delete root.dataset.homeSearchStartupFocusUsed
     root.dataset.appStartupReady = 'false'
 
-    await Promise.allSettled([latestAppearanceLoad, accountProfileLoad])
+    await latestAppearanceLoad
 
     if (
       sequence !== appStartupSequence
