@@ -1922,9 +1922,10 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 - GitHub Actions workflow runs: none. The branch commits carry the supported `[skip actions]` marker.
 - The check is Cloudflare's `npm run build` deployment check (strict TypeScript + Vite production build). The full repository `npm test` suite and live Supabase compare-and-set behavior were not run; no production data writes were performed.
 
-### Pull request and next action
-- Draft PR #36: https://github.com/alaxeecc/Alaxee-start/pull/36.
-- Base `main` remains `ac1396179fff7c8bbdb686b46447789bed682aed`; this work remains isolated on `fix/user-settings-layout-concurrency-20261121`.
-- No UI, schema, RLS, production configuration, DNS or Monitor changes.
-- Ready for final review and merge under the owner's previously stated instruction to merge verified work units; keep GitHub Actions skipped.
+### Merge and deployment status
+- PR #36 merged successfully: https://github.com/alaxeecc/Alaxee-start/pull/36.
+- Merge commit: `5f8c9ed390acfbc556e71c602fc8ef0b45feb29c`; this includes the verified code commit `c9e264fdff8145dc95f0966ab9bf293df385bca5`.
+- Cloudflare Preview build for the code-bearing commit passed. No Cloudflare Production check run was reported for the merge commit at the last verification, so Production rollout remains unconfirmed.
+- GitHub Actions workflow runs: none. No UI, schema, RLS, production data, DNS, Secrets, or Monitor changes.
+- Next: verify the Production Pages build SHA when Cloudflare reports the deployment; do not trigger Actions.
 
