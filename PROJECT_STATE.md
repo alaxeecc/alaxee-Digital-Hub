@@ -1,4 +1,34 @@
-# ALAXEE Start — Project State Ledger
+# ALAXEE Digital Hub — Project State Ledger
+
+## Current repository and production-deployment checkpoint — 2026-11-21 (America/Los_Angeles)
+
+> This is the newest checkpoint and supersedes older branch, PR, repository-name, and deployment values below. Historical sections remain intact as historical evidence.
+
+### Canonical repository identity
+- Product: **ALAXEE Digital Hub** (formerly ALAXEE Start).
+- Private GitHub repository: [alaxeecc/alaxee-digital-hub](https://github.com/alaxeecc/alaxee-digital-hub), repository ID `1440347823`.
+- The former slug `alaxeecc/Alaxee-start` resolves to the same repository ID and now returns the canonical slug.
+- Companion product: [ALAXEE Desk Display](https://github.com/alaxeecc/alaxee-desk-display), repository ID `1457018666`; its former slug also resolves to the renamed repository.
+
+### Live GitHub state
+- `main`: `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Settings concurrency fix PR #36 is merged as `5f8c9ed390acfbc556e71c602fc8ef0b45feb29c`; verified code commit `c9e264fdff8145dc95f0966ab9bf293df385bca5` is included in the current main history.
+- The exact code commit `c9e264f` had a successful Cloudflare Pages Preview build recorded in Section 72: https://cdf2673a.alaxee-start.pages.dev.
+- Current rename follow-ups remain isolated in Draft PRs: [#38 — Digital Hub branding and operating guide](https://github.com/alaxeecc/alaxee-digital-hub/pull/38), head `0d6cd4907cbb971773713b4fbe3de922b5595013`; and [Desk Display #7 — Digital Hub Agent dependency migration](https://github.com/alaxeecc/alaxee-desk-display/pull/7), head `7977c167d75e8099aa6761b20cbd054d6e511cd3`.
+- PR #1 was merged on 2026-11-06. Its former branch `docs/v0.4-architecture-foundation` is not a current integration branch: it has diverged from current `main` (281 commits ahead, 24 behind). Do not write new checkpoints to it.
+- This successor checkpoint is maintained on `docs/project-state-post-rename-20261121`, created from the exact current `main` SHA above. Keep it in a Draft PR; do not write routine checkpoints to `main` or unrelated feature branches.
+
+### Production deployment verification
+- GitHub combined commit status query for current `main` SHA `5a353f7682035056b4d78ae8a3e3967b410dfad4`: no status records returned.
+- GitHub Actions workflow-run query for that exact SHA: no workflow runs returned. Actions were intentionally not triggered.
+- The most recent verified deployment evidence remains the Preview build for code commit `c9e264f`. No exact-SHA Cloudflare Production deployment result is available in the connected GitHub data.
+- Direct inspection of the Pages production and Preview URLs was not accessible from the current execution environment. Production deployment status is therefore **unverified**, not failed and not successful.
+- Next action: obtain the Cloudflare Pages Production deployment record and confirm its complete deployed commit SHA against the current `main` history. Do not change Cloudflare settings or trigger GitHub Actions to obtain this evidence.
+
+### Safety and scope
+- Keep PR #38 and Desk Display PR #7 Draft until their required validation is complete.
+- No GitHub Actions were triggered. No Cloudflare configuration, Production deployment, custom domain, DNS, Supabase data/schema/RLS, or Monitor runtime was changed.
+- Preserve the legacy site `alaxee.cc` and the historical deployment/run links below.
 
 > Last checked: 2026-11-05 (Asia/Singapore) — see Section 46 for the current live checkpoint.
 
@@ -7,9 +37,9 @@
 
 ## 1. Canonical project identity
 
-- Product: **ALAXEE Start**, a personal start page / personal digital hub.
-- GitHub repository: `alaxee99/Alaxee-start` (private).
-- Repository URL: https://github.com/alaxee99/Alaxee-start
+- Product: **ALAXEE Digital Hub** (formerly ALAXEE Start), a personal digital workspace and service entry point.
+- GitHub repository: `alaxeecc/alaxee-digital-hub` (private).
+- Repository URL: https://github.com/alaxeecc/alaxee-digital-hub
 - Default branch: `main`.
 - Deployment platform: Cloudflare Pages, Git-connected to GitHub.
 - Frontend: Vue 3 + TypeScript + Vite.
