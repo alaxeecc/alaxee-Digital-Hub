@@ -24,6 +24,7 @@ const props = defineProps<{
   isLoggedIn: boolean
   isLoading?: boolean
   services: PersonalServiceItem[]
+  servicesOverflowCount: number
   items: BookmarkItem[]
   favoriteBookmarkIds: string[]
   recentBookmarkIds: string[]
@@ -41,10 +42,15 @@ const emit = defineEmits<{
     <div v-if="services.length" class="personal-services-block">
       <div class="personal-services-heading">
         <div>
-          <span class="eyebrow">ALAXEE NETWORK</span>
+          <span class="eyebrow">专属入口</span>
           <h3>个人服务</h3>
         </div>
-        <p>只显示当前账户中标记为私人的入口。</p>
+        <div class="personal-services-actions">
+          <p>仅你可见</p>
+          <RouterLink v-if="servicesOverflowCount" to="/workspace" class="personal-services-more">
+            还有 {{ servicesOverflowCount }} 个 <ArrowUpRight :size="13" />
+          </RouterLink>
+        </div>
       </div>
       <div class="personal-service-grid">
         <a
@@ -69,7 +75,7 @@ const emit = defineEmits<{
       </div>
     </div>
     <div class="section-heading">
-      <div><span class="eyebrow">QUICK ACCESS</span><h3>快捷入口</h3></div>
+      <div><span class="eyebrow">常用网站</span><h3>快捷入口</h3></div>
       <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
       <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
     </div>
@@ -99,7 +105,7 @@ const emit = defineEmits<{
     <p v-if="isLoggedIn && !isLoading" class="shortcut-footnote">
       {{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问
     </p>
-    <p v-else-if="!isLoggedIn" class="empty-state">你的快捷入口还是空的，去工作台添加常用网站吧。</p>
+    <p v-else-if="!isLoggedIn && !items.length" class="empty-state">去工作台添加常用网站，打造自己的快捷入口。</p>
   </section>
 </template>
 
