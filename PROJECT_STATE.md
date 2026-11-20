@@ -1,4 +1,15 @@
-# ALAXEE Start — Project State Ledger
+# ALAXEE Digital Hub — Project State Ledger
+
+## Current repository-rename checkpoint — 2026-11-21
+
+- Canonical product name: **ALAXEE Digital Hub** (formerly ALAXEE Start).
+- Canonical private repository: [alaxeecc/alaxee-digital-hub](https://github.com/alaxeecc/alaxee-digital-hub). The repository rename is complete; GitHub repository ID `1440347823` is unchanged.
+- Former repository slug: `alaxeecc/Alaxee-start`; GitHub's repository lookup for the previous slug resolves to the renamed repository.
+- Branding migration PR: [#38 — align product branding with ALAXEE Digital Hub](https://github.com/alaxeecc/alaxee-digital-hub/pull/38), open and Draft. Its feature branch is `chore/prepare-digital-hub-branding`; re-check the live head SHA before relying on it.
+- Companion integration: ALAXEE Desk Display at [alaxeecc/alaxee-desk-display](https://github.com/alaxeecc/alaxee-desk-display), with its migration work tracked in Draft PR #7.
+- Validation boundary: GitHub Actions were intentionally not triggered. Source-level identity review is not a substitute for tests, typecheck, build, Preview, or Virtual QA; none is claimed for PR #38.
+- Safety boundary: keep PR #38 Draft until the relevant checks and review are complete. Do not merge, change Cloudflare settings, deploy Production, alter DNS, or change Supabase schema/RLS as part of this rename checkpoint.
+- Historical sections below retain prior names, SHAs, deployment URLs, and run references as historical evidence; do not treat them as current without re-verification.
 
 > Last checked: 2026-11-05 (Asia/Singapore) — see Section 46 for the current live checkpoint.
 
@@ -7,9 +18,9 @@
 
 ## 1. Canonical project identity
 
-- Product: **ALAXEE Start**, a personal start page / personal digital hub.
-- GitHub repository: `alaxee99/Alaxee-start` (private).
-- Repository URL: https://github.com/alaxee99/Alaxee-start
+- Product: **ALAXEE Digital Hub** (formerly ALAXEE Start), a personal digital workspace and service entry point.
+- GitHub repository: `alaxeecc/alaxee-digital-hub` (private).
+- Repository URL: https://github.com/alaxeecc/alaxee-digital-hub
 - Default branch: `main`.
 - Deployment platform: Cloudflare Pages, Git-connected to GitHub.
 - Frontend: Vue 3 + TypeScript + Vite.
