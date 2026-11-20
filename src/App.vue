@@ -286,12 +286,10 @@ async function refreshAccountProfile() {
   }
 }
 
-let accountProfileLoad: Promise<void> = Promise.resolve()
-
 watch(() => [ready.value, user.value?.id] as const, ([isReady]) => {
   if (!isReady) return
   accountMenuOpen.value = false
-  accountProfileLoad = refreshAccountProfile()
+  void refreshAccountProfile()
 }, { immediate: true })
 
 watch(() => [ready.value, user.value?.id, route.path] as const,
