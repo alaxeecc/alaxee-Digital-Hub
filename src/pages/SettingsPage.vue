@@ -630,7 +630,7 @@ async function restoreBackup() {
       accent.value = String(plan.settings.accent || '#7c9cff')
       searchProvider.value = plan.settings.search_provider as SearchProvider
       weatherCity.value = String(plan.settings.weather_city || '')
-        visualPreferences.value = readVisualPreferences(plan.settings.layout)
+      visualPreferences.value = readVisualPreferences(plan.settings.layout)
       applyTheme(theme.value)
       applyAccent(accent.value)
       localStorage.setItem(`alaxee-theme:${accountId}`, theme.value)

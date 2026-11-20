@@ -1896,7 +1896,7 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 - Confirmed unconditional read/modify/write paths existed in Home layout saves, Workspace favorites and overview layout, Settings visual preferences, bookmark recent-history tracking, and backup restore.
 - The row already exposes `updated_at`; no new schema column is required for optimistic concurrency control.
 
-### Implementation in progress
+### Implementation completed
 - Add a shared compare-and-set writer: read `layout,updated_at`, apply a namespace transform against the latest layout, and conditionally update using both `user_id` and the observed `updated_at`.
 - Advance `updated_at` explicitly and retry bounded conflicts. A conflict after the retry budget returns a clear error rather than overwriting the newer value.
 - Route Home, Workspace, Settings and bookmark-history writes through the shared helper. Home now updates only Home-owned layout keys; Settings updates only the visual namespace.
@@ -1904,8 +1904,8 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 - No database, schema, RLS, user data, production configuration, DNS or Monitor changes.
 
 ### Validation and next action
-- Source changes are on the non-production branch; targeted unit tests and exact-branch Cloudflare typecheck/build are pending.
-- Verify the shared writer's conflict/retry behavior, then check the Cloudflare Preview associated with the exact final branch SHA. GitHub Actions must remain untriggered.
+- Implementation is committed on the non-production branch. Validation results and the exact-SHA Preview are recorded in Section 72.
+- The follow-up checkpoint in Section 72 supersedes this section's initial pending status.
 
 ### Safety
 - Keep all changes on this feature branch and use a dedicated PR.
