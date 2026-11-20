@@ -30,7 +30,7 @@ function submitSearch() {
   <div class="weather-card glass-panel" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
     <span class="weather-pointer-aura" aria-hidden="true"></span>
     <div class="weather-heading">
-      <div class="section-kicker"><CloudSun :size="16" /> WEATHER</div>
+      <div class="section-kicker"><CloudSun :size="16" /> 天气</div>
       <button
         class="weather-refresh"
         type="button"

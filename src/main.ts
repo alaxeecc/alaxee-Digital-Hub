@@ -5,5 +5,6 @@ import './styles/main.css'
 import './styles/layout-system.css'
 import './styles/visual-materials.css'
 import './styles/interaction-craft.css'
+import './styles/home-redesign.css'
 
 createApp(App).use(router).mount('#app')
