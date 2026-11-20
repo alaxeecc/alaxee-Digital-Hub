@@ -16,7 +16,7 @@
 - The exact code commit `c9e264f` had a successful Cloudflare Pages Preview build recorded in Section 72: https://cdf2673a.alaxee-start.pages.dev.
 - Current rename follow-ups remain isolated in Draft PRs: [#38 — Digital Hub branding and operating guide](https://github.com/alaxeecc/alaxee-digital-hub/pull/38), head `0d6cd4907cbb971773713b4fbe3de922b5595013`; and [Desk Display #7 — Digital Hub Agent dependency migration](https://github.com/alaxeecc/alaxee-desk-display/pull/7), head `7977c167d75e8099aa6761b20cbd054d6e511cd3`.
 - PR #1 was merged on 2026-11-06. Its former branch `docs/v0.4-architecture-foundation` is not a current integration branch: it has diverged from current `main` (281 commits ahead, 24 behind). Do not write new checkpoints to it.
-- This successor checkpoint is maintained on `docs/project-state-post-rename-20261121`, created from the exact current `main` SHA above. Keep it in a Draft PR; do not write routine checkpoints to `main` or unrelated feature branches.
+- This successor checkpoint is maintained in [Draft PR #39](https://github.com/alaxeecc/alaxee-digital-hub/pull/39) on `docs/project-state-post-rename-20261121`, created from the exact current `main` SHA above. Keep shared checkpoints on this designated branch; do not write routine checkpoints to `main` or unrelated feature branches.
 
 ### Production deployment verification
 - GitHub combined commit status query for current `main` SHA `5a353f7682035056b4d78ae8a3e3967b410dfad4`: no status records returned.
