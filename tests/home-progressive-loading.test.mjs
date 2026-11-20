@@ -39,4 +39,5 @@ test('private wallpaper and avatar media do not gate the Home startup barrier', 
   assert.match(app, /getCachedStorageSignedUrl\('avatars'[\s\S]*?\.then\(\(url\)/)
   assert.match(app, /await latestAppearanceLoad/)
   assert.doesNotMatch(app, /await Promise\.allSettled\(\[latestAppearanceLoad, accountProfileLoad\]\)/)
+  assert.doesNotMatch(app, /accountProfileLoad/)
 })
