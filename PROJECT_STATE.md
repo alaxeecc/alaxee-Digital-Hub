@@ -1883,3 +1883,48 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 ### Current disposition
 - Feature branch remains unmerged; `main` remains unchanged at `d530e2e0244c7d17c05073e91d37570b9a07e475`.
 - Keep the fix on `fix/home-search-focus-after-hydration`. Do not merge, open a PR, trigger Actions, or change Production without separate authorization.
+
+
+## 71. Prevent concurrent user-settings JSONB overwrites — 2026-11-21 (America/Los_Angeles)
+
+### Goal
+Protect independent Home, Workspace, Settings and bookmark-history preferences from overwriting one another when concurrent saves target the same `user_settings.layout` JSONB row.
+
+### Verified starting point and diagnosis
+- Production branch baseline: `main` at `ac1396179fff7c8bbdb686b46447789bed682aed`.
+- Working branch: `fix/user-settings-layout-concurrency-20261121`, created directly from that exact main SHA.
+- Confirmed unconditional read/modify/write paths existed in Home layout saves, Workspace favorites and overview layout, Settings visual preferences, bookmark recent-history tracking, and backup restore.
+- The row already exposes `updated_at`; no new schema column is required for optimistic concurrency control.
+
+### Implementation completed
+- Add a shared compare-and-set writer: read `layout,updated_at`, apply a namespace transform against the latest layout, and conditionally update using both `user_id` and the observed `updated_at`.
+- Advance `updated_at` explicitly and retry bounded conflicts. A conflict after the retry budget returns a clear error rather than overwriting the newer value.
+- Route Home, Workspace, Settings and bookmark-history writes through the shared helper. Home now updates only Home-owned layout keys; Settings updates only the visual namespace.
+- Preserve backup restore's full-snapshot semantics but allow only one compare-and-set attempt, so a concurrent edit blocks the restore instead of being silently replaced.
+- No database, schema, RLS, user data, production configuration, DNS or Monitor changes.
+
+### Validation and next action
+- Implementation is committed on the non-production branch. Validation results and the exact-SHA Preview are recorded in Section 72.
+- The follow-up checkpoint in Section 72 supersedes this section's initial pending status.
+
+### Safety
+- Keep all changes on this feature branch and use a dedicated PR.
+- Do not modify `main`, Production, DNS, database schema/RLS, Secrets, or the separate Monitor project.
+
+
+## 72. Verify user-settings concurrent-write protection — 2026-11-21 (America/Los_Angeles)
+
+### Verification results
+- Code commit: `c9e264fdff8145dc95f0966ab9bf293df385bca5`.
+- Targeted Node 22.16.0 tests for the shared writer: **4/4 passed** (revision advancement, preservation of sibling JSONB namespaces after a simulated race, bounded retries, and fail-closed handling).
+- Remote source-contract review: passed. Home, Workspace, Settings, and recent-bookmark history all use the shared writer; no direct application-side `user_settings` update remains outside the adapter.
+- Cloudflare Pages check for the exact full `head_sha` `c9e264fdff8145dc95f0966ab9bf293df385bca5`: `completed / success`; Preview: https://cdf2673a.alaxee-start.pages.dev.
+- GitHub Actions workflow runs: none. The branch commits carry the supported `[skip actions]` marker.
+- The check is Cloudflare's `npm run build` deployment check (strict TypeScript + Vite production build). The full repository `npm test` suite and live Supabase compare-and-set behavior were not run; no production data writes were performed.
+
+### Pull request and next action
+- Draft PR #36: https://github.com/alaxeecc/Alaxee-start/pull/36.
+- Base `main` remains `ac1396179fff7c8bbdb686b46447789bed682aed`; this work remains isolated on `fix/user-settings-layout-concurrency-20261121`.
+- No UI, schema, RLS, production configuration, DNS or Monitor changes.
+- Ready for final review and merge under the owner's previously stated instruction to merge verified work units; keep GitHub Actions skipped.
+
