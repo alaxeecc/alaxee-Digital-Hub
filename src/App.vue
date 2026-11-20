@@ -403,7 +403,7 @@ async function handleSignOut() {
 
     <main v-if="!ready && route.meta.requiresAuth" class="main-content app-startup" role="status" aria-live="polite">
       <section class="startup-card glass-panel">
-        <span class="eyebrow">ALAXEE START</span>
+        <span class="eyebrow">ALAXEE DIGITAL HUB</span>
         <AlaxeeLogo size="large" mark-only />
         <h1>正在恢复你的工作空间</h1>
         <p>正在安全地连接账户并准备个人设置…</p>
@@ -416,7 +416,7 @@ async function handleSignOut() {
     <main v-else class="main-content">
       <RouterView />
     </main>
-    <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
+    <footer class="footer"><span>ALAXEE DIGITAL HUB</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
     <component v-if="commandPaletteComponent" :is="commandPaletteComponent" />
     <component v-if="quickActionModalComponent" :is="quickActionModalComponent" />
     <component v-if="resourceLibraryDrawerComponent" :is="resourceLibraryDrawerComponent" />
