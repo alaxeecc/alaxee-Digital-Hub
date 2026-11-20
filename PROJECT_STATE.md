@@ -1883,3 +1883,30 @@ Keep PR #1 Draft and unmerged pending owner visual acceptance. No merge, `main`,
 ### Current disposition
 - Feature branch remains unmerged; `main` remains unchanged at `d530e2e0244c7d17c05073e91d37570b9a07e475`.
 - Keep the fix on `fix/home-search-focus-after-hydration`. Do not merge, open a PR, trigger Actions, or change Production without separate authorization.
+
+
+## 71. Prevent concurrent user-settings JSONB overwrites — 2026-11-21 (America/Los_Angeles)
+
+### Goal
+Protect independent Home, Workspace, Settings and bookmark-history preferences from overwriting one another when concurrent saves target the same `user_settings.layout` JSONB row.
+
+### Verified starting point and diagnosis
+- Production branch baseline: `main` at `ac1396179fff7c8bbdb686b46447789bed682aed`.
+- Working branch: `fix/user-settings-layout-concurrency-20261121`, created directly from that exact main SHA.
+- Confirmed unconditional read/modify/write paths existed in Home layout saves, Workspace favorites and overview layout, Settings visual preferences, bookmark recent-history tracking, and backup restore.
+- The row already exposes `updated_at`; no new schema column is required for optimistic concurrency control.
+
+### Implementation in progress
+- Add a shared compare-and-set writer: read `layout,updated_at`, apply a namespace transform against the latest layout, and conditionally update using both `user_id` and the observed `updated_at`.
+- Advance `updated_at` explicitly and retry bounded conflicts. A conflict after the retry budget returns a clear error rather than overwriting the newer value.
+- Route Home, Workspace, Settings and bookmark-history writes through the shared helper. Home now updates only Home-owned layout keys; Settings updates only the visual namespace.
+- Preserve backup restore's full-snapshot semantics but allow only one compare-and-set attempt, so a concurrent edit blocks the restore instead of being silently replaced.
+- No database, schema, RLS, user data, production configuration, DNS or Monitor changes.
+
+### Validation and next action
+- Source changes are on the non-production branch; targeted unit tests and exact-branch Cloudflare typecheck/build are pending.
+- Verify the shared writer's conflict/retry behavior, then check the Cloudflare Preview associated with the exact final branch SHA. GitHub Actions must remain untriggered.
+
+### Safety
+- Keep all changes on this feature branch and use a dedicated PR.
+- Do not modify `main`, Production, DNS, database schema/RLS, Secrets, or the separate Monitor project.

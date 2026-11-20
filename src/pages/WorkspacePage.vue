@@ -7,7 +7,7 @@ import {
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useDialogFocus } from '../lib/dialog-focus'
-import { invalidateUserSettings } from '../lib/user-settings'
+import { updateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import { createWorkspacePreferences, pruneWorkspacePreferences, readWorkspacePreferences, recordRecentBookmark, toggleFavoriteBookmark, writeWorkspacePreferences, type WorkspacePreferences } from '../lib/workspace-preferences'
 import {
@@ -148,14 +148,11 @@ function isFavorite(bookmarkId: string) {
 async function saveWorkspacePreferences(next: WorkspacePreferences) {
   if (!user.value) return false
   const currentUserId = user.value.id
-  const { data, error: loadError } = await supabase.from('user_settings').select('layout').eq('user_id', currentUserId).maybeSingle()
-  if (loadError) throw loadError
-  if (!data || user.value?.id !== currentUserId) throw new Error('无法读取当前账户设置，请重新登录后再试。')
-  const nextLayout = writeWorkspacePreferences(data.layout, next)
-  const { data: updated, error: updateError } = await supabase.from('user_settings').update({ layout: nextLayout }).eq('user_id', currentUserId).select('user_id').maybeSingle()
-  if (updateError) throw updateError
-  if (!updated?.user_id || user.value?.id !== currentUserId) throw new Error('云端没有确认保存收藏设置。')
-  invalidateUserSettings(currentUserId)
+  await updateUserSettings(currentUserId, (layout) => {
+    if (user.value?.id !== currentUserId) throw new Error('登录账号发生变化，已停止保存。')
+    return writeWorkspacePreferences(layout, next)
+  })
+  if (user.value?.id !== currentUserId) throw new Error('登录账号发生变化，已停止保存。')
   return true
 }
 
@@ -218,22 +215,14 @@ async function saveDashboardLayout() {
   error.value = ''
   try {
     const currentUserId = user.value.id
-    const { data, error: loadError } = await supabase.from('user_settings')
-      .select('layout').eq('user_id', currentUserId).maybeSingle()
-    if (loadError) throw loadError
-    if (!data || user.value?.id !== currentUserId) {
-      throw new Error('无法读取当前账户设置，请重新登录后再试。')
+    await updateUserSettings(currentUserId, (layout) => {
+      if (user.value?.id !== currentUserId) throw new Error('登录账号发生变化，已停止保存。')
+      return writeWorkspaceDashboard(layout, dashboardDraft.value)
+    })
+    if (user.value?.id !== currentUserId) {
+      throw new Error('登录账号发生变化，已停止保存。')
     }
 
-    const nextLayout = writeWorkspaceDashboard(data.layout, dashboardDraft.value)
-    const { data: updated, error: updateError } = await supabase.from('user_settings')
-      .update({ layout: nextLayout }).eq('user_id', currentUserId).select('user_id').maybeSingle()
-    if (updateError) throw updateError
-    if (!updated?.user_id || user.value?.id !== currentUserId) {
-      throw new Error('云端没有确认保存工作台概览布局。')
-    }
-
-    invalidateUserSettings(currentUserId)
     workspaceDashboard.value = normalizeWorkspaceDashboardLayout(dashboardDraft.value)
     dashboardEditorOpen.value = false
     success.value = '工作台概览布局已保存。'

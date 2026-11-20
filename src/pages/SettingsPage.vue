@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref, shallowRef } from 'vue'
+import { onMounted, ref } from 'vue'
 import { Download, Save, ShieldCheck, Upload, X } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
-import { invalidateUserSettings } from '../lib/user-settings'
+import { updateUserSettings } from '../lib/user-settings'
 import { getCachedStorageSignedUrl } from '../lib/storage-media'
 import { useAuth } from '../stores/auth'
 import { applyAccent, applyTheme, applyVisualPreferences, preloadWallpaperImage, type ThemePreference } from '../lib/theme'
@@ -26,7 +26,6 @@ const theme = ref<ThemePreference>('dark')
 const accent = ref('#7c9cff')
 const searchProvider = ref<SearchProvider>('google')
 const weatherCity = ref('')
-const settingsLayout = shallowRef<unknown>({})
 const visualPreferences = ref<VisualPreferences>(createDefaultVisualPreferences())
 const wallpaperPreviewUrl = ref('')
 const wallpaperFileInput = ref<HTMLInputElement | null>(null)
@@ -252,7 +251,6 @@ async function loadSettings() {
     accent.value = settings.data.accent
     searchProvider.value = settings.data.search_provider
     weatherCity.value = settings.data.weather_city
-    settingsLayout.value = settings.data.layout || {}
     visualPreferences.value = readVisualPreferences(settings.data.layout)
     applyTheme(theme.value)
     applyAccent(accent.value)
@@ -357,27 +355,32 @@ async function saveSettings() {
       if (!await preloadWallpaperImage(wallpaperPreviewAfterSave)) throw new Error('壁纸上传后无法加载预览图片。')
     }
     const visualToSave = { ...visualPreferences.value, wallpaperRef: wallpaperToSave }
-    const nextLayout = writeVisualPreferences(settingsLayout.value, visualToSave) as Json
 
     if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止保存。')
     databaseWriteAttempted = true
-    const results = await Promise.all([
+    const [profileResult, savedSettings, pageResult] = await Promise.all([
       supabase.from('profiles').update({ display_name: displayName.value.trim(), avatar_url: avatarToSave, bio: bio.value.trim() }).eq('user_id', accountId).select('user_id').maybeSingle(),
-      supabase.from('user_settings').update({ theme: theme.value, accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim(), layout: nextLayout }).eq('user_id', accountId).select('user_id').maybeSingle(),
+      updateUserSettings(
+        accountId,
+        (currentLayout) => {
+          if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止保存。')
+          return writeVisualPreferences(currentLayout, visualToSave) as Json
+        },
+        { theme: theme.value, accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim() },
+      ),
       supabase.from('public_pages').update({ is_enabled: publicEnabled.value, display_name: displayName.value.trim(), bio: bio.value.trim(), avatar_url: avatarToSave, public_email: cleanEmail, github_url: cleanGithub }).eq('user_id', accountId).select('user_id').maybeSingle(),
     ])
-    const failed = results.find((result) => result.error)
-    if (failed?.error) throw failed.error
-    const missing = results.find((result) => !result.data?.user_id)
-    if (missing) throw new Error('部分设置没有写入数据库。请刷新页面确认账户资料记录是否完整。')
+    if (profileResult.error) throw profileResult.error
+    if (pageResult.error) throw pageResult.error
+    if (!profileResult.data?.user_id || !savedSettings || !pageResult.data?.user_id) {
+      throw new Error('部分设置没有写入数据库。请刷新页面确认账户资料记录是否完整。')
+    }
     if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止后续操作。')
-    invalidateUserSettings(accountId)
 
     if (uploadedAvatarPath) avatarUrl.value = uploadedAvatarPreviewUrl
     else if (!avatarToSave) avatarUrl.value = ''
     avatarStoredValue.value = avatarToSave
     avatarChangeIntent.value = 'unchanged'
-    settingsLayout.value = nextLayout
     visualPreferences.value = visualToSave
     if (wallpaperPreviewUrl.value.startsWith('blob:')) URL.revokeObjectURL(wallpaperPreviewUrl.value)
     wallpaperPreviewUrl.value = wallpaperPreviewAfterSave
@@ -540,9 +543,21 @@ async function restoreBackup() {
         written = result.data?.length || 0
         failure = result.error?.message || null
       } else if (table === 'user_settings') {
-        const result = await supabase.from('user_settings').update(row as unknown as Database['public']['Tables']['user_settings']['Update']).eq('user_id', accountId).select('user_id')
-        written = result.data?.length || 0
-        failure = result.error?.message || null
+        const settingsRow = row as unknown as Database['public']['Tables']['user_settings']['Update']
+        if (settingsRow.layout === undefined) throw new Error('备份中的个人设置缺少布局数据。')
+        await updateUserSettings(
+          accountId,
+          () => settingsRow.layout as Json,
+          {
+            theme: settingsRow.theme,
+            accent: settingsRow.accent,
+            search_provider: settingsRow.search_provider,
+            weather_city: settingsRow.weather_city,
+          },
+          { maxAttempts: 1 },
+        )
+        written = 1
+        failure = null
       } else {
         const result = await supabase.from('public_pages').update(row as unknown as Database['public']['Tables']['public_pages']['Update']).eq('user_id', accountId).select('user_id')
         written = result.data?.length || 0
@@ -615,8 +630,7 @@ async function restoreBackup() {
       accent.value = String(plan.settings.accent || '#7c9cff')
       searchProvider.value = plan.settings.search_provider as SearchProvider
       weatherCity.value = String(plan.settings.weather_city || '')
-      settingsLayout.value = plan.settings.layout as Json
-      visualPreferences.value = readVisualPreferences(plan.settings.layout)
+        visualPreferences.value = readVisualPreferences(plan.settings.layout)
       applyTheme(theme.value)
       applyAccent(accent.value)
       localStorage.setItem(`alaxee-theme:${accountId}`, theme.value)

@@ -12,7 +12,7 @@ import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferenc
 import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-utils.mjs'
 import { readVisualPreferences, VISUAL_STORAGE_KEY_GUEST } from './lib/visual-preferences.mjs'
 import { getWallpaperStoragePath, isWallpaperStorageReference } from './lib/wallpaper-utils.mjs'
-import { invalidateUserSettings, loadUserSettings } from './lib/user-settings'
+import { loadUserSettings, updateUserSettings } from './lib/user-settings'
 import { getCachedStorageSignedUrl } from './lib/storage-media'
 
 const route = useRoute()
@@ -109,13 +109,11 @@ function onBookmarkVisited(event: Event) {
 
   bookmarkVisitQueue = bookmarkVisitQueue.then(async () => {
     if (user.value?.id !== userId) return
-    const { data, error } = await supabase.from('user_settings').select('layout').eq('user_id', userId).maybeSingle()
-    if (error || user.value?.id !== userId) return
-    const preferences = recordRecentBookmark(readWorkspacePreferences(data?.layout), bookmarkId)
-    const layout = writeWorkspacePreferences(data?.layout, preferences)
-    const { error: updateError } = await supabase.from('user_settings').update({ layout }).eq('user_id', userId)
-    if (updateError) console.warn('Could not save recent bookmark:', updateError.message)
-    else invalidateUserSettings(userId)
+    await updateUserSettings(userId, (layout) => {
+      if (user.value?.id !== userId) throw new Error('登录账号发生变化，已停止保存。')
+      const preferences = recordRecentBookmark(readWorkspacePreferences(layout), bookmarkId)
+      return writeWorkspacePreferences(layout, preferences)
+    })
   }).catch((error) => console.warn('Could not save recent bookmark:', error))
 }
 

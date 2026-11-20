@@ -6,7 +6,7 @@ import {
 } from '@lucide/vue'
 import { supabase } from '../lib/supabase'
 import { useDialogFocus } from '../lib/dialog-focus'
-import { invalidateUserSettings, loadUserSettings } from '../lib/user-settings'
+import { loadUserSettings, updateUserSettings } from '../lib/user-settings'
 import { useAuth } from '../stores/auth'
 import WidgetHost from '../components/widgets/WidgetHost.vue'
 import { getDashboardWidgetDefinition, isDashboardWidgetRegistered } from '../core/modules/registry'
@@ -389,24 +389,39 @@ function handleWorkspaceDataUpdated() {
   void refreshWorkspaceContent()
 }
 
+function mergeHomeLayoutSettings(currentLayout: Json, proposedLayout: Json): Json {
+  const current = currentLayout && typeof currentLayout === 'object' && !Array.isArray(currentLayout)
+    ? { ...currentLayout } as Record<string, Json | undefined>
+    : {}
+  const proposed = proposedLayout && typeof proposedLayout === 'object' && !Array.isArray(proposedLayout)
+    ? proposedLayout as Record<string, Json | undefined>
+    : {}
+  for (const key of ['version', 'activeTemplate', 'layouts', 'template', 'density', 'widgets']) {
+    if (Object.prototype.hasOwnProperty.call(proposed, key)) current[key] = proposed[key]
+  }
+  return current as Json
+}
+
 async function persistSettings(patch: { search_provider?: SearchProvider; weather_city?: string; layout?: Json }) {
   if (!user.value) return false
   const currentUserId = user.value.id
-  const { data, error } = await supabase.from('user_settings')
-    .update(patch)
-    .eq('user_id', currentUserId)
-    .select('user_id')
-    .maybeSingle()
-  if (error) {
-    console.warn('Could not sync preference:', error.message)
+  const { layout: proposedLayout, ...fields } = patch
+  try {
+    await updateUserSettings(
+      currentUserId,
+      (currentLayout) => {
+        if (user.value?.id !== currentUserId) throw new Error('登录账号发生变化，已停止保存。')
+        return proposedLayout === undefined
+          ? currentLayout
+          : mergeHomeLayoutSettings(currentLayout, proposedLayout)
+      },
+      fields,
+    )
+    return user.value?.id === currentUserId
+  } catch (error) {
+    console.warn('Could not sync preference:', error instanceof Error ? error.message : error)
     return false
   }
-  if (!data?.user_id || user.value?.id !== currentUserId) {
-    console.warn('Could not sync preference: no settings row was updated for the current user.')
-    return false
-  }
-  invalidateUserSettings(currentUserId)
-  return true
 }
 
 async function loadWeather(city: string, persist = true) {
