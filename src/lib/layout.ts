@@ -135,9 +135,10 @@ export function normalizeLayout(input: unknown): DashboardLayout {
     [['hero', 7], ['weather', 5], ['search', 12], ['bookmarks', 8], ['workspace', 4]],
     [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 12], ['workspace', 12]],
   ] as const
+  const rawWidgets = raw.widgets
   const untouchedBalancedDefault = template === 'balanced' && density === 'comfortable'
-    && Array.isArray(raw.widgets) && raw.widgets.length === 5
-    && untouchedBalancedProfiles.some((profile) => raw.widgets.every((candidate, index) => {
+    && Array.isArray(rawWidgets) && rawWidgets.length === 5
+    && untouchedBalancedProfiles.some((profile) => rawWidgets.every((candidate, index) => {
       if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return false
       const item = candidate as Record<string, unknown>
       const expected = profile[index]
