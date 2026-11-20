@@ -1910,3 +1910,21 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 ### Safety
 - Keep all changes on this feature branch and use a dedicated PR.
 - Do not modify `main`, Production, DNS, database schema/RLS, Secrets, or the separate Monitor project.
+
+
+## 72. Verify user-settings concurrent-write protection — 2026-11-21 (America/Los_Angeles)
+
+### Verification results
+- Code commit: `c9e264fdff8145dc95f0966ab9bf293df385bca5`.
+- Targeted Node 22.16.0 tests for the shared writer: **4/4 passed** (revision advancement, preservation of sibling JSONB namespaces after a simulated race, bounded retries, and fail-closed handling).
+- Remote source-contract review: passed. Home, Workspace, Settings, and recent-bookmark history all use the shared writer; no direct application-side `user_settings` update remains outside the adapter.
+- Cloudflare Pages check for the exact full `head_sha` `c9e264fdff8145dc95f0966ab9bf293df385bca5`: `completed / success`; Preview: https://cdf2673a.alaxee-start.pages.dev.
+- GitHub Actions workflow runs: none. The branch commits carry the supported `[skip actions]` marker.
+- The check is Cloudflare's `npm run build` deployment check (strict TypeScript + Vite production build). The full repository `npm test` suite and live Supabase compare-and-set behavior were not run; no production data writes were performed.
+
+### Pull request and next action
+- Draft PR #36: https://github.com/alaxeecc/Alaxee-start/pull/36.
+- Base `main` remains `ac1396179fff7c8bbdb686b46447789bed682aed`; this work remains isolated on `fix/user-settings-layout-concurrency-20261121`.
+- No UI, schema, RLS, production configuration, DNS or Monitor changes.
+- Ready for final review and merge under the owner's previously stated instruction to merge verified work units; keep GitHub Actions skipped.
+
