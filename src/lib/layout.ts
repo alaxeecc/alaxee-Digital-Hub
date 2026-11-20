@@ -41,9 +41,9 @@ const templates: Record<LayoutTemplate, TemplateDefinition> = {
   balanced: {
     density: 'comfortable',
     widgets: [
-      { id: 'hero', visible: true, span: 7 },
-      { id: 'weather', visible: true, span: 5 },
       { id: 'search', visible: true, span: 12 },
+      { id: 'hero', visible: true, span: 8 },
+      { id: 'weather', visible: true, span: 4 },
       { id: 'bookmarks', visible: true, span: 8 },
       { id: 'workspace', visible: true, span: 4 },
     ],
@@ -51,8 +51,8 @@ const templates: Record<LayoutTemplate, TemplateDefinition> = {
   minimal: {
     density: 'compact',
     widgets: [
-      { id: 'hero', visible: true, span: 8 },
       { id: 'search', visible: true, span: 12 },
+      { id: 'hero', visible: true, span: 8 },
       { id: 'bookmarks', visible: true, span: 12 },
       { id: 'weather', visible: false, span: 4 },
       { id: 'workspace', visible: false, span: 4 },
@@ -61,9 +61,9 @@ const templates: Record<LayoutTemplate, TemplateDefinition> = {
   dashboard: {
     density: 'comfortable',
     widgets: [
+      { id: 'search', visible: true, span: 12 },
       { id: 'hero', visible: true, span: 6 },
       { id: 'weather', visible: true, span: 6 },
-      { id: 'search', visible: true, span: 12 },
       { id: 'bookmarks', visible: true, span: 8 },
       { id: 'workspace', visible: true, span: 4 },
     ],
@@ -131,17 +131,20 @@ export function normalizeLayout(input: unknown): DashboardLayout {
     : 'balanced'
   const base = createLayout(template)
   const density: DashboardLayout['density'] = raw.density === 'compact' ? 'compact' : 'comfortable'
-  const untouchedLegacyBalanced = template === 'balanced' && density === 'comfortable'
+  const untouchedBalancedProfiles = [
+    [['hero', 7], ['weather', 5], ['search', 12], ['bookmarks', 8], ['workspace', 4]],
+    [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 12], ['workspace', 12]],
+  ] as const
+  const untouchedBalancedDefault = template === 'balanced' && density === 'comfortable'
     && Array.isArray(raw.widgets) && raw.widgets.length === 5
-    && raw.widgets.every((candidate, index) => {
+    && untouchedBalancedProfiles.some((profile) => raw.widgets.every((candidate, index) => {
       if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return false
       const item = candidate as Record<string, unknown>
-      const legacyDefaults = [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 12], ['workspace', 12]] as const
-      const expected = legacyDefaults[index]
+      const expected = profile[index]
       return Boolean(expected) && item.id === expected[0] && item.visible === true && Number(item.span) === expected[1]
-    })
-  // Only the exact untouched original balanced default is migrated.
-  if (untouchedLegacyBalanced) return cloneLayout(base)
+    }))
+  // Migrate only known untouched defaults. Any order, visibility or width edit is user data.
+  if (untouchedBalancedDefault) return cloneLayout(base)
 
   if (!Array.isArray(raw.widgets) || raw.widgets.every((item) => typeof item === 'string')) {
     return { ...base, density, widgets: base.widgets.map((widget) => ({ ...widget })) }

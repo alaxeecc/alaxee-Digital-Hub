@@ -77,8 +77,8 @@ let homeFitCheckRequested = false
 let homeFitDisposed = false
 
 const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
-  hero: 7,
-  weather: 5,
+  hero: 8,
+  weather: 4,
   search: 12,
   bookmarks: 8,
   workspace: 4,
@@ -247,7 +247,7 @@ const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmark
 
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
-  balanced: '首屏简洁，天气与工作台保持可见。推荐日常使用。',
+  balanced: '搜索优先，时间天气并列，常用入口与今日重点一目了然。',
   minimal: '突出时间、搜索和快捷入口，隐藏辅助模块。',
   dashboard: '信息密度更高，适合希望一屏看到更多内容。',
 }
@@ -478,7 +478,8 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
   isLoading: bookmarksLoading.value,
-  services: personalServices.value,
+  services: personalServices.value.slice(0, 3),
+  servicesOverflowCount: Math.max(0, personalServices.value.length - 3),
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
   recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
@@ -720,7 +721,7 @@ onUnmounted(() => {
     :data-home-fit-level="homeFitLevel"
   >
     <div class="home-toolbar">
-      <div class="home-context"><span class="pulse-dot"></span><span>YOUR PERSONAL DIGITAL SPACE</span></div>
+      <div class="home-context"><span class="pulse-dot"></span><span>个人数字空间</span></div>
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
     </div>
 
