@@ -1,0 +1,956 @@
+/* ALAXEE Start — search-first personal launchpad.
+   Home-only materials keep other pages and saved visual presets compatible. */
+#app .app-shell-home {
+  --home-panel: color-mix(in srgb, var(--surface-strong) 92%, transparent);
+  --home-panel-raised: color-mix(in srgb, var(--surface) 94%, transparent);
+  --home-edge: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  --home-lift: 0 12px 30px rgba(5, 12, 32, .12), 0 1px 0 rgba(255,255,255,.045) inset;
+  --home-lift-hover: 0 16px 34px rgba(5, 12, 32, .16), 0 1px 0 rgba(255,255,255,.07) inset;
+  --home-radius: 22px;
+}
+
+#app .app-shell-home > .topbar,
+#app .app-shell-home > .main-content,
+#app .app-shell-home > .footer {
+  width: min(1320px, calc(100% - 48px));
+}
+
+#app .app-shell-home > .topbar {
+  margin-top: 12px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+#app .app-shell-home .home-view {
+  width: 100%;
+  max-width: none;
+  padding: clamp(14px, 2.2vh, 24px) 0 12px;
+  gap: clamp(10px, 1.3vw, 17px);
+}
+
+#app .app-shell-home .home-toolbar {
+  min-height: 34px;
+  align-items: center;
+  gap: 12px;
+}
+
+#app .app-shell-home .home-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+
+#app .app-shell-home .home-toolbar .customize-button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 12px;
+}
+
+#app .app-shell-home .home-layout-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  column-gap: clamp(10px, 1.15vw, 17px);
+  row-gap: clamp(10px, 1.15vw, 16px);
+  align-items: stretch;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget {
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+}
+
+#app .app-shell-home :is(
+  .hero-card,
+  .weather-card,
+  .search-panel,
+  .shortcut-section,
+  .shortcut-card,
+  .personal-service-card,
+  .workspace-teaser,
+  .workspace-focus-item
+) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--home-lift);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget.widget-hero,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-weather {
+  display: flex;
+  min-height: 138px;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget.widget-hero > .widget-host,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-weather > .widget-host,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-weather .widget-host > * {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 138px;
+}
+
+#app .app-shell-home .hero-card,
+#app .app-shell-home .weather-card {
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 138px;
+  border: 1px solid var(--home-edge);
+  border-radius: var(--home-radius);
+  background:
+    radial-gradient(ellipse at 92% 4%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 56%),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface-strong) 96%, transparent), var(--home-panel));
+}
+
+#app .app-shell-home .hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 17px clamp(16px, 2vw, 25px);
+}
+
+#app .app-shell-home .hero-card .hero-copy,
+#app .app-shell-home .hero-card .hero-time-block {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+#app .app-shell-home .hero-card .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+#app .app-shell-home .hero-card .greeting {
+  margin: 8px 0 5px;
+  font-size: clamp(16px, 1.45vw, 20px);
+  line-height: 1.35;
+  letter-spacing: -.035em;
+}
+
+#app .app-shell-home .hero-card .greeting-sub {
+  max-width: 44em;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#app .app-shell-home .hero-card .clock-display {
+  margin: 0;
+  padding-right: .18em;
+  font-size: clamp(42px, 5.2vw, 64px);
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+
+#app .app-shell-home .hero-card .date-line {
+  margin: 7px 0 0;
+  font-size: 11px;
+}
+
+#app .app-shell-home .weather-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 138px;
+  padding: 14px 17px;
+}
+
+#app .app-shell-home .weather-heading {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 4px;
+}
+
+#app .app-shell-home .weather-heading .section-kicker {
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+#app .app-shell-home .weather-main {
+  gap: 9px;
+  margin-top: 4px;
+}
+
+#app .app-shell-home .weather-main strong {
+  font-size: clamp(30px, 3.2vw, 40px);
+}
+
+#app .app-shell-home .weather-current-emoji {
+  font-size: 27px;
+}
+
+#app .app-shell-home .weather-city {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+  margin: 2px 0 0;
+  font-size: 10px;
+}
+
+#app .app-shell-home .weather-details {
+  margin-top: 6px;
+}
+
+#app .app-shell-home .weather-details summary {
+  font-size: 10px;
+}
+
+#app .app-shell-home .weather-placeholder-city {
+  margin-top: 6px;
+}
+
+#app .app-shell-home .search-module {
+  display: grid;
+  grid-template-columns: minmax(190px, .72fr) minmax(0, 1.8fr);
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 34px);
+  min-width: 0;
+  padding: clamp(15px, 1.8vw, 22px) clamp(16px, 2.2vw, 28px);
+  border: 1px solid var(--home-edge);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 58%),
+    linear-gradient(135deg, color-mix(in srgb, var(--surface-strong) 96%, transparent), var(--home-panel));
+  box-shadow: var(--home-lift);
+}
+
+#app .app-shell-home .search-module-heading {
+  min-width: 0;
+}
+
+#app .app-shell-home .search-module-heading .eyebrow {
+  font-size: 10px;
+  letter-spacing: .08em;
+}
+
+#app .app-shell-home .search-module-heading h2 {
+  margin: 7px 0 4px;
+  color: var(--text);
+  font-size: clamp(19px, 2vw, 25px);
+  font-weight: 720;
+  letter-spacing: -.045em;
+}
+
+#app .app-shell-home .search-module-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+#app .app-shell-home .search-panel {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  height: 64px;
+  padding: 0 11px 0 17px;
+  gap: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--surface-strong) 95%, transparent);
+  box-shadow: 0 5px 18px rgba(4, 10, 28, .10), 0 1px 0 rgba(255,255,255,.05) inset;
+}
+
+#app .app-shell-home .search-panel input {
+  font-size: 14px;
+}
+
+#app .app-shell-home .search-panel input::placeholder {
+  opacity: .82;
+}
+
+#app .app-shell-home .search-panel select {
+  max-width: 132px;
+}
+
+#app .app-shell-home .search-submit {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 13px;
+  box-shadow: 0 5px 13px color-mix(in srgb, var(--accent) 24%, transparent);
+  transition: transform .16s ease, filter .16s ease;
+}
+
+#app .app-shell-home .search-submit:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+#app .app-shell-home .search-panel:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 66%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent), var(--home-lift);
+}
+
+#app .app-shell-home .shortcut-widget {
+  display: grid;
+  grid-template-columns: minmax(210px, .82fr) minmax(0, 1.18fr);
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  align-items: start;
+  gap: 10px 22px;
+  min-height: 100%;
+  padding: clamp(14px, 1.45vw, 19px);
+  border: 1px solid var(--home-edge);
+  border-radius: var(--home-radius);
+  background:
+    radial-gradient(ellipse at 4% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 55%),
+    var(--home-panel);
+}
+
+#app .app-shell-home .shortcut-widget:not(:has(.personal-services-block)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#app .app-shell-home .personal-services-block {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  min-width: 0;
+  padding: 1px 18px 0 0;
+  border-right: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+}
+
+#app .app-shell-home .personal-services-heading,
+#app .app-shell-home .personal-services-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+#app .app-shell-home .personal-services-heading h3,
+#app .app-shell-home .shortcut-widget .section-heading h3 {
+  margin: 5px 0 0;
+  font-size: 15px;
+  letter-spacing: -.025em;
+}
+
+#app .app-shell-home .personal-services-actions p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+#app .app-shell-home .personal-services-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 10px;
+}
+
+#app .app-shell-home .personal-service-grid {
+  display: grid;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+#app .app-shell-home .personal-service-card {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 6px 9px;
+  border: 1px solid var(--home-edge);
+  border-radius: 13px;
+  background: var(--home-panel-raised);
+  box-shadow: none;
+}
+
+#app .app-shell-home .personal-service-card:hover,
+#app .app-shell-home .shortcut-card:hover,
+#app .app-shell-home .workspace-focus-item:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--home-edge));
+  box-shadow: var(--home-lift-hover);
+}
+
+#app .app-shell-home .personal-service-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+
+#app .app-shell-home .personal-service-copy strong {
+  font-size: 11px;
+}
+
+#app .app-shell-home .personal-service-copy small {
+  font-size: 9px;
+}
+
+#app .app-shell-home .personal-service-status {
+  padding: 4px 6px;
+  font-size: 9px;
+}
+
+#app .app-shell-home .shortcut-widget > .section-heading,
+#app .app-shell-home .shortcut-widget > .shortcut-grid,
+#app .app-shell-home .shortcut-widget > .shortcut-grid-loading,
+#app .app-shell-home .shortcut-widget > .shortcut-footnote,
+#app .app-shell-home .shortcut-widget > .empty-state {
+  grid-column: 2;
+  min-width: 0;
+}
+
+#app .app-shell-home .shortcut-widget > .section-heading {
+  grid-row: 1;
+  margin: 1px 0 0;
+  align-items: center;
+}
+
+#app .app-shell-home .shortcut-widget > .shortcut-grid,
+#app .app-shell-home .shortcut-widget > .shortcut-grid-loading {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#app .app-shell-home .shortcut-widget > .shortcut-footnote,
+#app .app-shell-home .shortcut-widget > .empty-state {
+  grid-row: 3;
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+#app .app-shell-home .shortcut-widget:not(:has(.personal-services-block)) > .section-heading,
+#app .app-shell-home .shortcut-widget:not(:has(.personal-services-block)) > .shortcut-grid,
+#app .app-shell-home .shortcut-widget:not(:has(.personal-services-block)) > .shortcut-grid-loading,
+#app .app-shell-home .shortcut-widget:not(:has(.personal-services-block)) > .shortcut-footnote,
+#app .app-shell-home .shortcut-widget:not(:has(.personal-services-block)) > .empty-state {
+  grid-column: 1;
+}
+
+#app .app-shell-home .shortcut-widget .shortcut-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 1px solid var(--home-edge);
+  border-radius: 14px;
+  background: var(--home-panel-raised);
+  box-shadow: none;
+}
+
+#app .app-shell-home .shortcut-widget .shortcut-icon {
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+#app .app-shell-home .shortcut-widget .shortcut-title {
+  font-size: 11px;
+}
+
+#app .app-shell-home .shortcut-widget .shortcut-arrow {
+  width: 12px;
+}
+
+#app .app-shell-home .workspace-focus-card {
+  min-height: 100%;
+  padding: clamp(14px, 1.45vw, 19px);
+  border: 1px solid var(--home-edge);
+  border-radius: var(--home-radius);
+  background:
+    radial-gradient(ellipse at 96% 3%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 58%),
+    var(--home-panel);
+}
+
+#app .app-shell-home .workspace-focus-head h3 {
+  margin: 5px 0 3px;
+  font-size: 15px;
+  letter-spacing: -.025em;
+}
+
+#app .app-shell-home .workspace-focus-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#app .app-shell-home .workspace-focus-head .primary-button {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  font-size: 10px;
+}
+
+#app .app-shell-home .workspace-focus-columns {
+  gap: 12px;
+  margin-top: 12px;
+}
+
+#app .app-shell-home .workspace-focus-list > strong {
+  font-size: 10px;
+}
+
+#app .app-shell-home .workspace-focus-item {
+  min-height: 34px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+#app .app-shell-home > .footer {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 1120px) {
+  #app .app-shell-home .shortcut-widget {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #app .app-shell-home .personal-services-block {
+    grid-column: 1;
+    grid-row: auto;
+    padding: 0 0 11px;
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  }
+
+  #app .app-shell-home .shortcut-widget > .section-heading,
+  #app .app-shell-home .shortcut-widget > .shortcut-grid,
+  #app .app-shell-home .shortcut-widget > .shortcut-grid-loading,
+  #app .app-shell-home .shortcut-widget > .shortcut-footnote,
+  #app .app-shell-home .shortcut-widget > .empty-state {
+    grid-column: 1;
+  }
+
+  #app .app-shell-home .shortcut-widget > .section-heading { grid-row: auto; }
+  #app .app-shell-home .shortcut-widget > .shortcut-grid,
+  #app .app-shell-home .shortcut-widget > .shortcut-grid-loading { grid-row: auto; }
+  #app .app-shell-home .shortcut-widget > .shortcut-footnote,
+  #app .app-shell-home .shortcut-widget > .empty-state { grid-row: auto; }
+
+  #app .app-shell-home .personal-service-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  #app .app-shell-home > .topbar,
+  #app .app-shell-home > .main-content,
+  #app .app-shell-home > .footer {
+    width: min(100% - 32px, 760px);
+  }
+
+  #app .app-shell-home .home-view {
+    padding-top: 12px;
+    gap: 11px;
+  }
+
+  #app .app-shell-home .home-layout-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    row-gap: 11px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget {
+    grid-column: span 12 !important;
+  }
+
+  #app .app-shell-home .search-module {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  #app .app-shell-home .search-module-heading h2 {
+    margin-top: 5px;
+    font-size: 21px;
+  }
+
+  #app .app-shell-home .search-panel {
+    height: 58px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  #app .app-shell-home > .topbar {
+    width: calc(100% - 24px);
+    gap: 8px;
+  }
+
+  #app .app-shell-home .top-nav {
+    gap: 2px;
+  }
+
+  #app .app-shell-home .account-area {
+    min-width: auto;
+  }
+
+  #app .app-shell-home > .main-content,
+  #app .app-shell-home > .footer {
+    width: calc(100% - 24px);
+  }
+
+  #app .app-shell-home .hero-card {
+    min-height: 124px;
+    padding: 13px 14px;
+    gap: 8px;
+  }
+
+  #app .app-shell-home .hero-card .clock-display {
+    font-size: clamp(35px, 10vw, 48px);
+  }
+
+  #app .app-shell-home .hero-card .greeting {
+    font-size: 14px;
+  }
+
+  #app .app-shell-home .weather-card {
+    min-height: 116px;
+  }
+
+  #app .app-shell-home .search-panel {
+    gap: 8px;
+    padding-inline: 12px 8px;
+  }
+
+  #app .app-shell-home .search-panel select {
+    max-width: 92px;
+    padding-inline: 7px 18px;
+  }
+
+  #app .app-shell-home .search-panel input {
+    font-size: 12px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #app .app-shell-home .personal-service-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #app .app-shell-home .workspace-focus-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #app .app-shell-home > .footer {
+    font-size: 8px;
+    letter-spacing: .08em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .app-shell-home :is(
+    .hero-card,
+    .weather-card,
+    .search-panel,
+    .shortcut-section,
+    .shortcut-card,
+    .personal-service-card,
+    .workspace-teaser,
+    .workspace-focus-item,
+    .search-submit
+  ) {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* Preserve the existing measured desktop-fit fallback after the Home redesign. */
+@media (min-width: 901px) and (max-height: 860px) {
+  #app .app-shell-home .home-view {
+    padding-top: clamp(6px, .75vh, 8px);
+    padding-bottom: 6px;
+    gap: 8px;
+  }
+
+  #app .app-shell-home .home-layout-grid {
+    row-gap: 7px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .widget-host > *,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .hero-card,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 96px;
+  }
+
+  #app .app-shell-home .search-module {
+    gap: 12px;
+    padding-block: 10px;
+  }
+
+  #app .app-shell-home .search-panel {
+    height: 42px;
+    min-height: 42px;
+  }
+
+  #app .app-shell-home .shortcut-widget {
+    padding-block: 7px 8px;
+    gap: 6px 12px;
+  }
+
+  #app .app-shell-home .personal-service-card {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+
+  #app .app-shell-home .shortcut-widget .shortcut-card {
+    min-height: 44px;
+    padding-block: 6px;
+  }
+
+  #app .app-shell-home .workspace-focus-card {
+    padding-block: 8px;
+  }
+}
+
+@media (min-width: 901px) {
+  #app .app-shell-home .home-view.home-fit-compact {
+    padding-top: clamp(4px, .7vh, 8px);
+    padding-bottom: 4px;
+    gap: clamp(6px, .8vh, 9px);
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid {
+    row-gap: clamp(5px, .65vh, 7px);
+    column-gap: clamp(8px, .8vw, 12px);
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero,
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather,
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather .widget-host > *,
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-hero .hero-card,
+  #app .app-shell-home .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 84px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .hero-card {
+    padding: 8px 11px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .hero-card .clock-display {
+    font-size: clamp(28px, 2.7vw, 32px);
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .hero-card .greeting {
+    font-size: 11px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .weather-card {
+    padding: 6px 8px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .weather-main strong {
+    font-size: 22px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .search-module {
+    gap: 9px 14px;
+    padding: 9px 14px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .search-module-heading h2 {
+    margin-block: 3px;
+    font-size: 16px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .search-module-heading p {
+    font-size: 9px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .search-panel {
+    height: 38px;
+    min-height: 38px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .shortcut-widget {
+    padding: 7px 9px 8px;
+    gap: 6px 12px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .shortcut-widget .section-heading h3,
+  #app .app-shell-home .home-view.home-fit-compact .personal-services-heading h3 {
+    font-size: 12px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .personal-services-block {
+    padding-bottom: 5px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .personal-service-grid,
+  #app .app-shell-home .home-view.home-fit-compact .shortcut-widget .shortcut-grid {
+    gap: 5px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .personal-service-card {
+    min-height: 44px;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 5px 7px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .personal-service-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .shortcut-widget .shortcut-card {
+    min-height: 36px;
+    padding: 4px 7px;
+    gap: 5px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .shortcut-widget .shortcut-icon {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .workspace-focus-card {
+    min-height: 66px;
+    padding: 7px 10px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-compact .workspace-focus-item {
+    min-height: 28px;
+    padding-block: 4px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense {
+    padding-top: 2px;
+    padding-bottom: 3px;
+    gap: 5px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid {
+    row-gap: 4px;
+    column-gap: 7px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero,
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather,
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather .widget-host > *,
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero .hero-card,
+  #app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather .weather-card {
+    min-height: 72px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .hero-card {
+    padding: 6px 9px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .hero-card .clock-display {
+    font-size: clamp(25px, 2.5vw, 28px);
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .hero-card .greeting {
+    font-size: 10px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .weather-card {
+    padding: 5px 7px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .weather-main strong {
+    font-size: 20px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .search-module {
+    gap: 7px 10px;
+    padding: 6px 10px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .search-module-heading h2 {
+    margin-block: 2px;
+    font-size: 14px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .search-module-heading p {
+    font-size: 8px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .search-panel {
+    height: 34px;
+    min-height: 34px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .shortcut-widget {
+    padding: 5px 7px 6px;
+    gap: 4px 9px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .personal-service-grid,
+  #app .app-shell-home .home-view.home-fit-dense .shortcut-widget .shortcut-grid {
+    gap: 4px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .personal-service-card {
+    min-height: 36px;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .personal-service-mark {
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .shortcut-widget .shortcut-card {
+    min-height: 30px;
+    padding: 3px 6px;
+    gap: 4px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .shortcut-widget .shortcut-icon {
+    width: 20px;
+    height: 20px;
+    flex-basis: 20px;
+    border-radius: 7px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .workspace-focus-card {
+    min-height: 56px;
+    padding: 5px 8px;
+  }
+
+  #app .app-shell-home .home-view.home-fit-dense .workspace-focus-item {
+    min-height: 25px;
+    padding-block: 3px;
+  }
+}

@@ -27,7 +27,7 @@ defineProps<{
     <span class="workspace-pointer-aura" aria-hidden="true"></span>
     <div class="workspace-focus-head">
       <div>
-        <span class="eyebrow">YOUR WORKSPACE</span>
+        <span class="eyebrow">个人工作台</span>
         <h3>{{ isLoggedIn ? '今天的重点' : '创建自己的空间' }}</h3>
         <p>{{ isLoggedIn ? `${pendingTodoCount} 项待处理 · ${pinnedNotes.length} 条置顶笔记` : '登录后同步你的书签、待办和私人笔记。' }}</p>
       </div>

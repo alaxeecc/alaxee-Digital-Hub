@@ -111,27 +111,34 @@ function onProviderChange(event: Event) {
 </script>
 
 <template>
-  <form class="search-panel glass-panel" @submit.prevent="submitSearch" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
-    <span class="search-pointer-aura" aria-hidden="true"></span>
-    <Search :size="21" class="search-icon" />
-    <input
-      ref="searchInput"
-      v-model="query"
-      placeholder="搜索网页，或直接输入网址…"
-      aria-label="搜索网页或输入网址"
-    />
-    <select
-      :value="provider"
-      aria-label="搜索引擎"
-      @change="onProviderChange"
-    >
-      <option value="google">Google</option>
-      <option value="bing">Bing</option>
-      <option value="baidu">百度</option>
-      <option value="duckduckgo">DuckDuckGo</option>
-    </select>
-    <button type="submit" class="search-submit" aria-label="搜索">
-      <ArrowUpRight :size="20" />
-    </button>
-  </form>
+  <section class="search-module" aria-labelledby="home-search-heading">
+    <div class="search-module-heading">
+      <span class="eyebrow">快速到达</span>
+      <h2 id="home-search-heading">下一站，去哪里？</h2>
+      <p>搜索网页，或输入网址直接访问。</p>
+    </div>
+    <form class="search-panel glass-panel" @submit.prevent="submitSearch" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
+      <span class="search-pointer-aura" aria-hidden="true"></span>
+      <Search :size="21" class="search-icon" />
+      <input
+        ref="searchInput"
+        v-model="query"
+        placeholder="搜索网页，或直接输入网址…"
+        aria-label="搜索网页或输入网址"
+      />
+      <select
+        :value="provider"
+        aria-label="搜索引擎"
+        @change="onProviderChange"
+      >
+        <option value="google">Google</option>
+        <option value="bing">Bing</option>
+        <option value="baidu">百度</option>
+        <option value="duckduckgo">DuckDuckGo</option>
+      </select>
+      <button type="submit" class="search-submit" aria-label="搜索">
+        <ArrowUpRight :size="20" />
+      </button>
+    </form>
+  </section>
 </template>
