@@ -51,3 +51,11 @@ test('Home uses its lightweight material layer after the shared theme CSS', () =
   assert.match(css, /prefers-reduced-motion:\s*reduce/)
   assert.doesNotMatch(css, /backdrop-filter:\s*blur/)
 })
+
+test('the redesigned Home preserves measured compact and dense desktop fit modes', () => {
+  assert.match(css, /home-view\.home-fit-compact/)
+  assert.match(css, /home-view\.home-fit-dense/)
+  assert.match(css, /home-fit-compact \.search-module-heading h2/)
+  assert.match(css, /home-fit-dense \.home-layout-grid > \.home-widget\.widget-hero/)
+  assert.match(css, /max-height:\s*860px/)
+})
