@@ -18,14 +18,15 @@
 - PR #1 was merged on 2026-11-06. Its former branch `docs/v0.4-architecture-foundation` is not a current integration branch: it has diverged from current `main` (281 commits ahead, 24 behind). Do not write new checkpoints to it.
 - This successor checkpoint is maintained in [Draft PR #39](https://github.com/alaxeecc/alaxee-digital-hub/pull/39) on `docs/project-state-post-rename-20261121`, created from the exact current `main` SHA above. Keep shared checkpoints on this designated branch; do not write routine checkpoints to `main` or unrelated feature branches.
 
-### Production deployment verification
-- GitHub combined commit status query for current `main` SHA `5a353f7682035056b4d78ae8a3e3967b410dfad4`: no status records returned.
-- GitHub Actions workflow-run query for that exact SHA: no workflow runs returned. Actions were intentionally not triggered.
-- Cloudflare's [Git integration documentation](https://developers.cloudflare.com/pages/configuration/git-integration/) describes automatic deployment on pushes to a connected Git repository. Its [Nov 10, 2026 changelog](https://developers.cloudflare.com/changelog/product/pages/) says existing connections were unaffected by that GitHub account/repository-picker change. Neither page explicitly documents this project's repository-slug rename, so the continued operation of this specific Pages connection remains unverified.
-- The most recent verified deployment evidence remains the Preview build for code commit `c9e264f`. No exact-SHA Cloudflare Production deployment result is available in the connected GitHub data.
-- Direct inspection of the Pages production and Preview URLs was not accessible from the current execution environment. Production deployment status is therefore **unverified**, not failed and not successful.
-- Next action: obtain the Cloudflare Pages Production deployment record and confirm its complete deployed commit SHA against the current `main` history. Do not change Cloudflare settings or trigger GitHub Actions to obtain this evidence.
-
+### Cloudflare Pages deployment evidence
+- Current `main` SHA: `5a353f7682035056b4d78ae8a3e3967b410dfad4`. GitHub reports one Cloudflare Pages check run completed with conclusion `success`, but its output is labelled **Preview URL** (`https://98978742.alaxee-start.pages.dev`) and gives the branch alias `docs-project-state-post-rena.alaxee-start.pages.dev`. This is a successful deployment check, but the output does not identify a Production deployment or provide the Production environment's commit; do not treat it as Production confirmation.
+- Digital Hub branding PR #38 latest reviewed head `41324ff2a6f891dcd7f4a97c4ac2a9fcf27fc53e`: Cloudflare Pages Preview **success**, `https://5778be1d.alaxee-start.pages.dev`, branch alias `https://chore-prepare-digital-hub-br.alaxee-start.pages.dev`.
+- This shared checkpoint PR #39 latest reviewed head `b560890efe18f015ea2b9be9514cb7af42029c2b`: Cloudflare Pages Preview **success**, `https://ff16b3d6.alaxee-start.pages.dev`, branch alias `https://docs-project-state-post-rena.alaxee-start.pages.dev`.
+- Desk Display PR #7 is a Windows desktop project and has no Cloudflare Pages Preview check; its PowerShell parser/runtime validation remains a Windows-only requirement.
+- GitHub Actions workflow-run queries for current `main` and the three reviewed PR heads returned no runs; Actions were intentionally not triggered.
+- Cloudflare's [GitHub integration documentation](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/) states that existing repository connections keep building after a repository rename. This confirms connection compatibility, not the current Production deployment.
+- Production deployment status remains **unverified**. The authenticated Cloudflare project dashboard is required to read the Production deployment record and complete commit SHA. No Production deployment or configuration change was made.
+- Next action: compare the Production deployment SHA shown in [Cloudflare Pages project](https://dash.cloudflare.com/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start) against the current `main` SHA above. Do not trigger Actions, force a build, or change Production settings to obtain this evidence.
 ### Safety and scope
 - Keep PR #38 and Desk Display PR #7 Draft until their required validation is complete.
 - No GitHub Actions were triggered. No Cloudflare configuration, Production deployment, custom domain, DNS, Supabase data/schema/RLS, or Monitor runtime was changed.
