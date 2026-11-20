@@ -5,3 +5,4 @@ This file exists only to trigger a non-production Cloudflare Pages Preview witho
 It is outside the Vite application source and is not intended to be merged or deployed to Production.
 
 Verification date: 2026-11-21.
+Deployment trigger: this commit message intentionally contains no CI-skip marker; the branch is outside the GitHub Actions push targets.
