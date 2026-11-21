@@ -43,8 +43,8 @@ const templates: Record<LayoutTemplate, TemplateDefinition> = {
     widgets: [
       { id: 'hero', visible: true, span: 8 },
       { id: 'weather', visible: true, span: 4 },
-      { id: 'bookmarks', visible: true, span: 12 },
       { id: 'search', visible: true, span: 12 },
+      { id: 'bookmarks', visible: true, span: 12 },
       { id: 'workspace', visible: true, span: 12 },
     ],
   },
@@ -132,6 +132,7 @@ export function normalizeLayout(input: unknown): DashboardLayout {
   const base = createLayout(template)
   const density: DashboardLayout['density'] = raw.density === 'compact' ? 'compact' : 'comfortable'
   const untouchedBalancedProfiles = [
+    [['hero', 8], ['weather', 4], ['bookmarks', 12], ['search', 12], ['workspace', 12]],
     [['hero', 7], ['weather', 5], ['search', 12], ['bookmarks', 8], ['workspace', 4]],
     [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 8], ['workspace', 4]],
     [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 12], ['workspace', 12]],

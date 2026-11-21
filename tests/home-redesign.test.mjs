@@ -14,8 +14,8 @@ const [layout, home, search, bookmarks, css, main] = await Promise.all([
 test('the default Home composition opens with time and weather before the central search', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
   assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'weather'"))
-  assert.ok(balanced.indexOf("id: 'weather'") < balanced.indexOf("id: 'bookmarks'"))
-  assert.ok(balanced.indexOf("id: 'bookmarks'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.indexOf("id: 'weather'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'bookmarks'"))
   assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 12"))
   assert.ok(balanced.includes("id: 'workspace', visible: true, span: 12"))
   assert.match(home, /hero: 8,\s*weather: 4/)

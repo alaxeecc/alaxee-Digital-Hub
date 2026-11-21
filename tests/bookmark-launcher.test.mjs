@@ -42,9 +42,9 @@ test('Home starts website, task and note reads in parallel with account settings
   }
 })
 
-test('default Home layout places the website launcher before Search', () => {
+test('default Home layout keeps Search above the full-width website launcher', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
-  assert.ok(balanced.indexOf("id: 'bookmarks'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'bookmarks'"))
   assert.match(balanced, /id: 'bookmarks', visible: true, span: 12/)
 })
 

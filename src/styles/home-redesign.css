@@ -1571,3 +1571,20 @@
   #app .app-shell-home .bookmark-launcher-categories button { transition: none; }
   #app .app-shell-home .bookmark-launcher-skeleton { animation: none; }
 }
+
+
+/* Keep the Home search visible above large bookmark collections and never clip the rest of the page. */
+@media (min-width: 901px) {
+  #app .app-shell.app-shell-home {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  #app .app-shell.app-shell-home > .main-content {
+    flex: 1 0 auto;
+    min-height: 0;
+    overflow: visible;
+  }
+}

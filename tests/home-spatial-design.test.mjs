@@ -30,8 +30,8 @@ test('Home composes a decorative spatial environment around the existing widget 
 test('the spatial composition does not replace saved widget order or span preferences', () => {
   assert.match(layout, /widgets: \[/)
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
-  assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'bookmarks'"))
-  assert.ok(balanced.indexOf("id: 'bookmarks'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'bookmarks'"))
   assert.match(balanced, /id: 'bookmarks', visible: true, span: 12/)
   assert.match(home, /:style="\{ gridColumn: `span \$\{getHomeWidgetSpan\(widget\)\}` \}"/)
   assert.doesNotMatch(spatial, /grid-template-areas\s*:/)
@@ -61,6 +61,11 @@ test('saved websites are a unified searchable launchpad, not split personal-serv
   assert.match(spatial, /\.bookmark-launcher-card \{/)
   assert.match(spatial, /\.bookmark-launcher-search \{/)
   assert.match(workspace, /class="workspace-focus-item/)
+})
+
+test('desktop Home expands with long bookmark collections instead of clipping the page', () => {
+  assert.match(css, /@media \(min-width: 901px\)\s*\{[\s\S]*?#app \.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto[^}]*min-height:\s*100dvh[^}]*overflow:\s*visible/s)
+  assert.match(css, /#app \.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*visible/s)
 })
 
 test('the spatial effects adapt to compact screens and respect reduced motion', () => {
