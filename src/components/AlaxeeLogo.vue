@@ -13,7 +13,7 @@ withDefaults(defineProps<{
     class="alaxee-logo"
     :class="[`alaxee-logo--${size}`, { 'alaxee-logo--mark-only': markOnly }]"
     role="img"
-    aria-label="ALAXEE Start"
+    aria-label="ALAXEE"
   >
     <svg class="alaxee-logo__symbol" viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <defs>
@@ -36,7 +36,6 @@ withDefaults(defineProps<{
     </svg>
     <span v-if="!markOnly" class="alaxee-logo__wordmark">
       <span class="alaxee-logo__ala">ALA</span><span class="alaxee-logo__xee">XEE</span>
-      <span class="alaxee-logo__start">START</span>
     </span>
   </span>
 </template>
@@ -82,24 +81,13 @@ withDefaults(defineProps<{
   color: transparent;
   filter: drop-shadow(0 1px 7px rgba(185, 146, 233, .16));
 }
-.alaxee-logo__start {
-  margin-left: 9px;
-  padding-left: 9px;
-  border-left: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 8px;
-  font-weight: 650;
-  letter-spacing: .24em;
-}
 .alaxee-logo--large { gap: 12px; }
 .alaxee-logo--large .alaxee-logo__symbol { width: 48px; height: 48px; }
 .alaxee-logo--large .alaxee-logo__wordmark { font-size: 14px; }
-.alaxee-logo--large .alaxee-logo__start { font-size: 9px; margin-left: 11px; padding-left: 11px; }
 .alaxee-logo--mark-only .alaxee-logo__symbol { width: 48px; height: 48px; }
 @media (max-width: 900px) {
   .alaxee-logo__symbol { width: 34px; height: 34px; }
   .alaxee-logo__wordmark { font-size: 11px; }
-  .alaxee-logo__start { margin-left: 7px; padding-left: 7px; font-size: 7px; }
 }
 
 .alaxee-logo__orbit {
