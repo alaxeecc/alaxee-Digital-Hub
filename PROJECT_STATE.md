@@ -2189,3 +2189,13 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 - Local Node suite, TypeScript check, Vite build and screenshot review are not run. No visual sign-off is claimed.
 - New commit: `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51` — `[skip actions] feat(workspace): extend Spatial Life to private workspace`. Changed paths: `src/pages/WorkspacePage.vue`, `src/main.ts`, `src/styles/workspace-redesign.css`, `tests/workspace-spatial-design.test.mjs`.
 - Next: record the result of the already-created Cloudflare check once it is available, then review exact-head desktop/mobile Preview rendering. Keep PR #42 Draft. No Actions, main, Production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, legacy site or Desk Display changes.
+
+## Workspace redesign Cloudflare verification unavailable — 2026-11-21
+
+- PR #42 remains open / Draft / unmerged at exact code head `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51`.
+- The previous checkpoint recorded Cloudflare Pages check [#136714749499](https://github.com/alaxeecc/alaxee-digital-hub/runs/136714749499) as `in_progress` for this SHA.
+- The requested single final-result read on the exact commit's check-runs collection returned no check-run matching that ID (the collection was empty). The combined commit status also returned no status entries. The individual check-run endpoint was rejected by the connected GitHub reader as unsupported. No conclusive success or failure result is currently available through the authorized interfaces.
+- The known branch Preview alias and GitHub run page could not be fetched by the available public readers. The earlier immutable Preview URL belongs to the previous code head `cd1946d`, not this Workspace revision, and must not be reused as evidence for `5bd5de9`.
+- No source changes were made in this verification attempt. Therefore the Workspace design extension remains committed but has no confirmed exact-head deployment or rendered visual review. Local Node tests, typecheck and build also remain unexecuted.
+- Next: obtain the completed Cloudflare check result or a newly exposed exact-SHA Preview through an authorized no-cost path. Do not trigger GitHub Actions, retry/poll the missing run repeatedly, use paid browser credits, or modify more page visuals before the current Workspace revision can be previewed.
+- PR #42 stays Draft. No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or Desk Display changes.
