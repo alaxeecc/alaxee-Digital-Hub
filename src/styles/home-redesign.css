@@ -1347,15 +1347,16 @@
   border-color: color-mix(in srgb, var(--accent) 48%, var(--space-line));
 }
 #app .app-shell-home .bookmark-launcher-tools {
-  align-items: flex-start;
-  flex-direction: column;
+  align-items: center;
+  flex-direction: row;
   gap: 10px;
 }
 #app .app-shell-home .bookmark-launcher-search {
   display: flex;
   align-items: center;
   gap: 9px;
-  width: min(100%, 390px);
+  flex: 0 1 340px;
+  width: min(100%, 340px);
   min-height: 39px;
   padding: 0 12px;
   border: 1px solid var(--space-line-soft);
@@ -1381,10 +1382,14 @@
 #app .app-shell-home .bookmark-launcher-categories {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
   max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+#app .app-shell-home .bookmark-launcher-categories::-webkit-scrollbar { display: none; }
 #app .app-shell-home .bookmark-launcher-categories button {
   min-height: 28px;
   padding: 5px 10px;
@@ -1496,6 +1501,7 @@
   font-size: 11px;
 }
 #app .app-shell-home .bookmark-launcher-empty p { margin: 0; }
+#app .app-shell-home .bookmark-launcher-all,
 #app .app-shell-home .bookmark-launcher-empty button,
 #app .app-shell-home .bookmark-launcher-empty a {
   display: inline-flex;
@@ -1529,8 +1535,8 @@
 @keyframes bookmark-launcher-shimmer {
   to { background-position: -220% 0; }
 }
-@media (max-width: 1100px) {
-  #app .app-shell-home .bookmark-launcher-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 901px) and (max-width: 1100px) {
+  #app .app-shell-home .bookmark-launcher-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
   #app .app-shell-home .bookmark-launcher-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1547,7 +1553,9 @@
     gap: 10px;
   }
   #app .app-shell-home .bookmark-launcher-actions { width: 100%; justify-content: flex-start; }
-  #app .app-shell-home .bookmark-launcher-search { width: 100%; }
+  #app .app-shell-home .bookmark-launcher-tools { align-items: stretch; flex-direction: column; }
+  #app .app-shell-home .bookmark-launcher-search { flex-basis: auto; width: 100%; }
+  #app .app-shell-home .bookmark-launcher-categories { width: 100%; }
   #app .app-shell-home .bookmark-launcher-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   #app .app-shell-home .bookmark-launcher-card {
     grid-template-columns: 34px minmax(0, 1fr);
@@ -1573,18 +1581,47 @@
 }
 
 
-/* Keep the Home search visible above large bookmark collections and never clip the rest of the page. */
-@media (min-width: 901px) {
-  #app .app-shell.app-shell-home {
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    overflow: visible;
-  }
 
-  #app .app-shell.app-shell-home > .main-content {
-    flex: 1 0 auto;
-    min-height: 0;
-    overflow: visible;
+/* One-screen Home: keep the most useful site shortcuts visible and leave the full library in Workspace. */
+@media (min-width: 901px) {
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher {
+    gap: 8px;
+    padding: 12px 15px;
+    border-radius: 19px;
   }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-intro h3 { margin: 2px 0; font-size: 17px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-intro p { font-size: 9px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-add-site,
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-manage-link { min-height: 29px; padding: 5px 10px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-search { min-height: 31px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-categories button { min-height: 25px; padding: 4px 8px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-grid { gap: 6px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-card { min-height: 54px; padding: 7px 9px; grid-template-columns: 32px minmax(0, 1fr) 12px; gap: 7px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-icon { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+  #app .app-shell-home .home-view.home-fit-compact .bookmark-launcher-footer { padding-top: 5px; }
+
+  #app .app-shell-home .home-view.home-fit-dense .search-module {
+    min-height: 122px;
+    gap: 8px;
+    padding-block: 3px;
+  }
+  #app .app-shell-home .home-view.home-fit-dense .search-module-heading h2 { margin: 4px 0 3px; font-size: 21px; }
+  #app .app-shell-home .home-view.home-fit-dense .search-module-heading p { font-size: 10px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher {
+    gap: 5px;
+    padding: 8px 12px;
+    border-radius: 16px;
+  }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-intro h3 { margin: 0; font-size: 15px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-intro p { display: none; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-add-site,
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-manage-link { min-height: 25px; padding: 4px 8px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-search { min-height: 27px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-categories button { min-height: 22px; padding: 3px 7px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-grid { gap: 5px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-card { min-height: 46px; padding: 5px 7px; grid-template-columns: 27px minmax(0, 1fr) 10px; gap: 6px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-icon { width: 27px; height: 27px; border-radius: 8px; font-size: 13px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-copy strong { font-size: 10px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-copy small { font-size: 8px; }
+  #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-footer { gap: 4px 8px; padding-top: 4px; font-size: 8px; }
 }

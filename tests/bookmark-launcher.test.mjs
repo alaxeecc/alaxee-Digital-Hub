@@ -24,6 +24,10 @@ test('website launcher supports search, categories, direct add and workspace man
   assert.match(widget, /action: 'add-bookmark'/)
   assert.match(widget, /to="\/workspace"/)
   assert.match(widget, /@click="emit\('visit', item\.id\)"/)
+  assert.match(widget, /const homePreviewLimit = 4/)
+  assert.match(widget, /previewItems = computed\(\(\) => filteredItems\.value\.slice\(0, homePreviewLimit\)\)/)
+  assert.match(widget, /v-for="item in previewItems"/)
+  assert.match(widget, /to="\/workspace" class="bookmark-launcher-all"/)
 })
 
 test('website launcher no longer splits a legacy category into a second directory', () => {

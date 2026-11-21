@@ -2,14 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [layout, home, search, bookmarks, css, main] = await Promise.all([
+const [layout, home, search, bookmarks, css, main, layoutCss] = await Promise.all([
   readFile(new URL('../src/lib/layout.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/modules/core/search/SearchWidget.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/modules/workspace/bookmarks/BookmarksWidget.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/styles/home-redesign.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/main.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
 ])
+
+test('desktop Home stays locked to one viewport while mobile Home keeps natural page flow', () => {
+  assert.match(layoutCss, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*100vh[^}]*height:\s*100dvh[^}]*overflow:\s*hidden/s)
+  assert.match(layoutCss, /\.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*hidden/s)
+  assert.doesNotMatch(css, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto/s)
+})
 
 test('the default Home composition opens with time and weather before the central search', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
@@ -62,4 +69,7 @@ test('the redesigned Home preserves measured compact and dense desktop fit modes
   assert.match(css, /home-fit-compact \.search-module-heading h2/)
   assert.match(css, /home-fit-dense \.home-layout-grid > \.home-widget\.widget-hero/)
   assert.match(css, /home-view\.home-fit-dense[^}]*min-height:\s*118px/s)
+  assert.match(css, /home-fit-compact \.bookmark-launcher-card[^}]*min-height:\s*54px/s)
+  assert.match(css, /home-fit-dense \.bookmark-launcher-card[^}]*min-height:\s*46px/s)
+  assert.match(css, /home-fit-dense \.search-module[^}]*min-height:\s*122px/s)
 })

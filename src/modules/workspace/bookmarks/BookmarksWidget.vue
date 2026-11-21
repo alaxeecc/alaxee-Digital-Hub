@@ -36,6 +36,8 @@ const filteredItems = computed(() => {
     return matchesCategory && matchesQuery
   })
 })
+const homePreviewLimit = 4
+const previewItems = computed(() => filteredItems.value.slice(0, homePreviewLimit))
 watch(categories, (available) => {
   if (!available.includes(activeCategory.value)) activeCategory.value = '全部'
 })
@@ -87,11 +89,11 @@ function getDomain(value: string) {
     </div>
 
     <div v-if="isLoading" class="bookmark-launcher-grid bookmark-launcher-loading" aria-label="正在加载网站收藏" aria-busy="true">
-      <span v-for="index in 8" :key="index" class="bookmark-launcher-skeleton"></span>
+      <span v-for="index in 4" :key="index" class="bookmark-launcher-skeleton"></span>
     </div>
     <div v-else-if="filteredItems.length" class="bookmark-launcher-grid">
       <a
-        v-for="item in filteredItems"
+        v-for="item in previewItems"
         :key="item.id"
         class="bookmark-launcher-card"
         :href="item.url"
@@ -120,8 +122,8 @@ function getDomain(value: string) {
     </div>
 
     <footer v-if="isLoggedIn && items.length" class="bookmark-launcher-footer">
-      <span>{{ filteredItems.length }} / {{ items.length }} 个网站</span>
-      <span>星标优先 · 最近访问自动靠前</span>
+      <span>{{ filteredItems.length > previewItems.length ? `主页显示 ${previewItems.length} 个精选 · 共 ${filteredItems.length} 个匹配` : `已显示全部 ${filteredItems.length} 个匹配网站` }}</span>
+      <RouterLink to="/workspace" class="bookmark-launcher-all">查看全部 <ArrowUpRight :size="13" /></RouterLink>
     </footer>
   </section>
 </template>
