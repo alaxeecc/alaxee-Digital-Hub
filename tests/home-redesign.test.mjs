@@ -45,7 +45,7 @@ test('guest shortcuts are not described as empty while sample shortcuts are rend
 test('Home uses its lightweight material layer after the shared theme CSS', () => {
   assert.ok(main.indexOf("./styles/visual-materials.css") < main.indexOf("./styles/home-redesign.css"))
   assert.match(css, /backdrop-filter:\s*none/)
-  assert.match(css, /grid-template-columns:\s*minmax\(190px, \.72fr\) minmax\(0, 1\.8fr\)/)
+  assert.match(css, /grid-template-columns:\s*minmax\(190px, \.76fr\) minmax\(0, 1\.24fr\)/)
   assert.match(css, /@media \(max-width: 900px\)/)
   assert.match(css, /@media \(max-width: 600px\)/)
   assert.match(css, /prefers-reduced-motion:\s*reduce/)
@@ -57,5 +57,5 @@ test('the redesigned Home preserves measured compact and dense desktop fit modes
   assert.match(css, /home-view\.home-fit-dense/)
   assert.match(css, /home-fit-compact \.search-module-heading h2/)
   assert.match(css, /home-fit-dense \.home-layout-grid > \.home-widget\.widget-hero/)
-  assert.match(css, /max-height:\s*860px/)
+  assert.match(css, /home-view\.home-fit-dense[^}]*min-height:\s*118px/s)
 })
