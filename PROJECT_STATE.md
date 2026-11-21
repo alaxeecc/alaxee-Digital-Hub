@@ -2199,3 +2199,15 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 - No source changes were made in this verification attempt. Therefore the Workspace design extension remains committed but has no confirmed exact-head deployment or rendered visual review. Local Node tests, typecheck and build also remain unexecuted.
 - Next: obtain the completed Cloudflare check result or a newly exposed exact-SHA Preview through an authorized no-cost path. Do not trigger GitHub Actions, retry/poll the missing run repeatedly, use paid browser credits, or modify more page visuals before the current Workspace revision can be previewed.
 - PR #42 stays Draft. No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or Desk Display changes.
+
+
+## Secondary routes — Spatial Life extension — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; current feature head: `5656df845f6dfef3c89d24c25235848ab70c6011`.
+- Exact preceding Workspace head `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51` has a Cloudflare Pages bot confirmation of successful deployment and immutable Preview: https://fd17d63e.alaxee-start.pages.dev.
+- Extended Spatial Life to Settings, Auth and Public Profile using route-scoped classes and new `src/styles/secondary-pages-redesign.css`. Settings receives an environmental header, updated navigation, shared work surfaces and refinements for visual presets, wallpaper, backup and responsive controls. Auth gets an atmospheric sign-in card; public profiles get an editorial identity layout and responsive quick links.
+- Existing Settings sections and save flow, Auth submit/reset behavior, Public profile/bookmark RPCs and their data fields were retained. Added `tests/secondary-pages-spatial-design.test.mjs`.
+- Exact-head remote source readback passed seven assertions: route scope, six Settings sections, Auth handlers, public RPCs, import order, regression coverage and balanced CSS braces. These are source-contract checks only; Node suite, TypeScript, independent Vite build and browser screenshot review were not run. No visual sign-off is claimed.
+- New code commit: `5656df845f6dfef3c89d24c25235848ab70c6011` — `feat(ui): extend Spatial Life to secondary routes [skip actions]`. Changed paths: Settings/Auth/Public pages, `src/main.ts`, new secondary-pages stylesheet and targeted regression test.
+- Cloudflare Preview result for new exact head `5656df845f6dfef3c89d24c25235848ab70c6011` is pending; do not infer it from the prior SHA's Preview.
+- Keep PR #42 Draft. No GitHub Actions, main, merge, Production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, legacy site, ALAXEE Start legacy project or Desk Display/Monitor changes.
