@@ -25,6 +25,8 @@ test('Home composes a decorative spatial environment around the existing widget 
 
 test('the spatial composition does not replace saved widget order or span preferences', () => {
   assert.match(layout, /widgets: \[/)
+  const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
+  assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'search'"))
   assert.match(home, /:style="\{ gridColumn: `span \$\{getHomeWidgetSpan\(widget\)\}` \}"/)
   assert.doesNotMatch(spatial, /grid-template-areas\s*:/)
   assert.match(spatial, /grid-auto-flow: row;/)
