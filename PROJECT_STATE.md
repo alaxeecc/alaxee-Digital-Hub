@@ -2012,3 +2012,16 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 
 ### Next action
 Verify the Cloudflare Pages Preview for the exact PR #40 head and review desktop/mobile rendering before additional visual adjustments.
+
+
+## Cloudflare Preview diagnosis — PR #40 — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 current head remains `9dd73cceed73d502d02d4c91f5b5218ee5a59822`, open / Draft.
+- Cloudflare Pages Check Run `136667235057` for runtime CSS commit `57b077f82b2c40a2d8b79748aa0c3193b6c48aed` completed successfully. Immutable Preview: https://6fb2ec35.alaxee-start.pages.dev.
+- Cloudflare Pages Check Run `136667577037` for the current PR head `9dd73cceed73d502d02d4c91f5b5218ee5a59822` completed with conclusion `failure`. It reports no annotations and no Preview URL. Cloudflare log link: https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start/70fcfcc5-880d-4f6f-b7a8-bb80bd419795.
+- GitHub compare confirms exactly one commit and one changed file between the successful runtime commit and failed PR head: `tests/home-redesign.test.mjs` (+14 lines, 0 deletions). The deployed Preview contains the same runtime CSS as current PR #40, but its deployment SHA is the earlier runtime commit, not the final PR head.
+- The Preview can be used to inspect the CSS effect. This session could not access the rendered page via the web fetch path and has no affordable authenticated browser session; no visual review is claimed. TinyFish wallet balance is negative; no top-up or paid browser run was attempted.
+- No GitHub Actions were triggered. PR #40 remains Draft. No Production or Cloudflare settings were changed.
+
+### Next action
+Inspect the exact Cloudflare failure log for PR head `9dd73cceed73d502d02d4c91f5b5218ee5a59822`; separately obtain owner visual review of the deployed runtime Preview before making additional visual changes.
