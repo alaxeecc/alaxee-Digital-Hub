@@ -2177,3 +2177,15 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 - PR description was updated with exact check run, Preview URL, root-cause repair and validation limits.
 - Next: obtain a real desktop/mobile screenshot of the immutable Preview through an already-authorized, zero-cost browser path; do not pay for browser credits or trigger workflows. Keep PR #42 Draft.
 - No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
+
+## Authenticated Workspace Spatial Life extension — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; exact code head: `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51`.
+- Owner feedback on the Home Preview: the visual direction is a substantial improvement, but authenticated Workspace still looked unchanged and some layout appeared incorrect. This work extends the spatial design language to `WorkspacePage.vue` and addresses source-confirmed layout risks.
+- Added Home-independent `src/styles/workspace-redesign.css`, loaded after Home styling. Workspace now has a private-space hero, a unified metrics rail, a bookmark library, paired task/note areas and a quieter settings footer. All selectors are scoped under `.workspace-view-spatial`.
+- Corrected a grid contract mismatch: Workspace dashboard widths are persisted as 3 / 6 / 12, but the old `.workspace-overview` used four columns. The new 12-track grid honors those spans. Mobile metrics switch to two readable columns; Cloudflare analytics receives a full row. Todo and Notes lists use page flow rather than nested vertical scrolling. Long titles/URLs/note text have safe wrapping.
+- Added `tests/workspace-spatial-design.test.mjs` with four source-contract test cases. Twelve targeted remote source checks passed: scoped page composition, saved dynamic widths, 12-track CSS, mobile behavior, no nested task/note scrolling, import order, long-text wrapping, braces and comment header.
+- Cloudflare Pages Check [#136714749499](https://github.com/alaxeecc/alaxee-digital-hub/runs/136714749499) was observed `in_progress` for exact SHA `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51`. Do not poll repeatedly or retrigger; Preview URL/final result remain pending.
+- Local Node suite, TypeScript check, Vite build and screenshot review are not run. No visual sign-off is claimed.
+- New commit: `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51` — `[skip actions] feat(workspace): extend Spatial Life to private workspace`. Changed paths: `src/pages/WorkspacePage.vue`, `src/main.ts`, `src/styles/workspace-redesign.css`, `tests/workspace-spatial-design.test.mjs`.
+- Next: record the result of the already-created Cloudflare check once it is available, then review exact-head desktop/mobile Preview rendering. Keep PR #42 Draft. No Actions, main, Production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, legacy site or Desk Display changes.
