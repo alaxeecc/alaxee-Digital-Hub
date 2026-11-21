@@ -47,3 +47,11 @@ test('desktop Home fit levels reclaim outer vertical space and very short screen
   assert.match(homeStyles, /home-view\.home-view-spatial\.home-fit-dense\s*\{[^}]*padding-top:[^}]*gap:/)
   assert.match(homeStyles, /@media \(min-width: 901px\) and \(max-height: 680px\)[\s\S]*?overflow: visible;/)
 })
+
+
+test('Home retains all content when dense fit still exceeds the viewport', () => {
+  assert.match(homePage, /const homeFitScrollFallback = ref\(false\)/)
+  assert.match(homePage, /if \(homeFitLevel\.value >= 2\)\s*\{\s*homeFitScrollFallback\.value = true/)
+  assert.match(homePage, /'home-fit-scroll': homeFitScrollFallback/)
+  assert.match(css, /home-view\.home-view-spatial\.home-fit-scroll\s*\{[^}]*overflow-y:\s*auto;[^}]*overscroll-behavior-y:\s*contain;/)
+})

@@ -1816,3 +1816,14 @@
     overflow: visible;
   }
 }
+
+
+/* Last-resort Home content scroll prevents clipping when dense layout still exceeds the viewport. */
+@media (min-width: 901px) and (min-height: 681px) {
+  #app .app-shell-home > .main-content > .home-view.home-view-spatial.home-fit-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+}

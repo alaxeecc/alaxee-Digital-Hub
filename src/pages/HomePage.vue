@@ -60,6 +60,7 @@ const draftLayoutProfiles = ref<DashboardLayoutSettings>(createLayoutSettings())
 const draggedWidgetId = ref<WidgetId | null>(null)
 const homeViewRef = ref<HTMLElement | null>(null)
 const homeFitLevel = ref(0)
+const homeFitScrollFallback = ref(false)
 let homeFitObserver: ResizeObserver | null = null
 let homeFitMutationObserver: MutationObserver | null = null
 let homeFitFrame: number | null = null
@@ -95,13 +96,25 @@ function measureHomeFit() {
     homeFitDisposed
     || !homeElement
     || window.innerWidth <= 900
-    || homeFitLevel.value >= 2
-    || homeElement.scrollHeight <= homeElement.clientHeight + 1
   ) {
     finishHomeFitCheck()
     return
   }
 
+  const hasOverflow = homeElement.scrollHeight > homeElement.clientHeight + 1
+  if (!hasOverflow) {
+    homeFitScrollFallback.value = false
+    finishHomeFitCheck()
+    return
+  }
+
+  if (homeFitLevel.value >= 2) {
+    homeFitScrollFallback.value = true
+    finishHomeFitCheck()
+    return
+  }
+
+  homeFitScrollFallback.value = false
   homeFitLevel.value += 1
   void nextTick(() => {
     if (homeFitDisposed) return
@@ -129,6 +142,7 @@ function scheduleHomeFitCheck() {
 
 function handleHomeViewportResize() {
   homeFitLevel.value = 0
+  homeFitScrollFallback.value = false
   scheduleHomeFitCheck()
 }
 
@@ -699,7 +713,7 @@ onUnmounted(() => {
     :data-home-template="layout.template"
     :class="[
       `density-${layout.density}`,
-      { 'home-fit-compact': homeFitLevel > 0, 'home-fit-dense': homeFitLevel > 1 },
+      { 'home-fit-compact': homeFitLevel > 0, 'home-fit-dense': homeFitLevel > 1, 'home-fit-scroll': homeFitScrollFallback },
     ]"
     :data-home-fit-level="homeFitLevel"
   >
