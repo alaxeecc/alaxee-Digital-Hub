@@ -107,7 +107,6 @@ const completedTodoCount = computed(() => todos.value.filter((todo) => todo.is_c
 const pendingTodoCount = computed(() => todos.value.length - completedTodoCount.value)
 const todoCompletionRate = computed(() => todos.value.length ? Math.round((completedTodoCount.value / todos.value.length) * 100) : 0)
 const favoriteBookmarks = computed(() => bookmarks.value.filter((item) => workspacePreferences.value.favoriteBookmarkIds.includes(item.id)))
-const recentBookmarks = computed(() => workspacePreferences.value.recentBookmarks.map((recent) => bookmarks.value.find((item) => item.id === recent.id)).filter((item): item is Bookmark => item !== undefined && !workspacePreferences.value.favoriteBookmarkIds.includes(item.id)).slice(0, 6))
 
 function emptyBookmarkForm(): BookmarkForm {
   return { title: '', url: '', icon: '↗', category: '常用', is_public: false }
