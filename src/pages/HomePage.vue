@@ -745,7 +745,7 @@ onUnmounted(() => {
       <span class="home-scene__spark home-scene__spark--two"></span>
     </div>
     <div class="home-toolbar">
-      <div class="home-context"><span class="home-context-index">01</span><span class="pulse-dot"></span><span>你的个人数字环境</span></div>
+      <div class="home-context"><span class="pulse-dot"></span><span>你的个人数字环境</span></div>
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义空间</button>
     </div>
 
