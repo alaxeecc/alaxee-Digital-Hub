@@ -4,13 +4,10 @@
 
 > This is the newest checkpoint and supersedes older branch, PR, repository-name, and deployment values below. Historical sections remain intact as historical evidence.
 
-### Home visual redesign — Mineral Night Preview checkpoint
-- Active work: [Draft PR #40 — Home visual identity redesign](https://github.com/alaxeecc/alaxee-digital-hub/pull/40), branch `feat/home-visual-refinement-20261121`, exact head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`; PR remains open, Draft and unmerged.
-- Scope: only `src/styles/home-redesign.css` and `tests/home-redesign.test.mjs`. Home moves from the prior blue/purple treatment to a distinct pine/teal, copper-gold and jade palette, with a warm-stone/jade light theme and Home-specific ambient backdrop when the default Nebula preset is active without a personal wallpaper.
-- Exact-head Cloudflare Pages check [#136676527496](https://github.com/alaxeecc/alaxee-digital-hub/runs/136676527496): **success**; immutable Preview https://674ee5d2.alaxee-start.pages.dev; branch alias https://feat-home-visual-refinement.alaxee-start.pages.dev.
-- Verified: exact remote source read-back; targeted static source assertions; Cloudflare Preview deployment success. Not verified: Node test suite, TypeScript/build, Playwright/Virtual QA, browser screenshot review, and owner visual acceptance.
-- GitHub Actions were not triggered. No production, DNS, Cloudflare settings, data/schema/RLS, legacy site, or Desk Display changes. No Monitor changes.
-- Next action: inspect the exact deployed Preview visually before any further speculative styling; keep PR #40 Draft until the required review and acceptance are complete.
+### Home visual work — parked
+- [Draft PR #40 — Home visual identity redesign](https://github.com/alaxeecc/alaxee-digital-hub/pull/40) remains open, Draft and unmerged on `feat/home-visual-refinement-20261121`, head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`.
+- Owner direction (2026-11-21): the Mineral Night palette/layout pass did not solve the underlying design concern. Stop all incremental visual changes; do not continue editing or merge PR #40.
+- No further visual work is scheduled unless the owner explicitly reopens that goal.
 
 > Last checked: 2026-11-21 01:20 UTC.
 ### Home startup performance — parallel data hydration
@@ -19,7 +16,11 @@
 - `HomePage.vue` now starts user-scoped bookmarks, todos and notes requests before awaiting the independent `user_settings` read. Weather still waits for restored `weather_city`. Existing account/request sequence guards and per-module loading states remain unchanged.
 - Changed only `src/pages/HomePage.vue` and `tests/home-progressive-loading.test.mjs`. Six targeted source/contract checks passed against the exact head. Node tests and local TypeScript/build remain unrun.
 - Cloudflare Pages Preview for PR #41 exact head `9360336602d4103a0ee444aaafc88c8c8f9e53d6`: **success**, check [#136680107262](https://github.com/alaxeecc/alaxee-digital-hub/runs/136680107262); immutable Preview https://8536e9ab.alaxee-start.pages.dev; branch alias https://perf-home-startup-parallel-h.alaxee-start.pages.dev. GitHub Actions workflow query for this SHA returned no runs. No visual, auth, data format, database/schema/RLS, Storage, Production, DNS, legacy site, Desk Display or Monitor changes.
-- Next action: inspect the existing Home startup performance baseline work (PR #14) and determine the lowest-risk way to collect real browser timing for this exact Preview without GitHub Actions or paid services; do not infer runtime gains from source inspection.
+### Browser measurement findings — 2026-11-21
+- Existing `e2e/startup-performance.spec.ts` and the `qa-startup-performance` Playwright project are already present on current `main` and PR #41. The current spec collects five fresh 1440×900 contexts, but explicitly uses empty cookies/origins; it measures unauthenticated guest rendering and wallpaper frame samples. It does **not** exercise signed-in `loadPersonalSettings()` or the bookmarks/todos/notes hydration optimized by PR #41.
+- Historical reference only: PR #14's Virtual QA run [#42418901744](https://github.com/alaxeecc/alaxee-digital-hub/actions/runs/42418901744) executed an older one-sample guest-startup test against PR #14 head `28198c48615000484b4d0de5fa74ab0412bec244` and Preview https://b81349a6.alaxee-start.pages.dev. Its log recorded Home's first widget visible at **502 ms**, DOMContentLoaded at **307.7 ms**, First Paint at **272 ms**, 9 script resources / **48,665 bytes** transferred, one **52 ms** Long Task and zero page errors; First Contentful Paint was null. The startup test itself passed, but the overall Virtual QA job failed on a separate quick-action overlay test and artifact upload hit storage quota. This old single run is not a baseline for PR #41 and must not be presented as a before/after result.
+- PR #41's exact Preview remains deployed successfully at https://8536e9ab.alaxee-start.pages.dev for head `9360336602d4103a0ee444aaafc88c8c8f9e53d6`, but no browser timing has been recorded for it. The exact-SHA GitHub Actions query returned no runs; Actions were not triggered. The available free page-reader cannot access the Preview, and the local execution container cannot resolve GitHub to obtain the repository/dependencies. No paid browser service was used.
+- Required next validation: add or adapt a **signed-in, read-only** Playwright measurement for the `user_settings`, `bookmarks`, `todos` and `notes` request/response timeline, then compare five fresh contexts against both base-main and exact PR #41 Previews in the same Chromium environment. Until that target-specific comparison runs, claim no measured performance gain.
 
 > Last checked: 2026-11-21 01:25 UTC.
 ### Canonical repository identity
