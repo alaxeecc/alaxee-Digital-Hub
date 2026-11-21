@@ -4,6 +4,15 @@
 
 > This is the newest checkpoint and supersedes older branch, PR, repository-name, and deployment values below. Historical sections remain intact as historical evidence.
 
+### Home visual redesign — Mineral Night Preview checkpoint
+- Active work: [Draft PR #40 — Home visual identity redesign](https://github.com/alaxeecc/alaxee-digital-hub/pull/40), branch `feat/home-visual-refinement-20261121`, exact head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`; PR remains open, Draft and unmerged.
+- Scope: only `src/styles/home-redesign.css` and `tests/home-redesign.test.mjs`. Home moves from the prior blue/purple treatment to a distinct pine/teal, copper-gold and jade palette, with a warm-stone/jade light theme and Home-specific ambient backdrop when the default Nebula preset is active without a personal wallpaper.
+- Exact-head Cloudflare Pages check [#136676527496](https://github.com/alaxeecc/alaxee-digital-hub/runs/136676527496): **success**; immutable Preview https://674ee5d2.alaxee-start.pages.dev; branch alias https://feat-home-visual-refinement.alaxee-start.pages.dev.
+- Verified: exact remote source read-back; targeted static source assertions; Cloudflare Preview deployment success. Not verified: Node test suite, TypeScript/build, Playwright/Virtual QA, browser screenshot review, and owner visual acceptance.
+- GitHub Actions were not triggered. No production, DNS, Cloudflare settings, data/schema/RLS, legacy site, or Desk Display changes. No Monitor changes.
+- Next action: inspect the exact deployed Preview visually before any further speculative styling; keep PR #40 Draft until the required review and acceptance are complete.
+
+> Last checked: 2026-11-21 01:20 UTC.
 ### Canonical repository identity
 - Product: **ALAXEE Digital Hub** (formerly ALAXEE Start).
 - Private GitHub repository: [alaxeecc/alaxee-digital-hub](https://github.com/alaxeecc/alaxee-digital-hub), repository ID `1440347823`.
