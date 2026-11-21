@@ -44,6 +44,7 @@ const bookmarksLoading = ref(true)
 const todosLoading = ref(true)
 const notesLoading = ref(true)
 let workspaceLoadSequence = 0
+let workspaceDataUserId: string | null = null
 const workspacePreferences = ref<WorkspacePreferences>(createWorkspacePreferences())
 const workspaceDashboard = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
 const dashboardDraft = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
@@ -127,6 +128,18 @@ async function loadWorkspace() {
   const currentUserId = user.value.id
   const requestSequence = ++workspaceLoadSequence
   const isCurrentRequest = () => user.value?.id === currentUserId && requestSequence === workspaceLoadSequence
+
+  if (workspaceDataUserId !== currentUserId) {
+    workspaceDataUserId = currentUserId
+    bookmarks.value = []
+    todos.value = []
+    notes.value = []
+    workspacePreferences.value = createWorkspacePreferences()
+    workspaceDashboard.value = createWorkspaceDashboardLayout()
+    dashboardDraft.value = createWorkspaceDashboardLayout()
+    dashboardEditorOpen.value = false
+    activeCategory.value = '全部'
+  }
 
   busy.value = true
   error.value = ''

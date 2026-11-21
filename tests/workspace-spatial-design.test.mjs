@@ -45,6 +45,12 @@ test('the website manager renders independently while secondary data is loading'
   assert.match(page, /v-else-if="notesLoading"/)
 })
 
+
+test('switching Workspace accounts clears the previous account records before fetching', () => {
+  assert.match(page, /let workspaceDataUserId: string \\| null = null/)
+  assert.match(page, /if \\(workspaceDataUserId !== currentUserId\\) \\{[\\s\\S]*bookmarks\\.value = \\[\\][\\s\\S]*todos\\.value = \\[\\][\\s\\S]*notes\\.value = \\[\\]/)
+})
+
 test('bookmark editor copy describes unified categories rather than the removed personal-services area', () => {
   assert.match(page, /分类用于筛选网站/)
   assert.doesNotMatch(page, /主页“个人服务”区单独显示/)
