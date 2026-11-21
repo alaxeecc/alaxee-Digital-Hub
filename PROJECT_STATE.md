@@ -2166,3 +2166,14 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 - New feature commit: `cd1946dc728f84e733f757273a0b5a85839206e0` — `[skip actions] fix(home): close Spatial Life stylesheet header comment`. Only `src/styles/home-redesign.css` and `tests/home-spatial-design.test.mjs` were changed in this fix.
 - No GitHub Actions were triggered. Keep PR #42 Draft. No Production, Cloudflare settings, DNS, database/RLS, secrets, legacy site or ALAXEE Desk Display changes.
 - Next: check once for the Cloudflare Pages result associated with exact SHA `cd1946dc728f84e733f757273a0b5a85839206e0`; if no run is available, arrange an independent local build environment rather than triggering Actions.
+
+## Spatial Life successful Preview deployment — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged; feature branch `feat/home-spatial-environment-20261121`; exact code head `cd1946dc728f84e733f757273a0b5a85839206e0`.
+- One read of exact-head check-runs confirmed Cloudflare Pages Check [#136713043891](https://github.com/alaxeecc/alaxee-digital-hub/runs/136713043891) completed with conclusion `success`. Cloudflare reports deployed commit `cd1946d` and immutable Preview URL: https://9cd9fc52.alaxee-start.pages.dev.
+- The successful Pages deployment confirms the fixed CSS now passes Cloudflare's build/deploy path. The prior CSS comment-boundary root cause and fix remain recorded in the preceding checkpoint.
+- Real screenshot review remains **not completed**. The web reader rejects the `.pages.dev` hostname; local container external DNS resolution fails; TinyFish wallet balance read-only check showed `-$0.056`, and no paid browser automation/top-up was attempted. No visual sign-off is claimed.
+- Local Node regression suite and independent local TypeScript/Vite build were not run. The exact-head Cloudflare build/deployment is the available build evidence; GitHub Actions were not triggered.
+- PR description was updated with exact check run, Preview URL, root-cause repair and validation limits.
+- Next: obtain a real desktop/mobile screenshot of the immutable Preview through an already-authorized, zero-cost browser path; do not pay for browser credits or trigger workflows. Keep PR #42 Draft.
+- No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
