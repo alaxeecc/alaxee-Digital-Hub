@@ -348,3 +348,206 @@ test('records repeatable Home startup and wallpaper-switch frame-time baselines'
   expect(samples.every((sample) => sample.homeWidgetReadyMs > 0)).toBe(true)
   expect(report.pageErrors, 'Home should not produce uncaught browser runtime errors.').toEqual([])
 });
+
+
+test('records signed-in Home settings and private collection hydration timings', async ({ browser }, testInfo) => {
+  test.setTimeout(180_000)
+  const email = process.env.QA_TEST_EMAIL
+  const password = process.env.QA_TEST_PASSWORD
+  expect(email, 'Set QA_TEST_EMAIL in the local test environment.').toBeTruthy()
+  expect(password, 'Set QA_TEST_PASSWORD in the local test environment.').toBeTruthy()
+
+  const requiredTables = ['user_settings', 'bookmarks', 'todos', 'notes'] as const
+  type TrackedRequest = {
+    table: typeof requiredTables[number]
+    requestStartedMs: number
+    responseStartedMs?: number
+    completedMs?: number
+    status?: number
+    failure?: string
+  }
+
+  // Sign in once against the configured baseURL, then reuse only the resulting
+  // browser storage state in isolated contexts. The credentials and tokens are
+  // never written to the report or logged.
+  const authContext = await browser.newContext({
+    locale: 'zh-CN',
+    timezoneId: 'Asia/Seoul',
+    colorScheme: 'dark',
+    reducedMotion: 'no-preference',
+    storageState: { cookies: [], origins: [] },
+  })
+  let authenticatedState
+  try {
+    const authPage = await authContext.newPage()
+    await authPage.goto('/login', { waitUntil: 'domcontentloaded' })
+    await authPage.getByLabel('邮箱').fill(email!)
+    await authPage.getByLabel('密码').fill(password!)
+    await authPage.getByRole('button', { name: '登录工作台' }).click()
+    await expect(authPage).toHaveURL(/\/workspace(?:[?#].*)?$/, { timeout: 30_000 })
+    await expect(authPage.getByRole('heading', { name: '我的工作台' })).toBeVisible()
+    authenticatedState = await authContext.storageState()
+  } finally {
+    await authContext.close()
+  }
+
+  const samples: Array<{
+    trial: number
+    documentResponseWaitMs: number
+    homeWidgetReadyMs: number
+    homeStartupReadyMs: number
+    settingsResponseCompletedMs: number
+    privateCollectionsReadyMs: number
+    collectionLaunchSpreadMs: number
+    collectionsStartedBeforeSettingsFinished: boolean
+    requests: Array<TrackedRequest>
+    pageErrors: string[]
+  }> = []
+
+  for (let trial = 1; trial <= 5; trial += 1) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      locale: 'zh-CN',
+      timezoneId: 'Asia/Seoul',
+      colorScheme: 'dark',
+      reducedMotion: 'no-preference',
+      storageState: authenticatedState,
+    })
+
+    try {
+      const page = await context.newPage()
+      const pageErrors: string[] = []
+      const requests: TrackedRequest[] = []
+      const byRequest = new WeakMap<object, TrackedRequest>()
+      page.on('pageerror', (error) => pageErrors.push(error.message))
+
+      const navigationStartedAt = Date.now()
+      page.on('request', (request) => {
+        if (request.method() !== 'GET') return
+        const table = new URL(request.url()).pathname.match(
+          /^\/rest\/v1\/(user_settings|bookmarks|todos|notes)$/,
+        )?.[1] as TrackedRequest['table'] | undefined
+        if (!table) return
+        const metric: TrackedRequest = {
+          table,
+          requestStartedMs: Date.now() - navigationStartedAt,
+        }
+        requests.push(metric)
+        byRequest.set(request, metric)
+      })
+      page.on('response', (response) => {
+        const metric = byRequest.get(response.request())
+        if (!metric) return
+        metric.responseStartedMs = Date.now() - navigationStartedAt
+        metric.status = response.status()
+      })
+      page.on('requestfinished', (request) => {
+        const metric = byRequest.get(request)
+        if (metric) metric.completedMs = Date.now() - navigationStartedAt
+      })
+      page.on('requestfailed', (request) => {
+        const metric = byRequest.get(request)
+        if (!metric) return
+        metric.completedMs = Date.now() - navigationStartedAt
+        metric.failure = request.failure()?.errorText ?? 'request failed'
+      })
+
+      const response = await page.goto('/', { waitUntil: 'domcontentloaded' })
+      expect(response?.ok(), \`Home document should load successfully (trial \${trial}).\`).toBeTruthy()
+      const domContentLoadedAt = Date.now()
+
+      await expect(page.locator('.home-view')).toBeVisible()
+      await expect(page.locator('.home-widget').first()).toBeVisible()
+      const homeWidgetReadyMs = Date.now() - navigationStartedAt
+      await expect(page.locator('html')).toHaveAttribute('data-home-startup-ready', 'true', {
+        timeout: 20_000,
+      })
+      const homeStartupReadyMs = Date.now() - navigationStartedAt
+
+      await expect.poll(
+        () => requiredTables.every((table) => requests.some(
+          (item) => item.table === table && item.completedMs !== undefined,
+        )),
+        { timeout: 20_000, message: 'All four signed-in Home data requests should complete.' },
+      ).toBe(true)
+
+      const firstCompleted = (table: TrackedRequest['table']) => {
+        const completed = requests
+          .filter((item) => item.table === table && item.completedMs !== undefined)
+          .sort((left, right) => left.requestStartedMs - right.requestStartedMs)
+        return completed[0]
+      }
+      const settings = firstCompleted('user_settings')
+      const collections = (['bookmarks', 'todos', 'notes'] as const).map(firstCompleted)
+      expect(settings, 'The signed-in Home settings request should be observed.').toBeTruthy()
+      expect(collections.every(Boolean), 'All three private collection requests should be observed.').toBe(true)
+
+      const settingsResponseCompletedMs = settings!.completedMs!
+      const privateCollectionsReadyMs = Math.max(...collections.map((item) => item!.completedMs!))
+      const collectionStarts = collections.map((item) => item!.requestStartedMs)
+      const allStarts = [settings!.requestStartedMs, ...collectionStarts]
+      const successfulResponses = requests.filter(
+        (item) => item.completedMs !== undefined && item.status !== undefined
+          && item.status >= 200 && item.status < 300 && !item.failure,
+      )
+      const completedTargetRequests = requests.filter((item) => item.completedMs !== undefined)
+
+      samples.push({
+        trial,
+        documentResponseWaitMs: domContentLoadedAt - navigationStartedAt,
+        homeWidgetReadyMs,
+        homeStartupReadyMs,
+        settingsResponseCompletedMs,
+        privateCollectionsReadyMs,
+        collectionLaunchSpreadMs: Math.max(...allStarts) - Math.min(...allStarts),
+        collectionsStartedBeforeSettingsFinished: collectionStarts.every(
+          (startedAt) => startedAt < settingsResponseCompletedMs,
+        ),
+        requests: requests.map((item) => ({ ...item })),
+        pageErrors,
+      })
+
+      expect(
+        completedTargetRequests.every((item) => item.status !== undefined && item.status >= 200 && item.status < 300 && !item.failure),
+        \`All measured data requests should return 2xx in trial \${trial}; observed \${successfulResponses.length}/\${completedTargetRequests.length} successful.\`,
+      ).toBe(true)
+      expect(pageErrors, \`Home should not produce uncaught runtime errors in trial \${trial}.\`).toEqual([])
+    } finally {
+      await context.close()
+    }
+  }
+
+  const report = {
+    measurement: 'five fresh authenticated browser contexts, read-only Home data hydration, fixed 1440×900 viewport',
+    browserVersion: browser.version(),
+    trialCount: samples.length,
+    startupSummary: {
+      documentResponseWaitMs: summarize(samples.map((sample) => sample.documentResponseWaitMs)),
+      homeWidgetReadyMs: summarize(samples.map((sample) => sample.homeWidgetReadyMs)),
+      homeStartupReadyMs: summarize(samples.map((sample) => sample.homeStartupReadyMs)),
+      settingsResponseCompletedMs: summarize(samples.map((sample) => sample.settingsResponseCompletedMs)),
+      privateCollectionsReadyMs: summarize(samples.map((sample) => sample.privateCollectionsReadyMs)),
+      collectionLaunchSpreadMs: summarize(samples.map((sample) => sample.collectionLaunchSpreadMs)),
+    },
+    collectionsStartedBeforeSettingsFinishedCount: samples.filter(
+      (sample) => sample.collectionsStartedBeforeSettingsFinished,
+    ).length,
+    samples,
+    interpretation: [
+      'The same test can be run against main and a feature Preview by setting PLAYWRIGHT_BASE_URL to the exact deployed URL for each run.',
+      'Authentication is performed against that same origin; only browser storage state is reused between isolated measurement contexts.',
+      'Only request timing, table name and HTTP status are recorded. Response bodies, query values, account identifiers, credentials and tokens are not captured.',
+      'The test measures browser-observed timings, not a guaranteed real-user performance improvement; compare both deployments in the same Chromium environment.',
+    ],
+  }
+
+  const reportJson = JSON.stringify(report, null, 2)
+  console.log(\`[home-startup-signed-in-performance] \${JSON.stringify(report)}\`)
+  await testInfo.attach('home-startup-signed-in-performance', {
+    body: Buffer.from(reportJson),
+    contentType: 'application/json',
+  })
+
+  expect(samples).toHaveLength(5)
+})
