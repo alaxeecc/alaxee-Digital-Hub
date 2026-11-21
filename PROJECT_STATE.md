@@ -2116,3 +2116,30 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 
 ### Safety
 - Keep PR #40 Draft. No merge, main, Production, Cloudflare settings, DNS, database/schema/RLS, secrets, legacy site or Desk Display changes.
+
+## Spatial Life Home implementation — 2026-11-21 (America/Los_Angeles)
+
+### Current state
+- New Home redesign is isolated in Draft PR [#42 — Spatial Life personal environment](https://github.com/alaxeecc/alaxee-digital-hub/pull/42).
+- Feature branch: `feat/home-spatial-environment-20261121`; base: `main` at `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Exact code head: `28ab4e812923f5538bef8ef94bd3df57b612b200`.
+- Previous visual iteration PR #40 remains parked in Draft and was not modified. Performance PR #41 was not modified.
+
+### Implementation
+- `src/pages/HomePage.vue`: introduced a Home-scoped decorative spatial scene and changed only the Home presentation wrapper/toolbar; retained the code-owned WidgetHost loop, saved widget order/visibility/spans, layout editor and component props.
+- `src/styles/home-redesign.css`: added the Spatial Life composition: ambient orbit/glow layers, unboxed Hero and Weather, central search lens, circular shortcut constellation, and agenda-like task/note rows. Responsive layouts and reduced-motion behavior are included.
+- `tests/home-spatial-design.test.mjs`: added six source-contract regression tests.
+- Existing Search, Weather, bookmarks, personal-service, Todo and Note logic/data paths were not rewritten. New scene decoration is `aria-hidden` and pointer-transparent.
+
+### Validation and limitations
+- Exact branch read-back confirmed all three changed files at PR #42 head.
+- Targeted remote source-contract checks passed for Home root/scene markup, WidgetHost reuse, saved span mapping, Search submit behavior, decorative pointer isolation, responsive breakpoints, reduced-motion handling, CSS brace balance and six regression contracts.
+- The new Node tests, TypeScript/build and browser screenshot review have **not** been run in this connector-only session. No rendered visual acceptance is claimed.
+- Combined GitHub commit status returned no status entries at the single observed check; exact-head Cloudflare Preview deployment is not yet verified.
+- GitHub Actions were not triggered; commits include `[skip actions]`.
+
+### Next action
+- Obtain the exact-head Cloudflare Preview and a real desktop/mobile screenshot review before further visual adjustments. Keep PR #42 Draft and unmerged until the rendering is reviewed.
+
+### Safety
+- No `main`, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
