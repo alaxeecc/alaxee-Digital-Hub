@@ -2053,3 +2053,17 @@ Inspect the exact Cloudflare failure log for PR head `9dd73cceed73d502d02d4c91f5
 
 ### Next action
 Verify the result of Cloudflare Pages Check Run `136670829748` for exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`, then review the matching Preview before further design changes.
+
+
+## Cloudflare deployment verified — Home search spotlight — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 remains open / Draft, exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`; base `main` remains `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Cloudflare Pages Check Run [#136671141004](https://github.com/alaxeecc/alaxee-digital-hub/runs/136671141004) completed with `success` for that exact full SHA.
+- Matching immutable Preview: https://460422d9.alaxee-start.pages.dev. Cloudflare summary explicitly reports latest commit `d54659e` and deployment success.
+- Remote read-back of `src/styles/home-redesign.css` and `tests/home-redesign.test.mjs` confirms the composition pass and responsive/fallback assertions are present. Targeted readback checks passed; CSS brace balance is zero.
+- The visual update changes Search to a centered vertical spotlight; strengthens Hero clock/XEE and Weather hierarchy; increases shortcut target size; and retains mobile plus compact/dense desktop fallbacks and reduced-motion handling.
+- Browser-level screenshot review and owner visual acceptance are not recorded. The available web page reader could not access the Preview and the TinyFish browser wallet is negative; no paid tool was used.
+- GitHub Actions were not triggered. No Production, Cloudflare settings, DNS, database/RLS, secrets, or Desk Display operations.
+
+### Next action
+Obtain owner assessment of the exact Preview at https://460422d9.alaxee-start.pages.dev; adjust the next composition pass only against concrete visual feedback.
