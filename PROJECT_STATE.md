@@ -2122,25 +2122,27 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 ### Current state
 - New Home redesign is isolated in Draft PR [#42 — Spatial Life personal environment](https://github.com/alaxeecc/alaxee-digital-hub/pull/42).
 - Feature branch: `feat/home-spatial-environment-20261121`; base: `main` at `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
-- Exact code head: `0cbcaf6e613581077298cbc5d776f1b3982532a1`.
-- Previous visual iteration PR #40 remains parked in Draft and was not modified. Performance PR #41 was not modified.
+- Exact final code head: `4d87c5a36aa341bce974657c81acf8f433792c23`. PR #42 remains open / Draft / unmerged.
+- Previous visual iteration PR #40 remains parked in Draft. Performance PR #41 was not modified.
 
 ### Implementation
-- `src/pages/HomePage.vue`: introduced a Home-scoped decorative spatial scene and changed only the Home presentation wrapper/toolbar; retained the code-owned WidgetHost loop, saved widget order/visibility/spans, layout editor and component props.
-- `src/styles/home-redesign.css`: added the Spatial Life composition: ambient orbit/glow layers, unboxed Hero and Weather, central search lens, circular shortcut constellation, and agenda-like task/note rows. Responsive layouts and reduced-motion behavior are included.
-- `tests/home-spatial-design.test.mjs`: added six source-contract regression tests.
-- Existing Search, Weather, bookmarks, personal-service, Todo and Note logic/data paths were not rewritten. New scene decoration is `aria-hidden` and pointer-transparent.
+- `src/pages/HomePage.vue`: added a Home-only spatial environment layer and updated the toolbar/editor language. Existing WidgetHost loop, props, visibility, custom order/spans and layout editor remain in place.
+- `src/lib/layout.ts`: new balanced default order is Hero/time → Weather → Search → Bookmarks → Workspace. Exact known untouched legacy search-first defaults migrate to the new composition; customized order, visibility or spans do not match the migration signatures and remain preserved.
+- `src/styles/home-redesign.css`: consolidated the Home style into one Spatial Life system (1,275 lines, replacing a 2,226-line append-and-override cascade). Time and weather are unboxed environmental signals; Search is the central lens; bookmarks are circular launch points; personal services are understated directory rows; tasks and pinned Notes read as an agenda. Ambient orbits/glows use user accent tokens, limited surface blur, responsive fallbacks, and reduced-motion handling.
+- The large blurred backdrop filter was removed to reduce continuous rendering cost. Decorative layers remain `aria-hidden` and pointer-transparent.
+- Regression coverage updated/added in `tests/layout.test.mjs`, `tests/home-redesign.test.mjs`, and `tests/home-spatial-design.test.mjs`.
 
 ### Validation and limitations
-- Exact branch read-back confirmed all three changed files at PR #42 head.
-- Targeted remote source-contract checks passed for Home root/scene markup, WidgetHost reuse, saved span mapping, Search submit behavior, decorative pointer isolation, responsive breakpoints, reduced-motion handling, CSS brace balance and six regression contracts.
-- Adversarial review caught and removed CSS Grid dense auto-packing, which could visually reorder custom spans; the regression test now asserts normal row flow so saved DOM order remains the visual order.
-- The new Node tests, TypeScript/build and browser screenshot review have **not** been run in this connector-only session. No rendered visual acceptance is claimed.
-- Combined GitHub commit status returned no status entries for final head `0cbcaf6e613581077298cbc5d776f1b3982532a1`; exact-head Cloudflare Preview deployment is not yet verified.
-- GitHub Actions were not triggered; commits include `[skip actions]`.
+- Exact branch read-back confirmed all six intended changed paths. Targeted remote source-contract checks passed for the new default order, untouched legacy migration, saved layout preservation, WidgetHost reuse, responsive breakpoints, reduced motion, Home-only scope and CSS brace balance.
+- Seven targeted end-state checks passed at final head `4d87c5a36aa341bce974657c81acf8f433792c23`.
+- The Node test suite has **not** been executed; TypeScript/build and browser screenshot review have **not** been run in this connector-only session.
+- Combined GitHub commit status returned no status entries at the single observed check. Cloudflare exact-head Preview deployment and screenshot review remain unverified; no visual sign-off is claimed.
+- GitHub Actions were not triggered. Commits carry `[skip actions]`.
 
 ### Next action
-- Obtain the exact-head Cloudflare Preview and a real desktop/mobile screenshot review before further visual adjustments. Keep PR #42 Draft and unmerged until the rendering is reviewed.
+- Obtain the exact-head Cloudflare Preview and review real desktop/mobile rendering before further visual adjustments. Keep PR #42 Draft and unmerged until rendering is reviewed.
 
 ### Safety
+- No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
+
 - No `main`, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
