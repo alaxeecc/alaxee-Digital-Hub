@@ -9,7 +9,7 @@
 - Owner direction (2026-11-21): the Mineral Night palette/layout pass did not solve the underlying design concern. Stop all incremental visual changes; do not continue editing or merge PR #40.
 - No further visual work is scheduled unless the owner explicitly reopens that goal.
 
-> Last checked: 2026-11-21 01:20 UTC.
+> Last checked: 2026-11-21 (America/Los_Angeles).
 ### Home startup performance — parallel data hydration
 - Owner direction: pause the Home visual restyling experiment; the Mineral Night palette/layout pass did not solve the underlying design concern. [PR #40](https://github.com/alaxeecc/alaxee-digital-hub/pull/40) remains Draft, unmerged and parked; do not continue incremental visual tweaks.
 - Active performance work: [Draft PR #41 — parallelize initial Home data hydration](https://github.com/alaxeecc/alaxee-digital-hub/pull/41), branch `perf/home-startup-parallel-hydration-20261121`, exact head `9360336602d4103a0ee444aaafc88c8c8f9e53d6`, based on main `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
@@ -22,7 +22,7 @@
 - PR #41's exact Preview remains deployed successfully at https://8536e9ab.alaxee-start.pages.dev for head `9360336602d4103a0ee444aaafc88c8c8f9e53d6`, but no browser timing has been recorded for it. The exact-SHA GitHub Actions query returned no runs; Actions were not triggered. The available free page-reader cannot access the Preview, and the local execution container cannot resolve GitHub to obtain the repository/dependencies. No paid browser service was used.
 - Required next validation: add or adapt a **signed-in, read-only** Playwright measurement for the `user_settings`, `bookmarks`, `todos` and `notes` request/response timeline, then compare five fresh contexts against both base-main and exact PR #41 Previews in the same Chromium environment. Until that target-specific comparison runs, claim no measured performance gain.
 
-> Last checked: 2026-11-21 01:25 UTC.
+> Last checked: 2026-11-21 (America/Los_Angeles).
 ### Canonical repository identity
 - Product: **ALAXEE Digital Hub** (formerly ALAXEE Start).
 - Private GitHub repository: [alaxeecc/alaxee-digital-hub](https://github.com/alaxeecc/alaxee-digital-hub), repository ID `1440347823`.
