@@ -174,17 +174,6 @@
   letter-spacing: .035em;
 }
 
-#app .app-shell-home .home-context-index {
-  display: inline-grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--space-line));
-  border-radius: 50%;
-  color: var(--accent);
-  font: 650 10px/1 Inter, system-ui, sans-serif;
-}
-
 #app .app-shell-home .home-context .pulse-dot {
   width: 5px;
   height: 5px;
@@ -308,8 +297,24 @@
 }
 
 #app .app-shell-home .hero-card .hero-time-block {
+  position: relative;
   padding: 4px 0 4px 20px;
   text-align: right;
+}
+
+#app .app-shell-home .hero-card .hero-time-block::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -38px;
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent), transparent 69%);
+  filter: blur(13px);
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 #app .app-shell-home .hero-card .clock-display {
@@ -1249,6 +1254,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   #app .app-shell-home .home-scene__glow { animation: none; }
+  #app .app-shell-home .hero-card,
+  #app .app-shell-home .hero-pointer-aura { transition: none; }
+  #app .app-shell-home .hero-card:hover { transform: none; }
   #app .app-shell-home .top-nav .nav-link,
   #app .app-shell-home .customize-button,
   #app .app-shell-home .search-panel,
