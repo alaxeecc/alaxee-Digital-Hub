@@ -995,3 +995,73 @@
   border-color: var(--workspace-line-soft) !important;
   box-shadow: none !important;
 }
+
+
+/* Workspace remains part of the page, not a blurred panel floating above it. */
+html:has(.workspace-view-spatial),
+body:has(.workspace-view-spatial) {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+#app:has(.workspace-view-spatial),
+#app:has(.workspace-view-spatial) .app-shell,
+#app:has(.workspace-view-spatial) .main-content {
+  height: auto;
+  overflow: visible;
+}
+
+#app:has(.workspace-view-spatial) .app-shell {
+  min-height: 100vh;
+}
+
+#app:has(.workspace-view-spatial) .main-content {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+.workspace-view-spatial {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.workspace-view-spatial .workspace-page-heading {
+  min-height: 0;
+  margin-bottom: 12px;
+  padding: 7px 2px 17px;
+}
+
+.workspace-view-spatial .workspace-environment {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  isolation: auto;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.workspace-view-spatial .workspace-overview-section {
+  padding: 12px 0 19px;
+}
+
+.workspace-view-spatial .workspace-content-grid {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.workspace-view-spatial .workspace-content-grid > .workspace-surface {
+  min-height: 0;
+  overflow: visible;
+}

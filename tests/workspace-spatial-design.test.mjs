@@ -72,15 +72,26 @@ test('todo and note collections use the page flow instead of nested vertical scr
 })
 
 
-test('Workspace overview and work areas share one continuous environment', () => {
+test('Workspace uses an open page canvas instead of a floating glass panel', () => {
   assert.match(page, /class="workspace-environment"/)
   assert.ok(page.indexOf('workspace-overview-section') < page.indexOf('workspace-content-grid'))
-  assert.match(css, /\.workspace-environment\s*\{[^}]*border:\s*1px solid[^}]*border-radius:/s)
-  assert.match(css, /\.workspace-content-grid > \.workspace-library\s*\{[^}]*grid-column:\s*1 \/ span 8[^}]*grid-row:\s*1 \/ span 2/s)
-  assert.match(css, /\.workspace-content-grid > \.workspace-tasks\s*\{[^}]*grid-column:\s*9 \/ span 4/s)
-  assert.match(css, /\.workspace-content-grid > \.workspace-notes\s*\{[^}]*grid-column:\s*9 \/ span 4/s)
+  const openCanvas = css.slice(css.lastIndexOf('.workspace-view-spatial .workspace-environment'))
+  assert.match(openCanvas, /border:\\s*0/)
+  assert.match(openCanvas, /border-radius:\\s*0/)
+  assert.match(openCanvas, /background:\\s*transparent/)
+  assert.match(openCanvas, /box-shadow:\\s*none/)
+  assert.match(openCanvas, /backdrop-filter:\\s*none/)
+  assert.match(css, /\\.workspace-content-grid > \\.workspace-library\\s*\\{[^}]*grid-column:\\s*1 \\/ span 8[^}]*grid-row:\\s*1 \\/ span 2/s)
+  assert.match(css, /\\.workspace-content-grid > \\.workspace-tasks\\s*\\{[^}]*grid-column:\\s*9 \\/ span 4/s)
+  assert.match(css, /\\.workspace-content-grid > \\.workspace-notes\\s*\\{[^}]*grid-column:\\s*9 \\/ span 4/s)
 })
 
+test('authenticated Workspace keeps natural document scrolling and does not clip its content', () => {
+  assert.match(css, /body:has\\(\\.workspace-view-spatial\\)\\s*\\{[^}]*overflow-y:\\s*auto/s)
+  assert.match(css, /#app:has\\(\\.workspace-view-spatial\\) \\.main-content\\s*\\{[^}]*flex:\\s*1 0 auto[^}]*overflow:\\s*visible/s)
+  assert.match(css, /\\.workspace-view-spatial \\.workspace-content-grid\\s*\\{[^}]*overflow:\\s*visible/s)
+  assert.match(css, /\\.workspace-view-spatial \\.workspace-environment\\s*\\{[^}]*overflow:\\s*visible/s)
+})
 test('Workspace sections and data rows no longer regain individual hover-card frames', () => {
   assert.match(css, /\.workspace-content-grid > \.workspace-surface:hover\s*\{[^}]*box-shadow:\s*none/s)
   assert.match(css, /\.bookmark-managed-item:hover\s*\{[^}]*box-shadow:\s*none/s)
