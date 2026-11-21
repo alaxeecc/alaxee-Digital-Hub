@@ -2067,3 +2067,32 @@ Verify the result of Cloudflare Pages Check Run `136670829748` for exact head `d
 
 ### Next action
 Obtain owner assessment of the exact Preview at https://460422d9.alaxee-start.pages.dev; adjust the next composition pass only against concrete visual feedback.
+
+
+
+## Home visual identity redesign — 2026-11-21 (America/Los_Angeles)
+
+### Current state
+- Digital Hub feature PR [#40](https://github.com/alaxeecc/alaxee-digital-hub/pull/40) remains open / Draft on `feat/home-visual-refinement-20261121`.
+- Exact current PR #40 head: `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`; base `main` remains `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- The previous small refinement and composition overrides in `src/styles/home-redesign.css` were consolidated into a single Home Signature design system. Changes remain limited to Home styles and `tests/home-redesign.test.mjs`.
+
+### Design implementation
+- Replaced the unchanged blue/purple Home tone with a mineral palette: deep pine/teal surfaces, warm copper-gold primary accents and jade-green secondary accents.
+- Added a matching light theme using warm stone surfaces and muted jade; dark and light modes have distinct surface contrast and shadow values.
+- Replaced the default Nebula ambient backdrop on Home only when no wallpaper is active. Personal wallpapers and explicit alternate visual presets keep their own background artwork.
+- Reworked search spotlight, navigation/chrome, Hero clock and XEE mark, weather card, shortcut cards, icons, surface borders and shadows as a coordinated system.
+- Preserved Home widget ordering, layout profiles, functional component behavior, search/weather logic, user/account data, pointer effects, mobile responsiveness, compact/dense viewport fallbacks, focus visibility and reduced-motion handling. No non-Home route or Desk Display files changed.
+
+### Validation and deployment
+- Exact remote read-back confirmed both changed files on head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`.
+- Targeted static source checks passed for palette tokens, light/dark variants, wallpaper-aware Home-only ambience, primary surface treatments, responsive/fallback rules, reduced-motion coverage and balanced CSS braces.
+- Cloudflare Pages check [#136676376122](https://github.com/alaxeecc/alaxee-digital-hub/runs/136676376122) is **in progress** for the exact head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`; Preview URL and final deployment result are pending.
+- Node test suite, TypeScript/build checks and browser screenshot review have not been run. Owner visual acceptance is not claimed.
+- GitHub Actions workflow-run query for the exact head returned no runs; commits used `[skip actions]`.
+
+### Next action
+Check the result of Cloudflare Pages check `136676376122` for exact head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd` once, then record the matching Preview URL or any build failure. Do not repeat or retrigger the check while it is running.
+
+### Safety
+- Keep PR #40 Draft. No merge, main, Production, Cloudflare settings, DNS, database/schema/RLS, secrets, legacy site or Desk Display changes.
