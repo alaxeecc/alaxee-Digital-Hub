@@ -89,3 +89,27 @@ test('Home shortcut links stay visually flat inside the shared canvas', () => {
   assert.match(css, /\.bookmark-launcher-card:hover,[\s\S]*?\.bookmark-launcher-card:focus-visible\s*\{[^}]*border:\s*0[^}]*box-shadow:\s*none/s)
   assert.match(css, /\.bookmark-launcher-card:focus-visible\s*\{[^}]*outline:/s)
 })
+
+
+const [heroWidget, weatherWidget, workspaceWidget] = await Promise.all([
+  readFile(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8'),
+  readFile(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8'),
+  readFile(new URL('../src/modules/workspace/focus/WorkspaceWidget.vue', import.meta.url), 'utf8'),
+])
+
+test('Home environmental modules do not carry standalone glass-card or pointer-following behavior', () => {
+  for (const source of [heroWidget, weatherWidget, workspaceWidget]) {
+    assert.doesNotMatch(source, /glass-panel/)
+    assert.doesNotMatch(source, /pointermove|pointerleave|pointer-aura/)
+    assert.doesNotMatch(source, /pointer-surface/)
+  }
+  assert.match(css, /Home modules are content zones on one canvas, never hover-elevated cards/)
+  assert.match(css, /:hover,[\s\S]*?box-shadow:\s*none !important/)
+  assert.match(css, /bookmark-launcher-card:hover[\s\S]*?transform:\s*none/)
+})
+
+test('Home links use non-geometric hover feedback while retaining keyboard focus rings', () => {
+  assert.match(css, /bookmark-launcher-card:hover,[\s\S]*?background:\s*transparent/)
+  assert.match(css, /bookmark-launcher-card:focus-visible\s*\{[^}]*outline:/s)
+  assert.match(css, /workspace-focus-item:hover\s*\{[^}]*padding-left:\s*0/s)
+})

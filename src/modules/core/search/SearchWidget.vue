@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 import { ArrowUpRight, Search } from '@lucide/vue'
 import type { SearchProvider } from '../../../lib/database.types'
 
@@ -117,8 +116,7 @@ function onProviderChange(event: Event) {
       <h2 id="home-search-heading">下一站，去哪里？</h2>
       <p>搜索网页，或输入网址直接访问。</p>
     </div>
-    <form class="search-panel glass-panel" @submit.prevent="submitSearch" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
-      <span class="search-pointer-aura" aria-hidden="true"></span>
+    <form class="search-panel glass-panel" @submit.prevent="submitSearch">
       <Search :size="21" class="search-icon" />
       <input
         ref="searchInput"

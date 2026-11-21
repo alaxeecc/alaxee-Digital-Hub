@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpRight } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
-import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 import { formatDueDate, type FocusTodo } from '../../../lib/workspace-preferences'
 
 type NotePreview = {
@@ -23,8 +22,7 @@ defineProps<{
 </script>
 
 <template>
-  <section class="workspace-teaser glass-panel workspace-focus-card" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
-    <span class="workspace-pointer-aura" aria-hidden="true"></span>
+  <section class="workspace-teaser workspace-focus-card">
     <div class="workspace-focus-head">
       <div>
         <span class="eyebrow">个人工作台</span>
@@ -48,8 +46,6 @@ defineProps<{
             :key="todo.id"
             :to="{ path: '/workspace', query: { action: 'open-todo', item: todo.id } }"
             class="workspace-focus-item"
-            @pointermove="updatePointerSurface"
-            @pointerleave="resetPointerSurface"
           >
             <span class="focus-priority" :class="`priority-${todo.priority}`"></span>
             <span>{{ todo.title }}</span>
@@ -69,8 +65,6 @@ defineProps<{
             :key="note.id"
             :to="{ path: '/workspace', query: { action: 'open-note', item: note.id } }"
             class="workspace-focus-item note-focus-item"
-            @pointermove="updatePointerSurface"
-            @pointerleave="resetPointerSurface"
           >
             <span>📌</span>
             <span>{{ note.title || '随手记' }}</span>

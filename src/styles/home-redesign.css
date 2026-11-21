@@ -337,16 +337,6 @@
   letter-spacing: .025em;
 }
 
-#app .app-shell-home .hero-pointer-aura {
-  inset: -8px -10px;
-  border-radius: 34px;
-  opacity: 0;
-  background: radial-gradient(440px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%);
-  transition: opacity .35s ease;
-}
-
-#app .app-shell-home .hero-card:hover .hero-pointer-aura { opacity: .8; }
-
 /* Weather floats as a small observation point beside time. */
 #app .app-shell-home .weather-card {
   display: flex;
@@ -870,7 +860,6 @@
   overflow: visible;
 }
 
-#app .app-shell-home .workspace-pointer-aura { display: none; }
 #app .app-shell-home .workspace-focus-head {
   display: flex;
   align-items: flex-start;
@@ -950,8 +939,8 @@
 }
 
 #app .app-shell-home .workspace-focus-item:hover {
-  padding-left: 3px;
-  color: var(--text);
+  padding-left: 0;
+  color: var(--accent);
   border-color: var(--space-line-soft);
   background: transparent;
   box-shadow: none;
@@ -1254,8 +1243,6 @@
 @media (prefers-reduced-motion: reduce) {
   #app .app-shell-home .home-scene__glow { animation: none; }
   #app .app-shell-home .hero-card,
-  #app .app-shell-home .hero-pointer-aura { transition: none; }
-  #app .app-shell-home .hero-card:hover { transform: none; }
   #app .app-shell-home .top-nav .nav-link,
   #app .app-shell-home .customize-button,
   #app .app-shell-home .search-panel,
@@ -1478,7 +1465,7 @@
 #app .app-shell-home .bookmark-launcher-card:hover .bookmark-launcher-arrow {
   color: var(--accent);
   opacity: 1;
-  transform: translate(2px, -2px);
+  transform: none;
 }
 #app .app-shell-home .bookmark-launcher-favorite,
 #app .app-shell-home .bookmark-launcher-recent {
@@ -1722,9 +1709,9 @@
 
 #app .app-shell-home .bookmark-launcher-card:hover,
 #app .app-shell-home .bookmark-launcher-card:focus-visible {
-  transform: translateY(-1px);
+  transform: none;
   border: 0;
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: transparent;
   box-shadow: none;
 }
 
@@ -1739,4 +1726,64 @@
   border: 0;
   border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+
+/* Home modules are content zones on one canvas, never hover-elevated cards. */
+#app .app-shell-home .home-layout-grid > .home-widget,
+#app .app-shell-home .home-layout-grid > .home-widget:hover {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget :is(
+  .hero-card,
+  .weather-card,
+  .workspace-teaser,
+  .workspace-focus-card
+),
+#app .app-shell-home .home-layout-grid > .home-widget :is(
+  .hero-card,
+  .weather-card,
+  .workspace-teaser,
+  .workspace-focus-card
+):hover,
+#app .app-shell-home .home-layout-grid > .home-widget :is(
+  .hero-card,
+  .weather-card,
+  .workspace-teaser,
+  .workspace-focus-card
+):focus-within {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  filter: none;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget .hero-pointer-aura,
+#app .app-shell-home .home-layout-grid > .home-widget .weather-pointer-aura,
+#app .app-shell-home .home-layout-grid > .home-widget .workspace-pointer-aura {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+#app .app-shell-home .bookmark-launcher-card:hover,
+#app .app-shell-home .bookmark-launcher-card:focus-visible {
+  transform: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#app .app-shell-home .bookmark-launcher-card:hover .bookmark-launcher-copy strong {
+  color: var(--accent);
+}
+
+#app .app-shell-home .bookmark-launcher-card:hover .bookmark-launcher-arrow {
+  transform: none;
 }

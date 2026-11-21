@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 import { getHeroClockDisplay, getDelayUntilNextMinute } from './clock-utils.mjs'
 
 const props = defineProps<{
@@ -38,8 +37,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="hero-card glass-panel" @pointermove="updatePointerSurface" @pointerleave="resetPointerSurface">
-    <span class="hero-pointer-aura" aria-hidden="true"></span>
+  <div class="hero-card">
     <div class="hero-copy">
       <div class="eyebrow"><span class="pulse-dot"></span> 你的数字空间</div>
       <h2 class="greeting">{{ props.isLoggedIn ? `欢迎回来，${props.displayName || '朋友'}` : '从容开始今天。' }}</h2>
