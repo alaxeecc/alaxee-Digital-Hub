@@ -2,21 +2,29 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [layout, home, search, bookmarks, css, main] = await Promise.all([
+const [layout, home, search, bookmarks, css, main, layoutCss] = await Promise.all([
   readFile(new URL('../src/lib/layout.ts', import.meta.url), 'utf8'),
   readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/modules/core/search/SearchWidget.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/modules/workspace/bookmarks/BookmarksWidget.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/styles/home-redesign.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/main.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
 ])
 
-test('the default Home composition puts search first and keeps supporting modules visible', () => {
+test('desktop Home stays locked to one viewport while mobile Home keeps natural page flow', () => {
+  assert.match(layoutCss, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*100vh[^}]*height:\s*100dvh[^}]*overflow:\s*hidden/s)
+  assert.match(layoutCss, /\.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*hidden/s)
+  assert.doesNotMatch(css, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto/s)
+})
+
+test('the default Home composition opens with time and weather before the central search', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
-  assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'hero'"))
   assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'weather'"))
-  assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 8"))
-  assert.ok(balanced.includes("id: 'workspace', visible: true, span: 4"))
+  assert.ok(balanced.indexOf("id: 'weather'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'bookmarks'"))
+  assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 12"))
+  assert.ok(balanced.includes("id: 'workspace', visible: true, span: 12"))
   assert.match(home, /hero: 8,\s*weather: 4/)
 })
 
@@ -38,18 +46,21 @@ test('the search stays keyboard-accessible and keeps the existing autofocus and 
 
 test('guest shortcuts are not described as empty while sample shortcuts are rendered', () => {
   assert.match(home, /guestBookmarks: Bookmark\[\]/)
-  assert.match(bookmarks, /v-else-if="!isLoggedIn && !items\.length"/)
-  assert.match(bookmarks, /servicesOverflowCount/)
+  assert.match(bookmarks, /v-else class="bookmark-launcher-empty"/)
+  assert.match(bookmarks, /登录后即可保存自己的常用网站/)
+  assert.match(bookmarks, /action: 'add-bookmark'/)
 })
 
 test('Home uses its lightweight material layer after the shared theme CSS', () => {
   assert.ok(main.indexOf("./styles/visual-materials.css") < main.indexOf("./styles/home-redesign.css"))
   assert.match(css, /backdrop-filter:\s*none/)
-  assert.match(css, /grid-template-columns:\s*minmax\(190px, \.72fr\) minmax\(0, 1\.8fr\)/)
+  assert.match(css, /\.bookmark-launcher-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/)
   assert.match(css, /@media \(max-width: 900px\)/)
-  assert.match(css, /@media \(max-width: 600px\)/)
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.bookmark-launcher-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
   assert.match(css, /prefers-reduced-motion:\s*reduce/)
-  assert.doesNotMatch(css, /backdrop-filter:\s*blur/)
+  assert.match(css, /topbar \{[^}]*backdrop-filter: blur\(16px\)/s)
+  assert.match(css, /search-panel \{[^}]*backdrop-filter: blur\(17px\)/s)
+  assert.doesNotMatch(css, /backdrop-filter:\s*blur\((?:2[0-9]|[3-9][0-9])px\)/)
 })
 
 test('the redesigned Home preserves measured compact and dense desktop fit modes', () => {
@@ -57,5 +68,8 @@ test('the redesigned Home preserves measured compact and dense desktop fit modes
   assert.match(css, /home-view\.home-fit-dense/)
   assert.match(css, /home-fit-compact \.search-module-heading h2/)
   assert.match(css, /home-fit-dense \.home-layout-grid > \.home-widget\.widget-hero/)
-  assert.match(css, /max-height:\s*860px/)
+  assert.match(css, /home-view\.home-fit-dense[^}]*min-height:\s*118px/s)
+  assert.match(css, /home-fit-compact \.bookmark-launcher-card[^}]*min-height:\s*54px/s)
+  assert.match(css, /home-fit-dense \.bookmark-launcher-card[^}]*min-height:\s*46px/s)
+  assert.match(css, /home-fit-dense \.search-module[^}]*min-height:\s*122px/s)
 })

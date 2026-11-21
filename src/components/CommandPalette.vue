@@ -32,7 +32,6 @@ const commands = computed<PaletteItem[]>(() => {
   const items: PaletteItem[] = [
     { id: 'go-home', title: '返回首页', subtitle: '打开 Alaxee Start 首页', icon: '⌂', kind: 'command', keywords: 'home start 首页', action: 'home' },
     { id: 'customize-home', title: '自定义主页布局', subtitle: '切换模板、调整模块顺序与显示方式', icon: '✧', kind: 'command', keywords: 'layout template customize 主页 布局 模板', action: 'customize-home' },
-    { id: 'resource-library', title: '打开资源书签库', subtitle: '浏览 AI、开发、云平台和 API 工具', icon: '▤', kind: 'command', keywords: 'library resources bookmarks 资源 书签 工具', action: 'resource-library' },
     { id: 'open-chatgpt', title: '打开 ChatGPT', subtitle: '打开 ChatGPT；当前对话可从账号历史记录继续', icon: '✦', kind: 'command', keywords: 'chatgpt openai ai 对话', action: 'open-chatgpt' },
   ]
   if (isLoggedIn.value) {
@@ -148,9 +147,6 @@ async function runItem(item: PaletteItem) {
       window.dispatchEvent(new Event('alaxee:open-layout-editor'))
       break
     case 'login': await router.push('/login'); break
-    case 'resource-library':
-      window.dispatchEvent(new Event('alaxee:open-resource-library'))
-      break
     case 'open-chatgpt':
       window.open('https://chatgpt.com/', '_blank', 'noopener,noreferrer')
       break

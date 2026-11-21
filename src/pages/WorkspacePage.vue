@@ -40,6 +40,11 @@ const router = useRouter()
 const bookmarks = ref<Bookmark[]>([])
 const todos = ref<Todo[]>([])
 const notes = ref<Note[]>([])
+const bookmarksLoading = ref(true)
+const todosLoading = ref(true)
+const notesLoading = ref(true)
+let workspaceLoadSequence = 0
+let workspaceDataUserId: string | null = null
 const workspacePreferences = ref<WorkspacePreferences>(createWorkspacePreferences())
 const workspaceDashboard = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
 const dashboardDraft = ref<WorkspaceDashboardLayout>(createWorkspaceDashboardLayout())
@@ -102,7 +107,6 @@ const completedTodoCount = computed(() => todos.value.filter((todo) => todo.is_c
 const pendingTodoCount = computed(() => todos.value.length - completedTodoCount.value)
 const todoCompletionRate = computed(() => todos.value.length ? Math.round((completedTodoCount.value / todos.value.length) * 100) : 0)
 const favoriteBookmarks = computed(() => bookmarks.value.filter((item) => workspacePreferences.value.favoriteBookmarkIds.includes(item.id)))
-const recentBookmarks = computed(() => workspacePreferences.value.recentBookmarks.map((recent) => bookmarks.value.find((item) => item.id === recent.id)).filter((item): item is Bookmark => item !== undefined && !workspacePreferences.value.favoriteBookmarkIds.includes(item.id)).slice(0, 6))
 
 function emptyBookmarkForm(): BookmarkForm {
   return { title: '', url: '', icon: '↗', category: '常用', is_public: false }
@@ -120,23 +124,113 @@ const filteredBookmarks = computed(() => {
 
 async function loadWorkspace() {
   if (!user.value) return
+  const currentUserId = user.value.id
+  const requestSequence = ++workspaceLoadSequence
+  const isCurrentRequest = () => user.value?.id === currentUserId && requestSequence === workspaceLoadSequence
+
+  if (workspaceDataUserId !== currentUserId) {
+    workspaceDataUserId = currentUserId
+    bookmarks.value = []
+    todos.value = []
+    notes.value = []
+    workspacePreferences.value = createWorkspacePreferences()
+    workspaceDashboard.value = createWorkspaceDashboardLayout()
+    dashboardDraft.value = createWorkspaceDashboardLayout()
+    dashboardEditorOpen.value = false
+    activeCategory.value = '全部'
+  }
+
   busy.value = true
   error.value = ''
-  const currentUserId = user.value.id
+  bookmarksLoading.value = true
+  todosLoading.value = true
+  notesLoading.value = true
+
+  const bookmarkPromise = (async () => {
+    try {
+      const result = await supabase.from('bookmarks')
+        .select('id,title,url,icon,category,is_public,sort_order')
+        .eq('user_id', currentUserId).order('sort_order').order('created_at')
+      if (isCurrentRequest()) {
+        if (result.error) error.value = result.error.message
+        else bookmarks.value = (result.data || []) as Bookmark[]
+        bookmarksLoading.value = false
+      }
+      return result
+    } catch (cause) {
+      if (isCurrentRequest()) {
+        error.value = cause instanceof Error ? cause.message : '读取网站收藏失败。'
+        bookmarksLoading.value = false
+      }
+      return null
+    }
+  })()
+
+  const todoPromise = (async () => {
+    try {
+      const result = await supabase.from('todos')
+        .select('id,title,is_completed,priority,due_at')
+        .eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(30)
+      if (isCurrentRequest()) {
+        if (result.error) error.value = result.error.message
+        else todos.value = (result.data || []) as Todo[]
+        todosLoading.value = false
+      }
+      return result
+    } catch (cause) {
+      if (isCurrentRequest()) {
+        error.value = cause instanceof Error ? cause.message : '读取待办事项失败。'
+        todosLoading.value = false
+      }
+      return null
+    }
+  })()
+
+  const notePromise = (async () => {
+    try {
+      const result = await supabase.from('notes')
+        .select('id,title,content,is_pinned,updated_at')
+        .eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(10)
+      if (isCurrentRequest()) {
+        if (result.error) error.value = result.error.message
+        else notes.value = (result.data || []) as Note[]
+        notesLoading.value = false
+      }
+      return result
+    } catch (cause) {
+      if (isCurrentRequest()) {
+        error.value = cause instanceof Error ? cause.message : '读取笔记失败。'
+        notesLoading.value = false
+      }
+      return null
+    }
+  })()
+
+  const settingsPromise = (async () => {
+    try {
+      return await supabase.from('user_settings')
+        .select('layout').eq('user_id', currentUserId).maybeSingle()
+    } catch (cause) {
+      if (isCurrentRequest()) error.value = cause instanceof Error ? cause.message : '读取工作台设置失败。'
+      return null
+    }
+  })()
+
   const [bookmarkResult, todoResult, noteResult, settingsResult] = await Promise.all([
-    supabase.from('bookmarks').select('id,title,url,icon,category,is_public,sort_order').eq('user_id', currentUserId).order('sort_order').order('created_at'),
-    supabase.from('todos').select('id,title,is_completed,priority,due_at').eq('user_id', currentUserId).order('created_at', { ascending: false }).limit(30),
-    supabase.from('notes').select('id,title,content,is_pinned,updated_at').eq('user_id', currentUserId).order('is_pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(10),
-    supabase.from('user_settings').select('layout').eq('user_id', currentUserId).maybeSingle(),
+    bookmarkPromise,
+    todoPromise,
+    notePromise,
+    settingsPromise,
   ])
-  if (user.value?.id !== currentUserId) { busy.value = false; return }
-  const firstError = bookmarkResult.error || todoResult.error || noteResult.error || settingsResult.error
+  if (!isCurrentRequest()) return
+
+  const firstError = bookmarkResult?.error || todoResult?.error || noteResult?.error || settingsResult?.error
   if (firstError) error.value = firstError.message
-  bookmarks.value = (bookmarkResult.data || []) as Bookmark[]
-  todos.value = (todoResult.data || []) as Todo[]
-  notes.value = (noteResult.data || []) as Note[]
-  workspacePreferences.value = pruneWorkspacePreferences(readWorkspacePreferences(settingsResult.data?.layout), bookmarks.value.map((item) => item.id))
-  workspaceDashboard.value = readWorkspaceDashboard(settingsResult.data?.layout)
+  workspacePreferences.value = pruneWorkspacePreferences(
+    readWorkspacePreferences(settingsResult?.data?.layout),
+    bookmarks.value.map((item) => item.id),
+  )
+  workspaceDashboard.value = readWorkspaceDashboard(settingsResult?.data?.layout)
   if (!categories.value.includes(activeCategory.value)) activeCategory.value = '全部'
   busy.value = false
 }
@@ -474,13 +568,22 @@ async function handleRouteAction() {
   await router.replace({ path: '/workspace' })
 }
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
-  await loadWorkspace()
-  await handleRouteAction()
+
+  const initialLoad = loadWorkspace()
+  const action = typeof route.query.action === 'string' ? route.query.action : ''
+  if (action === 'open-todo' || action === 'open-note') {
+    // Record deep links need the loaded collection before scrolling to the target.
+    void initialLoad.then(() => handleRouteAction())
+  } else if (action) {
+    // Add/focus actions can run while independent collections finish loading.
+    void handleRouteAction()
+  }
 })
 onUnmounted(() => {
+  workspaceLoadSequence += 1
   window.removeEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.removeEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
 })
@@ -498,23 +601,72 @@ watch(() => route.query.action, () => { void handleRouteAction() })
 </script>
 
 <template>
-  <section class="workspace-view">
-    <div class="page-heading"><div><span class="eyebrow">PRIVATE SPACE</span><h1>我的工作台</h1><p>只有登录到此账户的人才能访问这些内容。</p></div><div class="user-avatar">{{ (user?.email?.[0] || 'A').toUpperCase() }}</div></div>
+  <section class="workspace-view workspace-view-spatial">
+    <div class="page-heading workspace-page-heading"><div><span class="eyebrow">私人空间</span><h1>我的工作台</h1><p>常用网站放在前面，待办与笔记集中在下面。</p></div><div class="user-avatar workspace-avatar">{{ (user?.email?.[0] || 'A').toUpperCase() }}</div></div>
     <p v-if="error" class="form-error workspace-feedback">{{ error }}</p>
     <p v-if="success" class="form-success workspace-feedback">{{ success }}</p>
-    <p v-if="busy" class="muted-line">正在读取你的数据…</p>
+    <div class="workspace-grid workspace-content-grid">
+      <section class="content-card glass-panel bookmarks-panel workspace-surface workspace-library" aria-labelledby="workspace-bookmarks-title">
+        <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">YOUR SITES</span><h2 id="workspace-bookmarks-title">我的常用网站</h2><p class="small-muted">保存每天使用的网站，按分类整理，也可以导入浏览器书签。</p></div><span class="count-pill">{{ bookmarks.length }} 个网站 · {{ favoriteBookmarks.length }} 个星标</span></div>
+        <div class="bookmark-toolbar">
+          <label class="bookmark-search"><Search :size="15" /><input v-model="bookmarkSearch" placeholder="搜索名称、网址或分类…" aria-label="搜索快捷入口" /></label>
+          <div class="bookmark-toolbar-actions"><BookmarkJsonImport :existing-bookmarks="bookmarks" @imported="loadWorkspace" /><button class="primary-button compact" type="button" @click="openAddBookmark"><Plus :size="15" /> 添加网站</button></div>
+        </div>
+        <div v-if="categories.length > 1" class="category-filter" aria-label="按分类筛选">
+          <button v-for="category in categories" :key="category" type="button" :class="{ active: activeCategory === category }" @click="activeCategory = category">{{ category }}</button>
+        </div>
+        <div v-if="filteredBookmarks.length" class="managed-list bookmark-managed-list">
+          <div v-for="item in filteredBookmarks" :key="item.id" class="managed-item bookmark-managed-item" :class="{ dragging: draggedBookmarkId === item.id }" @dragover.prevent @drop="onBookmarkDrop(item, $event)">
+            <span class="drag-handle" title="拖动排序" draggable="true" @dragstart="onBookmarkDragStart(item, $event)" @dragend="draggedBookmarkId = null"><GripVertical :size="15" /></span>
+            <span class="list-icon bookmark-list-icon">{{ item.icon || '↗' }}</span>
+            <div class="managed-main"><strong>{{ item.title }}</strong><a :href="item.url" target="_blank" rel="noopener noreferrer" @click="trackBookmarkVisit(item.id)">{{ item.url }} <ExternalLink :size="11" /></a><small class="bookmark-category-label">{{ item.category || '未分类' }}</small></div>
+            <span class="visibility-tag" :class="item.is_public ? 'public' : 'private'">{{ item.is_public ? '公开' : '私人' }}</span>
+            <div class="bookmark-row-actions">
+              <button class="quiet-icon favorite-toggle" type="button" :class="{ active: isFavorite(item.id) }" :aria-label="isFavorite(item.id) ? '取消收藏' : '收藏入口'" :title="isFavorite(item.id) ? '取消收藏' : '收藏入口'" @click="toggleFavorite(item)">{{ isFavorite(item.id) ? '★' : '☆' }}</button>
+              <button class="quiet-icon" type="button" :disabled="activeCategory !== '全部' || !!bookmarkSearch.trim() || bookmarks.findIndex(x => x.id === item.id) === 0" aria-label="上移入口" title="上移" @click="moveBookmark(item, -1)"><ChevronUp :size="14" /></button>
+              <button class="quiet-icon" type="button" :disabled="activeCategory !== '全部' || !!bookmarkSearch.trim() || bookmarks.findIndex(x => x.id === item.id) === bookmarks.length - 1" aria-label="下移入口" title="下移" @click="moveBookmark(item, 1)"><ChevronDown :size="14" /></button>
+              <button class="quiet-icon" type="button" aria-label="编辑入口" title="编辑" @click="openEditBookmark(item)"><Pencil :size="14" /></button>
+              <button class="quiet-icon danger-icon" type="button" aria-label="删除入口" title="删除" @click="deleteBookmark(item)"><Trash2 :size="14" /></button>
+            </div>
+          </div>
+        </div>
+        <p v-else-if="bookmarksLoading" class="muted-line" role="status">正在读取网站收藏…</p>
+        <p v-else class="empty-state">{{ bookmarks.length ? '没有匹配的快捷入口。' : '还没有保存的网站。先添加每天最常用的几个入口。' }}</p>
+        <p v-if="activeCategory === '全部' && !bookmarkSearch.trim() && bookmarks.length > 1" class="bookmark-sort-hint">拖动左侧把手，或使用星标和上下箭头整理常用网站。</p>
+      </section>
+
+      <section class="content-card glass-panel todo-panel workspace-surface workspace-tasks">
+        <div class="card-heading"><div><span class="eyebrow">TODAY</span><h2>待办事项</h2></div><span class="count-pill">{{ pendingTodoCount }} 未完成</span></div>
+        <form class="inline-add todo-add-form" @submit.prevent="addTodo"><input ref="todoInputEl" v-model="todoTitle" placeholder="添加一项任务…" aria-label="新的待办" required /><select v-model="todoPriority" aria-label="任务优先级"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select><input v-model="todoDueAt" type="datetime-local" aria-label="截止时间（可选）" title="截止时间（可选）" /><button class="square-add" type="submit" aria-label="添加任务"><Plus :size="18" /></button></form>
+        <div v-if="todos.length" class="managed-list"><div v-for="todo in todos" :id="`workspace-todo-${todo.id}`" :key="todo.id" class="managed-item todo-row"><button class="todo-toggle" :aria-label="todo.is_completed ? '标记未完成' : '标记完成'" @click="toggleTodo(todo)"><Check v-if="todo.is_completed" :size="15" /><Circle v-else :size="15" /></button><span class="todo-title" :class="{ completed: todo.is_completed }">{{ todo.title }}<small class="todo-meta">{{ todo.priority === 'high' ? '高优先级' : todo.priority === 'low' ? '低优先级' : '普通' }} · {{ todo.due_at ? new Date(todo.due_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '未设期限' }}</small></span><select class="todo-priority-select" :value="todo.priority" aria-label="更改任务优先级" @change="updateTodoPriority(todo, $event)"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select><button class="quiet-icon" @click="deleteTodo(todo.id)" aria-label="删除任务"><Trash2 :size="15" /></button></div></div>
+        <p v-else-if="todosLoading" class="muted-line" role="status">正在读取待办事项…</p>
+        <p v-else class="empty-state">今天还没有任务。先从一件小事开始。</p>
+      </section>
+
+      <section class="content-card glass-panel notes-panel workspace-surface workspace-notes">
+        <div class="card-heading"><div><span class="eyebrow">PRIVATE NOTES</span><h2>快速笔记</h2></div><FileText :size="19" class="muted-icon" /></div>
+        <form class="note-compose" @submit.prevent="addNote"><input v-model="noteTitle" placeholder="笔记标题（可选）" aria-label="笔记标题" /><textarea ref="noteContentEl" v-model="noteContent" placeholder="记录一个想法、链接或待处理事项…" aria-label="笔记内容" rows="3" required></textarea><button class="primary-button compact" type="submit">保存笔记 <ArrowUpRight :size="15" /></button></form>
+        <div v-if="notes.length" class="notes-list"><article v-for="note in notes" :id="`workspace-note-${note.id}`" :key="note.id" class="note-item"><div class="note-item-head"><strong>{{ note.is_pinned ? '📌 ' : '' }}{{ note.title }}</strong><div class="note-actions"><button class="quiet-icon note-pin-toggle" :class="{ active: note.is_pinned }" @click="toggleNotePinned(note)" :aria-label="note.is_pinned ? '取消置顶笔记' : '置顶笔记'" :title="note.is_pinned ? '取消置顶' : '置顶到主页'">{{ note.is_pinned ? '★' : '☆' }}</button><button class="quiet-icon" @click="deleteNote(note.id)" aria-label="删除笔记"><Trash2 :size="14" /></button></div></div><p>{{ note.content }}</p><time>{{ new Date(note.updated_at).toLocaleString() }}</time></article></div>
+        <p v-else-if="notesLoading" class="muted-line" role="status">正在读取笔记…</p>
+        <p v-else class="empty-state">保存的笔记只属于当前账户。</p>
+      </section>
+
+      <section class="content-card glass-panel account-panel workspace-account-strip"><span class="eyebrow">YOUR SPACE</span><h2>个人空间设置</h2><p>管理主页主题、天气城市、公开资料和快捷入口权限。</p><RouterLink to="/settings" class="primary-button compact">打开设置 <ArrowUpRight :size="15" /></RouterLink></section>
+    </div>
+
+
     <section v-if="!busy" class="workspace-overview-section" aria-label="工作台概览区域">
-      <div class="workspace-overview-heading">
+      <div class="workspace-overview-heading workspace-section-heading">
         <div><span class="eyebrow">AT A GLANCE</span><h2>空间概览</h2></div>
         <button class="secondary-button compact" type="button" @click="openDashboardEditor">
           <SlidersHorizontal :size="14" /> 自定义概览
         </button>
       </div>
-      <div v-if="visibleOverviewWidgets.length" class="workspace-overview" aria-label="工作台概览">
+      <div v-if="visibleOverviewWidgets.length" class="workspace-overview workspace-metric-rail" aria-label="工作台概览">
         <article
           v-for="widget in visibleOverviewWidgets"
           :key="widget.id"
-          class="workspace-stat"
+          class="workspace-stat workspace-metric"
           :class="`workspace-stat-${widget.id}`"
           :style="{ gridColumn: `span ${widget.span}` }"
         >
@@ -588,56 +740,9 @@ watch(() => route.query.action, () => { void handleRouteAction() })
         </button>
       </footer>
     </section>
-    <div v-if="favoriteBookmarks.length || recentBookmarks.length" class="workspace-favorites-strip"><template v-if="favoriteBookmarks.length"><span>★ 已收藏</span><span v-for="item in favoriteBookmarks.slice(0, 6)" :key="`fav-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template><template v-if="recentBookmarks.length"><span class="recent-strip-label">最近访问</span><span v-for="item in recentBookmarks" :key="`recent-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template></div>
-    <div class="workspace-grid">
-      <section class="content-card glass-panel bookmarks-panel">
-        <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2>我的快捷入口</h2><p class="small-muted">管理名称、网址、图标、分类、公开状态和首页顺序。</p></div><span class="count-pill">{{ bookmarks.length }} 个入口 · {{ favoriteBookmarks.length }} 个收藏</span></div>
-        <div class="bookmark-toolbar">
-          <label class="bookmark-search"><Search :size="15" /><input v-model="bookmarkSearch" placeholder="搜索名称、网址或分类…" aria-label="搜索快捷入口" /></label>
-          <div class="bookmark-toolbar-actions"><BookmarkJsonImport :existing-bookmarks="bookmarks" @imported="loadWorkspace" /><button class="primary-button compact" type="button" @click="openAddBookmark"><Plus :size="15" /> 添加入口</button></div>
-        </div>
-        <div v-if="categories.length > 1" class="category-filter" aria-label="按分类筛选">
-          <button v-for="category in categories" :key="category" type="button" :class="{ active: activeCategory === category }" @click="activeCategory = category">{{ category }}</button>
-        </div>
-        <div v-if="filteredBookmarks.length" class="managed-list bookmark-managed-list">
-          <div v-for="item in filteredBookmarks" :key="item.id" class="managed-item bookmark-managed-item" :class="{ dragging: draggedBookmarkId === item.id }" @dragover.prevent @drop="onBookmarkDrop(item, $event)">
-            <span class="drag-handle" title="拖动排序" draggable="true" @dragstart="onBookmarkDragStart(item, $event)" @dragend="draggedBookmarkId = null"><GripVertical :size="15" /></span>
-            <span class="list-icon bookmark-list-icon">{{ item.icon || '↗' }}</span>
-            <div class="managed-main"><strong>{{ item.title }}</strong><a :href="item.url" target="_blank" rel="noopener noreferrer" @click="trackBookmarkVisit(item.id)">{{ item.url }} <ExternalLink :size="11" /></a><small class="bookmark-category-label">{{ item.category || '未分类' }}</small></div>
-            <span class="visibility-tag" :class="item.is_public ? 'public' : 'private'">{{ item.is_public ? '公开' : '私人' }}</span>
-            <div class="bookmark-row-actions">
-              <button class="quiet-icon favorite-toggle" type="button" :class="{ active: isFavorite(item.id) }" :aria-label="isFavorite(item.id) ? '取消收藏' : '收藏入口'" :title="isFavorite(item.id) ? '取消收藏' : '收藏入口'" @click="toggleFavorite(item)">{{ isFavorite(item.id) ? '★' : '☆' }}</button>
-              <button class="quiet-icon" type="button" :disabled="activeCategory !== '全部' || !!bookmarkSearch.trim() || bookmarks.findIndex(x => x.id === item.id) === 0" aria-label="上移入口" title="上移" @click="moveBookmark(item, -1)"><ChevronUp :size="14" /></button>
-              <button class="quiet-icon" type="button" :disabled="activeCategory !== '全部' || !!bookmarkSearch.trim() || bookmarks.findIndex(x => x.id === item.id) === bookmarks.length - 1" aria-label="下移入口" title="下移" @click="moveBookmark(item, 1)"><ChevronDown :size="14" /></button>
-              <button class="quiet-icon" type="button" aria-label="编辑入口" title="编辑" @click="openEditBookmark(item)"><Pencil :size="14" /></button>
-              <button class="quiet-icon danger-icon" type="button" aria-label="删除入口" title="删除" @click="deleteBookmark(item)"><Trash2 :size="14" /></button>
-            </div>
-          </div>
-        </div>
-        <p v-else class="empty-state">{{ bookmarks.length ? '没有匹配的快捷入口。' : '还没有快捷入口。添加你常用的网站吧。' }}</p>
-        <p v-if="activeCategory === '全部' && !bookmarkSearch.trim() && bookmarks.length > 1" class="bookmark-sort-hint">拖动左侧把手，或使用上下箭头调整首页显示顺序。</p>
-      </section>
-
-      <section class="content-card glass-panel todo-panel">
-        <div class="card-heading"><div><span class="eyebrow">TODAY</span><h2>待办事项</h2></div><span class="count-pill">{{ pendingTodoCount }} 未完成</span></div>
-        <form class="inline-add todo-add-form" @submit.prevent="addTodo"><input ref="todoInputEl" v-model="todoTitle" placeholder="添加一项任务…" aria-label="新的待办" required /><select v-model="todoPriority" aria-label="任务优先级"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select><input v-model="todoDueAt" type="datetime-local" aria-label="截止时间（可选）" title="截止时间（可选）" /><button class="square-add" type="submit" aria-label="添加任务"><Plus :size="18" /></button></form>
-        <div v-if="todos.length" class="managed-list"><div v-for="todo in todos" :id="`workspace-todo-${todo.id}`" :key="todo.id" class="managed-item todo-row"><button class="todo-toggle" :aria-label="todo.is_completed ? '标记未完成' : '标记完成'" @click="toggleTodo(todo)"><Check v-if="todo.is_completed" :size="15" /><Circle v-else :size="15" /></button><span class="todo-title" :class="{ completed: todo.is_completed }">{{ todo.title }}<small class="todo-meta">{{ todo.priority === 'high' ? '高优先级' : todo.priority === 'low' ? '低优先级' : '普通' }} · {{ todo.due_at ? new Date(todo.due_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '未设期限' }}</small></span><select class="todo-priority-select" :value="todo.priority" aria-label="更改任务优先级" @change="updateTodoPriority(todo, $event)"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select><button class="quiet-icon" @click="deleteTodo(todo.id)" aria-label="删除任务"><Trash2 :size="15" /></button></div></div>
-        <p v-else class="empty-state">今天还没有任务。先从一件小事开始。</p>
-      </section>
-
-      <section class="content-card glass-panel notes-panel">
-        <div class="card-heading"><div><span class="eyebrow">PRIVATE NOTES</span><h2>快速笔记</h2></div><FileText :size="19" class="muted-icon" /></div>
-        <form class="note-compose" @submit.prevent="addNote"><input v-model="noteTitle" placeholder="笔记标题（可选）" aria-label="笔记标题" /><textarea ref="noteContentEl" v-model="noteContent" placeholder="记录一个想法、链接或待处理事项…" aria-label="笔记内容" rows="3" required></textarea><button class="primary-button compact" type="submit">保存笔记 <ArrowUpRight :size="15" /></button></form>
-        <div v-if="notes.length" class="notes-list"><article v-for="note in notes" :id="`workspace-note-${note.id}`" :key="note.id" class="note-item"><div class="note-item-head"><strong>{{ note.is_pinned ? '📌 ' : '' }}{{ note.title }}</strong><div class="note-actions"><button class="quiet-icon note-pin-toggle" :class="{ active: note.is_pinned }" @click="toggleNotePinned(note)" :aria-label="note.is_pinned ? '取消置顶笔记' : '置顶笔记'" :title="note.is_pinned ? '取消置顶' : '置顶到主页'">{{ note.is_pinned ? '★' : '☆' }}</button><button class="quiet-icon" @click="deleteNote(note.id)" aria-label="删除笔记"><Trash2 :size="14" /></button></div></div><p>{{ note.content }}</p><time>{{ new Date(note.updated_at).toLocaleString() }}</time></article></div>
-        <p v-else class="empty-state">保存的笔记只属于当前账户。</p>
-      </section>
-
-      <section class="content-card glass-panel account-panel"><span class="eyebrow">YOUR SPACE</span><h2>个人空间设置</h2><p>管理主页主题、天气城市、公开资料和快捷入口权限。</p><RouterLink to="/settings" class="primary-button compact">打开设置 <ArrowUpRight :size="15" /></RouterLink></section>
-    </div>
-
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="closeBookmarkEditor">
       <section ref="bookmarkEditorDialog" class="bookmark-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="bookmark-editor-title" tabindex="-1">
-        <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>要在主页“个人服务”区单独显示，请将分类设为「个人服务」，并保持“允许显示在公开主页”关闭。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
+        <header class="editor-header"><div><span class="eyebrow">QUICK ACCESS</span><h2 id="bookmark-editor-title">{{ editingId ? '编辑快捷入口' : '添加快捷入口' }}</h2><p>分类用于筛选网站；是否显示在公开主页，由“允许显示在公开主页”控制。</p></div><button class="icon-button" type="button" aria-label="关闭" @click="closeBookmarkEditor"><X :size="17" /></button></header>
         <form class="bookmark-form" @submit.prevent="saveBookmark">
           <label class="field-label">入口名称<input v-model="bookmarkForm.title" class="text-input" maxlength="80" placeholder="例如：GitHub" required /></label>
           <label class="field-label">网站网址<input v-model="bookmarkForm.url" class="text-input" type="text" inputmode="url" placeholder="https://github.com" required /></label>

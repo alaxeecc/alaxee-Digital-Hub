@@ -24,15 +24,6 @@ import {
 } from '../lib/workspace-preferences'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string; is_public: boolean }
-type PersonalServiceLink = {
-  id: string
-  title: string
-  domain: string
-  url: string
-  mark: string
-  status: string
-  statusTone: 'pending' | 'reserved' | 'external'
-}
 type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
 const { user, isLoggedIn, ready } = useAuth()
@@ -80,8 +71,8 @@ const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
   hero: 8,
   weather: 4,
   search: 12,
-  bookmarks: 8,
-  workspace: 4,
+  bookmarks: 12,
+  workspace: 12,
 }
 
 function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
@@ -145,7 +136,7 @@ function observeHomeFit() {
   const homeElement = homeViewRef.value
   if (!homeElement) return
 
-  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card'
+  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .bookmark-launcher-card'
   const observedTargets = new WeakSet<Element>()
 
   const observeHomeFitTree = (node: Node) => {
@@ -216,40 +207,17 @@ const guestBookmarks: Bookmark[] = [
   { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media', is_public: false },
   { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading', is_public: false },
 ]
-function isPrivatePersonalServiceBookmark(bookmark: Bookmark) {
-  return bookmark.category.trim() === '个人服务' && bookmark.is_public === false
-}
-const personalServices = computed<PersonalServiceLink[]>(() => bookmarks.value
-  .filter(isPrivatePersonalServiceBookmark)
-  .map((bookmark) => {
-    let domain = bookmark.url
-    try {
-      domain = new URL(bookmark.url).hostname.replace(/^www\./i, '')
-    } catch {
-      // Keep the saved URL visible if a legacy bookmark cannot be parsed.
-    }
-    return {
-      id: bookmark.id,
-      title: bookmark.title,
-      domain,
-      url: bookmark.url,
-      mark: bookmark.icon.trim() || bookmark.title.trim().slice(0, 2) || '↗',
-      status: '仅当前账户可见',
-      statusTone: 'reserved',
-    }
-  }))
 const displayedBookmarks = computed(() => isLoggedIn.value
-  ? rankBookmarks(bookmarks.value.filter((bookmark) => !isPrivatePersonalServiceBookmark(bookmark)), workspacePreferences.value).slice(0, 8)
+  ? rankBookmarks(bookmarks.value, workspacePreferences.value)
   : guestBookmarks)
 const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 3))
 const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 2))
-const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmarkIds.filter((id) => bookmarks.value.some((item) => item.id === id)).length)
 
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
-  balanced: '搜索优先，时间天气并列，常用入口与今日重点一目了然。',
-  minimal: '突出时间、搜索和快捷入口，隐藏辅助模块。',
-  dashboard: '信息密度更高，适合希望一屏看到更多内容。',
+  balanced: '时间与天气构成空间入口，搜索居中，常用服务与今日重点自然展开。',
+  minimal: '收起辅助信息，让时间、搜索和快捷入口保持轻盈。',
+  dashboard: '展开更多信息，集中查看快捷入口与工作重点。',
 }
 
 async function changeProvider(value: SearchProvider) {
@@ -347,6 +315,12 @@ async function loadPersonalSettings(sequence: number) {
   weatherBusy.value = false
   weatherError.value = ''
 
+  // Start independent collections alongside the account-settings read.
+  // Home can hydrate websites, tasks and notes without waiting for that extra round trip.
+  void loadBookmarksForUser(currentUserId, sequence, true)
+  void loadTodosForUser(currentUserId, sequence, true)
+  void loadNotesForUser(currentUserId, sequence, true)
+
   let settingsResult: Awaited<ReturnType<typeof loadUserSettings>> | null = null
   try {
     settingsResult = await loadUserSettings(currentUserId)
@@ -368,12 +342,8 @@ async function loadPersonalSettings(sequence: number) {
     applyDefaultPersonalSettings()
   }
 
-  // Only account settings gate Home readiness. The content collections hydrate
-  // independently, so a slow notes response cannot delay search or bookmarks.
+  // Account settings determine the initial layout; collection reads are already in flight.
   if (weatherCity.value) void loadWeather(weatherCity.value, false)
-  void loadBookmarksForUser(currentUserId, sequence, true)
-  void loadTodosForUser(currentUserId, sequence, true)
-  void loadNotesForUser(currentUserId, sequence, true)
 }
 
 async function refreshWorkspaceContent() {
@@ -493,12 +463,9 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
   isLoading: bookmarksLoading.value,
-  services: personalServices.value.slice(0, 3),
-  servicesOverflowCount: Math.max(0, personalServices.value.length - 3),
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
   recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
-  favoriteCount: favoriteCount.value,
   onVisit: trackBookmarkVisit,
 }))
 
@@ -728,16 +695,25 @@ onUnmounted(() => {
 <template>
   <section
     ref="homeViewRef"
-    class="home-view"
+    class="home-view home-view-spatial"
+    :data-home-template="layout.template"
     :class="[
       `density-${layout.density}`,
       { 'home-fit-compact': homeFitLevel > 0, 'home-fit-dense': homeFitLevel > 1 },
     ]"
     :data-home-fit-level="homeFitLevel"
   >
+    <div class="home-scene" aria-hidden="true">
+      <span class="home-scene__glow home-scene__glow--primary"></span>
+      <span class="home-scene__glow home-scene__glow--secondary"></span>
+      <span class="home-scene__orbit home-scene__orbit--wide"></span>
+      <span class="home-scene__orbit home-scene__orbit--inner"></span>
+      <span class="home-scene__spark home-scene__spark--one"></span>
+      <span class="home-scene__spark home-scene__spark--two"></span>
+    </div>
     <div class="home-toolbar">
-      <div class="home-context"><span class="pulse-dot"></span><span>个人数字空间</span></div>
-      <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
+      <div class="home-context"><span class="pulse-dot"></span><span>你的个人数字环境</span></div>
+      <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义空间</button>
     </div>
 
     <div class="home-layout-grid">
@@ -761,14 +737,14 @@ onUnmounted(() => {
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="editorOpen = false">
       <section ref="layoutEditorDialog" class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title" tabindex="-1">
         <header class="editor-header">
-          <div><span class="eyebrow">PERSONALIZE YOUR START</span><h2 id="layout-editor-title">自定义主页</h2><p>每个模板都会单独记住布局；调整完成后点击保存布局。</p></div>
+          <div><span class="eyebrow">空间布局</span><h2 id="layout-editor-title">自定义主页</h2><p>每个模板都会单独记住布局；调整完成后点击保存布局。</p></div>
           <button class="icon-button" type="button" aria-label="关闭编辑器" @click="editorOpen = false"><X :size="17" /></button>
         </header>
 
         <div class="template-grid">
           <button v-for="template in templateOptions" :key="template" type="button" class="template-card" :class="{ active: draftLayout.template === template }" @click="applyTemplate(template)">
             <span class="template-preview" :class="`preview-${template}`"><i></i><i></i><i></i><i></i></span>
-            <strong>{{ template === 'balanced' ? '融合平衡' : template === 'minimal' ? '极简模式' : '信息仪表盘' }}</strong>
+            <strong>{{ template === 'balanced' ? '空间模式' : template === 'minimal' ? '轻量模式' : '信息全景' }}</strong>
             <small>{{ templateDescriptions[template] }}</small>
           </button>
         </div>

@@ -26,7 +26,7 @@ test('hero and weather share a compact stretched row through WidgetHost', () => 
 })
 
 test('other homepage widgets keep content-driven heights', () => {
-  assert.match(css, /\.home-layout-grid > \.home-widget\.widget-bookmarks \.shortcut-widget\s*\{[\s\S]*?height:\s*auto/)
+  assert.match(homeCss, /\.bookmark-launcher\s*\{[\s\S]*?min-width:\s*0/)
   assert.match(css, /\.home-layout-grid > \.home-widget\.widget-workspace \.workspace-teaser\s*\{[\s\S]*?height:\s*auto/)
   assert.match(css, /grid-auto-rows:\s*min-content/)
 })
@@ -47,6 +47,6 @@ test('home and Workspace cards use a shared stretch alignment contract', () => {
   assert.match(finalCardRules, /\.workspace-grid\s*\{[^}]*align-items:\s*stretch/)
   assert.match(finalCardRules, /\.workspace-grid > \.content-card\s*\{[^}]*align-self:\s*stretch/)
   assert.match(finalCardRules, /\.workspace-overview > \.workspace-stat\s*\{[^}]*min-height:\s*112px/)
-  assert.match(finalCardRules, /\.shortcut-widget \.shortcut-card\s*\{[^}]*height:\s*64px/)
+  assert.match(finalCardRules, /\.bookmark-launcher-card\s*\{[\s\S]*?min-height:\s*72px/)
   assert.match(finalCardRules, /\.bookmark-managed-item\s*\{[^}]*height:\s*136px/)
 })
