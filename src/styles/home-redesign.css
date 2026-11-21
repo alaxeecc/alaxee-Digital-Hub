@@ -1625,3 +1625,84 @@
   #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-copy small { font-size: 8px; }
   #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-footer { gap: 4px 8px; padding-top: 4px; font-size: 8px; }
 }
+
+
+/* Unified Home canvas: environmental modules share one surface; actions remain distinct. */
+#app .app-shell-home .home-layout-grid {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(12px, 1.45vw, 20px);
+  column-gap: clamp(18px, 2.1vw, 28px);
+  row-gap: clamp(14px, 1.65vw, 22px);
+  border: 1px solid var(--space-line);
+  border-radius: clamp(22px, 2.4vw, 32px);
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 52%),
+    linear-gradient(132deg, color-mix(in srgb, var(--surface-strong) 54%, transparent), color-mix(in srgb, var(--surface) 42%, transparent));
+  box-shadow: 0 18px 54px rgba(4, 10, 26, .075), 0 1px 0 rgba(255,255,255,.06) inset;
+  -webkit-backdrop-filter: blur(12px) saturate(1.04);
+  backdrop-filter: blur(12px) saturate(1.04);
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget {
+  min-width: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget :is(
+  .hero-card,
+  .weather-card,
+  .workspace-teaser,
+  .workspace-focus-card
+) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget :is(
+  .hero-card,
+  .weather-card,
+  .workspace-teaser,
+  .workspace-focus-card
+):hover {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+#app .app-shell-home .home-layout-grid .search-panel:hover:not(:focus-within) {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--space-line));
+  box-shadow: var(--space-shadow), 0 1px 0 rgba(255,255,255,.13) inset;
+  transform: none;
+}
+
+.home-view.home-fit-compact .home-layout-grid {
+  padding: 10px 14px;
+  row-gap: 14px;
+}
+
+.home-view.home-fit-dense .home-layout-grid {
+  padding: 8px 12px;
+  row-gap: 10px;
+}
+
+@media (max-width: 900px) {
+  #app .app-shell-home .home-layout-grid {
+    padding: 14px;
+    row-gap: 18px;
+    column-gap: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  #app .app-shell-home .home-layout-grid {
+    padding: 11px;
+    row-gap: 16px;
+    border-radius: 22px;
+  }
+}

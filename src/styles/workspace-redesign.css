@@ -732,3 +732,245 @@
     transition: none !important;
   }
 }
+
+
+/* The Workspace is one continuous environment, not a stack of glass cards. */
+.workspace-view-spatial .workspace-page-heading {
+  min-height: 136px;
+  margin-bottom: 15px;
+  padding: 10px 4px 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-page-heading::after {
+  top: -170px;
+  right: 7%;
+  opacity: .48;
+  border-color: color-mix(in srgb, var(--accent) 13%, transparent);
+  box-shadow:
+    0 0 0 24px color-mix(in srgb, var(--accent) 2.5%, transparent),
+    0 0 0 62px color-mix(in srgb, var(--accent) 1.6%, transparent);
+}
+
+.workspace-view-spatial .workspace-environment {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--workspace-line);
+  border-radius: 30px;
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 44%),
+    linear-gradient(132deg, color-mix(in srgb, var(--surface-strong) 79%, transparent), color-mix(in srgb, var(--surface) 72%, transparent));
+  box-shadow: 0 20px 58px rgba(4, 10, 26, .075), 0 1px 0 rgba(255,255,255,.055) inset;
+  -webkit-backdrop-filter: blur(13px) saturate(1.04);
+  backdrop-filter: blur(13px) saturate(1.04);
+}
+
+.workspace-view-spatial .workspace-overview-section {
+  margin: 0;
+  padding: 22px clamp(20px, 2.3vw, 32px) 17px;
+  border-bottom: 1px solid var(--workspace-line);
+}
+
+.workspace-view-spatial .workspace-overview-heading {
+  align-items: center;
+  margin: 0 0 14px;
+}
+
+.workspace-view-spatial .workspace-overview-heading h2 {
+  font-size: 17px;
+  letter-spacing: -.035em;
+}
+
+.workspace-view-spatial .workspace-overview {
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-overview .workspace-metric {
+  min-height: 92px;
+  padding: 12px clamp(12px, 1.55vw, 22px);
+  border: 0;
+  border-right: 1px solid var(--workspace-line);
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.workspace-view-spatial .workspace-overview .workspace-metric:last-child,
+.workspace-view-spatial .workspace-overview .workspace-stat-cloudflare-analytics {
+  border-right: 0;
+}
+
+.workspace-view-spatial .workspace-overview .workspace-metric:hover {
+  border-color: var(--workspace-line);
+  background: transparent !important;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-content-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-content-grid > .workspace-surface {
+  min-width: 0;
+  padding: clamp(22px, 2.2vw, 30px);
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.workspace-view-spatial .workspace-content-grid > .workspace-library {
+  grid-column: 1 / span 8;
+  grid-row: 1 / span 2;
+  border-right: 1px solid var(--workspace-line);
+}
+
+.workspace-view-spatial .workspace-content-grid > .workspace-tasks {
+  grid-column: 9 / span 4;
+  grid-row: 1;
+  border-bottom: 1px solid var(--workspace-line);
+}
+
+.workspace-view-spatial .workspace-content-grid > .workspace-notes {
+  grid-column: 9 / span 4;
+  grid-row: 2;
+}
+
+.workspace-view-spatial .workspace-content-grid > .workspace-surface:hover {
+  border-color: transparent;
+  background: transparent !important;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-content-grid > .workspace-account-strip {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 19px clamp(22px, 2.2vw, 30px) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--workspace-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.workspace-view-spatial .bookmark-managed-item {
+  min-height: 82px;
+  padding: 12px 3px;
+  border: 0;
+  border-bottom: 1px solid var(--workspace-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .bookmark-managed-item:hover {
+  border-color: var(--workspace-line-soft);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  box-shadow: none;
+  transform: translateX(2px);
+}
+
+.workspace-view-spatial .workspace-tasks .todo-row {
+  border: 0;
+  border-bottom: 1px solid var(--workspace-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-tasks .todo-row:hover {
+  border-color: var(--workspace-line-soft);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-notes .note-item {
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid var(--workspace-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workspace-view-spatial .workspace-notes .note-item:hover {
+  border-color: var(--workspace-line-soft);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  box-shadow: none;
+}
+
+@media (max-width: 1050px) {
+  .workspace-view-spatial .workspace-content-grid > .workspace-library {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--workspace-line);
+  }
+
+  .workspace-view-spatial .workspace-content-grid > .workspace-tasks {
+    grid-column: 1 / span 6;
+    grid-row: auto;
+    border-right: 1px solid var(--workspace-line);
+    border-bottom: 0;
+  }
+
+  .workspace-view-spatial .workspace-content-grid > .workspace-notes {
+    grid-column: 7 / span 6;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-view-spatial .workspace-page-heading {
+    min-height: 128px;
+    margin-bottom: 12px;
+    padding: 8px 2px 18px;
+  }
+
+  .workspace-view-spatial .workspace-environment {
+    border-radius: 22px;
+  }
+
+  .workspace-view-spatial .workspace-overview-section {
+    padding: 18px 16px 14px;
+  }
+
+  .workspace-view-spatial .workspace-content-grid > .workspace-library,
+  .workspace-view-spatial .workspace-content-grid > .workspace-tasks,
+  .workspace-view-spatial .workspace-content-grid > .workspace-notes {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding: 21px 16px;
+    border-right: 0;
+  }
+
+  .workspace-view-spatial .workspace-content-grid > .workspace-library,
+  .workspace-view-spatial .workspace-content-grid > .workspace-tasks {
+    border-bottom: 1px solid var(--workspace-line);
+  }
+
+  .workspace-view-spatial .workspace-content-grid > .workspace-account-strip {
+    padding: 17px 16px !important;
+  }
+}

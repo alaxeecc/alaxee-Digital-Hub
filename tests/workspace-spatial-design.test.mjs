@@ -13,7 +13,7 @@ test('the authenticated Workspace has its own Spatial Life composition', () => {
   assert.match(page, /workspace-page-heading/)
   assert.match(page, /workspace-metric-rail/)
   assert.match(page, /workspace-content-grid/)
-  assert.ok(page.indexOf('workspace-content-grid') < page.indexOf('workspace-overview-section'))
+  assert.ok(page.indexOf('workspace-overview-section') < page.indexOf('workspace-content-grid'))
   assert.match(page, /workspace-library/)
   assert.match(page, /workspace-tasks/)
   assert.match(page, /workspace-notes/)
@@ -69,4 +69,21 @@ test('todo and note collections use the page flow instead of nested vertical scr
   assert.match(css, /\.workspace-tasks \.managed-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
   assert.match(css, /\.workspace-notes \.notes-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
   assert.match(css, /overflow-wrap:\s*anywhere/)
+})
+
+
+test('Workspace overview and work areas share one continuous environment', () => {
+  assert.match(page, /class="workspace-environment"/)
+  assert.ok(page.indexOf('workspace-overview-section') < page.indexOf('workspace-content-grid'))
+  assert.match(css, /\.workspace-environment\s*\{[^}]*border:\s*1px solid[^}]*border-radius:/s)
+  assert.match(css, /\.workspace-content-grid > \.workspace-library\s*\{[^}]*grid-column:\s*1 \/ span 8[^}]*grid-row:\s*1 \/ span 2/s)
+  assert.match(css, /\.workspace-content-grid > \.workspace-tasks\s*\{[^}]*grid-column:\s*9 \/ span 4/s)
+  assert.match(css, /\.workspace-content-grid > \.workspace-notes\s*\{[^}]*grid-column:\s*9 \/ span 4/s)
+})
+
+test('Workspace sections and data rows no longer regain individual hover-card frames', () => {
+  assert.match(css, /\.workspace-content-grid > \.workspace-surface:hover\s*\{[^}]*box-shadow:\s*none/s)
+  assert.match(css, /\.bookmark-managed-item:hover\s*\{[^}]*box-shadow:\s*none/s)
+  assert.match(css, /\.workspace-tasks \.todo-row:hover\s*\{[^}]*box-shadow:\s*none/s)
+  assert.match(css, /\.workspace-notes \.note-item:hover\s*\{[^}]*box-shadow:\s*none/s)
 })

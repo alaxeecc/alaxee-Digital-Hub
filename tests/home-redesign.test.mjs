@@ -73,3 +73,12 @@ test('the redesigned Home preserves measured compact and dense desktop fit modes
   assert.match(css, /home-fit-dense \.bookmark-launcher-card[^}]*min-height:\s*46px/s)
   assert.match(css, /home-fit-dense \.search-module[^}]*min-height:\s*122px/s)
 })
+
+
+test('Home environmental widgets sit on one shared canvas without outer hover frames', () => {
+  assert.match(css, /#app \.app-shell-home \.home-layout-grid\s*\{[^}]*border:\s*1px solid[^}]*border-radius:/s)
+  assert.match(css, /#app \.app-shell-home \.home-layout-grid > \.home-widget :is\([\s\S]*?\.workspace-focus-card\s*\):hover\s*\{[^}]*box-shadow:\s*none/s)
+  assert.match(css, /\.search-panel:hover:not\(:focus-within\)/)
+  assert.match(css, /home-fit-compact \.home-layout-grid\s*\{[^}]*padding:/s)
+  assert.match(css, /home-fit-dense \.home-layout-grid\s*\{[^}]*padding:/s)
+})
