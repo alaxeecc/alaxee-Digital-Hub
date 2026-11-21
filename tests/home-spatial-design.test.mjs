@@ -1,0 +1,63 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const [home, css, layout, search, bookmarks, workspace] = await Promise.all([
+  readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles/home-redesign.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/lib/layout.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/modules/core/search/SearchWidget.vue', import.meta.url), 'utf8'),
+  readFile(new URL('../src/modules/workspace/bookmarks/BookmarksWidget.vue', import.meta.url), 'utf8'),
+  readFile(new URL('../src/modules/workspace/focus/WorkspaceWidget.vue', import.meta.url), 'utf8'),
+])
+
+const spatial = css.slice(css.lastIndexOf('/* Spatial Life'))
+
+test('Home composes a decorative spatial environment around the existing widget host', () => {
+  assert.match(home, /class="home-view home-view-spatial"/)
+  assert.match(home, /:data-home-template="layout\.template"/)
+  assert.match(home, /<div class="home-scene" aria-hidden="true">/)
+  assert.match(home, /home-scene__orbit--wide/)
+  assert.match(home, /v-for="widget in visibleWidgets"/)
+  assert.match(home, /getDashboardWidgetDefinition\(widget\.id\)/)
+  assert.match(home, /getDashboardWidgetProps\(widget\.id\)/)
+})
+
+test('the spatial composition does not replace saved widget order or span preferences', () => {
+  assert.match(layout, /widgets: \[/)
+  assert.match(home, /:style="\{ gridColumn: `span \$\{getHomeWidgetSpan\(widget\)\}` \}"/)
+  assert.doesNotMatch(spatial, /grid-template-areas\s*:/)
+  assert.match(spatial, /grid-column: span 12 !important/)
+})
+
+test('search keeps its existing submit, engine selection and startup focus contracts', () => {
+  assert.match(search, /alaxee:app-startup-ready/)
+  assert.match(search, /alaxee:home-startup-ready/)
+  assert.match(search, /@submit\.prevent="submitSearch"/)
+  assert.match(search, /@change="onProviderChange"/)
+  assert.match(search, /aria-label="搜索网页或输入网址"/)
+})
+
+test('shortcuts and work focus become unboxed launch points and agenda rows', () => {
+  assert.match(bookmarks, /class="shortcut-card glass-panel"/)
+  assert.match(bookmarks, /personal-service-card/)
+  assert.match(workspace, /class="workspace-focus-item/)
+  assert.match(spatial, /\.shortcut-card \{/)
+  assert.match(spatial, /\.shortcut-card::before/)
+  assert.match(spatial, /\.workspace-focus-item \{/)
+  assert.match(spatial, /background: transparent;/)
+})
+
+test('the spatial effects adapt to compact screens and respect reduced motion', () => {
+  assert.match(spatial, /@media \(max-width: 900px\)/)
+  assert.match(spatial, /@media \(max-width: 600px\)/)
+  assert.match(spatial, /prefers-reduced-motion:\s*reduce/)
+  assert.match(spatial, /home-fit-compact/)
+  assert.match(spatial, /home-fit-dense/)
+})
+
+test('decorative scene layers cannot intercept pointer or keyboard interaction', () => {
+  assert.match(spatial, /\.home-scene \{[^}]*pointer-events: none/s)
+  assert.match(spatial, /\.home-scene__orbit \{[^}]*pointer-events: none/s)
+  assert.match(spatial, /:focus-visible/)
+})
