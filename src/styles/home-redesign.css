@@ -954,3 +954,112 @@
     padding-block: 3px;
   }
 }
+
+
+/* Focused visual refinement — keep the search path primary and the master
+   brand present without adding layout dependencies or heavier glass filters. */
+#app .app-shell-home .search-module {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--home-edge));
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 46%),
+    radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%),
+    linear-gradient(135deg, color-mix(in srgb, var(--surface-strong) 97%, transparent), var(--home-panel));
+  box-shadow: 0 15px 36px rgba(5, 12, 32, .13), 0 1px 0 rgba(255,255,255,.07) inset;
+}
+
+#app .app-shell-home .search-module::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: -72%;
+  right: -7%;
+  width: min(38vw, 430px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 15%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+#app .app-shell-home .search-module > * {
+  position: relative;
+  z-index: 1;
+}
+
+#app .app-shell-home .search-module-heading h2 {
+  font-size: clamp(21px, 2.15vw, 27px);
+  line-height: 1.24;
+  letter-spacing: -.05em;
+}
+
+#app .app-shell-home .search-panel {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--home-edge));
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 58%),
+    color-mix(in srgb, var(--surface-strong) 96%, transparent);
+  box-shadow: 0 7px 20px rgba(4, 10, 28, .11), 0 1px 0 rgba(255,255,255,.075) inset;
+}
+
+#app .app-shell-home .search-panel:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 74%, white 4%);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent),
+    0 10px 26px rgba(4, 10, 28, .14),
+    0 1px 0 rgba(255,255,255,.085) inset;
+}
+
+#app .app-shell-home .hero-card {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--home-edge));
+  background:
+    radial-gradient(ellipse at 94% 12%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 50%),
+    radial-gradient(ellipse at 4% 100%, color-mix(in srgb, #83c9e8 7%, transparent), transparent 48%),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface-strong) 97%, transparent), var(--home-panel));
+}
+
+#app .app-shell-home .hero-card::after {
+  content: 'XEE';
+  position: absolute;
+  z-index: 0;
+  right: clamp(18px, 4.2vw, 62px);
+  top: 50%;
+  transform: translateY(-53%);
+  color: transparent;
+  background: linear-gradient(115deg, #f5c47c 4%, #dda4e9 53%, #75d9f0 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  font: 900 clamp(68px, 8.8vw, 116px)/.82 Inter, ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -.065em;
+  opacity: .075;
+  pointer-events: none;
+  user-select: none;
+}
+
+#app .app-shell-home .hero-card .clock-display {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 3px 18px color-mix(in srgb, var(--accent) 13%, transparent));
+}
+
+@media (max-width: 600px) {
+  #app .app-shell-home .hero-card::after {
+    right: 12px;
+    font-size: 56px;
+    opacity: .045;
+  }
+
+  #app .app-shell-home .search-module::before {
+    top: -45%;
+    right: -28%;
+    width: 72vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .app-shell-home .search-module::before,
+  #app .app-shell-home .hero-card::after {
+    transition: none;
+    animation: none;
+  }
+}
