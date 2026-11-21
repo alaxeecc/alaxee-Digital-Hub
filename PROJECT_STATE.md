@@ -1997,3 +1997,18 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 - Read-only status/workflow-run queries returned no records for this exact head. Cloudflare's separate Preview check and URL remain unverified through the available connector path; do not infer deployment success or invent a Preview URL.
 - PR #40 remains Draft. No GitHub Actions, Production, Cloudflare settings, DNS, database/RLS, secrets, or Desk Display operations.
 - Next: obtain the Cloudflare Pages Preview result/URL for this latest head through the PR's Cloudflare check, then continue visual refinement from the rendered page.
+
+
+## Home visual refinement — search focus halo containment — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 remains open / Draft on `feat/home-visual-refinement-20261121`; latest source head: `9dd73cceed73d502d02d4c91f5b5218ee5a59822`.
+- Source review found that the search module wrapper used `overflow: hidden` while its nested search form renders a focus ring and drop shadow beyond its own bounds. The wrapper could clip that focus treatment.
+- Updated `src/styles/home-redesign.css`: removed whole-card overflow clipping; constrained the ambient glow to an inset pseudo-element with the card's inherited radius; adjusted the mobile glow without moving it outside the card.
+- Updated `tests/home-redesign.test.mjs` with a source-contract regression assertion that prevents reintroducing parent clipping or off-card ambient positioning.
+- Eight targeted source checks passed, including exact selector checks, mobile override, retained focus shadow, test presence and zero CSS brace imbalance. Remote read-back confirmed both files. The Node suite, full typecheck/build and browser visual QA have not been run.
+- Cloudflare Preview deployment/URL for this exact head remains unverified. No visual acceptance is claimed.
+- Commits: `57b077f82b2c40a2d8b79748aa0c3193b6c48aed` (CSS) and `9dd73cceed73d502d02d4c91f5b5218ee5a59822` (regression test).
+- No GitHub Actions, Production, Cloudflare configuration, DNS, database/RLS, secrets, or Desk Display operations.
+
+### Next action
+Verify the Cloudflare Pages Preview for the exact PR #40 head and review desktop/mobile rendering before additional visual adjustments.
