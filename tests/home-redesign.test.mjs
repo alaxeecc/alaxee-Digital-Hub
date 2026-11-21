@@ -60,38 +60,35 @@ test('the redesigned Home preserves measured compact and dense desktop fit modes
   assert.match(css, /max-height:\s*860px/)
 })
 
-test('the Home search focus halo is not clipped by its ambient highlight layer', () => {
-  const refinement = css.slice(css.lastIndexOf('/* Focused visual refinement'))
-  const searchModuleRule = refinement.match(/#app \.app-shell-home \.search-module \{([\s\S]*?)\n\}/)?.[1]
-  const ambientRule = refinement.match(/#app \.app-shell-home \.search-module::before \{([\s\S]*?)\n\}/)?.[1]
 
-  assert.ok(searchModuleRule)
-  assert.doesNotMatch(searchModuleRule, /overflow:\s*hidden/)
-  assert.ok(ambientRule)
-  assert.match(ambientRule, /inset:\s*0;/)
-  assert.match(ambientRule, /border-radius:\s*inherit;/)
-  assert.doesNotMatch(ambientRule, /\b(?:top|right|width|aspect-ratio)\s*:/)
-  assert.match(refinement, /\.search-panel:focus-within\s*\{[\s\S]*?box-shadow:/)
+test('Home owns a distinct mineral palette with light and dark variants', () => {
+  const signature = css.slice(css.lastIndexOf('/* HOME SIGNATURE'))
+  assert.match(signature, /--home-copper:\\s*#e7b77f/)
+  assert.match(signature, /--home-jade:\\s*#8acbb2/)
+  assert.match(signature, /:root\\[data-theme='light'\\] #app \\.app-shell-home/)
+  assert.match(signature, /--surface:\\s*rgba\\(255, 252, 244, \\.78\\)/)
+  assert.match(signature, /data-visual-preset='nebula'\\]:not\\(\\[data-wallpaper='true'\\]\\):has\\(\\.app-shell-home\\)/)
+  assert.match(signature, /data-wallpaper='true'/)
 })
 
-
-test('the Home search surface uses a centered spotlight composition with responsive fit fallbacks', () => {
-  const composition = css.slice(css.lastIndexOf('/* Home composition pass'))
-  assert.match(composition, /\.search-module\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/)
-  assert.match(composition, /\.search-module\s*\{[\s\S]*?text-align:\s*center/)
-  assert.match(composition, /\.search-module-heading\s*\{[\s\S]*?margin-inline:\s*auto/)
-  assert.match(composition, /\.search-panel\s*\{[\s\S]*?width:\s*min\(100%,\s*920px\)/)
-  assert.match(composition, /home-fit-compact \.search-module/)
-  assert.match(composition, /home-fit-dense \.search-module/)
-  assert.match(composition, /@media \(max-width:\s*600px\)/)
-  assert.match(composition, /prefers-reduced-motion:\s*reduce/)
+test('Home signature changes the ambient canvas and primary Home surfaces', () => {
+  const signature = css.slice(css.lastIndexOf('/* HOME SIGNATURE'))
+  assert.match(signature, /\\.ambient-backdrop::before[\\s\\S]*?linear-gradient\\(132deg, #071916/)
+  assert.match(signature, /\\.search-module::after/)
+  assert.match(signature, /\\.search-submit[\\s\\S]*?linear-gradient\\(145deg, #f0c58f, #bd8052\\)/)
+  assert.match(signature, /\\.hero-card[\\s\\S]*?linear-gradient\\(125deg, #203b31, #102720 72%\\)/)
+  assert.match(signature, /\\.weather-card[\\s\\S]*?linear-gradient\\(145deg, #1c4037, #102923 76%\\)/)
+  assert.match(signature, /\\.shortcut-widget \\.shortcut-card:hover/)
+  assert.match(signature, /content: 'XEE'/)
 })
 
-test('the Home hero and shortcut cards receive stronger but still theme-aware hierarchy', () => {
-  const composition = css.slice(css.lastIndexOf('/* Home composition pass'))
-  assert.match(composition, /\.hero-card::after\s*\{[\s\S]*?opacity:\s*\.12/)
-  assert.match(composition, /\.weather-main strong\s*\{[\s\S]*?font-size:/)
-  assert.match(composition, /\.shortcut-widget \.shortcut-icon\s*\{[\s\S]*?width:\s*38px/)
-  assert.match(composition, /\.shortcut-widget \.shortcut-card\s*\{[\s\S]*?min-height:\s*66px/)
-  assert.match(composition, /\.personal-service-card\s*\{[\s\S]*?min-height:\s*54px/)
+test('Home signature keeps responsive fit modes, focus visibility and reduced motion', () => {
+  const signature = css.slice(css.lastIndexOf('/* HOME SIGNATURE'))
+  assert.match(signature, /\\.search-panel:focus-within[\\s\\S]*?box-shadow:/)
+  assert.match(signature, /@media \\(max-width:\\s*900px\\)/)
+  assert.match(signature, /@media \\(max-width:\\s*600px\\)/)
+  assert.match(signature, /home-fit-compact \\.search-module/)
+  assert.match(signature, /home-fit-dense \\.search-module/)
+  assert.match(signature, /prefers-reduced-motion:\\s*reduce/)
+  assert.doesNotMatch(signature, /\\.search-module\\s*\\{[^}]*overflow:\\s*hidden/s)
 })
