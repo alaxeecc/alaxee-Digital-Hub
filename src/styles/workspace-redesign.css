@@ -1018,6 +1018,7 @@ body:has(.workspace-view-spatial) {
 #app:has(.workspace-view-spatial) .main-content {
   flex: 1 0 auto;
   min-height: 0;
+  overflow: visible;
 }
 
 .workspace-view-spatial {
