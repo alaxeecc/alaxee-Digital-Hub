@@ -1966,3 +1966,25 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 - GitHub Actions workflow runs: none. No UI, schema, RLS, production data, DNS, Secrets, or Monitor changes.
 - Next: verify the Production Pages build SHA when Cloudflare reports the deployment; do not trigger Actions.
 
+
+
+## Home visual refinement checkpoint — 2026-11-21 (America/Los_Angeles)
+
+### Current state
+- Canonical repository: `alaxeecc/alaxee-digital-hub`; default branch remains `main` at `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Digital Hub brand rename remains isolated in Draft PR [#38](https://github.com/alaxeecc/alaxee-digital-hub/pull/38), branch `chore/prepare-digital-hub-branding`, head `bde5613a39b8a21c8aa0c891d470903e18ff4ece`. Its previous Cloudflare upload failure was HTTP 429 / code 971 after a successful app build; the redundant `public/_redirects` SPA catch-all was removed. The owner reports the replacement Preview appears successful; independent final check status was not available in this session.
+- New Home visual iteration is isolated in Draft PR [#40](https://github.com/alaxeecc/alaxee-digital-hub/pull/40), branch `feat/home-visual-refinement-20261121`, based on current `main`; code head `46381905eb2552459f0deaf3a41ea80eb271b3cc`.
+- PR #40 changes only `src/styles/home-redesign.css`: focused search-surface treatment, low-contrast XEE watermark in the Hero surface, and mobile/reduced-motion overrides. Existing Home widget order, layout data, search behavior, user preferences and data flows are unchanged.
+
+### Validation
+- Source diff reviewed; CSS brace balance is zero; new rules are scoped to `.app-shell-home`; mobile and reduced-motion overrides are present.
+- No Node test suite, TypeScript build, or browser visual QA was run for PR #40 in this connector-only work unit.
+- Cloudflare Pages Preview for PR #40: pending / not independently verified at this checkpoint. Owner visual acceptance is not recorded.
+- GitHub Actions were intentionally skipped using `[skip actions]`; no Actions workflow was triggered.
+- No production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, or Desk Display changes.
+
+### Next action
+- Verify PR #40's Cloudflare Pages Preview once and provide its preview URL for direct owner review; no screenshot upload is required.
+
+### Safety
+- Keep PRs #38, #39 and #40 Draft. Do not merge, modify `main`, deploy or configure Production, change DNS, alter database/schema/RLS, or touch Desk Display without separate authorization.
