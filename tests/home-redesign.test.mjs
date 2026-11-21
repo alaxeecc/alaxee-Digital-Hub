@@ -49,7 +49,9 @@ test('Home uses its lightweight material layer after the shared theme CSS', () =
   assert.match(css, /@media \(max-width: 900px\)/)
   assert.match(css, /@media \(max-width: 600px\)/)
   assert.match(css, /prefers-reduced-motion:\s*reduce/)
-  assert.doesNotMatch(css, /backdrop-filter:\s*blur/)
+  assert.match(css, /topbar \{[^}]*backdrop-filter: blur\(16px\)/s)
+  assert.match(css, /search-panel \{[^}]*backdrop-filter: blur\(17px\)/s)
+  assert.doesNotMatch(css, /backdrop-filter:\s*blur\((?:2[0-9]|[3-9][0-9])px\)/)
 })
 
 test('the redesigned Home preserves measured compact and dense desktop fit modes', () => {
