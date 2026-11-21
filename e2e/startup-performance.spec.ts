@@ -122,7 +122,7 @@ test('records repeatable Home startup and wallpaper-switch frame-time baselines'
       })
 
       const navigationStartedAt = Date.now()
-      const response = await page.goto('/', { waitUntil: 'domcontentloaded' })
+      const response = await page.goto(new URL('/', baseURL).toString(), { waitUntil: 'domcontentloaded' })
       expect(response?.ok(), `Home document should load successfully (trial ${trial}).`).toBeTruthy()
       const domContentLoadedAt = Date.now()
 
@@ -357,6 +357,7 @@ test('records signed-in Home settings and private collection hydration timings',
   expect(email, 'Set QA_TEST_EMAIL in the local test environment.').toBeTruthy()
   expect(password, 'Set QA_TEST_PASSWORD in the local test environment.').toBeTruthy()
 
+  const baseURL = String(testInfo.project.use.baseURL ?? 'https://docs-v0-4-architecture-found.alaxee-start.pages.dev')
   const requiredTables = ['user_settings', 'bookmarks', 'todos', 'notes'] as const
   type TrackedRequest = {
     table: typeof requiredTables[number]
@@ -377,10 +378,10 @@ test('records signed-in Home settings and private collection hydration timings',
     reducedMotion: 'no-preference',
     storageState: { cookies: [], origins: [] },
   })
-  let authenticatedState
+  let authenticatedState: Awaited<ReturnType<typeof authContext.storageState>> | undefined
   try {
     const authPage = await authContext.newPage()
-    await authPage.goto('/login', { waitUntil: 'domcontentloaded' })
+    await authPage.goto(new URL('/login', baseURL).toString(), { waitUntil: 'domcontentloaded' })
     await authPage.getByLabel('邮箱').fill(email!)
     await authPage.getByLabel('密码').fill(password!)
     await authPage.getByRole('button', { name: '登录工作台' }).click()
@@ -390,6 +391,8 @@ test('records signed-in Home settings and private collection hydration timings',
   } finally {
     await authContext.close()
   }
+
+  if (!authenticatedState) throw new Error('Signed-in startup test could not capture QA account storage state.')
 
   const samples: Array<{
     trial: number
