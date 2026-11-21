@@ -41,7 +41,7 @@ test('the search stays keyboard-accessible and keeps the existing autofocus and 
   assert.match(search, /@submit\.prevent="submitSearch"/)
   assert.match(search, /class="search-module"/)
   assert.match(search, /下一站，去哪里？/)
-  assert.match(search, /@pointermove="updatePointerSurface"/)
+  assert.doesNotMatch(search, /pointermove|pointerleave|pointer-surface/)
 })
 
 test('guest shortcuts are not described as empty while sample shortcuts are rendered', () => {

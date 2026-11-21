@@ -1404,35 +1404,39 @@
 #app .app-shell-home .bookmark-launcher-card {
   position: relative;
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 14px;
+  grid-template-columns: 38px minmax(0, 1fr) 14px;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  min-height: 72px;
-  padding: 10px 11px;
-  border: 1px solid var(--space-line-soft);
-  border-radius: 17px;
+  min-height: 62px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 13px;
   color: var(--text);
-  background: linear-gradient(140deg, color-mix(in srgb, var(--surface-strong) 64%, transparent), color-mix(in srgb, var(--surface) 45%, transparent));
-  box-shadow: 0 8px 22px rgba(4,10,26,.045), 0 1px 0 rgba(255,255,255,.055) inset;
+  background: transparent;
+  box-shadow: none;
   text-decoration: none;
-  transition: transform .22s cubic-bezier(.2,.85,.22,1.1), border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  transition: color .18s ease;
 }
 #app .app-shell-home .bookmark-launcher-card:hover,
 #app .app-shell-home .bookmark-launcher-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--space-line));
-  background: color-mix(in srgb, var(--surface-strong) 88%, transparent);
-  box-shadow: 0 13px 27px color-mix(in srgb, var(--accent) 8%, transparent), 0 1px 0 rgba(255,255,255,.08) inset;
+  transform: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#app .app-shell-home .bookmark-launcher-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  outline-offset: 2px;
 }
 #app .app-shell-home .bookmark-launcher-icon {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid color-mix(in srgb, var(--accent) 17%, var(--space-line-soft));
-  border-radius: 14px;
-  background: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--surface-strong) 84%, transparent), color-mix(in srgb, var(--accent) 9%, transparent));
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
   color: var(--accent);
   font-size: 19px;
 }
@@ -1695,40 +1699,6 @@
 }
 
 
-/* Keep the website launchers as links within the canvas, not mini glass cards. */
-#app .app-shell-home .bookmark-launcher-card {
-  grid-template-columns: 38px minmax(0, 1fr) 14px;
-  min-height: 62px;
-  padding: 8px 9px;
-  border: 0;
-  border-radius: 13px;
-  background: transparent;
-  box-shadow: none;
-  transition: transform .18s ease, background .18s ease;
-}
-
-#app .app-shell-home .bookmark-launcher-card:hover,
-#app .app-shell-home .bookmark-launcher-card:focus-visible {
-  transform: none;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-#app .app-shell-home .bookmark-launcher-card:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
-  outline-offset: 2px;
-}
-
-#app .app-shell-home .bookmark-launcher-icon {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-}
-
-
 /* Home modules are content zones on one canvas, never hover-elevated cards. */
 #app .app-shell-home .home-layout-grid > .home-widget,
 #app .app-shell-home .home-layout-grid > .home-widget:hover {
@@ -1770,14 +1740,6 @@
   display: none !important;
   opacity: 0 !important;
   pointer-events: none;
-}
-
-#app .app-shell-home .bookmark-launcher-card:hover,
-#app .app-shell-home .bookmark-launcher-card:focus-visible {
-  transform: none;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
 #app .app-shell-home .bookmark-launcher-card:hover .bookmark-launcher-copy strong {
