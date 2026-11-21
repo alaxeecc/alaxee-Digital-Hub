@@ -11,10 +11,10 @@ const [layout, home, search, bookmarks, css, main] = await Promise.all([
   readFile(new URL('../src/main.ts', import.meta.url), 'utf8'),
 ])
 
-test('the default Home composition puts search first and keeps supporting modules visible', () => {
+test('the default Home composition opens with time and weather before the central search', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
-  assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'hero'"))
   assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'weather'"))
+  assert.ok(balanced.indexOf("id: 'weather'") < balanced.indexOf("id: 'search'"))
   assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 8"))
   assert.ok(balanced.includes("id: 'workspace', visible: true, span: 4"))
   assert.match(home, /hero: 8,\s*weather: 4/)
