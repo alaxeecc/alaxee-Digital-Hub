@@ -1,4 +1,61 @@
-# ALAXEE Start — Project State Ledger
+# ALAXEE Digital Hub — Project State Ledger
+
+## Current repository and production-deployment checkpoint — 2026-11-21 (America/Los_Angeles)
+
+> This is the newest checkpoint and supersedes older branch, PR, repository-name, and deployment values below. Historical sections remain intact as historical evidence.
+
+### Home visual work — parked
+- [Draft PR #40 — Home visual identity redesign](https://github.com/alaxeecc/alaxee-digital-hub/pull/40) remains open, Draft and unmerged on `feat/home-visual-refinement-20261121`, head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`.
+- Owner direction (2026-11-21): the Mineral Night palette/layout pass did not solve the underlying design concern. Stop all incremental visual changes; do not continue editing or merge PR #40.
+- No further visual work is scheduled unless the owner explicitly reopens that goal.
+
+> Last checked: 2026-11-21 (America/Los_Angeles).
+### Home startup performance — parallel data hydration
+- Owner direction: pause the Home visual restyling experiment; the Mineral Night palette/layout pass did not solve the underlying design concern. [PR #40](https://github.com/alaxeecc/alaxee-digital-hub/pull/40) remains Draft, unmerged and parked; do not continue incremental visual tweaks.
+- Active performance work: [Draft PR #41 — parallelize initial Home data hydration](https://github.com/alaxeecc/alaxee-digital-hub/pull/41), branch `perf/home-startup-parallel-hydration-20261121`, exact head `764071e9cd8c6b1e6fe1e7b158a3b32f54d5b930`, based on main `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- `HomePage.vue` now starts user-scoped bookmarks, todos and notes requests before awaiting the independent `user_settings` read. Weather still waits for restored `weather_city`. Existing account/request sequence guards and per-module loading states remain unchanged.
+- Runtime change remains limited to `src/pages/HomePage.vue` and `tests/home-progressive-loading.test.mjs`. Added a read-only signed-in benchmark in `e2e/startup-performance.spec.ts`; it signs into the configured QA account, runs five fresh authenticated contexts, and records only timing/status metadata for `user_settings`, `bookmarks`, `todos` and `notes`. It does not capture response bodies or account data.
+- The performance spec changed in two commits (`750826b` adds the benchmark; `764071e` fixes absolute baseURL navigation and types the captured storage state). Nine targeted remote source assertions passed against final head `764071e`. No Playwright execution, Node suite or local TypeScript test-spec compilation was performed.
+- Cloudflare Pages Preview for PR #41 exact head `9360336602d4103a0ee444aaafc88c8c8f9e53d6`: **success**, check [#136680107262](https://github.com/alaxeecc/alaxee-digital-hub/runs/136680107262); immutable Preview https://8536e9ab.alaxee-start.pages.dev; branch alias https://perf-home-startup-parallel-h.alaxee-start.pages.dev. GitHub Actions workflow query for this SHA returned no runs. No visual, auth, data format, database/schema/RLS, Storage, Production, DNS, legacy site, Desk Display or Monitor changes.
+### Browser measurement findings — 2026-11-21
+- Existing `e2e/startup-performance.spec.ts` and the `qa-startup-performance` Playwright project are already present on current `main` and PR #41. The current spec collects five fresh 1440×900 contexts, but explicitly uses empty cookies/origins; it measures unauthenticated guest rendering and wallpaper frame samples. It does **not** exercise signed-in `loadPersonalSettings()` or the bookmarks/todos/notes hydration optimized by PR #41.
+- Historical reference only: PR #14's Virtual QA run [#42418901744](https://github.com/alaxeecc/alaxee-digital-hub/actions/runs/42418901744) executed an older one-sample guest-startup test against PR #14 head `28198c48615000484b4d0de5fa74ab0412bec244` and Preview https://b81349a6.alaxee-start.pages.dev. Its log recorded Home's first widget visible at **502 ms**, DOMContentLoaded at **307.7 ms**, First Paint at **272 ms**, 9 script resources / **48,665 bytes** transferred, one **52 ms** Long Task and zero page errors; First Contentful Paint was null. The startup test itself passed, but the overall Virtual QA job failed on a separate quick-action overlay test and artifact upload hit storage quota. This old single run is not a baseline for PR #41 and must not be presented as a before/after result.
+- Exact Cloudflare Pages deployment verified for PR #41 benchmark head `764071e9cd8c6b1e6fe1e7b158a3b32f54d5b930`: check [#136696080707](https://github.com/alaxeecc/alaxee-digital-hub/runs/136696080707), successful Preview https://8e851f6c.alaxee-start.pages.dev. Exact main baseline deployment verified for `5a353f7682035056b4d78ae8a3e3967b410dfad4`: check [#136679817812](https://github.com/alaxeecc/alaxee-digital-hub/runs/136679817812), Preview https://fea4d97d.alaxee-start.pages.dev.
+- The signed-in measurement is implemented and source-reviewed but unexecuted. The execution container has Chromium but no repository checkout, Playwright package or QA credential environment variables; DNS resolution for both Pages Preview domains fails there, and the web reader cannot access the pages. GitHub Actions were not triggered; no paid browser service was used. Next: execute the same five-trial test on the exact main and PR Preview URLs in a runner with the project checkout, dependencies and existing QA account credentials, without Actions or paid browser services. Until then, claim no measured runtime gain.
+
+> Last checked: 2026-11-21 (America/Los_Angeles).
+### Canonical repository identity
+- Product: **ALAXEE Digital Hub** (formerly ALAXEE Start).
+- Private GitHub repository: [alaxeecc/alaxee-digital-hub](https://github.com/alaxeecc/alaxee-digital-hub), repository ID `1440347823`.
+- The former slug `alaxeecc/Alaxee-start` resolves to the same repository ID and now returns the canonical slug.
+- Companion product: [ALAXEE Desk Display](https://github.com/alaxeecc/alaxee-desk-display), repository ID `1457018666`; its former slug also resolves to the renamed repository.
+
+### Live GitHub state
+- `main`: `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Settings concurrency fix PR #36 is merged as `5f8c9ed390acfbc556e71c602fc8ef0b45feb29c`; verified code commit `c9e264fdff8145dc95f0966ab9bf293df385bca5` is included in the current main history.
+- The exact code commit `c9e264f` had a successful Cloudflare Pages Preview build recorded in Section 72: https://cdf2673a.alaxee-start.pages.dev.
+- Current rename follow-ups remain isolated in Draft PRs: [#38 — Digital Hub branding and operating guide](https://github.com/alaxeecc/alaxee-digital-hub/pull/38), latest head `1ebcd42a82eae4927d917cb8e2db7dfb693865bf` (Cloudflare Pages Preview currently building); and [Desk Display #7 — Digital Hub Agent dependency migration](https://github.com/alaxeecc/alaxee-desk-display/pull/7), latest head `c75b20e6d1ba0b4cee73b13a2cffef3850b146de`.
+- Duplicate Home progressive-loading Draft PRs #23 and #30 were closed as superseded by merged PR #33 (progressive hydration) and PR #34 (current Search-first Home layout). Their feature branches and commits remain intact. The unmerged E2E/QA artifacts unique to those branches are explicitly preserved for future extraction; no branch was deleted.
+- Brand/experience PR #27 remains Draft. Exact-head source review found unresolved runtime blockers in `PointerTrail` teardown (event listeners and canvas leak), pointer particle color parsing, time-phase reactivity, SVG image element structure, and reduced-motion gating. The PR description and review comments now document these findings. Do not merge or port the runtime prototype until corrected and independently tested; its historical `PROJECT_STATE.md` changes must stay out of the feature PR.
+- Digital Hub PR #38 removes the retired `START` suffix from the shared logo component and adds a regression assertion for the canonical ALAXEE master-brand accessible name. The ALA/XEE hierarchy and XEE emphasis are retained. Preview for `41324ff2a6f891dcd7f4a97c4ac2a9fcf27fc53e` succeeded (`https://5778be1d.alaxee-start.pages.dev`); the next head `1ebcd42a82eae4927d917cb8e2db7dfb693865bf` failed Cloudflare check `136652266304`. GitHub exposes no build error annotations; the exact Cloudflare log URL is recorded in PR #38. Cause remains unverified.
+- Desk Display PR #7 now tests the actual allowlist pattern extracted from the PowerShell script: both origin guards must match; 8 canonical/legacy HTTPS and SSH remotes are accepted and 4 non-allowlisted lookalikes are rejected. Windows PowerShell parsing and target-PC runtime validation remain outstanding; no Windows success is claimed.
+- The fixed Desk Display Agent commit `b1b56cb6d1e7f13c3a277322c38fedc17818408e` was verified as an ancestor of the current Digital Hub PR #28 head, so the guarded `refs/pull/28/head` fetch path still contains the pinned object. This is Git history verification only; Windows PowerShell/runtime execution remains outstanding.
+- PR #1 was merged on 2026-11-06. Its former branch `docs/v0.4-architecture-foundation` is not a current integration branch: it has diverged from current `main` (281 commits ahead, 24 behind). Do not write new checkpoints to it.
+- This successor checkpoint is maintained in [Draft PR #39](https://github.com/alaxeecc/alaxee-digital-hub/pull/39) on `docs/project-state-post-rename-20261121`, created from the exact current `main` SHA above. Keep shared checkpoints on this designated branch; do not write routine checkpoints to `main` or unrelated feature branches.
+
+### Cloudflare Pages deployment evidence
+- Current `main` SHA: `5a353f7682035056b4d78ae8a3e3967b410dfad4`. GitHub reports one Cloudflare Pages check run completed with conclusion `success`, but its output is labelled **Preview URL** (`https://fea4d97d.alaxee-start.pages.dev`) and gives the branch alias `docs-project-state-post-rena.alaxee-start.pages.dev`. This is a successful deployment check, but the output does not identify a Production deployment or provide the Production environment's commit; do not treat it as Production confirmation.
+- Digital Hub branding PR #38 latest reviewed head `41324ff2a6f891dcd7f4a97c4ac2a9fcf27fc53e`: Cloudflare Pages Preview **success**, `https://5778be1d.alaxee-start.pages.dev`, branch alias `https://chore-prepare-digital-hub-br.alaxee-start.pages.dev`.
+- This shared checkpoint PR #39 latest reviewed head `b560890efe18f015ea2b9be9514cb7af42029c2b`: Cloudflare Pages Preview **success**, `https://ff16b3d6.alaxee-start.pages.dev`, branch alias `https://docs-project-state-post-rena.alaxee-start.pages.dev`.
+- Desk Display PR #7 is a Windows desktop project and has no Cloudflare Pages Preview check; its PowerShell parser/runtime validation remains a Windows-only requirement.
+- GitHub Actions workflow-run queries for current `main` and the three reviewed PR heads returned no runs; Actions were intentionally not triggered.
+- Cloudflare's [GitHub integration documentation](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/) states that existing repository connections keep building after a repository rename. This confirms connection compatibility, not the current Production deployment.
+- Production deployment: **owner-confirmed deployed**. The owner has explicitly confirmed that the current site is already deployed; no further SHA lookup is required to continue the project work. A commit identifier is an engineering reference only, not a deployment action the owner needs to perform.
+- Next action: resume the highest-priority unfinished product work from the live open-PR backlog. Keep unrelated Draft PRs isolated; do not trigger Actions or modify Production.
+### Safety and scope
+- Keep PR #38 and Desk Display PR #7 Draft until their required validation is complete.
+- No GitHub Actions were triggered. No Cloudflare configuration, Production deployment, custom domain, DNS, Supabase data/schema/RLS, or Monitor runtime was changed.
+- Preserve the legacy site `alaxee.cc` and the historical deployment/run links below.
 
 > Last checked: 2026-11-05 (Asia/Singapore) — see Section 46 for the current live checkpoint.
 
@@ -7,9 +64,9 @@
 
 ## 1. Canonical project identity
 
-- Product: **ALAXEE Start**, a personal start page / personal digital hub.
-- GitHub repository: `alaxee99/Alaxee-start` (private).
-- Repository URL: https://github.com/alaxee99/Alaxee-start
+- Product: **ALAXEE Digital Hub** (formerly ALAXEE Start), a personal digital workspace and service entry point.
+- GitHub repository: `alaxeecc/alaxee-digital-hub` (private).
+- Repository URL: https://github.com/alaxeecc/alaxee-digital-hub
 - Default branch: `main`.
 - Deployment platform: Cloudflare Pages, Git-connected to GitHub.
 - Frontend: Vue 3 + TypeScript + Vite.
@@ -1929,3 +1986,243 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 - GitHub Actions workflow runs: none. No UI, schema, RLS, production data, DNS, Secrets, or Monitor changes.
 - Next: verify the Production Pages build SHA when Cloudflare reports the deployment; do not trigger Actions.
 
+
+
+## Home visual refinement checkpoint — 2026-11-21 (America/Los_Angeles)
+
+### Current state
+- Canonical repository: `alaxeecc/alaxee-digital-hub`; default branch remains `main` at `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Digital Hub brand rename remains isolated in Draft PR [#38](https://github.com/alaxeecc/alaxee-digital-hub/pull/38), branch `chore/prepare-digital-hub-branding`, head `bde5613a39b8a21c8aa0c891d470903e18ff4ece`. Its previous Cloudflare upload failure was HTTP 429 / code 971 after a successful app build; the redundant `public/_redirects` SPA catch-all was removed. The owner reports the replacement Preview appears successful; independent final check status was not available in this session.
+- New Home visual iteration is isolated in Draft PR [#40](https://github.com/alaxeecc/alaxee-digital-hub/pull/40), branch `feat/home-visual-refinement-20261121`, based on current `main`; code head `46381905eb2552459f0deaf3a41ea80eb271b3cc`.
+- PR #40 changes only `src/styles/home-redesign.css`: focused search-surface treatment, low-contrast XEE watermark in the Hero surface, and mobile/reduced-motion overrides. Existing Home widget order, layout data, search behavior, user preferences and data flows are unchanged.
+
+### Validation
+- Source diff reviewed; CSS brace balance is zero; new rules are scoped to `.app-shell-home`; mobile and reduced-motion overrides are present.
+- No Node test suite, TypeScript build, or browser visual QA was run for PR #40 in this connector-only work unit.
+- Cloudflare Pages Preview for PR #40: pending / not independently verified at this checkpoint. Owner visual acceptance is not recorded.
+- GitHub Actions were intentionally skipped using `[skip actions]`; no Actions workflow was triggered.
+- No production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, or Desk Display changes.
+
+### Next action
+- Verify PR #40's Cloudflare Pages Preview once and provide its preview URL for direct owner review; no screenshot upload is required.
+
+### Safety
+- Keep PRs #38, #39 and #40 Draft. Do not merge, modify `main`, deploy or configure Production, change DNS, alter database/schema/RLS, or touch Desk Display without separate authorization.
+
+
+## Home visual refinement follow-up — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 advanced to code head `3160c180cbf63c939b48b2aa5cda2acaeb32121f` after correcting the search-focus border `color-mix()` weights to total 100% (`94% + 6%`).
+- Rechecked the updated stylesheet: CSS brace balance is zero; appended selectors remain within `.app-shell-home`; mobile and reduced-motion overrides remain present.
+- Read-only status/workflow-run queries returned no records for this exact head. Cloudflare's separate Preview check and URL remain unverified through the available connector path; do not infer deployment success or invent a Preview URL.
+- PR #40 remains Draft. No GitHub Actions, Production, Cloudflare settings, DNS, database/RLS, secrets, or Desk Display operations.
+- Next: obtain the Cloudflare Pages Preview result/URL for this latest head through the PR's Cloudflare check, then continue visual refinement from the rendered page.
+
+
+## Home visual refinement — search focus halo containment — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 remains open / Draft on `feat/home-visual-refinement-20261121`; latest source head: `9dd73cceed73d502d02d4c91f5b5218ee5a59822`.
+- Source review found that the search module wrapper used `overflow: hidden` while its nested search form renders a focus ring and drop shadow beyond its own bounds. The wrapper could clip that focus treatment.
+- Updated `src/styles/home-redesign.css`: removed whole-card overflow clipping; constrained the ambient glow to an inset pseudo-element with the card's inherited radius; adjusted the mobile glow without moving it outside the card.
+- Updated `tests/home-redesign.test.mjs` with a source-contract regression assertion that prevents reintroducing parent clipping or off-card ambient positioning.
+- Eight targeted source checks passed, including exact selector checks, mobile override, retained focus shadow, test presence and zero CSS brace imbalance. Remote read-back confirmed both files. The Node suite, full typecheck/build and browser visual QA have not been run.
+- Cloudflare Preview deployment/URL for this exact head remains unverified. No visual acceptance is claimed.
+- Commits: `57b077f82b2c40a2d8b79748aa0c3193b6c48aed` (CSS) and `9dd73cceed73d502d02d4c91f5b5218ee5a59822` (regression test).
+- No GitHub Actions, Production, Cloudflare configuration, DNS, database/RLS, secrets, or Desk Display operations.
+
+### Next action
+Verify the Cloudflare Pages Preview for the exact PR #40 head and review desktop/mobile rendering before additional visual adjustments.
+
+
+## Cloudflare Preview diagnosis — PR #40 — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 current head remains `9dd73cceed73d502d02d4c91f5b5218ee5a59822`, open / Draft.
+- Cloudflare Pages Check Run `136667235057` for runtime CSS commit `57b077f82b2c40a2d8b79748aa0c3193b6c48aed` completed successfully. Immutable Preview: https://6fb2ec35.alaxee-start.pages.dev.
+- Cloudflare Pages Check Run `136667577037` for the current PR head `9dd73cceed73d502d02d4c91f5b5218ee5a59822` completed with conclusion `failure`. It reports no annotations and no Preview URL. Cloudflare log link: https://dash.cloudflare.com/?to=/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start/70fcfcc5-880d-4f6f-b7a8-bb80bd419795.
+- GitHub compare confirms exactly one commit and one changed file between the successful runtime commit and failed PR head: `tests/home-redesign.test.mjs` (+14 lines, 0 deletions). The deployed Preview contains the same runtime CSS as current PR #40, but its deployment SHA is the earlier runtime commit, not the final PR head.
+- The Preview can be used to inspect the CSS effect. This session could not access the rendered page via the web fetch path and has no affordable authenticated browser session; no visual review is claimed. TinyFish wallet balance is negative; no top-up or paid browser run was attempted.
+- No GitHub Actions were triggered. PR #40 remains Draft. No Production or Cloudflare settings were changed.
+
+### Next action
+Inspect the exact Cloudflare failure log for PR head `9dd73cceed73d502d02d4c91f5b5218ee5a59822`; separately obtain owner visual review of the deployed runtime Preview before making additional visual changes.
+
+
+## Home visual composition pass — search spotlight — 2026-11-21 (America/Los_Angeles)
+
+### Owner feedback and direction
+- Owner reviewed the earlier Preview and reported no functional issue, but said the visual change was too small to count as meaningful improvement.
+- Shifted from micro-polish to a composition-level pass: make the search action the dominant centered focal point, establish stronger time/weather hierarchy, and make shortcuts feel more intentional while retaining the product's restrained glass language.
+
+### Implementation
+- PR #40 branch: `feat/home-visual-refinement-20261121`.
+- CSS commit: `66b0a1a6850cb7efae894fe44902d18274ee6cc8`; regression-test commit / current head: `d54659e6e0d480c83771a63c860c59bd9d6168d9`.
+- `src/styles/home-redesign.css`: changed Search from a two-column horizontal card to a centered vertical spotlight; widened and enlarged the search field; improved Hero clock and XEE watermark hierarchy; strengthened weather card treatment; enlarged shortcut cards/icons; added mobile and reduced/dense desktop fit fallbacks and reduced-motion behavior.
+- `tests/home-redesign.test.mjs`: added source-contract assertions for the centered composition and its responsive/fallback behavior.
+- Preserved component order, user-configurable layout spans, stored preferences, search and weather logic, and non-Home routes.
+
+### Validation and deployment
+- Remote source readback confirmed both files on exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`.
+- Targeted source assertions passed: centered one-column search, centered max-width field, responsive mobile treatment, compact/dense fallbacks, reduced-motion override, XEE hierarchy, shortcut icon/card sizing, regression test presence, and zero CSS brace imbalance.
+- Cloudflare Pages Check Run `136670829748` for exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`: **in progress** at the last observed status. No Preview URL yet.
+- The preceding head `9dd73cc` had a failed Cloudflare Pages check; GitHub compare showed the only delta from the preceding successful runtime deployment was a 14-line test-file addition. That failure's root cause remains unverified.
+- Full Node test suite, TypeScript/build verification and browser rendering review have not been run. No visual acceptance is claimed.
+
+### Safety
+- PR #40 remains open / Draft. GitHub Actions were not triggered; commits carry `[skip actions]`.
+- No merge, `main`, Production, Cloudflare configuration, DNS, database/RLS, secrets, or Desk Display operations.
+
+### Next action
+Verify the result of Cloudflare Pages Check Run `136670829748` for exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`, then review the matching Preview before further design changes.
+
+
+## Cloudflare deployment verified — Home search spotlight — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 remains open / Draft, exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`; base `main` remains `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Cloudflare Pages Check Run [#136671141004](https://github.com/alaxeecc/alaxee-digital-hub/runs/136671141004) completed with `success` for that exact full SHA.
+- Matching immutable Preview: https://460422d9.alaxee-start.pages.dev. Cloudflare summary explicitly reports latest commit `d54659e` and deployment success.
+- Remote read-back of `src/styles/home-redesign.css` and `tests/home-redesign.test.mjs` confirms the composition pass and responsive/fallback assertions are present. Targeted readback checks passed; CSS brace balance is zero.
+- The visual update changes Search to a centered vertical spotlight; strengthens Hero clock/XEE and Weather hierarchy; increases shortcut target size; and retains mobile plus compact/dense desktop fallbacks and reduced-motion handling.
+- Browser-level screenshot review and owner visual acceptance are not recorded. The available web page reader could not access the Preview and the TinyFish browser wallet is negative; no paid tool was used.
+- GitHub Actions were not triggered. No Production, Cloudflare settings, DNS, database/RLS, secrets, or Desk Display operations.
+
+### Next action
+Obtain owner assessment of the exact Preview at https://460422d9.alaxee-start.pages.dev; adjust the next composition pass only against concrete visual feedback.
+
+
+
+## Home visual identity redesign — 2026-11-21 (America/Los_Angeles)
+
+### Current state
+- Digital Hub feature PR [#40](https://github.com/alaxeecc/alaxee-digital-hub/pull/40) remains open / Draft on `feat/home-visual-refinement-20261121`.
+- Exact current PR #40 head: `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`; base `main` remains `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- The previous small refinement and composition overrides in `src/styles/home-redesign.css` were consolidated into a single Home Signature design system. Changes remain limited to Home styles and `tests/home-redesign.test.mjs`.
+
+### Design implementation
+- Replaced the unchanged blue/purple Home tone with a mineral palette: deep pine/teal surfaces, warm copper-gold primary accents and jade-green secondary accents.
+- Added a matching light theme using warm stone surfaces and muted jade; dark and light modes have distinct surface contrast and shadow values.
+- Replaced the default Nebula ambient backdrop on Home only when no wallpaper is active. Personal wallpapers and explicit alternate visual presets keep their own background artwork.
+- Reworked search spotlight, navigation/chrome, Hero clock and XEE mark, weather card, shortcut cards, icons, surface borders and shadows as a coordinated system.
+- Preserved Home widget ordering, layout profiles, functional component behavior, search/weather logic, user/account data, pointer effects, mobile responsiveness, compact/dense viewport fallbacks, focus visibility and reduced-motion handling. No non-Home route or Desk Display files changed.
+
+### Validation and deployment
+- Exact remote read-back confirmed both changed files on head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`.
+- Targeted static source checks passed for palette tokens, light/dark variants, wallpaper-aware Home-only ambience, primary surface treatments, responsive/fallback rules, reduced-motion coverage and balanced CSS braces.
+- Cloudflare Pages check [#136676376122](https://github.com/alaxeecc/alaxee-digital-hub/runs/136676376122) is **in progress** for the exact head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd`; Preview URL and final deployment result are pending.
+- Node test suite, TypeScript/build checks and browser screenshot review have not been run. Owner visual acceptance is not claimed.
+- GitHub Actions workflow-run query for the exact head returned no runs; commits used `[skip actions]`.
+
+### Next action
+Check the result of Cloudflare Pages check `136676376122` for exact head `8543246f64d2570cbf93dce462e2b71a4ec4a2cd` once, then record the matching Preview URL or any build failure. Do not repeat or retrigger the check while it is running.
+
+### Safety
+- Keep PR #40 Draft. No merge, main, Production, Cloudflare settings, DNS, database/schema/RLS, secrets, legacy site or Desk Display changes.
+
+## Spatial Life Home implementation — 2026-11-21 (America/Los_Angeles)
+
+### Current state
+- New Home redesign is isolated in Draft PR [#42 — Spatial Life personal environment](https://github.com/alaxeecc/alaxee-digital-hub/pull/42).
+- Feature branch: `feat/home-spatial-environment-20261121`; base: `main` at `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- Exact final code head: `4d87c5a36aa341bce974657c81acf8f433792c23`. PR #42 remains open / Draft / unmerged.
+- Previous visual iteration PR #40 remains parked in Draft. Performance PR #41 was not modified.
+
+### Implementation
+- `src/pages/HomePage.vue`: added a Home-only spatial environment layer and updated the toolbar/editor language. Existing WidgetHost loop, props, visibility, custom order/spans and layout editor remain in place.
+- `src/lib/layout.ts`: new balanced default order is Hero/time → Weather → Search → Bookmarks → Workspace. Exact known untouched legacy search-first defaults migrate to the new composition; customized order, visibility or spans do not match the migration signatures and remain preserved.
+- `src/styles/home-redesign.css`: consolidated the Home style into one Spatial Life system (1,275 lines, replacing a 2,226-line append-and-override cascade). Time and weather are unboxed environmental signals; Search is the central lens; bookmarks are circular launch points; personal services are understated directory rows; tasks and pinned Notes read as an agenda. Ambient orbits/glows use user accent tokens, limited surface blur, responsive fallbacks, and reduced-motion handling.
+- The large blurred backdrop filter was removed to reduce continuous rendering cost. Decorative layers remain `aria-hidden` and pointer-transparent.
+- Regression coverage updated/added in `tests/layout.test.mjs`, `tests/home-redesign.test.mjs`, and `tests/home-spatial-design.test.mjs`.
+
+### Validation and limitations
+- Exact branch read-back confirmed all six intended changed paths. Targeted remote source-contract checks passed for the new default order, untouched legacy migration, saved layout preservation, WidgetHost reuse, responsive breakpoints, reduced motion, Home-only scope and CSS brace balance.
+- Seven targeted end-state checks passed at final head `4d87c5a36aa341bce974657c81acf8f433792c23`.
+- The Node test suite has **not** been executed; TypeScript/build and browser screenshot review have **not** been run in this connector-only session.
+- Combined GitHub commit status returned no status entries at the single observed check. Cloudflare exact-head Preview deployment and screenshot review remain unverified; no visual sign-off is claimed.
+- GitHub Actions were not triggered. Commits carry `[skip actions]`.
+
+### Next action
+- Obtain the exact-head Cloudflare Preview and review real desktop/mobile rendering before further visual adjustments. Keep PR #42 Draft and unmerged until rendering is reviewed.
+
+### Safety
+- No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
+
+- No `main`, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
+
+## Spatial Life Preview check failure — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; exact code head: `4d87c5a36aa341bce974657c81acf8f433792c23`.
+- Cloudflare Pages Check Run [#136711177540](https://github.com/alaxeecc/alaxee-digital-hub/runs/136711177540) completed with conclusion `failure` for that exact SHA. Its output says `Build failed`; annotations count is zero. The PR's Cloudflare comment contains only the dashboard log link and no Preview URL.
+- The Cloudflare dashboard log route is not accessible through the connected GitHub/web readers in this session. Build root cause remains **unverified**; no source fix is inferred from the generic failure status.
+- Exact-SHA GitHub Actions workflow-run lookup returned no runs. No Actions were triggered. No matching Preview deployment or screenshot review is verified.
+- Seven source-contract checks from the implementation checkpoint remain source-level evidence only; the Node suite, TypeScript/build and browser screenshot review have not been executed.
+- Next: obtain actionable build diagnostics through an authorized Cloudflare log view or an independent exact-head build environment; only then change source. Keep PR #42 Draft. No Production, Cloudflare settings, DNS, database/RLS, secrets, legacy site or Desk Display changes.
+
+## Spatial Life CSS build failure fix — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; exact latest code head: `cd1946dc728f84e733f757273a0b5a85839206e0`.
+- Independent commit/check-run comparison found Cloudflare Pages success at `c9e49c875d92b298589a525c86aa11a4945f154b`, then failure beginning at `8f1d52b4f14a2e0ba06328c4da92e5419d919b0a` immediately after the Home stylesheet consolidation. The later exact head `4d87c5a36aa341bce974657c81acf8f433792c23` also failed.
+- Root cause located in `src/styles/home-redesign.css`: the first introductory comment ended on line 1, leaving two following English prose lines outside a CSS comment before the first selector. This is invalid CSS input and explains Vite's CSS parse failure. The exact failing run itself exposes no annotations; the source comparison provides the actionable diagnosis without Cloudflare dashboard logs.
+- Fixed the comment boundary in `src/styles/home-redesign.css` and added a regression assertion in `tests/home-spatial-design.test.mjs` that requires the entire header prose to be commented and the first rule to begin at `#app .app-shell-home`.
+- Targeted source validation passed against exact remote readback: header contract matches; first selector follows the closed comment; CSS braces balance (1275 lines); regression guard is present. The GitHub check-runs read immediately after new head `cd1946dc728f84e733f757273a0b5a85839206e0` returned no check runs yet. Cloudflare rebuild result, Node test suite, TypeScript/build and browser screenshot review remain **pending / not run**; no build success or visual sign-off is claimed.
+- New feature commit: `cd1946dc728f84e733f757273a0b5a85839206e0` — `[skip actions] fix(home): close Spatial Life stylesheet header comment`. Only `src/styles/home-redesign.css` and `tests/home-spatial-design.test.mjs` were changed in this fix.
+- No GitHub Actions were triggered. Keep PR #42 Draft. No Production, Cloudflare settings, DNS, database/RLS, secrets, legacy site or ALAXEE Desk Display changes.
+- Next: check once for the Cloudflare Pages result associated with exact SHA `cd1946dc728f84e733f757273a0b5a85839206e0`; if no run is available, arrange an independent local build environment rather than triggering Actions.
+
+## Spatial Life successful Preview deployment — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged; feature branch `feat/home-spatial-environment-20261121`; exact code head `cd1946dc728f84e733f757273a0b5a85839206e0`.
+- One read of exact-head check-runs confirmed Cloudflare Pages Check [#136713043891](https://github.com/alaxeecc/alaxee-digital-hub/runs/136713043891) completed with conclusion `success`. Cloudflare reports deployed commit `cd1946d` and immutable Preview URL: https://9cd9fc52.alaxee-start.pages.dev.
+- The successful Pages deployment confirms the fixed CSS now passes Cloudflare's build/deploy path. The prior CSS comment-boundary root cause and fix remain recorded in the preceding checkpoint.
+- Real screenshot review remains **not completed**. The web reader rejects the `.pages.dev` hostname; local container external DNS resolution fails; TinyFish wallet balance read-only check showed `-$0.056`, and no paid browser automation/top-up was attempted. No visual sign-off is claimed.
+- Local Node regression suite and independent local TypeScript/Vite build were not run. The exact-head Cloudflare build/deployment is the available build evidence; GitHub Actions were not triggered.
+- PR description was updated with exact check run, Preview URL, root-cause repair and validation limits.
+- Next: obtain a real desktop/mobile screenshot of the immutable Preview through an already-authorized, zero-cost browser path; do not pay for browser credits or trigger workflows. Keep PR #42 Draft.
+- No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
+
+## Authenticated Workspace Spatial Life extension — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; exact code head: `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51`.
+- Owner feedback on the Home Preview: the visual direction is a substantial improvement, but authenticated Workspace still looked unchanged and some layout appeared incorrect. This work extends the spatial design language to `WorkspacePage.vue` and addresses source-confirmed layout risks.
+- Added Home-independent `src/styles/workspace-redesign.css`, loaded after Home styling. Workspace now has a private-space hero, a unified metrics rail, a bookmark library, paired task/note areas and a quieter settings footer. All selectors are scoped under `.workspace-view-spatial`.
+- Corrected a grid contract mismatch: Workspace dashboard widths are persisted as 3 / 6 / 12, but the old `.workspace-overview` used four columns. The new 12-track grid honors those spans. Mobile metrics switch to two readable columns; Cloudflare analytics receives a full row. Todo and Notes lists use page flow rather than nested vertical scrolling. Long titles/URLs/note text have safe wrapping.
+- Added `tests/workspace-spatial-design.test.mjs` with four source-contract test cases. Twelve targeted remote source checks passed: scoped page composition, saved dynamic widths, 12-track CSS, mobile behavior, no nested task/note scrolling, import order, long-text wrapping, braces and comment header.
+- Cloudflare Pages Check [#136714749499](https://github.com/alaxeecc/alaxee-digital-hub/runs/136714749499) was observed `in_progress` for exact SHA `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51`. Do not poll repeatedly or retrigger; Preview URL/final result remain pending.
+- Local Node suite, TypeScript check, Vite build and screenshot review are not run. No visual sign-off is claimed.
+- New commit: `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51` — `[skip actions] feat(workspace): extend Spatial Life to private workspace`. Changed paths: `src/pages/WorkspacePage.vue`, `src/main.ts`, `src/styles/workspace-redesign.css`, `tests/workspace-spatial-design.test.mjs`.
+- Next: record the result of the already-created Cloudflare check once it is available, then review exact-head desktop/mobile Preview rendering. Keep PR #42 Draft. No Actions, main, Production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, legacy site or Desk Display changes.
+
+## Workspace redesign Cloudflare verification unavailable — 2026-11-21
+
+- PR #42 remains open / Draft / unmerged at exact code head `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51`.
+- The previous checkpoint recorded Cloudflare Pages check [#136714749499](https://github.com/alaxeecc/alaxee-digital-hub/runs/136714749499) as `in_progress` for this SHA.
+- The requested single final-result read on the exact commit's check-runs collection returned no check-run matching that ID (the collection was empty). The combined commit status also returned no status entries. The individual check-run endpoint was rejected by the connected GitHub reader as unsupported. No conclusive success or failure result is currently available through the authorized interfaces.
+- The known branch Preview alias and GitHub run page could not be fetched by the available public readers. The earlier immutable Preview URL belongs to the previous code head `cd1946d`, not this Workspace revision, and must not be reused as evidence for `5bd5de9`.
+- No source changes were made in this verification attempt. Therefore the Workspace design extension remains committed but has no confirmed exact-head deployment or rendered visual review. Local Node tests, typecheck and build also remain unexecuted.
+- Next: obtain the completed Cloudflare check result or a newly exposed exact-SHA Preview through an authorized no-cost path. Do not trigger GitHub Actions, retry/poll the missing run repeatedly, use paid browser credits, or modify more page visuals before the current Workspace revision can be previewed.
+- PR #42 stays Draft. No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or Desk Display changes.
+
+
+## Secondary routes — Spatial Life extension — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; current feature head: `5656df845f6dfef3c89d24c25235848ab70c6011`.
+- Exact preceding Workspace head `5bd5de96931a89df8f7cf7c3ff0dc2d7a57cdc51` has a Cloudflare Pages bot confirmation of successful deployment and immutable Preview: https://fd17d63e.alaxee-start.pages.dev.
+- Extended Spatial Life to Settings, Auth and Public Profile using route-scoped classes and new `src/styles/secondary-pages-redesign.css`. Settings receives an environmental header, updated navigation, shared work surfaces and refinements for visual presets, wallpaper, backup and responsive controls. Auth gets an atmospheric sign-in card; public profiles get an editorial identity layout and responsive quick links.
+- Existing Settings sections and save flow, Auth submit/reset behavior, Public profile/bookmark RPCs and their data fields were retained. Added `tests/secondary-pages-spatial-design.test.mjs`.
+- Exact-head remote source readback passed seven assertions: route scope, six Settings sections, Auth handlers, public RPCs, import order, regression coverage and balanced CSS braces. These are source-contract checks only; Node suite, TypeScript, independent Vite build and browser screenshot review were not run. No visual sign-off is claimed.
+- New code commit: `5656df845f6dfef3c89d24c25235848ab70c6011` — `feat(ui): extend Spatial Life to secondary routes [skip actions]`. Changed paths: Settings/Auth/Public pages, `src/main.ts`, new secondary-pages stylesheet and targeted regression test.
+- Cloudflare Pages bot confirmed **Deploy successful** for new exact head `5656df845f6dfef3c89d24c25235848ab70c6011`; immutable Preview: https://3b57a175.alaxee-start.pages.dev. This deployment result is tied to this exact code SHA, not the preceding Workspace SHA.
+- Keep PR #42 Draft. No GitHub Actions, main, merge, Production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, legacy site, ALAXEE Start legacy project or Desk Display/Monitor changes.
+
+
+## Website-first Home and Workspace experience — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; exact latest code head: `8eebe3545d056aad47ddba2077f36bf212f0f517`.
+- Owner direction: the owner's own frequently used websites are the primary daily-use feature. The generic prepopulated resource directory has little value to this owner and should not occupy primary navigation.
+- Replaced the split Home bookmarks / special `个人服务` directory with one unified personal website launcher. It shows all saved bookmarks, provides local text search and category filters, marks favorites/recent visits, supports direct add-site navigation to the existing Workspace add-bookmark flow, and links to the full Workspace manager.
+- The default balanced Home order now places the full-width website collection immediately after Hero/Weather and before Search. Exact known untouched previous defaults, including the prior `hero → weather → search → bookmarks` 8/4-width composition, are migrated; user-customized widget order, visibility and spans remain preserved.
+- Workspace now presents the actual website manager before overview metrics and dashboard editor; removed duplicate favorites/recent strip and the nested bookmark-list height cap. Existing JSON bookmark import, categories, reorder, favorite, edit/delete, Todo, Notes and Cloudflare analytics flows remain intact.
+- Removed the generic Resource Library from primary navigation and command-palette entry points. The underlying drawer/catalogue source files were retained; no user records or resource data were deleted.
+- Added/updated targeted coverage in `tests/bookmark-launcher.test.mjs`, Home spatial/redesign/layout regression tests, `tests/resource-library-ui.test.mjs`, `tests/workspace-spatial-design.test.mjs` and `tests/layout.test.mjs`.
+- Twelve targeted exact-head source readbacks passed for the new composition, site ranking/search/category/add flow, known-default migration, custom layout preservation, Workspace site-first order, nested-scroll removal, old resource navigation removal, JSON import retention, regression-test presence and balanced CSS braces. These are remote source-contract checks only; Node tests, Vue typecheck and Vite build have not been executed.
+- Cloudflare Pages checks [#136721545045](https://github.com/alaxeecc/alaxee-digital-hub/runs/136721545045) for initial implementation head `e0bd41edb98822f83a8a9b98c5966be31c4c6f3d` and [#136721766981](https://github.com/alaxeecc/alaxee-digital-hub/runs/136721766981) for current head `8eebe3545d056aad47ddba2077f36bf212f0f517` both completed with `failure`, zero annotations and no diagnostic output. The failure predates the later exact-default migration correction; build root cause remains unverified because the dashboard log URL is inaccessible through the current authorized readers. No matching Preview URL is confirmed; the previously successful Preview https://3b57a175.alaxee-start.pages.dev belongs to prior SHA `5656df8`, not this code.
+- Build root cause is unverified; do not invent a fix. Next step: obtain actionable Cloudflare logs through an authorized view or run the exact source in an independent build environment, then make a minimal evidence-based repair. No visual sign-off is claimed because no current Preview screenshot was available.
+- Keep PR #42 Draft. GitHub Actions were not triggered; commits use `[skip actions]`. No merge, main, Production, Cloudflare configuration, DNS, Supabase data/schema/RLS, secrets, legacy site, ALAXEE Start legacy project or Desk Display/Monitor changes.
