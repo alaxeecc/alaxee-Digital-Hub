@@ -59,3 +59,36 @@ test('the redesigned Home preserves measured compact and dense desktop fit modes
   assert.match(css, /home-fit-dense \.home-layout-grid > \.home-widget\.widget-hero/)
   assert.match(css, /max-height:\s*860px/)
 })
+
+
+test('Home owns a distinct mineral palette with light and dark variants', () => {
+  const signature = css.slice(css.lastIndexOf('/* HOME SIGNATURE'))
+  assert.match(signature, /--home-copper:\s*#e7b77f/)
+  assert.match(signature, /--home-jade:\s*#8acbb2/)
+  assert.match(signature, /:root\[data-theme='light'\] #app \.app-shell-home/)
+  assert.match(signature, /--surface:\s*rgba\(255, 252, 244, \.78\)/)
+  assert.match(signature, /data-visual-preset='nebula'\]:not\(\[data-wallpaper='true'\]\):has\(\.app-shell-home\)/)
+  assert.match(signature, /data-wallpaper='true'/)
+})
+
+test('Home signature changes the ambient canvas and primary Home surfaces', () => {
+  const signature = css.slice(css.lastIndexOf('/* HOME SIGNATURE'))
+  assert.match(signature, /\.ambient-backdrop::before[\s\S]*?linear-gradient\(132deg, #071916/)
+  assert.match(signature, /\.search-module::after/)
+  assert.match(signature, /\.search-submit[\s\S]*?linear-gradient\(145deg, #f0c58f, #bd8052\)/)
+  assert.match(signature, /\.hero-card[\s\S]*?linear-gradient\(125deg, #203b31, #102720 72%\)/)
+  assert.match(signature, /\.weather-card[\s\S]*?linear-gradient\(145deg, #1c4037, #102923 76%\)/)
+  assert.match(signature, /\.shortcut-widget \.shortcut-card:hover/)
+  assert.match(signature, /content: 'XEE'/)
+})
+
+test('Home signature keeps responsive fit modes, focus visibility and reduced motion', () => {
+  const signature = css.slice(css.lastIndexOf('/* HOME SIGNATURE'))
+  assert.match(signature, /\.search-panel:focus-within[\s\S]*?box-shadow:/)
+  assert.match(signature, /@media \(max-width:\s*900px\)/)
+  assert.match(signature, /@media \(max-width:\s*600px\)/)
+  assert.match(signature, /home-fit-compact \.search-module/)
+  assert.match(signature, /home-fit-dense \.search-module/)
+  assert.match(signature, /prefers-reduced-motion:\s*reduce/)
+  assert.doesNotMatch(signature, /\.search-module\s*\{[^}]*overflow:\s*hidden/s)
+})
