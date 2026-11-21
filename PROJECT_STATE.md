@@ -13,6 +13,15 @@
 - Next action: inspect the exact deployed Preview visually before any further speculative styling; keep PR #40 Draft until the required review and acceptance are complete.
 
 > Last checked: 2026-11-21 01:20 UTC.
+### Home startup performance — parallel data hydration
+- Owner direction: pause the Home visual restyling experiment; the Mineral Night palette/layout pass did not solve the underlying design concern. [PR #40](https://github.com/alaxeecc/alaxee-digital-hub/pull/40) remains Draft, unmerged and parked; do not continue incremental visual tweaks.
+- Active performance work: [Draft PR #41 — parallelize initial Home data hydration](https://github.com/alaxeecc/alaxee-digital-hub/pull/41), branch `perf/home-startup-parallel-hydration-20261121`, exact head `9360336602d4103a0ee444aaafc88c8c8f9e53d6`, based on main `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
+- `HomePage.vue` now starts user-scoped bookmarks, todos and notes requests before awaiting the independent `user_settings` read. Weather still waits for restored `weather_city`. Existing account/request sequence guards and per-module loading states remain unchanged.
+- Changed only `src/pages/HomePage.vue` and `tests/home-progressive-loading.test.mjs`. Six targeted source/contract checks passed against the exact head. Node tests and local TypeScript/build remain unrun.
+- Cloudflare Pages Preview: pending for PR #41 exact head; GitHub Actions were not triggered. No visual, auth, data format, database/schema/RLS, Storage, Production, DNS, legacy site, Desk Display or Monitor changes.
+- Next action: verify the exact PR #41 Cloudflare Preview/build result; do not infer runtime timing gains until a repeatable browser measurement is available.
+
+> Last checked: 2026-11-21 01:25 UTC.
 ### Canonical repository identity
 - Product: **ALAXEE Digital Hub** (formerly ALAXEE Start).
 - Private GitHub repository: [alaxeecc/alaxee-digital-hub](https://github.com/alaxeecc/alaxee-digital-hub), repository ID `1440347823`.
