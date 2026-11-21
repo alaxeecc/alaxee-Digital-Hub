@@ -31,7 +31,7 @@ test('website launcher no longer splits a legacy category into a second director
   assert.match(widget, /item\.category\.trim\(\) \|\| '未分类'/)
 })
 
-test('default Home layout puts the full-width website launcher before Search', () => {
+test('default Home layout places the website launcher before Search', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
   assert.ok(balanced.indexOf("id: 'bookmarks'") < balanced.indexOf("id: 'search'"))
   assert.match(balanced, /id: 'bookmarks', visible: true, span: 12/)

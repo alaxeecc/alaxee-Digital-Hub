@@ -65,7 +65,7 @@ test('moving a widget changes order without mutating the source layout', () => {
   const original = createLayout('balanced')
   const moved = moveWidget(original, 0, 2)
   assert.deepEqual(moved.widgets.slice(0, 3).map((widget) => widget.id), ['weather', 'bookmarks', 'hero'])
-  assert.deepEqual(original.widgets.slice(0, 3).map((widget) => widget.id), ['hero', 'weather', 'search'])
+  assert.deepEqual(original.widgets.slice(0, 3).map((widget) => widget.id), ['hero', 'weather', 'bookmarks'])
   assert.equal(moveWidget(original, -1, 2).widgets[0].id, 'hero')
 })
 

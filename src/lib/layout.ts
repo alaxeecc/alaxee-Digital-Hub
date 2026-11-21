@@ -43,9 +43,9 @@ const templates: Record<LayoutTemplate, TemplateDefinition> = {
     widgets: [
       { id: 'hero', visible: true, span: 8 },
       { id: 'weather', visible: true, span: 4 },
+      { id: 'bookmarks', visible: true, span: 12 },
       { id: 'search', visible: true, span: 12 },
-      { id: 'bookmarks', visible: true, span: 8 },
-      { id: 'workspace', visible: true, span: 4 },
+      { id: 'workspace', visible: true, span: 12 },
     ],
   },
   minimal: {
