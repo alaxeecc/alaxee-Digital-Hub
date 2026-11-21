@@ -31,6 +31,17 @@ test('website launcher no longer splits a legacy category into a second director
   assert.match(widget, /item\.category\.trim\(\) \|\| '未分类'/)
 })
 
+
+test('Home starts website, task and note reads in parallel with account settings', () => {
+  const loader = home.slice(home.indexOf('async function loadPersonalSettings'), home.indexOf('async function refreshWorkspaceContent'))
+  const settingsRead = loader.indexOf('await loadUserSettings(currentUserId)')
+  assert.ok(settingsRead > 0)
+  for (const request of ['loadBookmarksForUser', 'loadTodosForUser', 'loadNotesForUser']) {
+    const requestStart = loader.indexOf(`void ${request}(`)
+    assert.ok(requestStart >= 0 && requestStart < settingsRead, `${request} should start before settings resolve`)
+  }
+})
+
 test('default Home layout places the website launcher before Search', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
   assert.ok(balanced.indexOf("id: 'bookmarks'") < balanced.indexOf("id: 'search'"))

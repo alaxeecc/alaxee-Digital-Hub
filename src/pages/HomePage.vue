@@ -315,6 +315,12 @@ async function loadPersonalSettings(sequence: number) {
   weatherBusy.value = false
   weatherError.value = ''
 
+  // Start independent collections alongside the account-settings read.
+  // Home can hydrate websites, tasks and notes without waiting for that extra round trip.
+  void loadBookmarksForUser(currentUserId, sequence, true)
+  void loadTodosForUser(currentUserId, sequence, true)
+  void loadNotesForUser(currentUserId, sequence, true)
+
   let settingsResult: Awaited<ReturnType<typeof loadUserSettings>> | null = null
   try {
     settingsResult = await loadUserSettings(currentUserId)
@@ -336,12 +342,8 @@ async function loadPersonalSettings(sequence: number) {
     applyDefaultPersonalSettings()
   }
 
-  // Only account settings gate Home readiness. The content collections hydrate
-  // independently, so a slow notes response cannot delay search or bookmarks.
+  // Account settings determine the initial layout; collection reads are already in flight.
   if (weatherCity.value) void loadWeather(weatherCity.value, false)
-  void loadBookmarksForUser(currentUserId, sequence, true)
-  void loadTodosForUser(currentUserId, sequence, true)
-  void loadNotesForUser(currentUserId, sequence, true)
 }
 
 async function refreshWorkspaceContent() {
