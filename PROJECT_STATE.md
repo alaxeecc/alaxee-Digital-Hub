@@ -25,8 +25,8 @@
 - Desk Display PR #7 is a Windows desktop project and has no Cloudflare Pages Preview check; its PowerShell parser/runtime validation remains a Windows-only requirement.
 - GitHub Actions workflow-run queries for current `main` and the three reviewed PR heads returned no runs; Actions were intentionally not triggered.
 - Cloudflare's [GitHub integration documentation](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/) states that existing repository connections keep building after a repository rename. This confirms connection compatibility, not the current Production deployment.
-- Production deployment status remains **unverified**. The authenticated Cloudflare project dashboard is required to read the Production deployment record and complete commit SHA. No Production deployment or configuration change was made.
-- Next action: compare the Production deployment SHA shown in [Cloudflare Pages project](https://dash.cloudflare.com/c8c20354ee76fd4f3992906d6b81ccd2/pages/view/alaxee-start) against the current `main` SHA above. Do not trigger Actions, force a build, or change Production settings to obtain this evidence.
+- Production deployment: **owner-confirmed deployed**. The owner has explicitly confirmed that the current site is already deployed; no further SHA lookup is required to continue the project work. A commit identifier is an engineering reference only, not a deployment action the owner needs to perform.
+- Next action: resume the highest-priority unfinished product work from the live open-PR backlog. Keep unrelated Draft PRs isolated; do not trigger Actions or modify Production.
 ### Safety and scope
 - Keep PR #38 and Desk Display PR #7 Draft until their required validation is complete.
 - No GitHub Actions were triggered. No Cloudflare configuration, Production deployment, custom domain, DNS, Supabase data/schema/RLS, or Monitor runtime was changed.
