@@ -2146,3 +2146,12 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 - No main, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
 
 - No `main`, merge, Production, Cloudflare settings, DNS, Supabase data/schema/RLS, secrets, legacy site or ALAXEE Desk Display changes.
+
+## Spatial Life Preview check failure — 2026-11-21 (America/Los_Angeles)
+
+- PR [#42](https://github.com/alaxeecc/alaxee-digital-hub/pull/42) remains open / Draft / unmerged on `feat/home-spatial-environment-20261121`; exact code head: `4d87c5a36aa341bce974657c81acf8f433792c23`.
+- Cloudflare Pages Check Run [#136711177540](https://github.com/alaxeecc/alaxee-digital-hub/runs/136711177540) completed with conclusion `failure` for that exact SHA. Its output says `Build failed`; annotations count is zero. The PR's Cloudflare comment contains only the dashboard log link and no Preview URL.
+- The Cloudflare dashboard log route is not accessible through the connected GitHub/web readers in this session. Build root cause remains **unverified**; no source fix is inferred from the generic failure status.
+- Exact-SHA GitHub Actions workflow-run lookup returned no runs. No Actions were triggered. No matching Preview deployment or screenshot review is verified.
+- Seven source-contract checks from the implementation checkpoint remain source-level evidence only; the Node suite, TypeScript/build and browser screenshot review have not been executed.
+- Next: obtain actionable build diagnostics through an authorized Cloudflare log view or an independent exact-head build environment; only then change source. Keep PR #42 Draft. No Production, Cloudflare settings, DNS, database/RLS, secrets, legacy site or Desk Display changes.
