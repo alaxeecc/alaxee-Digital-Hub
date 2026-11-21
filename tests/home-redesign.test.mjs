@@ -59,3 +59,17 @@ test('the redesigned Home preserves measured compact and dense desktop fit modes
   assert.match(css, /home-fit-dense \.home-layout-grid > \.home-widget\.widget-hero/)
   assert.match(css, /max-height:\s*860px/)
 })
+
+test('the Home search focus halo is not clipped by its ambient highlight layer', () => {
+  const refinement = css.slice(css.lastIndexOf('/* Focused visual refinement'))
+  const searchModuleRule = refinement.match(/#app \.app-shell-home \.search-module \{([\s\S]*?)\n\}/)?.[1]
+  const ambientRule = refinement.match(/#app \.app-shell-home \.search-module::before \{([\s\S]*?)\n\}/)?.[1]
+
+  assert.ok(searchModuleRule)
+  assert.doesNotMatch(searchModuleRule, /overflow:\s*hidden/)
+  assert.ok(ambientRule)
+  assert.match(ambientRule, /inset:\s*0;/)
+  assert.match(ambientRule, /border-radius:\s*inherit;/)
+  assert.doesNotMatch(ambientRule, /\b(?:top|right|width|aspect-ratio)\s*:/)
+  assert.match(refinement, /\.search-panel:focus-within\s*\{[\s\S]*?box-shadow:/)
+})
