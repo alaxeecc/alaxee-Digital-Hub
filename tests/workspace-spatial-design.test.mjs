@@ -34,6 +34,22 @@ test('narrow screens keep metric values readable and stack work areas', () => {
   assert.match(css, /workspace-content-grid > \.workspace-surface[^}]*grid-column:\s*1 \/ -1/s)
 })
 
+
+test('the website manager renders independently while secondary data is loading', () => {
+  assert.match(page, /const bookmarksLoading = ref\(true\)/)
+  assert.match(page, /const todosLoading = ref\(true\)/)
+  assert.match(page, /const notesLoading = ref\(true\)/)
+  assert.doesNotMatch(page, /v-if="!busy" class="workspace-grid/)
+  assert.match(page, /v-else-if="bookmarksLoading"/)
+  assert.match(page, /v-else-if="todosLoading"/)
+  assert.match(page, /v-else-if="notesLoading"/)
+})
+
+test('bookmark editor copy describes unified categories rather than the removed personal-services area', () => {
+  assert.match(page, /分类用于筛选网站/)
+  assert.doesNotMatch(page, /主页“个人服务”区单独显示/)
+})
+
 test('todo and note collections use the page flow instead of nested vertical scroll panes', () => {
   assert.match(css, /\.workspace-tasks \.managed-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
   assert.match(css, /\.workspace-notes \.notes-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
