@@ -2025,3 +2025,31 @@ Verify the Cloudflare Pages Preview for the exact PR #40 head and review desktop
 
 ### Next action
 Inspect the exact Cloudflare failure log for PR head `9dd73cceed73d502d02d4c91f5b5218ee5a59822`; separately obtain owner visual review of the deployed runtime Preview before making additional visual changes.
+
+
+## Home visual composition pass — search spotlight — 2026-11-21 (America/Los_Angeles)
+
+### Owner feedback and direction
+- Owner reviewed the earlier Preview and reported no functional issue, but said the visual change was too small to count as meaningful improvement.
+- Shifted from micro-polish to a composition-level pass: make the search action the dominant centered focal point, establish stronger time/weather hierarchy, and make shortcuts feel more intentional while retaining the product's restrained glass language.
+
+### Implementation
+- PR #40 branch: `feat/home-visual-refinement-20261121`.
+- CSS commit: `66b0a1a6850cb7efae894fe44902d18274ee6cc8`; regression-test commit / current head: `d54659e6e0d480c83771a63c860c59bd9d6168d9`.
+- `src/styles/home-redesign.css`: changed Search from a two-column horizontal card to a centered vertical spotlight; widened and enlarged the search field; improved Hero clock and XEE watermark hierarchy; strengthened weather card treatment; enlarged shortcut cards/icons; added mobile and reduced/dense desktop fit fallbacks and reduced-motion behavior.
+- `tests/home-redesign.test.mjs`: added source-contract assertions for the centered composition and its responsive/fallback behavior.
+- Preserved component order, user-configurable layout spans, stored preferences, search and weather logic, and non-Home routes.
+
+### Validation and deployment
+- Remote source readback confirmed both files on exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`.
+- Targeted source assertions passed: centered one-column search, centered max-width field, responsive mobile treatment, compact/dense fallbacks, reduced-motion override, XEE hierarchy, shortcut icon/card sizing, regression test presence, and zero CSS brace imbalance.
+- Cloudflare Pages Check Run `136670829748` for exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`: **in progress** at the last observed status. No Preview URL yet.
+- The preceding head `9dd73cc` had a failed Cloudflare Pages check; GitHub compare showed the only delta from the preceding successful runtime deployment was a 14-line test-file addition. That failure's root cause remains unverified.
+- Full Node test suite, TypeScript/build verification and browser rendering review have not been run. No visual acceptance is claimed.
+
+### Safety
+- PR #40 remains open / Draft. GitHub Actions were not triggered; commits carry `[skip actions]`.
+- No merge, `main`, Production, Cloudflare configuration, DNS, database/RLS, secrets, or Desk Display operations.
+
+### Next action
+Verify the result of Cloudflare Pages Check Run `136670829748` for exact head `d54659e6e0d480c83771a63c860c59bd9d6168d9`, then review the matching Preview before further design changes.
