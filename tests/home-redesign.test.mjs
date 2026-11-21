@@ -12,20 +12,21 @@ const [layout, home, search, bookmarks, css, main, layoutCss] = await Promise.al
   readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
 ])
 
-test('desktop Home stays locked to one viewport while mobile Home keeps natural page flow', () => {
+test('desktop Home stays one-screen while narrow layouts return to natural document flow', () => {
   assert.match(layoutCss, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*100vh[^}]*height:\s*100dvh[^}]*overflow:\s*hidden/s)
   assert.match(layoutCss, /\.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*hidden/s)
-  assert.doesNotMatch(css, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto/s)
+  assert.match(css, /\.home-view\.home-view-spatial\s*\{[^}]*height:\s*100%;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden/s)
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.home-view\.home-view-spatial\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible/s)
 })
 
-test('the default Home composition opens with time and weather before the central search', () => {
+test('the balanced Home composition creates an intentional 8:4 lower row', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
   assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'weather'"))
   assert.ok(balanced.indexOf("id: 'weather'") < balanced.indexOf("id: 'search'"))
   assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'bookmarks'"))
-  assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 12"))
-  assert.ok(balanced.includes("id: 'workspace', visible: true, span: 12"))
-  assert.match(home, /hero: 8,\s*weather: 4/)
+  assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 8"))
+  assert.ok(balanced.includes("id: 'workspace', visible: true, span: 4"))
+  assert.match(home, /hero: 8,\s*weather: 4,[\s\S]*?bookmarks: 8,[\s\S]*?workspace: 4/)
 })
 
 test('only exact untouched defaults migrate; edited layout order and widths remain intact', () => {
@@ -34,7 +35,7 @@ test('only exact untouched defaults migrate; edited layout order and widths rema
   assert.match(layout, /if \(untouchedBalancedDefault\) return cloneLayout\(base\)/)
 })
 
-test('the search stays keyboard-accessible and keeps the existing autofocus and submit contracts', () => {
+test('the search keeps autofocus, keyboard access and URL/search submission contracts', () => {
   assert.match(search, /alaxee:app-startup-ready/)
   assert.match(search, /alaxee:home-startup-ready/)
   assert.match(search, /aria-label="搜索网页或输入网址"/)
@@ -44,52 +45,43 @@ test('the search stays keyboard-accessible and keeps the existing autofocus and 
   assert.doesNotMatch(search, /pointermove|pointerleave|pointer-surface/)
 })
 
-test('guest shortcuts are not described as empty while sample shortcuts are rendered', () => {
+test('guest and authenticated bookmark states preserve their existing actions', () => {
   assert.match(home, /guestBookmarks: Bookmark\[\]/)
   assert.match(bookmarks, /v-else class="bookmark-launcher-empty"/)
   assert.match(bookmarks, /登录后即可保存自己的常用网站/)
   assert.match(bookmarks, /action: 'add-bookmark'/)
+  assert.match(bookmarks, /常用入口/)
 })
 
-test('Home uses its lightweight material layer after the shared theme CSS', () => {
+test('Home uses restrained materials and removes the floating glass canvas', () => {
   assert.ok(main.indexOf("./styles/visual-materials.css") < main.indexOf("./styles/home-redesign.css"))
-  assert.match(css, /backdrop-filter:\s*none/)
-  assert.match(css, /\.bookmark-launcher-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/)
+  assert.match(css, /\.home-layout-grid\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;[^}]*backdrop-filter:\s*none/s)
+  assert.match(css, /\.home-layout-grid\s*\{[^}]*border:\s*0;[^}]*border-radius:\s*0/s)
+  assert.match(css, /\.bookmark-launcher\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none/s)
+  assert.match(css, /\.search-panel\s*\{[^}]*backdrop-filter:\s*blur\(8px\)/s)
+  assert.doesNotMatch(css, /home-layout-grid\s*\{[^}]*backdrop-filter:\s*blur/s)
+  assert.doesNotMatch(css, /home-scene__orbit|home-scene__spark/)
+  assert.doesNotMatch(css, /backdrop-filter:\s*blur\((?:1[1-9]|[2-9][0-9])px\)/)
   assert.match(css, /@media \(max-width: 900px\)/)
-  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.bookmark-launcher-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?bookmark-launcher-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
   assert.match(css, /prefers-reduced-motion:\s*reduce/)
-  assert.match(css, /topbar \{[^}]*backdrop-filter: blur\(16px\)/s)
-  assert.match(css, /search-panel \{[^}]*backdrop-filter: blur\(17px\)/s)
-  assert.doesNotMatch(css, /backdrop-filter:\s*blur\((?:2[0-9]|[3-9][0-9])px\)/)
 })
 
-test('the redesigned Home preserves measured compact and dense desktop fit modes', () => {
+test('the Home fit modes retain readable content and an overflow safety valve', () => {
   assert.match(css, /home-view\.home-fit-compact/)
   assert.match(css, /home-view\.home-fit-dense/)
-  assert.match(css, /home-fit-compact \.search-module-heading h2/)
-  assert.match(css, /home-fit-dense \.home-layout-grid > \.home-widget\.widget-hero/)
-  assert.match(css, /home-view\.home-fit-dense[^}]*min-height:\s*118px/s)
-  assert.match(css, /home-fit-compact \.bookmark-launcher-card[^}]*min-height:\s*54px/s)
-  assert.match(css, /home-fit-dense \.bookmark-launcher-card[^}]*min-height:\s*46px/s)
-  assert.match(css, /home-fit-dense \.search-module[^}]*min-height:\s*122px/s)
+  assert.match(css, /home-fit-compact[\s\S]*?search-panel \{ height: 52px/)
+  assert.match(css, /home-fit-dense[\s\S]*?search-panel \{ height: 48px/)
+  assert.match(css, /home-view\.home-fit-scroll\s*\{[^}]*overflow-y:\s*auto/)
+  assert.match(home, /homeFitScrollFallback/)
 })
 
-
-test('Home environmental widgets sit on one shared canvas without outer hover frames', () => {
-  assert.match(css, /#app \.app-shell-home \.home-layout-grid\s*\{[^}]*border:\s*1px solid[^}]*border-radius:/s)
-  assert.match(css, /#app \.app-shell-home \.home-layout-grid > \.home-widget :is\([\s\S]*?\.workspace-focus-card\s*\):hover\s*\{[^}]*box-shadow:\s*none/s)
-  assert.match(css, /\.search-panel:hover:not\(:focus-within\)/)
-  assert.match(css, /home-fit-compact \.home-layout-grid\s*\{[^}]*padding:/s)
-  assert.match(css, /home-fit-dense \.home-layout-grid\s*\{[^}]*padding:/s)
-})
-
-
-test('Home shortcut links stay visually flat inside the shared canvas', () => {
-  assert.match(css, /\.bookmark-launcher-card\s*\{[^}]*border:\s*0[^}]*background:\s*transparent[^}]*box-shadow:\s*none/s)
-  assert.match(css, /\.bookmark-launcher-card:hover,[\s\S]*?\.bookmark-launcher-card:focus-visible\s*\{[^}]*border:\s*0[^}]*box-shadow:\s*none/s)
+test('Home content zones and bookmark links do not elevate into separate hover cards', () => {
+  assert.match(css, /\.home-layout-grid > \.home-widget,\s*#app \.app-shell-home \.home-layout-grid > \.home-widget:hover[\s\S]*?transform:\s*none/)
+  assert.match(css, /\.bookmark-launcher-card:hover,[\s\S]*?\.bookmark-launcher-card:focus-visible\s*\{[^}]*box-shadow:\s*none;[^}]*transform:\s*none/s)
   assert.match(css, /\.bookmark-launcher-card:focus-visible\s*\{[^}]*outline:/s)
+  assert.match(css, /\.workspace-focus-item:hover\s*\{[^}]*padding-left:\s*0/s)
 })
-
 
 const [heroWidget, weatherWidget, workspaceWidget] = await Promise.all([
   readFile(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8'),
@@ -97,19 +89,10 @@ const [heroWidget, weatherWidget, workspaceWidget] = await Promise.all([
   readFile(new URL('../src/modules/workspace/focus/WorkspaceWidget.vue', import.meta.url), 'utf8'),
 ])
 
-test('Home environmental modules do not carry standalone glass-card or pointer-following behavior', () => {
+test('Home environment widgets do not carry independent glass panels or pointer-following behavior', () => {
   for (const source of [heroWidget, weatherWidget, workspaceWidget]) {
     assert.doesNotMatch(source, /glass-panel/)
     assert.doesNotMatch(source, /pointermove|pointerleave|pointer-aura/)
     assert.doesNotMatch(source, /pointer-surface/)
   }
-  assert.match(css, /Home modules are content zones on one canvas, never hover-elevated cards/)
-  assert.match(css, /:hover,[\s\S]*?box-shadow:\s*none !important/)
-  assert.match(css, /bookmark-launcher-card:hover[\s\S]*?transform:\s*none/)
-})
-
-test('Home links use non-geometric hover feedback while retaining keyboard focus rings', () => {
-  assert.match(css, /bookmark-launcher-card:hover,[\s\S]*?background:\s*transparent/)
-  assert.match(css, /bookmark-launcher-card:focus-visible\s*\{[^}]*outline:/s)
-  assert.match(css, /workspace-focus-item:hover\s*\{[^}]*padding-left:\s*0/s)
 })

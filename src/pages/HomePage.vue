@@ -72,8 +72,8 @@ const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
   hero: 8,
   weather: 4,
   search: 12,
-  bookmarks: 12,
-  workspace: 12,
+  bookmarks: 8,
+  workspace: 4,
 }
 
 function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
@@ -717,14 +717,7 @@ onUnmounted(() => {
     ]"
     :data-home-fit-level="homeFitLevel"
   >
-    <div class="home-scene" aria-hidden="true">
-      <span class="home-scene__glow home-scene__glow--primary"></span>
-      <span class="home-scene__glow home-scene__glow--secondary"></span>
-      <span class="home-scene__orbit home-scene__orbit--wide"></span>
-      <span class="home-scene__orbit home-scene__orbit--inner"></span>
-      <span class="home-scene__spark home-scene__spark--one"></span>
-      <span class="home-scene__spark home-scene__spark--two"></span>
-    </div>
+    <div class="home-scene" aria-hidden="true"></div>
     <div class="home-toolbar">
       <div class="home-context"><span class="pulse-dot"></span><span>你的个人数字环境</span></div>
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义空间</button>

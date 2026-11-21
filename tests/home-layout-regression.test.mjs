@@ -7,6 +7,7 @@ const [baseCss, layoutCss] = await Promise.all([
   readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
 ])
 const css = `${baseCss}\n${layoutCss}`
+const homeCss = await readFile(new URL('../src/styles/home-redesign.css', import.meta.url), 'utf8')
 const hero = await readFile(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8')
 const weather = await readFile(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 
