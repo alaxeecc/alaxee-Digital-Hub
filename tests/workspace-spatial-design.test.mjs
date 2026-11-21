@@ -56,6 +56,15 @@ test('bookmark editor copy describes unified categories rather than the removed 
   assert.doesNotMatch(page, /主页“个人服务”区单独显示/)
 })
 
+test('initial Workspace add actions do not wait for secondary collection reads', () => {
+  const mount = page.slice(page.indexOf('onMounted('), page.indexOf('onUnmounted('))
+  assert.match(mount, /const initialLoad = loadWorkspace\(\)/)
+  assert.match(mount, /if \(action === 'open-todo' \|\| action === 'open-note'\)/)
+  assert.match(mount, /void initialLoad\.then\(\(\) => handleRouteAction\(\)\)/)
+  assert.match(mount, /else if \(action\) \{\s*void handleRouteAction\(\)/)
+  assert.doesNotMatch(mount, /await loadWorkspace\(\)/)
+})
+
 test('todo and note collections use the page flow instead of nested vertical scroll panes', () => {
   assert.match(css, /\.workspace-tasks \.managed-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
   assert.match(css, /\.workspace-notes \.notes-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)

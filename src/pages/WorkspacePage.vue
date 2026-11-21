@@ -568,11 +568,19 @@ async function handleRouteAction() {
   await router.replace({ path: '/workspace' })
 }
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('alaxee:bookmark-visited', handleBookmarkVisited)
   window.addEventListener('alaxee:workspace-data-updated', handleWorkspaceDataUpdated)
-  await loadWorkspace()
-  await handleRouteAction()
+
+  const initialLoad = loadWorkspace()
+  const action = typeof route.query.action === 'string' ? route.query.action : ''
+  if (action === 'open-todo' || action === 'open-note') {
+    // Record deep links need the loaded collection before scrolling to the target.
+    void initialLoad.then(() => handleRouteAction())
+  } else if (action) {
+    // Add/focus actions can run while independent collections finish loading.
+    void handleRouteAction()
+  }
 })
 onUnmounted(() => {
   workspaceLoadSequence += 1
