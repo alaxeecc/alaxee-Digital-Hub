@@ -961,7 +961,6 @@
 #app .app-shell-home .search-module {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   border-color: color-mix(in srgb, var(--accent) 32%, var(--home-edge));
   background:
     linear-gradient(120deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 46%),
@@ -974,12 +973,9 @@
   content: '';
   position: absolute;
   z-index: 0;
-  top: -72%;
-  right: -7%;
-  width: min(38vw, 430px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 15%, transparent), transparent 68%);
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 48%);
   pointer-events: none;
 }
 
@@ -1050,9 +1046,7 @@
   }
 
   #app .app-shell-home .search-module::before {
-    top: -45%;
-    right: -28%;
-    width: 72vw;
+    background: radial-gradient(ellipse at 88% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 58%);
   }
 }
 
