@@ -1706,3 +1706,37 @@
     border-radius: 22px;
   }
 }
+
+
+/* Keep the website launchers as links within the canvas, not mini glass cards. */
+#app .app-shell-home .bookmark-launcher-card {
+  grid-template-columns: 38px minmax(0, 1fr) 14px;
+  min-height: 62px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  box-shadow: none;
+  transition: transform .18s ease, background .18s ease;
+}
+
+#app .app-shell-home .bookmark-launcher-card:hover,
+#app .app-shell-home .bookmark-launcher-card:focus-visible {
+  transform: translateY(-1px);
+  border: 0;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: none;
+}
+
+#app .app-shell-home .bookmark-launcher-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  outline-offset: 2px;
+}
+
+#app .app-shell-home .bookmark-launcher-icon {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}

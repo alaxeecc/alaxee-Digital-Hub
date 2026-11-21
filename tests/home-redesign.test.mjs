@@ -82,3 +82,10 @@ test('Home environmental widgets sit on one shared canvas without outer hover fr
   assert.match(css, /home-fit-compact \.home-layout-grid\s*\{[^}]*padding:/s)
   assert.match(css, /home-fit-dense \.home-layout-grid\s*\{[^}]*padding:/s)
 })
+
+
+test('Home shortcut links stay visually flat inside the shared canvas', () => {
+  assert.match(css, /\.bookmark-launcher-card\s*\{[^}]*border:\s*0[^}]*background:\s*transparent[^}]*box-shadow:\s*none/s)
+  assert.match(css, /\.bookmark-launcher-card:hover,[\s\S]*?\.bookmark-launcher-card:focus-visible\s*\{[^}]*border:\s*0[^}]*box-shadow:\s*none/s)
+  assert.match(css, /\.bookmark-launcher-card:focus-visible\s*\{[^}]*outline:/s)
+})
