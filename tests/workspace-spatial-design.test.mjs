@@ -47,8 +47,8 @@ test('the website manager renders independently while secondary data is loading'
 
 
 test('switching Workspace accounts clears the previous account records before fetching', () => {
-  assert.match(page, /let workspaceDataUserId: string \\| null = null/)
-  assert.match(page, /if \\(workspaceDataUserId !== currentUserId\\) \\{[\\s\\S]*bookmarks\\.value = \\[\\][\\s\\S]*todos\\.value = \\[\\][\\s\\S]*notes\\.value = \\[\\]/)
+  assert.match(page, /let workspaceDataUserId: string \| null = null/)
+  assert.match(page, /if \(workspaceDataUserId !== currentUserId\) \{[\s\S]*bookmarks\.value = \[\][\s\S]*todos\.value = \[\][\s\S]*notes\.value = \[\]/)
 })
 
 test('bookmark editor copy describes unified categories rather than the removed personal-services area', () => {
