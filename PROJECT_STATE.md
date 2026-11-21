@@ -2122,7 +2122,7 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 ### Current state
 - New Home redesign is isolated in Draft PR [#42 — Spatial Life personal environment](https://github.com/alaxeecc/alaxee-digital-hub/pull/42).
 - Feature branch: `feat/home-spatial-environment-20261121`; base: `main` at `5a353f7682035056b4d78ae8a3e3967b410dfad4`.
-- Exact code head: `28ab4e812923f5538bef8ef94bd3df57b612b200`.
+- Exact code head: `0cbcaf6e613581077298cbc5d776f1b3982532a1`.
 - Previous visual iteration PR #40 remains parked in Draft and was not modified. Performance PR #41 was not modified.
 
 ### Implementation
@@ -2134,8 +2134,9 @@ Check the result of Cloudflare Pages check `136676376122` for exact head `854324
 ### Validation and limitations
 - Exact branch read-back confirmed all three changed files at PR #42 head.
 - Targeted remote source-contract checks passed for Home root/scene markup, WidgetHost reuse, saved span mapping, Search submit behavior, decorative pointer isolation, responsive breakpoints, reduced-motion handling, CSS brace balance and six regression contracts.
+- Adversarial review caught and removed CSS Grid dense auto-packing, which could visually reorder custom spans; the regression test now asserts normal row flow so saved DOM order remains the visual order.
 - The new Node tests, TypeScript/build and browser screenshot review have **not** been run in this connector-only session. No rendered visual acceptance is claimed.
-- Combined GitHub commit status returned no status entries at the single observed check; exact-head Cloudflare Preview deployment is not yet verified.
+- Combined GitHub commit status returned no status entries for final head `0cbcaf6e613581077298cbc5d776f1b3982532a1`; exact-head Cloudflare Preview deployment is not yet verified.
 - GitHub Actions were not triggered; commits include `[skip actions]`.
 
 ### Next action
