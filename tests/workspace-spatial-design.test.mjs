@@ -13,6 +13,7 @@ test('the authenticated Workspace has its own Spatial Life composition', () => {
   assert.match(page, /workspace-page-heading/)
   assert.match(page, /workspace-metric-rail/)
   assert.match(page, /workspace-content-grid/)
+  assert.ok(page.indexOf('workspace-content-grid') < page.indexOf('workspace-overview-section'))
   assert.match(page, /workspace-library/)
   assert.match(page, /workspace-tasks/)
   assert.match(page, /workspace-notes/)
@@ -23,6 +24,7 @@ test('saved overview spans use a matching twelve-track grid', () => {
   assert.match(page, /gridColumn: `span \$\{widget\.span\}`/)
   assert.match(css, /\.workspace-view-spatial \.workspace-overview\s*\{[^}]*grid-template-columns:\s*repeat\(12,\s*minmax\(0,\s*1fr\)\)/s)
   assert.match(css, /\.workspace-view-spatial \.workspace-metric\s*\{[^}]*min-width:\s*0/s)
+  assert.match(css, /\.workspace-view-spatial \.bookmark-managed-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
 })
 
 test('narrow screens keep metric values readable and stack work areas', () => {

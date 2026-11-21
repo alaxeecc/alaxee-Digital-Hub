@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { BookOpen, ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
+import { ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
 import AlaxeeLogo from './components/AlaxeeLogo.vue'
 import ObservatoryArtwork from './components/ObservatoryArtwork.vue'
 import AtelierArtwork from './components/AtelierArtwork.vue'
@@ -31,7 +31,6 @@ let appStartupIdentityInitialized = false
 
 const commandPaletteComponent = shallowRef<Component | null>(null)
 const quickActionModalComponent = shallowRef<Component | null>(null)
-const resourceLibraryDrawerComponent = shallowRef<Component | null>(null)
 
 function createDeferredComponentLoader(
   loadComponent: () => Promise<Component>,
@@ -69,10 +68,6 @@ const quickActionModalLoader = createDeferredComponentLoader(
   () => import('./components/QuickActionModal.vue').then(({ default: component }) => component),
   (component) => { quickActionModalComponent.value = component },
 )
-const resourceLibraryDrawerLoader = createDeferredComponentLoader(
-  () => import('./components/ResourceLibraryDrawer.vue').then(({ default: component }) => component),
-  (component) => { resourceLibraryDrawerComponent.value = component },
-)
 
 function replayDeferredEventAfterLoad(loader: ReturnType<typeof createDeferredComponentLoader>, eventName: string, detail?: unknown) {
   if (loader.isReady()) return
@@ -93,10 +88,6 @@ function onQuickActionRequested(event: Event) {
   const detail = (event as CustomEvent<{ kind?: string }>).detail
   if (detail?.kind !== 'bookmark' && detail?.kind !== 'todo' && detail?.kind !== 'note') return
   replayDeferredEventAfterLoad(quickActionModalLoader, 'alaxee:quick-action', detail)
-}
-
-function onResourceLibraryRequested() {
-  replayDeferredEventAfterLoad(resourceLibraryDrawerLoader, 'alaxee:open-resource-library')
 }
 
 let bookmarkVisitQueue: Promise<void> = Promise.resolve()
@@ -145,7 +136,6 @@ onMounted(() => {
   window.addEventListener('keydown', onGlobalKeydown)
   window.addEventListener('alaxee:open-command-palette', onCommandPaletteRequested)
   window.addEventListener('alaxee:quick-action', onQuickActionRequested)
-  window.addEventListener('alaxee:open-resource-library', onResourceLibraryRequested)
   window.addEventListener('alaxee:profile-updated', onProfileUpdated)
   window.addEventListener('alaxee:visual-preferences-updated', onVisualPreferencesUpdated)
 })
@@ -157,7 +147,6 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onGlobalKeydown)
   window.removeEventListener('alaxee:open-command-palette', onCommandPaletteRequested)
   window.removeEventListener('alaxee:quick-action', onQuickActionRequested)
-  window.removeEventListener('alaxee:open-resource-library', onResourceLibraryRequested)
   window.removeEventListener('alaxee:profile-updated', onProfileUpdated)
   window.removeEventListener('alaxee:visual-preferences-updated', onVisualPreferencesUpdated)
 })
@@ -344,10 +333,6 @@ function openCommandPalette() {
   window.dispatchEvent(new Event('alaxee:open-command-palette'))
 }
 
-function openResourceLibrary() {
-  window.dispatchEvent(new Event('alaxee:open-resource-library'))
-}
-
 async function handleSignOut() {
   try {
     await signOut()
@@ -367,7 +352,6 @@ async function handleSignOut() {
       </RouterLink>
       <nav class="top-nav">
         <RouterLink to="/" class="nav-link"><Home :size="16" /> <span>开始</span></RouterLink>
-        <button class="nav-link nav-action" type="button" @click="openResourceLibrary"><BookOpen :size="16" /> <span>资源库</span></button>
         <RouterLink v-if="isLoggedIn" to="/workspace" class="nav-link"><LayoutDashboard :size="16" /> <span>工作台</span></RouterLink>
         <RouterLink v-if="isLoggedIn" to="/settings" class="nav-link"><Settings :size="16" /> <span>设置</span></RouterLink>
       </nav>
@@ -419,7 +403,6 @@ async function handleSignOut() {
     <footer class="footer"><span>ALAXEE START</span><span>YOUR PERSONAL DIGITAL SPACE</span></footer>
     <component v-if="commandPaletteComponent" :is="commandPaletteComponent" />
     <component v-if="quickActionModalComponent" :is="quickActionModalComponent" />
-    <component v-if="resourceLibraryDrawerComponent" :is="resourceLibraryDrawerComponent" />
   </div>
 </template>
 

@@ -352,16 +352,31 @@
 }
 
 .workspace-view-spatial .bookmark-managed-list {
-  max-height: min(54vh, 520px);
-  padding: 4px 7px 7px 2px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  align-content: start;
+  max-height: none;
+  overflow: visible;
+  padding: 4px 0 7px;
 }
 
 .workspace-view-spatial .bookmark-managed-item {
-  min-height: 116px;
-  border-color: var(--workspace-line);
-  border-radius: 17px;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-strong) 79%, transparent), color-mix(in srgb, var(--surface) 68%, transparent));
+  display: grid;
+  grid-template-columns: 15px 34px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 106px;
+  padding: 13px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 18px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface-strong) 82%, transparent), color-mix(in srgb, var(--surface) 70%, transparent));
 }
+.workspace-view-spatial .bookmark-managed-item .drag-handle { grid-column: 1; grid-row: 1 / span 2; }
+.workspace-view-spatial .bookmark-managed-item .bookmark-list-icon { grid-column: 2; grid-row: 1 / span 2; width: 34px; height: 34px; }
+.workspace-view-spatial .bookmark-managed-item .managed-main { grid-column: 3; grid-row: 1; }
+.workspace-view-spatial .bookmark-managed-item > .visibility-tag { grid-column: 4; grid-row: 1; justify-self: end; }
+.workspace-view-spatial .bookmark-managed-item .bookmark-row-actions { grid-column: 3 / 5; grid-row: 2; justify-content: flex-end; }
 
 .workspace-view-spatial .bookmark-managed-item:hover {
   border-color: color-mix(in srgb, var(--accent) 44%, var(--workspace-line));
@@ -659,9 +674,17 @@
   }
 
   .workspace-view-spatial .bookmark-managed-item {
-    min-height: 100px;
-    padding: 10px;
+    grid-template-columns: 14px 31px minmax(0, 1fr);
+    min-height: 0;
+    padding: 12px 10px;
+    gap: 8px;
   }
+
+  .workspace-view-spatial .bookmark-managed-item .drag-handle { grid-column: 1; grid-row: 1 / span 2; }
+  .workspace-view-spatial .bookmark-managed-item .bookmark-list-icon { grid-column: 2; grid-row: 1 / span 2; width: 31px; height: 31px; }
+  .workspace-view-spatial .bookmark-managed-item .managed-main { grid-column: 3; grid-row: 1; }
+  .workspace-view-spatial .bookmark-managed-item > .visibility-tag { grid-column: 3; grid-row: 2; justify-self: start; }
+  .workspace-view-spatial .bookmark-managed-item .bookmark-row-actions { grid-column: 1 / -1; grid-row: 3; padding-top: 5px; justify-content: flex-end; }
 
   .workspace-view-spatial .workspace-account-strip {
     align-items: flex-start;

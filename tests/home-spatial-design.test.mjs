@@ -30,7 +30,9 @@ test('Home composes a decorative spatial environment around the existing widget 
 test('the spatial composition does not replace saved widget order or span preferences', () => {
   assert.match(layout, /widgets: \[/)
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
-  assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'bookmarks'"))
+  assert.ok(balanced.indexOf("id: 'bookmarks'") < balanced.indexOf("id: 'search'"))
+  assert.match(balanced, /id: 'bookmarks', visible: true, span: 12/)
   assert.match(home, /:style="\{ gridColumn: `span \$\{getHomeWidgetSpan\(widget\)\}` \}"/)
   assert.doesNotMatch(spatial, /grid-template-areas\s*:/)
   assert.match(spatial, /grid-auto-flow: row;/)
@@ -46,14 +48,19 @@ test('search keeps its existing submit, engine selection and startup focus contr
   assert.match(search, /aria-label="搜索网页或输入网址"/)
 })
 
-test('shortcuts and work focus become unboxed launch points and agenda rows', () => {
-  assert.match(bookmarks, /class="shortcut-card glass-panel"/)
-  assert.match(bookmarks, /personal-service-card/)
+test('saved websites are a unified searchable launchpad, not split personal-service directories', () => {
+  assert.match(bookmarks, /class="bookmark-launcher"/)
+  assert.match(bookmarks, /常用网站/)
+  assert.match(bookmarks, /搜索你保存的网站/)
+  assert.match(bookmarks, /activeCategory/)
+  assert.match(bookmarks, /action: 'add-bookmark'/)
+  assert.doesNotMatch(bookmarks, /personal-service-card|personal-services-block/)
+  assert.match(home, /rankBookmarks\(bookmarks\.value, workspacePreferences\.value\)/)
+  assert.doesNotMatch(home, /isPrivatePersonalServiceBookmark|personalServices/)
+  assert.match(spatial, /\.bookmark-launcher-grid \{/)
+  assert.match(spatial, /\.bookmark-launcher-card \{/)
+  assert.match(spatial, /\.bookmark-launcher-search \{/)
   assert.match(workspace, /class="workspace-focus-item/)
-  assert.match(spatial, /\.shortcut-card \{/)
-  assert.match(spatial, /\.shortcut-card::before/)
-  assert.match(spatial, /\.workspace-focus-item \{/)
-  assert.match(spatial, /background: transparent;/)
 })
 
 test('the spatial effects adapt to compact screens and respect reduced motion', () => {

@@ -24,15 +24,6 @@ import {
 } from '../lib/workspace-preferences'
 
 type Bookmark = { id: string; title: string; url: string; icon: string; category: string; is_public: boolean }
-type PersonalServiceLink = {
-  id: string
-  title: string
-  domain: string
-  url: string
-  mark: string
-  status: string
-  statusTone: 'pending' | 'reserved' | 'external'
-}
 type HomeNote = { id: string; title: string; content: string; is_pinned: boolean; updated_at: string }
 
 const { user, isLoggedIn, ready } = useAuth()
@@ -80,8 +71,8 @@ const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
   hero: 8,
   weather: 4,
   search: 12,
-  bookmarks: 8,
-  workspace: 4,
+  bookmarks: 12,
+  workspace: 12,
 }
 
 function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
@@ -145,7 +136,7 @@ function observeHomeFit() {
   const homeElement = homeViewRef.value
   if (!homeElement) return
 
-  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .personal-service-card, .shortcut-card'
+  const homeFitTargetSelector = '.home-layout-grid, .home-widget, .bookmark-launcher-card'
   const observedTargets = new WeakSet<Element>()
 
   const observeHomeFitTree = (node: Node) => {
@@ -216,34 +207,11 @@ const guestBookmarks: Bookmark[] = [
   { id: 'guest-youtube', title: 'YouTube', url: 'https://youtube.com', icon: '▶', category: 'Media', is_public: false },
   { id: 'guest-wiki', title: 'Wikipedia', url: 'https://www.wikipedia.org', icon: '◎', category: 'Reading', is_public: false },
 ]
-function isPrivatePersonalServiceBookmark(bookmark: Bookmark) {
-  return bookmark.category.trim() === '个人服务' && bookmark.is_public === false
-}
-const personalServices = computed<PersonalServiceLink[]>(() => bookmarks.value
-  .filter(isPrivatePersonalServiceBookmark)
-  .map((bookmark) => {
-    let domain = bookmark.url
-    try {
-      domain = new URL(bookmark.url).hostname.replace(/^www\./i, '')
-    } catch {
-      // Keep the saved URL visible if a legacy bookmark cannot be parsed.
-    }
-    return {
-      id: bookmark.id,
-      title: bookmark.title,
-      domain,
-      url: bookmark.url,
-      mark: bookmark.icon.trim() || bookmark.title.trim().slice(0, 2) || '↗',
-      status: '仅当前账户可见',
-      statusTone: 'reserved',
-    }
-  }))
 const displayedBookmarks = computed(() => isLoggedIn.value
-  ? rankBookmarks(bookmarks.value.filter((bookmark) => !isPrivatePersonalServiceBookmark(bookmark)), workspacePreferences.value).slice(0, 8)
+  ? rankBookmarks(bookmarks.value, workspacePreferences.value)
   : guestBookmarks)
 const focusTodos = computed(() => selectFocusTodos(homeTodos.value, 3))
 const pinnedNotes = computed(() => homeNotes.value.filter((note) => note.is_pinned).slice(0, 2))
-const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmarkIds.filter((id) => bookmarks.value.some((item) => item.id === id)).length)
 
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
@@ -493,12 +461,9 @@ const searchWidgetProps = computed<WidgetComponentProps>(() => ({
 const bookmarksWidgetProps = computed<WidgetComponentProps>(() => ({
   isLoggedIn: isLoggedIn.value,
   isLoading: bookmarksLoading.value,
-  services: personalServices.value.slice(0, 3),
-  servicesOverflowCount: Math.max(0, personalServices.value.length - 3),
   items: displayedBookmarks.value,
   favoriteBookmarkIds: workspacePreferences.value.favoriteBookmarkIds,
   recentBookmarkIds: workspacePreferences.value.recentBookmarks.map((item) => item.id),
-  favoriteCount: favoriteCount.value,
   onVisit: trackBookmarkVisit,
 }))
 

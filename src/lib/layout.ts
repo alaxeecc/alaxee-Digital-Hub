@@ -133,6 +133,7 @@ export function normalizeLayout(input: unknown): DashboardLayout {
   const density: DashboardLayout['density'] = raw.density === 'compact' ? 'compact' : 'comfortable'
   const untouchedBalancedProfiles = [
     [['hero', 7], ['weather', 5], ['search', 12], ['bookmarks', 8], ['workspace', 4]],
+    [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 8], ['workspace', 4]],
     [['hero', 8], ['weather', 4], ['search', 12], ['bookmarks', 12], ['workspace', 12]],
     [['search', 12], ['hero', 8], ['weather', 4], ['bookmarks', 8], ['workspace', 4]],
   ] as const

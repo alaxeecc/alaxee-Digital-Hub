@@ -14,9 +14,10 @@ const [layout, home, search, bookmarks, css, main] = await Promise.all([
 test('the default Home composition opens with time and weather before the central search', () => {
   const balanced = layout.slice(layout.indexOf('balanced: {'), layout.indexOf('minimal: {'))
   assert.ok(balanced.indexOf("id: 'hero'") < balanced.indexOf("id: 'weather'"))
-  assert.ok(balanced.indexOf("id: 'weather'") < balanced.indexOf("id: 'search'"))
-  assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 8"))
-  assert.ok(balanced.includes("id: 'workspace', visible: true, span: 4"))
+  assert.ok(balanced.indexOf("id: 'weather'") < balanced.indexOf("id: 'bookmarks'"))
+  assert.ok(balanced.indexOf("id: 'bookmarks'") < balanced.indexOf("id: 'search'"))
+  assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 12"))
+  assert.ok(balanced.includes("id: 'workspace', visible: true, span: 12"))
   assert.match(home, /hero: 8,\s*weather: 4/)
 })
 
@@ -38,16 +39,17 @@ test('the search stays keyboard-accessible and keeps the existing autofocus and 
 
 test('guest shortcuts are not described as empty while sample shortcuts are rendered', () => {
   assert.match(home, /guestBookmarks: Bookmark\[\]/)
-  assert.match(bookmarks, /v-else-if="!isLoggedIn && !items\.length"/)
-  assert.match(bookmarks, /servicesOverflowCount/)
+  assert.match(bookmarks, /v-else class="bookmark-launcher-empty"/)
+  assert.match(bookmarks, /登录后即可保存自己的常用网站/)
+  assert.match(bookmarks, /action: 'add-bookmark'/)
 })
 
 test('Home uses its lightweight material layer after the shared theme CSS', () => {
   assert.ok(main.indexOf("./styles/visual-materials.css") < main.indexOf("./styles/home-redesign.css"))
   assert.match(css, /backdrop-filter:\s*none/)
-  assert.match(css, /grid-template-columns:\s*minmax\(190px, \.76fr\) minmax\(0, 1\.24fr\)/)
+  assert.match(css, /\.bookmark-launcher-grid\s*\{[\s\S]*?grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\)/)
   assert.match(css, /@media \(max-width: 900px\)/)
-  assert.match(css, /@media \(max-width: 600px\)/)
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.bookmark-launcher-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
   assert.match(css, /prefers-reduced-motion:\s*reduce/)
   assert.match(css, /topbar \{[^}]*backdrop-filter: blur\(16px\)/s)
   assert.match(css, /search-panel \{[^}]*backdrop-filter: blur\(17px\)/s)

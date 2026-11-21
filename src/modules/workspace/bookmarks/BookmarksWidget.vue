@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ArrowUpRight } from '@lucide/vue'
-import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
+import { computed, ref, watch } from 'vue'
+import { ArrowUpRight, Plus, Search } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 
 type BookmarkItem = {
@@ -10,122 +10,118 @@ type BookmarkItem = {
   icon: string
   category: string
 }
-type PersonalServiceItem = {
-  id: string
-  title: string
-  domain: string
-  url: string
-  mark: string
-  status: string
-  statusTone: 'pending' | 'reserved' | 'external'
-}
-
 const props = defineProps<{
   isLoggedIn: boolean
   isLoading?: boolean
-  services: PersonalServiceItem[]
-  servicesOverflowCount: number
   items: BookmarkItem[]
   favoriteBookmarkIds: string[]
   recentBookmarkIds: string[]
-  favoriteCount: number
 }>()
-
 const emit = defineEmits<{
   (event: 'visit', bookmarkId: string): void
 }>()
 
+const query = ref('')
+const activeCategory = ref('全部')
+const categories = computed(() => [
+  '全部',
+  ...new Set(props.items.map((item) => item.category.trim() || '未分类')),
+])
+const filteredItems = computed(() => {
+  const term = query.value.trim().toLocaleLowerCase()
+  return props.items.filter((item) => {
+    const category = item.category.trim() || '未分类'
+    const matchesCategory = activeCategory.value === '全部' || category === activeCategory.value
+    const matchesQuery = !term || (item.title + ' ' + item.url + ' ' + category).toLocaleLowerCase().includes(term)
+    return matchesCategory && matchesQuery
+  })
+})
+watch(categories, (available) => {
+  if (!available.includes(activeCategory.value)) activeCategory.value = '全部'
+})
+
+function getDomain(value: string) {
+  try {
+    return new URL(value).hostname.replace(/^www\./i, '')
+  } catch {
+    return value
+  }
+}
 </script>
 
 <template>
-  <section class="shortcut-section glass-panel shortcut-widget">
-    <div v-if="services.length" class="personal-services-block">
-      <div class="personal-services-heading">
-        <div>
-          <span class="eyebrow">专属入口</span>
-          <h3>个人服务</h3>
-        </div>
-        <div class="personal-services-actions">
-          <p>仅你可见</p>
-          <RouterLink v-if="servicesOverflowCount" to="/workspace" class="personal-services-more">
-            还有 {{ servicesOverflowCount }} 个 <ArrowUpRight :size="13" />
-          </RouterLink>
-        </div>
+  <section id="home-bookmarks" class="bookmark-launcher" aria-labelledby="bookmark-launcher-title">
+    <header class="bookmark-launcher-heading">
+      <div class="bookmark-launcher-intro">
+        <span class="eyebrow">YOUR SITES</span>
+        <h3 id="bookmark-launcher-title">常用网站</h3>
+        <p>把常用网站放在这里，收藏、分组，随时一键直达。</p>
       </div>
-      <div class="personal-service-grid">
-        <a
-          v-for="service in services"
-          :key="service.id"
-          class="personal-service-card"
-          @pointermove="updatePointerSurface"
-          @pointerleave="resetPointerSurface"
-          :data-service-id="service.id"
-          :href="service.url"
-          :aria-label="`${service.title}，${service.domain}，${service.status}`"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span class="personal-service-mark" :class="`mark-${service.id}`">{{ service.mark }}</span>
-          <span class="personal-service-copy">
-            <strong>{{ service.title }}</strong>
-            <small>{{ service.domain }}</small>
-          </span>
-          <span class="personal-service-status" :class="`status-${service.statusTone}`">{{ service.status }}</span>
-        </a>
+      <div class="bookmark-launcher-actions">
+        <RouterLink v-if="isLoggedIn" :to="{ path: '/workspace', query: { action: 'add-bookmark' } }" class="bookmark-add-site">
+          <Plus :size="15" /> 添加网站
+        </RouterLink>
+        <RouterLink v-if="isLoggedIn" to="/workspace" class="bookmark-manage-link">
+          管理收藏 <ArrowUpRight :size="14" />
+        </RouterLink>
+        <RouterLink v-else to="/login" class="bookmark-add-site">
+          登录后保存网站 <ArrowUpRight :size="14" />
+        </RouterLink>
       </div>
+    </header>
+
+    <div class="bookmark-launcher-tools">
+      <label class="bookmark-launcher-search">
+        <Search :size="16" />
+        <input v-model="query" type="search" placeholder="搜索你保存的网站…" aria-label="搜索常用网站" />
+      </label>
+      <nav v-if="!isLoading && items.length && categories.length > 2" class="bookmark-launcher-categories" aria-label="网站分类">
+        <button
+          v-for="category in categories"
+          :key="category"
+          type="button"
+          :class="{ active: activeCategory === category }"
+          @click="activeCategory = category"
+        >{{ category }}</button>
+      </nav>
     </div>
-    <div class="section-heading">
-      <div><span class="eyebrow">常用网站</span><h3>快捷入口</h3></div>
-      <RouterLink v-if="isLoggedIn" to="/workspace" class="subtle-link">管理入口 <ArrowUpRight :size="14" /></RouterLink>
-      <RouterLink v-else to="/login" class="subtle-link">登录以保存个人入口 <ArrowUpRight :size="14" /></RouterLink>
+
+    <div v-if="isLoading" class="bookmark-launcher-grid bookmark-launcher-loading" aria-label="正在加载网站收藏" aria-busy="true">
+      <span v-for="index in 8" :key="index" class="bookmark-launcher-skeleton"></span>
     </div>
-    <div v-if="isLoading" class="shortcut-grid shortcut-grid-loading" aria-label="正在加载快捷入口" aria-busy="true">
-      <span v-for="index in 6" :key="index" class="shortcut-card shortcut-card-skeleton"></span>
-    </div>
-    <div v-else-if="items.length" class="shortcut-grid">
+    <div v-else-if="filteredItems.length" class="bookmark-launcher-grid">
       <a
-        v-for="item in items"
+        v-for="item in filteredItems"
         :key="item.id"
-        class="shortcut-card glass-panel"
+        class="bookmark-launcher-card"
         :href="item.url"
+        :title="item.url"
         target="_blank"
         rel="noopener noreferrer"
         @click="emit('visit', item.id)"
-        @pointermove="updatePointerSurface"
-        @pointerleave="resetPointerSurface"
       >
-        <span class="shortcut-icon">{{ item.icon || '↗' }}</span>
-        <span class="shortcut-title">{{ item.title }}</span>
-        <span v-if="isLoggedIn && favoriteBookmarkIds.includes(item.id)" class="shortcut-favorite-mark" aria-label="已收藏">★</span>
-        <small v-else-if="isLoggedIn && recentBookmarkIds.includes(item.id)" class="shortcut-recent-mark">最近</small>
-        <ArrowUpRight :size="14" class="shortcut-arrow" />
+        <span class="bookmark-launcher-icon">{{ item.icon || '↗' }}</span>
+        <span class="bookmark-launcher-copy">
+          <strong>{{ item.title }}</strong>
+          <small>{{ getDomain(item.url) }}</small>
+        </span>
+        <span v-if="isLoggedIn && favoriteBookmarkIds.includes(item.id)" class="bookmark-launcher-favorite" aria-label="已收藏">★</span>
+        <span v-else-if="isLoggedIn && recentBookmarkIds.includes(item.id)" class="bookmark-launcher-recent">最近</span>
+        <ArrowUpRight :size="15" class="bookmark-launcher-arrow" />
       </a>
     </div>
-    <p v-if="isLoggedIn && !isLoading && !items.length" class="empty-state">还没有快捷入口，去工作台添加常用网站吧。</p>
-    <p v-if="isLoggedIn && !isLoading" class="shortcut-footnote">
-      {{ favoriteCount ? `${favoriteCount} 个收藏优先显示` : '在工作台点击星标，可将常用入口固定在前面' }} · 点击入口自动记录最近访问
-    </p>
-    <p v-else-if="!isLoggedIn && !items.length" class="empty-state">去工作台添加常用网站，打造自己的快捷入口。</p>
+    <div v-else-if="items.length" class="bookmark-launcher-empty">
+      <p>没有找到匹配的网站，试试其他关键词或分类。</p>
+      <button type="button" @click="query = ''; activeCategory = '全部'">清除筛选</button>
+    </div>
+    <div v-else class="bookmark-launcher-empty">
+      <p>{{ isLoggedIn ? '这里还没有网站。把你每天常用的网站添加进来。' : '登录后即可保存自己的常用网站。' }}</p>
+      <RouterLink v-if="isLoggedIn" :to="{ path: '/workspace', query: { action: 'add-bookmark' } }">添加第一个网站 <ArrowUpRight :size="14" /></RouterLink>
+    </div>
+
+    <footer v-if="isLoggedIn && items.length" class="bookmark-launcher-footer">
+      <span>{{ filteredItems.length }} / {{ items.length }} 个网站</span>
+      <span>星标优先 · 最近访问自动靠前</span>
+    </footer>
   </section>
 </template>
-
-
-<style scoped>
-.shortcut-card-skeleton {
-  min-height: 64px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background:
-    linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--surface-strong) 52%, transparent) 48%, transparent 68%),
-    color-mix(in srgb, var(--surface) 88%, transparent);
-  background-size: 220% 100%, 100% 100%;
-  animation: shortcut-skeleton-shimmer 1.8s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes shortcut-skeleton-shimmer {
-  to { background-position: -220% 0, 0 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shortcut-card-skeleton { animation: none; }
-}
-</style>
