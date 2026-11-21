@@ -1,4 +1,4 @@
-/* ALAXEE — Spatial Life Home environment. Scoped to Home; no legacy dashboard overrides. */
+/* ALAXEE — Spatial Life Home environment. Scoped to Home; no legacy dashboard overrides.
    Keep all decoration inside the Home shell and let the user's saved layout
    continue to own widget order and spans. */
 #app .app-shell-home {

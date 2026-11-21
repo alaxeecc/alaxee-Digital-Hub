@@ -13,6 +13,10 @@ const [home, css, layout, search, bookmarks, workspace] = await Promise.all([
 
 const spatial = css.slice(css.lastIndexOf('/* Spatial Life'))
 
+test('the Spatial Life stylesheet keeps its introductory text inside a valid CSS comment', () => {
+  assert.match(css, /^\/\* ALAXEE — Spatial Life Home environment\.[\s\S]*?\*\/\s*#app \.app-shell-home\s*\{/)
+})
+
 test('Home composes a decorative spatial environment around the existing widget host', () => {
   assert.match(home, /class="home-view home-view-spatial"/)
   assert.match(home, /:data-home-template="layout\.template"/)
