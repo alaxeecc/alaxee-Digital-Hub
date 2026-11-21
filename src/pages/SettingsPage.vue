@@ -665,12 +665,12 @@ onMounted(loadSettings)
 </script>
 
 <template>
-  <section class="settings-view" :data-settings-ready="settingsLoaded">
+  <section class="settings-view settings-view-spatial" :data-settings-ready="settingsLoaded">
     <div class="page-heading"><div><span class="eyebrow">偏好设置</span><h1>设置</h1><p>管理你的个人体验，以及你主动选择公开的信息。</p></div><ShieldCheck :size="28" class="muted-icon" /></div>
     <p v-if="message" class="form-success">{{ message }}</p><p v-if="error" class="form-error">{{ error }}</p>
     <div class="settings-shell">
       <nav class="settings-nav" aria-label="设置分类">
-        <span class="settings-nav-heading">PREFERENCES</span>
+        <span class="settings-nav-heading">设置分类</span>
         <button
           v-for="(section, index) in settingsNavigation"
           :key="section.id"

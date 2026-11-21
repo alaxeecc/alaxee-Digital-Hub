@@ -100,8 +100,8 @@ async function resetPassword() {
 </script>
 
 <template>
-  <section class="auth-layout">
-    <div class="auth-card glass-panel">
+  <section class="auth-layout auth-layout-spatial">
+    <div class="auth-card auth-card-spatial glass-panel">
       <RouterLink to="/" class="back-link"><ArrowLeft :size="15" /> 返回首页</RouterLink>
       <div class="auth-brand"><AlaxeeLogo size="large" /></div>
       <div class="auth-heading">

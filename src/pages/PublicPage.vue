@@ -31,7 +31,7 @@ watch(() => route.params.slug, loadPage)
 </script>
 
 <template>
-  <section class="public-page-view">
+  <section class="public-page-view public-page-view-spatial">
     <div v-if="loading" class="loading-state glass-panel">正在加载公开主页…</div>
     <div v-else-if="error" class="not-found glass-panel"><Globe2 :size="32" /><h1>暂时无法访问</h1><p>{{ error }}</p><RouterLink to="/" class="primary-button compact">返回 Alaxee Start</RouterLink></div>
     <template v-else-if="profile">
