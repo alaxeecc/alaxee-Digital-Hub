@@ -26,7 +26,16 @@ test('the balanced Home composition creates an intentional 8:4 lower row', () =>
   assert.ok(balanced.indexOf("id: 'search'") < balanced.indexOf("id: 'bookmarks'"))
   assert.ok(balanced.includes("id: 'bookmarks', visible: true, span: 8"))
   assert.ok(balanced.includes("id: 'workspace', visible: true, span: 4"))
-  assert.match(home, /hero: 8,\s*weather: 4,[\s\S]*?bookmarks: 8,[\s\S]*?workspace: 4/)
+
+})
+
+test('automatic viewport fitting preserves every saved widget span', () => {
+  const resolverStart = home.indexOf('function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {')
+  const resolverEnd = home.indexOf('\n\nfunction finishHomeFitCheck()', resolverStart)
+  const resolver = home.slice(resolverStart, resolverEnd)
+  assert.ok(resolverStart >= 0 && resolverEnd > resolverStart)
+  assert.match(resolver, /return widget\.span/)
+  assert.doesNotMatch(resolver, /homeFitLevel|compactHomeSpans/)
 })
 
 test('only exact untouched defaults migrate; edited layout order and widths remain intact', () => {

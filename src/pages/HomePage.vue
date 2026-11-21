@@ -68,18 +68,10 @@ let homeFitChecking = false
 let homeFitCheckRequested = false
 let homeFitDisposed = false
 
-const compactHomeSpans: Partial<Record<WidgetId, WidgetSpan>> = {
-  hero: 8,
-  weather: 4,
-  search: 12,
-  bookmarks: 8,
-  workspace: 4,
-}
-
 function getHomeWidgetSpan(widget: DashboardWidget): WidgetSpan {
-  return homeFitLevel.value > 0
-    ? compactHomeSpans[widget.id] ?? widget.span
-    : widget.span
+  // Viewport fitting may compress spacing and card dimensions, but saved
+  // widget widths belong to the user's selected layout and must remain stable.
+  return widget.span
 }
 
 function finishHomeFitCheck() {
