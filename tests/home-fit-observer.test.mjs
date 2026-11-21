@@ -43,10 +43,12 @@ test('desktop Home is constrained to the real viewport space so fit detection ca
   assert.match(homePage, /homeElement\.scrollHeight <= homeElement\.clientHeight \+ 1/)
 })
 
-test('desktop Home fit levels reclaim outer vertical space and very short screens remain scrollable', () => {
-  assert.match(homeStyles, /home-view\.home-view-spatial\.home-fit-compact\s*\{[^}]*padding-top:[^}]*gap:/)
-  assert.match(homeStyles, /home-view\.home-view-spatial\.home-fit-dense\s*\{[^}]*padding-top:[^}]*gap:/)
-  assert.match(homeStyles, /@media \(min-width: 901px\) and \(max-height: 680px\)[\s\S]*?overflow: visible;/)
+test('desktop Home fit levels reclaim outer vertical space and short screens keep the viewport shell fixed', () => {
+  assert.match(homeStyles, /home-view\.home-fit-compact\s*\{[^}]*padding-top:[^}]*gap:/)
+  assert.match(homeStyles, /home-view\.home-fit-dense\s*\{[^}]*padding-top:[^}]*gap:/)
+  assert.match(layoutStyles, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;/)
+  assert.match(homeStyles, /home-view\.home-fit-scroll\s*\{[^}]*overflow-y:\s*auto;/)
+  assert.doesNotMatch(homeStyles, /@media \(min-width: 901px\) and \(max-height: 680px\)[\s\S]*?height:\s*auto;/)
 })
 
 
