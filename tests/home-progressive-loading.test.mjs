@@ -9,11 +9,21 @@ const [home, app, bookmarks, workspace] = await Promise.all([
   readFile(new URL('../src/modules/workspace/focus/WorkspaceWidget.vue', import.meta.url), 'utf8'),
 ])
 
-test('Home settings readiness is independent from bookmarks, todos and notes hydration', () => {
-  assert.match(home, /await loadUserSettings\(currentUserId\)/)
-  assert.match(home, /void loadBookmarksForUser\(currentUserId, sequence, true\)/)
-  assert.match(home, /void loadTodosForUser\(currentUserId, sequence, true\)/)
-  assert.match(home, /void loadNotesForUser\(currentUserId, sequence, true\)/)
+test('Home starts independent content requests in parallel with the settings read', () => {
+  const loaderStart = home.indexOf('async function loadPersonalSettings')
+  const settingsRead = home.indexOf('await loadUserSettings(currentUserId)', loaderStart)
+  const collectionStarts = [
+    home.indexOf('void loadBookmarksForUser(currentUserId, sequence, true)', loaderStart),
+    home.indexOf('void loadTodosForUser(currentUserId, sequence, true)', loaderStart),
+    home.indexOf('void loadNotesForUser(currentUserId, sequence, true)', loaderStart),
+  ]
+
+  assert.ok(loaderStart >= 0)
+  assert.ok(settingsRead > loaderStart)
+  assert.ok(collectionStarts.every((position) => position > loaderStart && position < settingsRead))
+  assert.equal((home.match(/void loadBookmarksForUser\(currentUserId, sequence, true\)/g) || []).length, 1)
+  assert.equal((home.match(/void loadTodosForUser\(currentUserId, sequence, true\)/g) || []).length, 1)
+  assert.equal((home.match(/void loadNotesForUser\(currentUserId, sequence, true\)/g) || []).length, 1)
   assert.doesNotMatch(home, /Promise\.all\(\[\s*bookmarkResult,\s*settingsResult,\s*todoResult,\s*noteResult/)
 })
 

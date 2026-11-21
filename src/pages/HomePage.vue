@@ -347,6 +347,13 @@ async function loadPersonalSettings(sequence: number) {
   weatherBusy.value = false
   weatherError.value = ''
 
+  // Home content collections do not depend on the settings row. Start their
+  // user-scoped requests alongside the settings read instead of serializing
+  // their network latency behind it. Existing sequence guards reject stale data.
+  void loadBookmarksForUser(currentUserId, sequence, true)
+  void loadTodosForUser(currentUserId, sequence, true)
+  void loadNotesForUser(currentUserId, sequence, true)
+
   let settingsResult: Awaited<ReturnType<typeof loadUserSettings>> | null = null
   try {
     settingsResult = await loadUserSettings(currentUserId)
@@ -368,12 +375,9 @@ async function loadPersonalSettings(sequence: number) {
     applyDefaultPersonalSettings()
   }
 
-  // Only account settings gate Home readiness. The content collections hydrate
-  // independently, so a slow notes response cannot delay search or bookmarks.
+  // Only account settings gate Home readiness. Weather depends on the city
+  // restored from that row; the other collections are already loading in parallel.
   if (weatherCity.value) void loadWeather(weatherCity.value, false)
-  void loadBookmarksForUser(currentUserId, sequence, true)
-  void loadTodosForUser(currentUserId, sequence, true)
-  void loadNotesForUser(currentUserId, sequence, true)
 }
 
 async function refreshWorkspaceContent() {
