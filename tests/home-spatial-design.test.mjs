@@ -27,6 +27,8 @@ test('the spatial composition does not replace saved widget order or span prefer
   assert.match(layout, /widgets: \[/)
   assert.match(home, /:style="\{ gridColumn: `span \$\{getHomeWidgetSpan\(widget\)\}` \}"/)
   assert.doesNotMatch(spatial, /grid-template-areas\s*:/)
+  assert.match(spatial, /grid-auto-flow: row;/)
+  assert.doesNotMatch(spatial, /grid-auto-flow:\s*row dense/)
   assert.match(spatial, /grid-column: span 12 !important/)
 })
 
