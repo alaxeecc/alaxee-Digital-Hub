@@ -1988,3 +1988,12 @@ Protect independent Home, Workspace, Settings and bookmark-history preferences f
 
 ### Safety
 - Keep PRs #38, #39 and #40 Draft. Do not merge, modify `main`, deploy or configure Production, change DNS, alter database/schema/RLS, or touch Desk Display without separate authorization.
+
+
+## Home visual refinement follow-up — 2026-11-21 (America/Los_Angeles)
+
+- PR #40 advanced to code head `3160c180cbf63c939b48b2aa5cda2acaeb32121f` after correcting the search-focus border `color-mix()` weights to total 100% (`94% + 6%`).
+- Rechecked the updated stylesheet: CSS brace balance is zero; appended selectors remain within `.app-shell-home`; mobile and reduced-motion overrides remain present.
+- Read-only status/workflow-run queries returned no records for this exact head. Cloudflare's separate Preview check and URL remain unverified through the available connector path; do not infer deployment success or invent a Preview URL.
+- PR #40 remains Draft. No GitHub Actions, Production, Cloudflare settings, DNS, database/RLS, secrets, or Desk Display operations.
+- Next: obtain the Cloudflare Pages Preview result/URL for this latest head through the PR's Cloudflare check, then continue visual refinement from the rendered page.
