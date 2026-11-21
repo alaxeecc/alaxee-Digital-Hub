@@ -974,3 +974,24 @@
     padding: 17px 16px !important;
   }
 }
+
+
+/* Outrank the shared material hover rule only inside this Workspace canvas. */
+#app .app-shell .workspace-view-spatial .workspace-overview .workspace-metric:hover {
+  border-color: var(--workspace-line);
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#app .app-shell .workspace-view-spatial .workspace-content-grid > .workspace-surface:hover {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#app .app-shell .workspace-view-spatial .bookmark-managed-item:hover,
+#app .app-shell .workspace-view-spatial .workspace-tasks .todo-row:hover,
+#app .app-shell .workspace-view-spatial .workspace-notes .note-item:hover {
+  border-color: var(--workspace-line-soft) !important;
+  box-shadow: none !important;
+}
