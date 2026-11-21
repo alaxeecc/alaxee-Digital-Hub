@@ -1003,7 +1003,7 @@
 }
 
 #app .app-shell-home .search-panel:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 74%, white 4%);
+  border-color: color-mix(in srgb, var(--accent) 94%, white 6%);
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent),
     0 10px 26px rgba(4, 10, 28, .14),
