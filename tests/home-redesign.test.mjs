@@ -73,3 +73,25 @@ test('the Home search focus halo is not clipped by its ambient highlight layer',
   assert.doesNotMatch(ambientRule, /\b(?:top|right|width|aspect-ratio)\s*:/)
   assert.match(refinement, /\.search-panel:focus-within\s*\{[\s\S]*?box-shadow:/)
 })
+
+
+test('the Home search surface uses a centered spotlight composition with responsive fit fallbacks', () => {
+  const composition = css.slice(css.lastIndexOf('/* Home composition pass'))
+  assert.match(composition, /\.search-module\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/)
+  assert.match(composition, /\.search-module\s*\{[\s\S]*?text-align:\s*center/)
+  assert.match(composition, /\.search-module-heading\s*\{[\s\S]*?margin-inline:\s*auto/)
+  assert.match(composition, /\.search-panel\s*\{[\s\S]*?width:\s*min\(100%,\s*920px\)/)
+  assert.match(composition, /home-fit-compact \.search-module/)
+  assert.match(composition, /home-fit-dense \.search-module/)
+  assert.match(composition, /@media \(max-width:\s*600px\)/)
+  assert.match(composition, /prefers-reduced-motion:\s*reduce/)
+})
+
+test('the Home hero and shortcut cards receive stronger but still theme-aware hierarchy', () => {
+  const composition = css.slice(css.lastIndexOf('/* Home composition pass'))
+  assert.match(composition, /\.hero-card::after\s*\{[\s\S]*?opacity:\s*\.12/)
+  assert.match(composition, /\.weather-main strong\s*\{[\s\S]*?font-size:/)
+  assert.match(composition, /\.shortcut-widget \.shortcut-icon\s*\{[\s\S]*?width:\s*38px/)
+  assert.match(composition, /\.shortcut-widget \.shortcut-card\s*\{[\s\S]*?min-height:\s*66px/)
+  assert.match(composition, /\.personal-service-card\s*\{[\s\S]*?min-height:\s*54px/)
+})
