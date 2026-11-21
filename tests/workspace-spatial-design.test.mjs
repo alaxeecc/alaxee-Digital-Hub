@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+
+const [page, css, entry] = await Promise.all([
+  readFile(new URL('../src/pages/WorkspacePage.vue', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles/workspace-redesign.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/main.ts', import.meta.url), 'utf8'),
+])
+
+test('the authenticated Workspace has its own Spatial Life composition', () => {
+  assert.match(page, /class="workspace-view workspace-view-spatial"/)
+  assert.match(page, /workspace-page-heading/)
+  assert.match(page, /workspace-metric-rail/)
+  assert.match(page, /workspace-content-grid/)
+  assert.match(page, /workspace-library/)
+  assert.match(page, /workspace-tasks/)
+  assert.match(page, /workspace-notes/)
+  assert.match(entry, /home-redesign\.css'[\s\S]*workspace-redesign\.css'/)
+})
+
+test('saved overview spans use a matching twelve-track grid', () => {
+  assert.match(page, /gridColumn: `span \$\{widget\.span\}`/)
+  assert.match(css, /\.workspace-view-spatial \.workspace-overview\s*\{[^}]*grid-template-columns:\s*repeat\(12,\s*minmax\(0,\s*1fr\)\)/s)
+  assert.match(css, /\.workspace-view-spatial \.workspace-metric\s*\{[^}]*min-width:\s*0/s)
+})
+
+test('narrow screens keep metric values readable and stack work areas', () => {
+  assert.match(css, /@media \(max-width: 760px\)/)
+  assert.match(css, /workspace-overview \.workspace-metric[^}]*grid-column:\s*span 6 !important/s)
+  assert.match(css, /workspace-stat-cloudflare-analytics[^}]*grid-column:\s*span 12 !important/s)
+  assert.match(css, /workspace-content-grid > \.workspace-surface[^}]*grid-column:\s*1 \/ -1/s)
+})
+
+test('todo and note collections use the page flow instead of nested vertical scroll panes', () => {
+  assert.match(css, /\.workspace-tasks \.managed-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
+  assert.match(css, /\.workspace-notes \.notes-list\s*\{[^}]*max-height:\s*none[^}]*overflow:\s*visible/s)
+  assert.match(css, /overflow-wrap:\s*anywhere/)
+})

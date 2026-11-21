@@ -498,23 +498,23 @@ watch(() => route.query.action, () => { void handleRouteAction() })
 </script>
 
 <template>
-  <section class="workspace-view">
-    <div class="page-heading"><div><span class="eyebrow">PRIVATE SPACE</span><h1>我的工作台</h1><p>只有登录到此账户的人才能访问这些内容。</p></div><div class="user-avatar">{{ (user?.email?.[0] || 'A').toUpperCase() }}</div></div>
+  <section class="workspace-view workspace-view-spatial">
+    <div class="page-heading workspace-page-heading"><div><span class="eyebrow">私人空间</span><h1>我的工作台</h1><p>只有登录到此账户的人才能访问这些内容。</p></div><div class="user-avatar workspace-avatar">{{ (user?.email?.[0] || 'A').toUpperCase() }}</div></div>
     <p v-if="error" class="form-error workspace-feedback">{{ error }}</p>
     <p v-if="success" class="form-success workspace-feedback">{{ success }}</p>
     <p v-if="busy" class="muted-line">正在读取你的数据…</p>
     <section v-if="!busy" class="workspace-overview-section" aria-label="工作台概览区域">
-      <div class="workspace-overview-heading">
+      <div class="workspace-overview-heading workspace-section-heading">
         <div><span class="eyebrow">AT A GLANCE</span><h2>空间概览</h2></div>
         <button class="secondary-button compact" type="button" @click="openDashboardEditor">
           <SlidersHorizontal :size="14" /> 自定义概览
         </button>
       </div>
-      <div v-if="visibleOverviewWidgets.length" class="workspace-overview" aria-label="工作台概览">
+      <div v-if="visibleOverviewWidgets.length" class="workspace-overview workspace-metric-rail" aria-label="工作台概览">
         <article
           v-for="widget in visibleOverviewWidgets"
           :key="widget.id"
-          class="workspace-stat"
+          class="workspace-stat workspace-metric"
           :class="`workspace-stat-${widget.id}`"
           :style="{ gridColumn: `span ${widget.span}` }"
         >
@@ -589,8 +589,8 @@ watch(() => route.query.action, () => { void handleRouteAction() })
       </footer>
     </section>
     <div v-if="favoriteBookmarks.length || recentBookmarks.length" class="workspace-favorites-strip"><template v-if="favoriteBookmarks.length"><span>★ 已收藏</span><span v-for="item in favoriteBookmarks.slice(0, 6)" :key="`fav-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template><template v-if="recentBookmarks.length"><span class="recent-strip-label">最近访问</span><span v-for="item in recentBookmarks" :key="`recent-${item.id}`">{{ item.icon || '↗' }} {{ item.title }}</span></template></div>
-    <div class="workspace-grid">
-      <section class="content-card glass-panel bookmarks-panel">
+    <div class="workspace-grid workspace-content-grid">
+      <section class="content-card glass-panel bookmarks-panel workspace-surface workspace-library">
         <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">QUICK ACCESS</span><h2>我的快捷入口</h2><p class="small-muted">管理名称、网址、图标、分类、公开状态和首页顺序。</p></div><span class="count-pill">{{ bookmarks.length }} 个入口 · {{ favoriteBookmarks.length }} 个收藏</span></div>
         <div class="bookmark-toolbar">
           <label class="bookmark-search"><Search :size="15" /><input v-model="bookmarkSearch" placeholder="搜索名称、网址或分类…" aria-label="搜索快捷入口" /></label>
@@ -618,21 +618,21 @@ watch(() => route.query.action, () => { void handleRouteAction() })
         <p v-if="activeCategory === '全部' && !bookmarkSearch.trim() && bookmarks.length > 1" class="bookmark-sort-hint">拖动左侧把手，或使用上下箭头调整首页显示顺序。</p>
       </section>
 
-      <section class="content-card glass-panel todo-panel">
+      <section class="content-card glass-panel todo-panel workspace-surface workspace-tasks">
         <div class="card-heading"><div><span class="eyebrow">TODAY</span><h2>待办事项</h2></div><span class="count-pill">{{ pendingTodoCount }} 未完成</span></div>
         <form class="inline-add todo-add-form" @submit.prevent="addTodo"><input ref="todoInputEl" v-model="todoTitle" placeholder="添加一项任务…" aria-label="新的待办" required /><select v-model="todoPriority" aria-label="任务优先级"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select><input v-model="todoDueAt" type="datetime-local" aria-label="截止时间（可选）" title="截止时间（可选）" /><button class="square-add" type="submit" aria-label="添加任务"><Plus :size="18" /></button></form>
         <div v-if="todos.length" class="managed-list"><div v-for="todo in todos" :id="`workspace-todo-${todo.id}`" :key="todo.id" class="managed-item todo-row"><button class="todo-toggle" :aria-label="todo.is_completed ? '标记未完成' : '标记完成'" @click="toggleTodo(todo)"><Check v-if="todo.is_completed" :size="15" /><Circle v-else :size="15" /></button><span class="todo-title" :class="{ completed: todo.is_completed }">{{ todo.title }}<small class="todo-meta">{{ todo.priority === 'high' ? '高优先级' : todo.priority === 'low' ? '低优先级' : '普通' }} · {{ todo.due_at ? new Date(todo.due_at).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '未设期限' }}</small></span><select class="todo-priority-select" :value="todo.priority" aria-label="更改任务优先级" @change="updateTodoPriority(todo, $event)"><option value="high">高</option><option value="normal">普通</option><option value="low">低</option></select><button class="quiet-icon" @click="deleteTodo(todo.id)" aria-label="删除任务"><Trash2 :size="15" /></button></div></div>
         <p v-else class="empty-state">今天还没有任务。先从一件小事开始。</p>
       </section>
 
-      <section class="content-card glass-panel notes-panel">
+      <section class="content-card glass-panel notes-panel workspace-surface workspace-notes">
         <div class="card-heading"><div><span class="eyebrow">PRIVATE NOTES</span><h2>快速笔记</h2></div><FileText :size="19" class="muted-icon" /></div>
         <form class="note-compose" @submit.prevent="addNote"><input v-model="noteTitle" placeholder="笔记标题（可选）" aria-label="笔记标题" /><textarea ref="noteContentEl" v-model="noteContent" placeholder="记录一个想法、链接或待处理事项…" aria-label="笔记内容" rows="3" required></textarea><button class="primary-button compact" type="submit">保存笔记 <ArrowUpRight :size="15" /></button></form>
         <div v-if="notes.length" class="notes-list"><article v-for="note in notes" :id="`workspace-note-${note.id}`" :key="note.id" class="note-item"><div class="note-item-head"><strong>{{ note.is_pinned ? '📌 ' : '' }}{{ note.title }}</strong><div class="note-actions"><button class="quiet-icon note-pin-toggle" :class="{ active: note.is_pinned }" @click="toggleNotePinned(note)" :aria-label="note.is_pinned ? '取消置顶笔记' : '置顶笔记'" :title="note.is_pinned ? '取消置顶' : '置顶到主页'">{{ note.is_pinned ? '★' : '☆' }}</button><button class="quiet-icon" @click="deleteNote(note.id)" aria-label="删除笔记"><Trash2 :size="14" /></button></div></div><p>{{ note.content }}</p><time>{{ new Date(note.updated_at).toLocaleString() }}</time></article></div>
         <p v-else class="empty-state">保存的笔记只属于当前账户。</p>
       </section>
 
-      <section class="content-card glass-panel account-panel"><span class="eyebrow">YOUR SPACE</span><h2>个人空间设置</h2><p>管理主页主题、天气城市、公开资料和快捷入口权限。</p><RouterLink to="/settings" class="primary-button compact">打开设置 <ArrowUpRight :size="15" /></RouterLink></section>
+      <section class="content-card glass-panel account-panel workspace-account-strip"><span class="eyebrow">YOUR SPACE</span><h2>个人空间设置</h2><p>管理主页主题、天气城市、公开资料和快捷入口权限。</p><RouterLink to="/settings" class="primary-button compact">打开设置 <ArrowUpRight :size="15" /></RouterLink></section>
     </div>
 
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="closeBookmarkEditor">
