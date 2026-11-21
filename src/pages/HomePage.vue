@@ -247,9 +247,9 @@ const favoriteCount = computed(() => workspacePreferences.value.favoriteBookmark
 
 const templateOptions: LayoutTemplate[] = ['balanced', 'minimal', 'dashboard']
 const templateDescriptions: Record<LayoutTemplate, string> = {
-  balanced: '搜索优先，时间天气并列，常用入口与今日重点一目了然。',
-  minimal: '突出时间、搜索和快捷入口，隐藏辅助模块。',
-  dashboard: '信息密度更高，适合希望一屏看到更多内容。',
+  balanced: '时间与天气构成空间入口，搜索居中，常用服务与今日重点自然展开。',
+  minimal: '收起辅助信息，让时间、搜索和快捷入口保持轻盈。',
+  dashboard: '展开更多信息，集中查看快捷入口与工作重点。',
 }
 
 async function changeProvider(value: SearchProvider) {
