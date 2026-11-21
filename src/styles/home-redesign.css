@@ -954,3 +954,1272 @@
     padding-block: 3px;
   }
 }
+
+
+/* Spatial Life — a Home environment, not a stack of dashboard cards.
+   Keep all decoration inside the Home shell and let the user's saved layout
+   continue to own widget order and spans. */
+#app .app-shell-home {
+  --space-line: color-mix(in srgb, var(--text) 11%, transparent);
+  --space-line-soft: color-mix(in srgb, var(--text) 7%, transparent);
+  --space-glow: color-mix(in srgb, var(--accent) 23%, transparent);
+  --space-glass: color-mix(in srgb, var(--surface-strong) 80%, transparent);
+  --space-shadow: 0 18px 54px rgba(4, 10, 26, .13);
+}
+
+#app .app-shell-home > .topbar,
+#app .app-shell-home > .main-content,
+#app .app-shell-home > .footer {
+  width: min(1380px, calc(100% - 64px));
+}
+
+#app .app-shell-home > .topbar {
+  min-height: 66px;
+  margin-top: 20px;
+  padding: 7px 12px 7px 18px;
+  border: 1px solid var(--space-line);
+  border-radius: 28px;
+  background:
+    linear-gradient(112deg, color-mix(in srgb, var(--surface-strong) 86%, transparent), color-mix(in srgb, var(--surface) 72%, transparent));
+  box-shadow: 0 8px 30px rgba(4, 10, 26, .10), 0 1px 0 rgba(255,255,255,.08) inset;
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
+}
+
+#app .app-shell-home .brand-lockup { min-width: 160px; }
+#app .app-shell-home .top-nav { gap: 3px; }
+#app .app-shell-home .top-nav .nav-link {
+  min-height: 38px;
+  padding: 9px 13px;
+  border-radius: 999px;
+  background: transparent;
+  transition: color .22s ease, background .22s ease, transform .28s cubic-bezier(.18,.9,.22,1.15);
+}
+#app .app-shell-home .top-nav .nav-link.router-link-active {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+#app .app-shell-home .top-nav .nav-link:hover { transform: translateY(-1px); }
+#app .app-shell-home .account-area { min-width: 170px; }
+#app .app-shell-home .command-launcher,
+#app .app-shell-home .login-link {
+  min-height: 38px;
+  border: 1px solid var(--space-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-strong) 62%, transparent);
+}
+#app .app-shell-home .account-trigger {
+  min-height: 42px;
+  padding: 4px 8px 4px 5px;
+  border: 1px solid var(--space-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-strong) 55%, transparent);
+}
+
+#app .app-shell-home .home-view.home-view-spatial {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: none;
+  min-height: min(810px, calc(100vh - 120px));
+  padding: clamp(28px, 4.5vh, 54px) 0 28px;
+  gap: clamp(20px, 3.4vh, 34px);
+  overflow: visible;
+}
+
+#app .app-shell-home .home-scene {
+  position: absolute;
+  z-index: -1;
+  inset: -40px -7vw 8%;
+  overflow: hidden;
+  pointer-events: none;
+  contain: paint;
+}
+
+#app .app-shell-home .home-scene__glow {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(54px);
+  pointer-events: none;
+  animation: home-spatial-drift 18s ease-in-out infinite alternate;
+}
+
+#app .app-shell-home .home-scene__glow--primary {
+  top: 8%;
+  left: 23%;
+  width: min(54vw, 680px);
+  height: 310px;
+  background: radial-gradient(ellipse, var(--space-glow), transparent 70%);
+  opacity: .75;
+}
+
+#app .app-shell-home .home-scene__glow--secondary {
+  top: 30%;
+  right: 3%;
+  width: min(34vw, 420px);
+  height: 300px;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 11%, transparent), transparent 72%);
+  animation-delay: -8s;
+}
+
+#app .app-shell-home .home-scene__orbit {
+  position: absolute;
+  display: block;
+  border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#app .app-shell-home .home-scene__orbit--wide {
+  top: 34px;
+  left: 50%;
+  width: min(1040px, 88vw);
+  height: 430px;
+  transform: translateX(-50%) rotate(-11deg);
+  border-right-color: transparent;
+  border-bottom-color: color-mix(in srgb, var(--accent) 5%, transparent);
+  box-shadow: 0 0 80px color-mix(in srgb, var(--accent) 4%, transparent);
+}
+
+#app .app-shell-home .home-scene__orbit--inner {
+  top: 112px;
+  left: 51%;
+  width: min(740px, 70vw);
+  height: 300px;
+  transform: translateX(-50%) rotate(9deg);
+  border-left-color: transparent;
+  opacity: .72;
+}
+
+#app .app-shell-home .home-scene__spark {
+  position: absolute;
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 74%, white);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 62%, transparent);
+  opacity: .8;
+}
+
+#app .app-shell-home .home-scene__spark--one { top: 26%; left: 17%; }
+#app .app-shell-home .home-scene__spark--two { top: 49%; right: 14%; width: 3px; height: 3px; opacity: .55; }
+
+@keyframes home-spatial-drift {
+  from { transform: translate3d(-8px, 0, 0) scale(.98); }
+  to { transform: translate3d(12px, 10px, 0) scale(1.04); }
+}
+
+#app .app-shell-home .home-toolbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  gap: 16px;
+  padding: 0 3px;
+}
+
+#app .app-shell-home .home-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 620;
+  letter-spacing: .035em;
+}
+
+#app .app-shell-home .home-context-index {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--space-line));
+  border-radius: 50%;
+  color: var(--accent);
+  font: 650 10px/1 Inter, system-ui, sans-serif;
+}
+
+#app .app-shell-home .home-context .pulse-dot {
+  width: 5px;
+  height: 5px;
+}
+
+#app .app-shell-home .home-toolbar .customize-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 7px 13px;
+  border: 1px solid var(--space-line);
+  border-radius: 999px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface-strong) 62%, transparent);
+  transition: color .2s ease, border-color .2s ease, background .2s ease, transform .24s ease;
+}
+
+#app .app-shell-home .home-toolbar .customize-button:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--space-line));
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-strong));
+  transform: translateY(-1px);
+}
+
+#app .app-shell-home .home-layout-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  align-items: center;
+  gap: clamp(24px, 3.2vw, 42px) clamp(20px, 2.5vw, 34px);
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  align-self: center;
+  background: transparent;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget > .widget-host,
+#app .app-shell-home .home-layout-grid > .home-widget .widget-host > * {
+  min-width: 0;
+  width: 100%;
+}
+
+/* The clock and weather are environmental signals, not panels. */
+#app .app-shell-home .home-layout-grid > .home-widget.widget-hero,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-weather {
+  display: flex;
+  min-height: 170px;
+  align-items: center;
+}
+
+#app .app-shell-home .home-layout-grid > .home-widget.widget-hero > .widget-host,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-weather > .widget-host,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+#app .app-shell-home .home-layout-grid > .home-widget.widget-weather .widget-host > * {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 170px;
+}
+
+#app .app-shell-home .hero-card,
+#app .app-shell-home .weather-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 170px;
+  padding: 18px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: visible;
+}
+
+#app .app-shell-home .hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 2vw, 30px);
+}
+
+#app .app-shell-home .hero-card .hero-copy,
+#app .app-shell-home .hero-card .hero-time-block {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+#app .app-shell-home .hero-card .hero-copy .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: .12em;
+}
+
+#app .app-shell-home .hero-card .greeting {
+  margin: 12px 0 7px;
+  color: var(--text);
+  font-size: clamp(22px, 2.5vw, 32px);
+  font-weight: 690;
+  line-height: 1.25;
+  letter-spacing: -.055em;
+}
+
+#app .app-shell-home .hero-card .greeting-sub {
+  max-width: 42em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+#app .app-shell-home .hero-card .hero-time-block {
+  padding: 4px 0 4px 20px;
+  text-align: right;
+}
+
+#app .app-shell-home .hero-card .clock-display {
+  margin: 0;
+  padding-right: .08em;
+  color: transparent;
+  background: linear-gradient(105deg, var(--text) 4%, color-mix(in srgb, var(--accent) 82%, var(--text)) 78%, color-mix(in srgb, var(--accent) 42%, white));
+  background-clip: text;
+  -webkit-background-clip: text;
+  font-size: clamp(66px, 7.4vw, 104px);
+  font-weight: 680;
+  line-height: .92;
+  letter-spacing: -.085em;
+  font-variant-numeric: tabular-nums;
+}
+
+#app .app-shell-home .hero-card .date-line {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .025em;
+}
+
+#app .app-shell-home .hero-pointer-aura {
+  inset: -8px -10px;
+  border-radius: 34px;
+  opacity: 0;
+  background: radial-gradient(440px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%);
+  transition: opacity .35s ease;
+}
+
+#app .app-shell-home .hero-card:hover .hero-pointer-aura { opacity: .8; }
+
+/* Weather floats as a small observation point beside time. */
+#app .app-shell-home .weather-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+#app .app-shell-home .weather-heading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 2px;
+}
+
+#app .app-shell-home .weather-heading .section-kicker {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .1em;
+}
+
+#app .app-shell-home .weather-refresh {
+  display: inline-grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid var(--space-line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface-strong) 54%, transparent);
+}
+
+#app .app-shell-home .weather-current-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#app .app-shell-home .weather-current-emoji {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  flex: 0 0 62px;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--space-line));
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--accent) 18%, var(--surface-strong)), color-mix(in srgb, var(--surface) 58%, transparent) 72%);
+  box-shadow: 0 10px 32px color-mix(in srgb, var(--accent) 9%, transparent), 0 1px 0 rgba(255,255,255,.12) inset;
+  font-size: 28px;
+}
+
+#app .app-shell-home .weather-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  margin: 0;
+}
+
+#app .app-shell-home .weather-main strong {
+  color: var(--text);
+  font-size: clamp(38px, 4vw, 52px);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -.075em;
+  font-variant-numeric: tabular-nums;
+}
+
+#app .app-shell-home .weather-main span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#app .app-shell-home .weather-high-low,
+#app .app-shell-home .weather-city {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+#app .app-shell-home .weather-city small { color: var(--faint); }
+#app .app-shell-home .weather-details { margin-top: 4px; }
+#app .app-shell-home .weather-details summary {
+  width: fit-content;
+  color: var(--faint);
+  font-size: 10px;
+  cursor: pointer;
+}
+#app .app-shell-home .weather-details-body {
+  padding: 11px 0 0;
+  border-top: 1px solid var(--space-line-soft);
+}
+#app .app-shell-home .weather-forecast { gap: 6px; }
+#app .app-shell-home .weather-forecast-day {
+  min-width: 0;
+  padding: 7px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-strong) 42%, transparent);
+}
+
+/* Search becomes the single luminous threshold into the rest of the space. */
+#app .app-shell-home .home-layout-grid > .home-widget.widget-search {
+  position: relative;
+  z-index: 2;
+  margin: 4px 0 0;
+}
+
+#app .app-shell-home .search-module {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 21px;
+  min-width: 0;
+  min-height: 205px;
+  padding: 18px 0 20px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+#app .app-shell-home .search-module::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 20px;
+  left: 50%;
+  width: min(960px, 90%);
+  height: 150px;
+  border: 1px solid color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 50%;
+  transform: translateX(-50%) rotate(-4deg);
+  pointer-events: none;
+}
+
+#app .app-shell-home .search-module::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 12px;
+  left: 50%;
+  width: min(620px, 72%);
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%);
+  filter: blur(25px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#app .app-shell-home .search-module-heading {
+  text-align: center;
+  min-width: 0;
+}
+
+#app .app-shell-home .search-module-heading .eyebrow {
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: .14em;
+}
+
+#app .app-shell-home .search-module-heading h2 {
+  margin: 9px 0 6px;
+  color: var(--text);
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -.065em;
+}
+
+#app .app-shell-home .search-module-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+#app .app-shell-home .search-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: min(900px, 100%);
+  min-width: 0;
+  height: 70px;
+  gap: 14px;
+  padding: 0 12px 0 23px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--space-line));
+  border-radius: 999px;
+  background:
+    linear-gradient(110deg, color-mix(in srgb, var(--surface-strong) 92%, transparent), color-mix(in srgb, var(--surface) 84%, transparent));
+  box-shadow: var(--space-shadow), 0 1px 0 rgba(255,255,255,.13) inset;
+  -webkit-backdrop-filter: blur(17px) saturate(1.12);
+  backdrop-filter: blur(17px) saturate(1.12);
+  transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+}
+
+#app .app-shell-home .search-panel:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 64%, var(--space-line));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent), 0 18px 58px rgba(4,10,26,.18);
+  transform: translateY(-1px);
+}
+
+#app .app-shell-home .search-panel .search-icon {
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+
+#app .app-shell-home .search-panel input {
+  min-width: 0;
+  height: 100%;
+  flex: 1 1 auto;
+  color: var(--text);
+  font-size: 15px;
+}
+
+#app .app-shell-home .search-panel input::placeholder {
+  color: var(--muted);
+  opacity: .82;
+}
+
+#app .app-shell-home .search-panel select {
+  max-width: 140px;
+  padding: 8px 25px 8px 11px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+}
+
+#app .app-shell-home .search-submit {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 0;
+  border-radius: 50%;
+  color: white;
+  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 54%, #55cdbd));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 28%, transparent), 0 1px 0 rgba(255,255,255,.25) inset;
+  transition: transform .28s cubic-bezier(.18,.9,.22,1.18), filter .2s ease;
+}
+
+#app .app-shell-home .search-submit:hover {
+  filter: brightness(1.07);
+  transform: translateY(-2px) rotate(-4deg) scale(1.04);
+}
+
+/* Bookmarks become a constellation of launch points. Only the icons carry shape. */
+#app .app-shell-home .shortcut-widget {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#app .app-shell-home .shortcut-widget:has(.personal-services-block) {
+  grid-template-columns: minmax(190px, .76fr) minmax(0, 1.24fr);
+  grid-template-rows: auto auto auto;
+  column-gap: clamp(20px, 2.4vw, 34px);
+  align-content: start;
+}
+
+#app .app-shell-home .personal-services-block {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  min-width: 0;
+  padding: 3px clamp(14px, 2vw, 25px) 0 0;
+  border: 0;
+  border-right: 1px solid var(--space-line);
+}
+
+#app .app-shell-home .personal-services-heading,
+#app .app-shell-home .personal-services-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+#app .app-shell-home .personal-services-heading h3,
+#app .app-shell-home .shortcut-widget .section-heading h3 {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 680;
+  letter-spacing: -.045em;
+}
+
+#app .app-shell-home .personal-services-actions p {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+#app .app-shell-home .personal-services-more,
+#app .app-shell-home .shortcut-widget .subtle-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 11px;
+}
+
+#app .app-shell-home .personal-service-grid {
+  display: grid;
+  gap: 4px;
+  margin-top: 13px;
+}
+
+#app .app-shell-home .personal-service-card {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 5px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--space-line-soft);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background .2s ease, transform .2s ease;
+}
+
+#app .app-shell-home .personal-service-card:hover {
+  transform: translateX(3px);
+  border-color: var(--space-line-soft);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  box-shadow: none;
+}
+
+#app .app-shell-home .personal-service-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-strong));
+}
+
+#app .app-shell-home .personal-service-copy strong { font-size: 11px; }
+#app .app-shell-home .personal-service-copy small { font-size: 9px; }
+#app .app-shell-home .personal-service-status { font-size: 9px; }
+
+#app .app-shell-home .shortcut-widget .section-heading {
+  grid-column: 1 / -1;
+  align-items: end;
+  margin-bottom: 1px;
+}
+
+#app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading,
+#app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid,
+#app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-footnote,
+#app .app-shell-home .shortcut-widget:has(.personal-services-block) .empty-state {
+  grid-column: 2;
+}
+
+#app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading { grid-row: 1; }
+#app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid { grid-row: 2; }
+
+#app .app-shell-home .shortcut-widget .section-heading .eyebrow,
+#app .app-shell-home .personal-services-heading .eyebrow {
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: .13em;
+}
+
+#app .app-shell-home .shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 0;
+}
+
+#app .app-shell-home .shortcut-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 105px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 20px;
+  color: var(--text);
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-align: center;
+  transition: transform .28s cubic-bezier(.18,.9,.22,1.18), color .2s ease;
+}
+
+#app .app-shell-home .shortcut-card::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 62px;
+  height: 62px;
+  border: 1px solid var(--space-line-soft);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--surface-strong) 86%, transparent), color-mix(in srgb, var(--surface) 48%, transparent));
+  box-shadow: 0 8px 22px rgba(4,10,26,.08), 0 1px 0 rgba(255,255,255,.12) inset;
+  transform: translateX(-50%);
+  transition: border-color .25s ease, box-shadow .25s ease, transform .3s cubic-bezier(.18,.9,.22,1.18);
+}
+
+#app .app-shell-home .shortcut-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  flex: 0 0 62px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--accent);
+  background: transparent;
+  font-size: 22px;
+}
+
+#app .app-shell-home .shortcut-title {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 620;
+  transition: color .2s ease;
+}
+
+#app .app-shell-home .shortcut-arrow {
+  position: absolute;
+  top: 13px;
+  right: 15%;
+  margin: 0;
+  color: var(--accent);
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+#app .app-shell-home .shortcut-favorite-mark,
+#app .app-shell-home .shortcut-recent-mark {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  right: calc(50% - 38px);
+  color: var(--accent);
+  font-size: 9px;
+}
+
+#app .app-shell-home .shortcut-card:hover,
+#app .app-shell-home .shortcut-card:focus-visible {
+  transform: translateY(-4px);
+  color: var(--text);
+  background: transparent;
+  box-shadow: none;
+}
+
+#app .app-shell-home .shortcut-card:hover::before,
+#app .app-shell-home .shortcut-card:focus-visible::before {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--space-line));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 13%, transparent), 0 1px 0 rgba(255,255,255,.2) inset;
+  transform: translateX(-50%) scale(1.06);
+}
+
+#app .app-shell-home .shortcut-card:hover .shortcut-title,
+#app .app-shell-home .shortcut-card:focus-visible .shortcut-title { color: var(--text); }
+
+#app .app-shell-home .shortcut-card:hover .shortcut-arrow,
+#app .app-shell-home .shortcut-card:focus-visible .shortcut-arrow {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+#app .app-shell-home .shortcut-footnote {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+#app .app-shell-home .empty-state {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* The focus workspace reads like an agenda laid onto the same canvas. */
+#app .app-shell-home .workspace-teaser,
+#app .app-shell-home .workspace-focus-card {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: visible;
+}
+
+#app .app-shell-home .workspace-pointer-aura { display: none; }
+#app .app-shell-home .workspace-focus-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#app .app-shell-home .workspace-focus-head .eyebrow {
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+
+#app .app-shell-home .workspace-focus-head h3 {
+  margin: 6px 0 5px;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 680;
+  letter-spacing: -.045em;
+}
+
+#app .app-shell-home .workspace-focus-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+#app .app-shell-home .workspace-focus-head .primary-button {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 7px 10px;
+  border: 1px solid var(--space-line);
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface-strong) 56%, transparent);
+  box-shadow: none;
+  font-size: 10px;
+}
+
+#app .app-shell-home .workspace-focus-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 20px;
+}
+
+#app .app-shell-home .workspace-focus-list {
+  min-width: 0;
+}
+
+#app .app-shell-home .workspace-focus-list > strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 680;
+  letter-spacing: .06em;
+}
+
+#app .app-shell-home .workspace-focus-item {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--space-line-soft);
+  border-radius: 0;
+  color: var(--muted);
+  background: transparent;
+  box-shadow: none;
+  font-size: 10px;
+  transition: color .2s ease, padding .2s ease;
+}
+
+#app .app-shell-home .workspace-focus-item:hover {
+  padding-left: 3px;
+  color: var(--text);
+  border-color: var(--space-line-soft);
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+#app .app-shell-home .workspace-focus-item > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#app .app-shell-home .workspace-focus-item small {
+  color: var(--faint);
+  font-size: 9px;
+}
+
+#app .app-shell-home .workspace-focus-empty {
+  margin: 7px 0 0;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+#app .app-shell-home .workspace-focus-item .focus-priority {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+#app .app-shell-home .home-feedback { margin: 0; }
+
+/* Preserve the desktop fit fallback without forcing compact styles by default. */
+#app .app-shell-home .home-view.home-fit-compact .home-layout-grid {
+  gap: 19px 22px;
+}
+
+#app .app-shell-home .home-view.home-fit-compact .hero-card,
+#app .app-shell-home .home-view.home-fit-compact .weather-card { min-height: 142px; }
+
+#app .app-shell-home .home-view.home-fit-compact .hero-card .clock-display {
+  font-size: clamp(56px, 6.2vw, 82px);
+}
+
+#app .app-shell-home .home-view.home-fit-compact .search-module {
+  min-height: 166px;
+  gap: 14px;
+  padding-block: 8px;
+}
+
+#app .app-shell-home .home-view.home-fit-compact .search-module-heading h2 {
+  font-size: clamp(23px, 2.5vw, 31px);
+}
+
+#app .app-shell-home .home-view.home-fit-dense .home-layout-grid {
+  gap: 13px 18px;
+}
+
+#app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-hero,
+#app .app-shell-home .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-weather,
+#app .app-shell-home .home-view.home-fit-dense .hero-card,
+#app .app-shell-home .home-view.home-fit-dense .weather-card {
+  min-height: 118px;
+}
+
+#app .app-shell-home .home-view.home-fit-dense .hero-card .clock-display {
+  font-size: clamp(48px, 5.4vw, 72px);
+}
+
+#app .app-shell-home .home-view.home-fit-dense .shortcut-grid { gap: 5px 7px; }
+#app .app-shell-home .home-view.home-fit-dense .shortcut-card { min-height: 88px; }
+
+@media (max-width: 1100px) {
+  #app .app-shell-home > .topbar,
+  #app .app-shell-home > .main-content,
+  #app .app-shell-home > .footer {
+    width: min(100% - 44px, 1380px);
+  }
+
+  #app .app-shell-home .home-view.home-view-spatial {
+    padding-top: 28px;
+  }
+
+  #app .app-shell-home .home-layout-grid {
+    gap: 24px 20px;
+  }
+
+  #app .app-shell-home .shortcut-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  #app .app-shell-home > .topbar,
+  #app .app-shell-home > .main-content,
+  #app .app-shell-home > .footer {
+    width: calc(100% - 36px);
+  }
+
+  #app .app-shell-home .home-view.home-view-spatial {
+    min-height: 0;
+    padding-top: 24px;
+    gap: 20px;
+  }
+
+  #app .app-shell-home .home-layout-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget {
+    grid-column: span 12 !important;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather {
+    min-height: 0;
+  }
+
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather > .widget-host,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-hero .widget-host > *,
+  #app .app-shell-home .home-layout-grid > .home-widget.widget-weather .widget-host > * {
+    min-height: 0;
+  }
+
+  #app .app-shell-home .weather-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    align-items: center;
+    padding: 9px 0;
+  }
+
+  #app .app-shell-home .weather-heading { grid-column: 1 / -1; }
+  #app .app-shell-home .weather-current-row { grid-column: 1 / -1; }
+  #app .app-shell-home .weather-city,
+  #app .app-shell-home .weather-details { grid-column: 1 / -1; }
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  }
+}
+
+@media (max-width: 600px) {
+  #app .app-shell-home > .topbar {
+    width: calc(100% - 24px);
+    min-height: 56px;
+    margin-top: 10px;
+    padding: 5px 7px 5px 12px;
+    border-radius: 21px;
+    gap: 8px;
+  }
+
+  #app .app-shell-home .brand-lockup { min-width: 0; }
+  #app .app-shell-home .top-nav { gap: 0; }
+  #app .app-shell-home .top-nav .nav-link {
+    min-height: 34px;
+    padding: 8px;
+    font-size: 11px;
+  }
+  #app .app-shell-home .account-area { min-width: 0; gap: 5px; }
+  #app .app-shell-home .command-launcher,
+  #app .app-shell-home .account-trigger,
+  #app .app-shell-home .login-link { min-height: 34px; }
+  #app .app-shell-home .command-launcher span,
+  #app .app-shell-home .command-launcher kbd,
+  #app .app-shell-home .account-trigger-copy,
+  #app .app-shell-home .account-chevron { display: none; }
+
+  #app .app-shell-home > .main-content,
+  #app .app-shell-home > .footer { width: calc(100% - 28px); }
+
+  #app .app-shell-home .home-view.home-view-spatial {
+    padding-top: 18px;
+    gap: 15px;
+  }
+
+  #app .app-shell-home .home-context { font-size: 10px; }
+  #app .app-shell-home .home-toolbar .customize-button {
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 10px;
+  }
+
+  #app .app-shell-home .home-layout-grid { gap: 17px 10px; }
+
+  #app .app-shell-home .hero-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
+    padding: 9px 0;
+  }
+
+  #app .app-shell-home .hero-card .greeting {
+    margin: 8px 0 4px;
+    font-size: 22px;
+  }
+
+  #app .app-shell-home .hero-card .hero-time-block {
+    padding: 0;
+    text-align: left;
+  }
+
+  #app .app-shell-home .hero-card .clock-display {
+    font-size: clamp(62px, 17vw, 86px);
+  }
+
+  #app .app-shell-home .hero-card .date-line { margin-top: 7px; }
+
+  #app .app-shell-home .weather-current-emoji {
+    width: 54px;
+    height: 54px;
+    flex-basis: 54px;
+    font-size: 24px;
+  }
+
+  #app .app-shell-home .weather-main strong { font-size: 42px; }
+
+  #app .app-shell-home .search-module {
+    min-height: 0;
+    gap: 14px;
+    padding: 16px 0 12px;
+  }
+
+  #app .app-shell-home .search-module::before {
+    top: 35px;
+    width: 100%;
+    height: 120px;
+  }
+
+  #app .app-shell-home .search-module-heading h2 { font-size: 27px; }
+  #app .app-shell-home .search-module-heading p { font-size: 10px; }
+
+  #app .app-shell-home .search-panel {
+    height: 60px;
+    gap: 8px;
+    padding: 0 7px 0 15px;
+    border-radius: 999px;
+  }
+
+  #app .app-shell-home .search-panel input { font-size: 13px; }
+  #app .app-shell-home .search-panel select {
+    max-width: 82px;
+    padding: 7px 8px;
+    font-size: 9px;
+  }
+  #app .app-shell-home .search-submit {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  #app .app-shell-home .personal-services-block {
+    order: 1;
+    padding: 0 0 15px;
+    border-right: 0;
+    border-bottom: 1px solid var(--space-line);
+  }
+
+  #app .app-shell-home .shortcut-widget .section-heading,
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading,
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid,
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-footnote,
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .empty-state {
+    grid-column: 1;
+  }
+
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading { order: 2; }
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid { order: 3; }
+  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-footnote { order: 4; }
+  #app .app-shell-home .shortcut-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 4px; }
+  #app .app-shell-home .shortcut-card { min-height: 92px; gap: 7px; }
+  #app .app-shell-home .shortcut-card::before,
+  #app .app-shell-home .shortcut-icon { width: 54px; height: 54px; }
+  #app .app-shell-home .shortcut-icon { flex-basis: 54px; font-size: 20px; }
+  #app .app-shell-home .shortcut-title { font-size: 10px; }
+
+  #app .app-shell-home .workspace-focus-head .primary-button {
+    max-width: 112px;
+    white-space: nowrap;
+  }
+
+  #app .app-shell-home .workspace-focus-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    margin-top: 15px;
+  }
+
+  #app .app-shell-home .home-scene__orbit--wide {
+    left: 60%;
+    width: 680px;
+    height: 340px;
+  }
+  #app .app-shell-home .home-scene__orbit--inner { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .app-shell-home .home-scene__glow { animation: none; }
+  #app .app-shell-home .top-nav .nav-link,
+  #app .app-shell-home .customize-button,
+  #app .app-shell-home .search-panel,
+  #app .app-shell-home .search-submit,
+  #app .app-shell-home .shortcut-card,
+  #app .app-shell-home .shortcut-card::before,
+  #app .app-shell-home .shortcut-title,
+  #app .app-shell-home .workspace-focus-item {
+    transition: none;
+  }
+  #app .app-shell-home .shortcut-card:hover,
+  #app .app-shell-home .shortcut-card:focus-visible,
+  #app .app-shell-home .search-panel:focus-within {
+    transform: none;
+  }
+}
