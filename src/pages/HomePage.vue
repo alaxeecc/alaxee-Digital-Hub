@@ -728,16 +728,25 @@ onUnmounted(() => {
 <template>
   <section
     ref="homeViewRef"
-    class="home-view"
+    class="home-view home-view-spatial"
+    :data-home-template="layout.template"
     :class="[
       `density-${layout.density}`,
       { 'home-fit-compact': homeFitLevel > 0, 'home-fit-dense': homeFitLevel > 1 },
     ]"
     :data-home-fit-level="homeFitLevel"
   >
+    <div class="home-scene" aria-hidden="true">
+      <span class="home-scene__glow home-scene__glow--primary"></span>
+      <span class="home-scene__glow home-scene__glow--secondary"></span>
+      <span class="home-scene__orbit home-scene__orbit--wide"></span>
+      <span class="home-scene__orbit home-scene__orbit--inner"></span>
+      <span class="home-scene__spark home-scene__spark--one"></span>
+      <span class="home-scene__spark home-scene__spark--two"></span>
+    </div>
     <div class="home-toolbar">
-      <div class="home-context"><span class="pulse-dot"></span><span>个人数字空间</span></div>
-      <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义主页</button>
+      <div class="home-context"><span class="home-context-index">01</span><span class="pulse-dot"></span><span>你的个人数字环境</span></div>
+      <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义空间</button>
     </div>
 
     <div class="home-layout-grid">
