@@ -770,14 +770,14 @@ onUnmounted(() => {
     <div v-if="editorOpen" class="layout-editor-backdrop" @click.self="editorOpen = false">
       <section ref="layoutEditorDialog" class="layout-editor glass-panel" role="dialog" aria-modal="true" aria-labelledby="layout-editor-title" tabindex="-1">
         <header class="editor-header">
-          <div><span class="eyebrow">PERSONALIZE YOUR START</span><h2 id="layout-editor-title">自定义主页</h2><p>每个模板都会单独记住布局；调整完成后点击保存布局。</p></div>
+          <div><span class="eyebrow">空间布局</span><h2 id="layout-editor-title">自定义主页</h2><p>每个模板都会单独记住布局；调整完成后点击保存布局。</p></div>
           <button class="icon-button" type="button" aria-label="关闭编辑器" @click="editorOpen = false"><X :size="17" /></button>
         </header>
 
         <div class="template-grid">
           <button v-for="template in templateOptions" :key="template" type="button" class="template-card" :class="{ active: draftLayout.template === template }" @click="applyTemplate(template)">
             <span class="template-preview" :class="`preview-${template}`"><i></i><i></i><i></i><i></i></span>
-            <strong>{{ template === 'balanced' ? '融合平衡' : template === 'minimal' ? '极简模式' : '信息仪表盘' }}</strong>
+            <strong>{{ template === 'balanced' ? '空间模式' : template === 'minimal' ? '轻量模式' : '信息全景' }}</strong>
             <small>{{ templateDescriptions[template] }}</small>
           </button>
         </div>
