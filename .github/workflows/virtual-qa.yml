@@ -3,30 +3,36 @@ name: Virtual QA
 on:
   pull_request:
     branches: [main, develop, docs/v0.4-architecture-foundation]
-  workflow_dispatch:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
-  checks: read
 
 concurrency:
-  group: alaxee-start-virtual-qa-${{ github.ref }}
+  group: alaxee-start-virtual-qa-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   browser-qa:
-    name: Chromium browser QA
+    name: Singapore local-preview browser QA
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       CI: 'true'
-      QA_TEST_EMAIL: ${{ secrets.QA_TEST_EMAIL }}
-      QA_TEST_PASSWORD: ${{ secrets.QA_TEST_PASSWORD }}
-      EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-      GITHUB_TOKEN: ${{ github.token }}
+      EXPECTED_PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
+      QA_EXPECTED_SUPABASE_PROJECT_REF: kystcwxlqqzgjbdhdmap
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:4173
+      QA_ALLOW_LOCAL_PREVIEW: 'true'
     steps:
-      - name: Checkout
+      - name: Checkout exact pull request head
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -34,78 +40,125 @@ jobs:
           node-version: 22.16.0
           cache: npm
 
-      - name: Validate dedicated QA credentials
+      - name: Verify the checked-out commit and Singapore browser key
+        env:
+          QA_SUPABASE_PUBLISHABLE_KEY: ${{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
         shell: bash
         run: |
-          test -n "$QA_TEST_EMAIL" || { echo "::error::Missing repository secret QA_TEST_EMAIL"; exit 1; }
-          test -n "$QA_TEST_PASSWORD" || { echo "::error::Missing repository secret QA_TEST_PASSWORD"; exit 1; }
+          set -Eeuo pipefail
 
-      - name: Install project dependencies
+          [[ "$EXPECTED_PREVIEW_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::The expected PR head must be a full 40-character SHA."
+            exit 1
+          }
+
+          actual_sha="$(git rev-parse HEAD)"
+          [[ "$actual_sha" == "$EXPECTED_PREVIEW_SHA" ]] || {
+            echo "::error::Checkout SHA does not match the immutable PR head."
+            exit 1
+          }
+
+          test -n "$QA_SUPABASE_PUBLISHABLE_KEY" || {
+            echo "::error::Missing Actions variable QA_SUPABASE_PUBLISHABLE_KEY."
+            exit 1
+          }
+          echo "::add-mask::$QA_SUPABASE_PUBLISHABLE_KEY"
+
+          if [[ "$QA_SUPABASE_PUBLISHABLE_KEY" == sb_publishable_* ]]; then
+            exit 0
+          fi
+
+          if [[ "$QA_SUPABASE_PUBLISHABLE_KEY" != eyJ* ]]; then
+            echo "::error::Expected a Supabase Publishable key or legacy anon JWT."
+            exit 1
+          fi
+
+          node --input-type=module -e '
+            const key = process.env.QA_SUPABASE_PUBLISHABLE_KEY || "";
+            const parts = key.split(".");
+            if (parts.length !== 3) throw new Error("Malformed legacy Supabase anon JWT.");
+            let payload;
+            try {
+              payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+            } catch {
+              throw new Error("Malformed legacy Supabase anon JWT payload.");
+            }
+            if (payload.role !== "anon") {
+              throw new Error("The browser QA build accepts only an anon JWT, never service_role.");
+            }
+          '
+
+      - name: Install locked project dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Install Chromium and system dependencies
         run: npx playwright install --with-deps chromium
 
-      - name: Resolve exact Cloudflare Pages Preview URL for this commit
+      - name: Build the exact PR SHA against Singapore Supabase
+        env:
+          CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          VITE_SUPABASE_URL: https://kystcwxlqqzgjbdhdmap.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.QA_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run build
+
+      - name: Verify built SHA and recursively scan the Singapore module graph
+        run: node scripts/verify-built-supabase-target.mjs
+
+      - name: Start local Vite Preview on loopback
         shell: bash
         run: |
-          expected_sha="$EXPECTED_PREVIEW_SHA"
-          api_url="https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$expected_sha/check-runs"
+          set -Eeuo pipefail
+          log_file="$RUNNER_TEMP/alaxee-qa-vite-preview.log"
+          ./node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort \
+            > "$log_file" 2>&1 < /dev/null &
+          echo "$!" > "$RUNNER_TEMP/alaxee-qa-vite-preview.pid"
 
           for attempt in {1..30}; do
-            checks_json="$(curl --fail --silent --show-error \
-              --header 'Accept: application/vnd.github+json' \
-              --header "Authorization: Bearer $GITHUB_TOKEN" \
-              --header 'X-GitHub-Api-Version: 2022-11-28' \
-              "$api_url?per_page=100")"
-
-            cloudflare_status="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages")] | last | .status // empty')"
-            cloudflare_conclusion="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages")] | last | .conclusion // empty')"
-            preview_url="$(printf '%s' "$checks_json" | jq -r '[.check_runs[] | select(.name == "Cloudflare Pages" and .status == "completed" and .conclusion == "success")] | last | .output.summary // empty' | grep -oE 'https://[a-z0-9-]+\.alaxee-start\.pages\.dev' | head -n 1 || true)"
-
-            if [ -n "$preview_url" ]; then
-              echo "PLAYWRIGHT_BASE_URL=$preview_url" >> "$GITHUB_ENV"
-              echo "Resolved immutable Cloudflare Pages Preview: $preview_url"
+            if curl --fail --silent --show-error \
+              "$PLAYWRIGHT_BASE_URL/" \
+              --output "$RUNNER_TEMP/alaxee-qa-preview-index.html"; then
+              echo "Local Vite Preview is responding on 127.0.0.1:4173."
               exit 0
             fi
-
-            if [ "$cloudflare_status" = "completed" ] && [ "$cloudflare_conclusion" != "success" ]; then
-              echo "::error::Cloudflare Pages deployment did not succeed for $expected_sha."
-              exit 1
-            fi
-
-            echo "Cloudflare Preview is not ready yet (status: ${cloudflare_status:-pending}; attempt $attempt/30)."
-            sleep 10
+            sleep 1
           done
 
-          echo "::error::Could not resolve a successful Cloudflare Preview URL for $expected_sha."
+          echo "::error::Local Vite Preview did not become ready."
+          cat "$log_file" || true
           exit 1
 
-      - name: Wait for Cloudflare Pages preview to match this commit
+      - name: Verify served local Preview SHA and Singapore backend before credentials
+        run: node scripts/verify-preview-supabase-target.mjs
+
+      - name: Validate dedicated QA credentials and run Playwright
+        env:
+          QA_TEST_EMAIL: ${{ secrets.QA_TEST_EMAIL }}
+          QA_TEST_PASSWORD: ${{ secrets.QA_TEST_PASSWORD }}
         shell: bash
         run: |
-          expected_sha="$EXPECTED_PREVIEW_SHA"
-          for attempt in {1..30}; do
-            html="$(curl --fail --silent --show-error --header 'Cache-Control: no-cache' "$PLAYWRIGHT_BASE_URL/?__qa_commit=$expected_sha" || true)"
-            if printf '%s' "$html" | grep -Fq "name=\"alaxee-build-sha\" content=\"$expected_sha\""; then
-              echo "Cloudflare Pages preview matches commit $expected_sha."
-              exit 0
-            fi
+          set -Eeuo pipefail
+          test -n "$QA_TEST_EMAIL" || {
+            echo "::error::Missing repository secret QA_TEST_EMAIL."
+            exit 1
+          }
+          test -n "$QA_TEST_PASSWORD" || {
+            echo "::error::Missing repository secret QA_TEST_PASSWORD."
+            exit 1
+          }
+          npm run qa:e2e
 
-            actual_sha="$(printf '%s' "$html" | grep -oE 'name="alaxee-build-sha" content="[0-9a-f]{40}"' | sed -E 's/.*content="([^"]+)".*/\1/' | head -n 1 || true)"
-            echo "Preview build is ${actual_sha:-not available yet}; expected $expected_sha (attempt $attempt/30)."
-            sleep 10
-          done
-
-          echo "::error::Cloudflare Pages preview never matched expected commit $expected_sha."
-          exit 1
-
-      - name: Run Virtual QA
-        run: npm run qa:e2e
+      - name: Stop local Vite Preview server
+        if: always()
+        shell: bash
+        run: |
+          pid_file="$RUNNER_TEMP/alaxee-qa-vite-preview.pid"
+          if [[ -f "$pid_file" ]]; then
+            kill "$(cat "$pid_file")" 2>/dev/null || true
+          fi
 
       - name: Upload browser QA report, screenshots, and traces
         if: always()
-        # Report retention is helpful but must not turn passing browser tests into a failed QA gate.
+        # Upload failure must not hide the actual Playwright result.
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
@@ -113,5 +166,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            ${{ runner.temp }}/alaxee-qa-vite-preview.log
           if-no-files-found: warn
           retention-days: 7

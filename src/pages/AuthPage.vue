@@ -4,11 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Eye, EyeOff, KeyRound, Mail, Sparkles } from '@lucide/vue'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import AlaxeeLogo from '../components/AlaxeeLogo.vue'
+import { isPasswordLengthAllowed, MINIMUM_NEW_PASSWORD_LENGTH, requiresStrongPasswordForMode, type PasswordMode } from '../lib/auth-password-policy.mjs'
 
 const route = useRoute()
 const router = useRouter()
 const isRegister = computed(() => route.path === '/register')
 const isResetPassword = computed(() => route.path === '/reset-password')
+const passwordMode = computed<PasswordMode>(() => isResetPassword.value ? 'reset-password' : isRegister.value ? 'register' : 'login')
+const requiresStrongPassword = computed(() => requiresStrongPasswordForMode(passwordMode.value))
 const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
@@ -26,8 +29,8 @@ async function submit() {
     error.value = 'Supabase 环境变量尚未配置。'
     return
   }
-  if (password.value.length < 10) {
-    error.value = '密码至少需要 10 个字符。'
+  if (!isPasswordLengthAllowed(password.value, passwordMode.value)) {
+    error.value = `密码至少需要 ${MINIMUM_NEW_PASSWORD_LENGTH} 个字符。`
     return
   }
   if (isResetPassword.value && password.value !== confirmPassword.value) {
@@ -117,10 +120,10 @@ async function resetPassword() {
           <span class="input-wrap"><Mail :size="16" /><input v-model="email" class="text-input with-icon" type="email" autocomplete="email" placeholder="you@example.com" required /></span>
         </label>
         <label class="field-label">{{ isResetPassword ? '新密码' : '密码' }}
-          <span class="input-wrap"><KeyRound :size="16" /><input v-model="password" class="text-input with-icon" :type="showPassword ? 'text' : 'password'" :autocomplete="isRegister || isResetPassword ? 'new-password' : 'current-password'" placeholder="至少 10 个字符" minlength="10" required /><button class="reveal-button" type="button" @click="showPassword = !showPassword"><EyeOff v-if="showPassword" :size="16" /><Eye v-else :size="16" /></button></span>
+          <span class="input-wrap"><KeyRound :size="16" /><input v-model="password" class="text-input with-icon" :type="showPassword ? 'text' : 'password'" :autocomplete="isRegister || isResetPassword ? 'new-password' : 'current-password'" :placeholder="requiresStrongPassword ? '至少 10 个字符' : '请输入密码'" :minlength="requiresStrongPassword ? MINIMUM_NEW_PASSWORD_LENGTH : undefined" required /><button class="reveal-button" type="button" @click="showPassword = !showPassword"><EyeOff v-if="showPassword" :size="16" /><Eye v-else :size="16" /></button></span>
         </label>
         <label v-if="isResetPassword" class="field-label">确认新密码
-          <input v-model="confirmPassword" class="text-input" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" minlength="10" required />
+          <input v-model="confirmPassword" class="text-input" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" :minlength="MINIMUM_NEW_PASSWORD_LENGTH" required />
         </label>
         <p v-if="error" class="form-error">{{ error }}</p>
         <p v-if="message" class="form-success">{{ message }}</p>
