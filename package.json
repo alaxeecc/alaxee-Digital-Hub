@@ -8,13 +8,15 @@
     "npm": ">=10.0.0"
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "typecheck": "vue-tsc -b --pretty",
     "build": "npm run typecheck && vite build",
+    "dev": "vite --host 0.0.0.0",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/*.test.mjs",
     "qa:e2e": "playwright test",
-    "qa:report": "playwright show-report"
+    "qa:report": "playwright show-report",
+    "supabase:migrations:check": "node scripts/verify-supabase-migrations.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/*.test.mjs",
+    "typecheck": "vue-tsc -b --pretty",
+    "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json"
   },
   "dependencies": {
     "@lucide/vue": "1.64.0",
@@ -23,11 +25,12 @@
     "vue-router": "4.6.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "22.20.5",
     "@vitejs/plugin-vue": "6.0.10",
     "@vue/tsconfig": "0.9.1",
     "typescript": "5.9.3",
     "vite": "8.3.5",
-    "vue-tsc": "3.3.14",
-    "@playwright/test": "1.64.1"
+    "vue-tsc": "3.3.14"
   }
 }

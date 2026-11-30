@@ -24,6 +24,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.16.0
+      - name: Verify the canonical Supabase migration baseline
+        run: npm run supabase:migrations:check
       - name: Check whether the lockfile is already committed
         id: lockfile
         run: |
@@ -41,6 +43,8 @@ jobs:
           fi
       - name: Run automated unit tests
         run: npm test
+      - name: Type check Playwright E2E sources
+        run: npm run typecheck:e2e
       - name: Type check and production build
         run: npm run build
       - name: Export generated lockfile (first run only)

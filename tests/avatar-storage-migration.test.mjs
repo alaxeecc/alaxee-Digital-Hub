@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const sql = await readFile(new URL('../supabase/migrations/0002_avatars_storage.sql', import.meta.url), 'utf8')
+const sql = await readFile(new URL('../supabase/migrations/20261108082306_0002_avatars_storage.sql', import.meta.url), 'utf8')
 
 test('avatar bucket is private and restricts image type and file size', () => {
   assert.match(sql, /'avatars',[\s\S]*?false,[\s\S]*?524288/)

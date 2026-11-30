@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { getPreviewSupabaseDiagnostics } from './scripts/preview-supabase-diagnostics.mjs'
 
 const buildEnvironment = (globalThis as unknown as {
   process?: { env?: Record<string, string | undefined> }
@@ -23,8 +24,37 @@ function buildIdentityPlugin(): Plugin {
   }
 }
 
+function previewSupabaseDiagnosticsPlugin(): Plugin {
+  return {
+    name: 'alaxee-preview-supabase-diagnostics',
+    transformIndexHtml() {
+      const diagnostics = getPreviewSupabaseDiagnostics(buildEnvironment)
+      if (!diagnostics) return []
+
+      return [
+        {
+          tag: 'meta',
+          attrs: {
+            name: 'alaxee-supabase-preview-key-status',
+            content: diagnostics.keyStatus,
+          },
+          injectTo: 'head',
+        },
+        {
+          tag: 'meta',
+          attrs: {
+            name: 'alaxee-supabase-preview-hostname',
+            content: diagnostics.hostname,
+          },
+          injectTo: 'head',
+        },
+      ]
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), buildIdentityPlugin()],
+  plugins: [vue(), buildIdentityPlugin(), previewSupabaseDiagnosticsPlugin()],
   build: {
     sourcemap: false,
     outDir: 'dist',

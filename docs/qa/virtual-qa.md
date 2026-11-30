@@ -1,8 +1,28 @@
 # Virtual QA
 
-Virtual QA uses Playwright against the Cloudflare Pages branch preview. It is intentionally separate from the Node.js unit-test suite.
+Virtual QA tests the exact pull-request SHA against its immutable Cloudflare Pages Preview. Before Playwright receives login credentials, it independently builds and scans the exact SHA, resolves the matching immutable Pages deployment, and recursively fetches/scans the deployed JavaScript module graph. This separates build correctness from deployed-runtime correctness.
 
-The Vite build injects a public `meta[name="alaxee-build-sha"]` marker from Cloudflare Pages' `CF_PAGES_COMMIT_SHA`. Before launching Chromium, the workflow waits for the branch alias to serve the exact pull-request head commit. A responding but stale preview is not considered ready. This prevents browser screenshots and assertions from accidentally testing a previous deployment.
+## Exact build and backend gate
+
+1. GitHub Actions checks out the immutable 40-character pull-request head SHA with checkout credentials disabled and verifies `git rev-parse HEAD` against that SHA.
+2. The disposable CI build uses the expected Singapore project URL and a generated synthetic `sb_publishable_ci_build_only_...` key. It compiles the application but is never used for Auth or deployed.
+3. Vite builds the checked-out SHA with `CF_PAGES=1`, the PR branch identity and `CF_PAGES_COMMIT_SHA` set to the full commit SHA.
+4. `scripts/verify-built-supabase-target.mjs` checks the embedded full-SHA marker and recursively scans the emitted JavaScript module graph. The build must contain the exact Singapore Supabase origin and exactly one modern Publishable key. External or escaping module imports fail closed.
+5. The workflow resolves the successful Cloudflare Pages Check Run for the same full SHA and extracts its immutable `8-character.alaxee-start.pages.dev` URL. A branch alias or a Preview from another SHA is rejected.
+6. `scripts/verify-preview-supabase-target.mjs` re-fetches that immutable Preview HTML and every referenced same-origin JavaScript module, then verifies the full SHA, exact Singapore host, `configured` diagnostic metadata, exactly one modern Publishable key, same-origin imports and redirect behavior.
+7. Only after the build and deployed module graph pass do the final Playwright step receive `QA_TEST_EMAIL` and `QA_TEST_PASSWORD`.
+
+The Preview verifier accepts only an immutable HTTPS deployment URL for the `alaxee-start` Pages project. It rejects branch aliases, unrelated hosts, redirects, mismatched SHA markers, unapproved Supabase origins, missing or multiple modern Publishable keys and external JavaScript module imports. The workflow has read-only GitHub permissions, uses no Cloudflare management token, does not deploy a second Pages project, and does not change Cloudflare settings.
+
+## Supabase Preview configuration source of truth
+
+The Cloudflare Pages project's **Preview** environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are the single source of truth for the deployed Preview. Vite reads these values directly; repository source code does not hardcode or override either value.
+
+The Vite HTML diagnostics only report whether the raw Preview URL/key inputs are present and syntactically valid (`configured`, `invalid` or `missing`) and the configured hostname. They do not claim the key belongs to the expected project. The deployed module scanner independently enforces the exact Singapore Supabase hostname and exactly one modern Publishable key; the authenticated sign-in then validates that key operationally.
+
+The local exact-SHA CI build cannot read Cloudflare's Preview environment variables. It uses a generated synthetic Publishable-key-shaped placeholder only for compilation and static module-graph checks. It is never used for Auth and is never deployed. No separate `QA_SUPABASE_PUBLISHABLE_KEY` Actions Variable is required.
+
+
 
 ## Scope in v1
 
@@ -18,33 +38,33 @@ The Vite build injects a public `meta[name="alaxee-build-sha"]` marker from Clou
 - Check that the Settings save action stays content-sized and follows the settings grid in normal document flow; do not compare an off-screen card's document position with a sticky element's viewport position.
 - Retain Playwright HTML reports, screenshots, and failure traces as workflow artifacts. Settings also gets a real viewport screenshot plus a full-page document-flow screenshot with sticky positioning temporarily neutralized, so the long capture does not misrepresent the sticky bar as covering an arbitrary section.
 
-## Required repository secrets
+## Required GitHub Actions configuration
 
-Create these under Settings → Secrets and variables → Actions → Repository secrets:
+Keep these repository Actions Secrets:
 
-- QA_TEST_EMAIL: email of a dedicated test-only account.
-- QA_TEST_PASSWORD: password of that account.
+- `QA_TEST_EMAIL`: email for the dedicated test-only account.
+- `QA_TEST_PASSWORD`: password for that account.
 
-Do not use the owner account, do not paste credentials into source files, and do not print them in logs. The authenticated browser state is written only to the runner's temporary playwright/.auth/ directory, which is ignored by Git and is not uploaded as an artifact.
+The two login secrets are referenced only by the final Playwright step. They are unavailable to dependency installation, build, either module-graph scanner, and Preview startup. The Singapore QA account must already exist; the workflow does not create, delete or modify Auth users. It does not perform database/schema/RLS setup.
 
 ## Local run
 
-1. Run npm ci.
-2. Run npx playwright install chromium.
-3. Set QA_TEST_EMAIL and QA_TEST_PASSWORD in your shell without committing them.
-4. Set PLAYWRIGHT_BASE_URL to the Cloudflare branch preview.
-5. Run npm run qa:e2e.
-6. Run npm run qa:report to open the HTML report.
+1. Install dependencies with `npm ci` and Chromium with `npx playwright install chromium`.
+2. Set `CF_PAGES=1`, `CF_PAGES_BRANCH` to the Preview branch, `CF_PAGES_COMMIT_SHA` to the full SHA, `VITE_SUPABASE_URL` to the Singapore project URL, and `VITE_SUPABASE_PUBLISHABLE_KEY` to the public key from that Preview environment.
+3. Run `npm run build`.
+4. Set `EXPECTED_PREVIEW_SHA` and `QA_EXPECTED_SUPABASE_PROJECT_REF=kystcwxlqqzgjbdhdmap`; run `node scripts/verify-built-supabase-target.mjs`.
+5. Set `PLAYWRIGHT_BASE_URL` to the immutable Cloudflare Preview URL for the same SHA and run `node scripts/verify-preview-supabase-target.mjs`.
+6. Only after both scanners pass, set `QA_TEST_EMAIL` and `QA_TEST_PASSWORD` for the final `npm run qa:e2e` step.
 
-On Windows PowerShell, set the environment variables with $env:NAME = 'value' before running the scripts.
+Never use the owner account or paste credentials into source files or logs. The authenticated browser state is written only to the runner's ignored `playwright/.auth/` directory and is not uploaded.
 
 ## Screenshot policy
 
-The first captures are diagnostic artifacts, not approved visual baselines. Review them at the same browser/OS/viewport before adding toHaveScreenshot() expectations. Baseline updates must be reviewed manually; CI must never rewrite or bless snapshots automatically.
+The first captures are diagnostic artifacts, not approved visual baselines. Review them at the same browser/OS/viewport before adding `toHaveScreenshot()` expectations. Baseline updates must be reviewed manually; CI must never rewrite or bless snapshots automatically.
 
 ## Known v1 boundaries
 
 - Chromium only; Firefox and WebKit are deferred.
 - The test account must already be verified and isolated from real personal data.
-- Density fixtures do not write to Supabase. Persistence tests temporarily update only the dedicated QA account's Home layout density and Settings theme, then restore the original values in a finally block; they do not create or delete bookmarks, todos or notes.
-- The preview URL is the Cloudflare Pages branch alias for docs/v0.4-architecture-foundation; update it if the deployment branch is renamed.
+- Density fixtures do not write to Supabase. Persistence tests temporarily update only the dedicated QA account's Home layout density, Settings theme and Workspace overview settings, then restore the original values in finally blocks; they do not create or delete bookmarks, todos or notes.
+- Cloudflare Pages Preview is the required Virtual QA target. The local build scanner is a separate precondition and does not substitute for scanning the immutable deployed Preview.

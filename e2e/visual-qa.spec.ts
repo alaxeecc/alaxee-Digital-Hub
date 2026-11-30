@@ -1305,7 +1305,7 @@ test('settings theme persists after refresh and is restored', async ({ page }, t
     await expect(page.locator('.settings-view')).toHaveAttribute('data-settings-ready', 'true')
     await page.getByRole('button', { name: /外观与壁纸/ }).click()
     await expect(page.getByLabel('主题')).toHaveValue(changedTheme)
-    await expect(page.locator('html')).toHaveAttribute('data-theme', changedTheme === 'system' ? 'dark' : changedTheme)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', changedTheme)
     await testInfo.attach('settings-theme-persistence', {
       body: Buffer.from(JSON.stringify({ originalTheme, persistedTheme: changedTheme })),
       contentType: 'application/json',
