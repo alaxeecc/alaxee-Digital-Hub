@@ -1,4 +1,4 @@
-# AGENTS.md — ALAXEE Start Engineering Rules
+# AGENTS.md — ALAXEE Digital Hub Engineering Rules
 
 This file is the repository-level operating contract for AI agents and contributors. It is intentionally durable and must be read before making project changes.
 
@@ -88,7 +88,7 @@ The owner should not need to remember a special phrase, repeat project backgroun
 
 ### Automatic session recovery
 
-Whenever ALAXEE Start is mentioned and GitHub access is available:
+Whenever ALAXEE Digital Hub is mentioned (formerly ALAXEE Start) and GitHub access is available:
 
 1. Read the repository-root \`AGENTS.md\` and \`PROJECT_STATE.md\` from the active development context before proposing or changing project work.
 2. Re-check live GitHub facts that can change: default branch/main SHA, active development branch SHA, related PR states and exact head SHAs, CI/Virtual QA results for those exact SHAs, and the matching Cloudflare Preview deployment when relevant.
@@ -138,7 +138,7 @@ Prefer links and exact identifiers over long prose. Remove or supersede stale ch
 - Do not claim that a running tool/task will continue in the background. Work stops when the current execution stops.
 - For long-running work, create durable checkpoints at meaningful phase boundaries rather than attempting a huge one-turn handoff at the end.
 - If a conversation disconnects or a new conversation starts, automatically re-run the startup recovery checks above. Use the latest checkpoint plus live GitHub/CI/Preview state to resume from the first unfinished action.
-- The owner should be able to start a new chat with a brief request such as “ALAXEE Start，继续”; this is a convenience, not a required magic phrase.
+- The owner should be able to start a new chat with a brief request such as “ALAXEE Digital Hub，继续” (the former name “ALAXEE Start” is also understood); this is a convenience, not a required magic phrase.
 - A checkpoint restores the verified project state and next action, not every sentence or transient thought from the prior conversation. Never promise 100% transcript reconstruction.
 
 ### Cross-conversation consistency
@@ -157,8 +157,8 @@ The owner has experienced repeated long-response connection interruptions. Optim
 2. **Checkpoint after every unit.** Immediately after a unit succeeds, fails, becomes blocked, or is left pending, write a compact `PROJECT_STATE.md` checkpoint before starting a different unit. Record the result and the single next action. “One unit” means a meaningful, independently verifiable piece of work, not every read-only API call.
 3. **Do not wait on long CI/QA inside one response.** Start or observe the required workflow, confirm the workflow belongs to the expected full commit SHA, and make at most one useful status check during that response. If it is still running, record the run ID, workflow, exact SHA, current stage and matching Preview state, then return. On the next user message, resume by checking that exact run; do not repeatedly poll or restart it.
 4. **Keep progress messages compact and useful.** Before a long tool sequence, state the one immediate goal. Report a durable result as soon as supported. At the end of the response state exactly one next action. Do not provide broad repeated audits, large raw data dumps, speculative redesigns or filler status messages.
-5. **Resume from the checkpoint, not from memory.** On “ALAXEE Start，继续” or an equivalent request, re-read the current root `AGENTS.md` and `PROJECT_STATE.md`, then verify live branch/PR/head/check/Preview facts. Continue from the first unfinished action without asking the owner to repeat context.
-6. **One authoritative shared checkpoint.** While `docs/v0.4-architecture-foundation` is the active integration branch, maintain `PROJECT_STATE.md` only on that branch. Feature PR branches must not edit or copy this shared file; record each feature branch, PR and full head SHA in the integration branch checkpoint. This avoids sibling-branch conflicts. Do not write checkpoints to `main`.
+5. **Resume from the checkpoint, not from memory.** On “ALAXEE Digital Hub，继续”, “ALAXEE Start，继续”, or an equivalent request, re-read the current root `AGENTS.md` and `PROJECT_STATE.md`, then verify live branch/PR/head/check/Preview facts. Continue from the first unfinished action without asking the owner to repeat context.
+6. **One authoritative shared checkpoint.** Maintain `PROJECT_STATE.md` on exactly one designated, non-production integration branch. The designation is valid only while that branch is demonstrably active and aligned with the current project base. If its PR is merged/closed or the branch has diverged from the current `main`, treat it as historical: do not continue writing checkpoints there. Create a successor integration branch from the latest `main`, open a Draft PR, and designate that branch before the next checkpoint. Feature PR branches must not edit or copy the shared file; record their branch, PR and full head SHA in the designated integration checkpoint. Never write checkpoints to `main`.
 7. **Checkpoint commit and SHA discipline.** Batch the state update for one completed unit into one checkpoint commit. After that commit, re-fetch the integration branch / PR head because the checkpoint commit advances its SHA and triggers its own checks. Never carry a CI, Preview or QA success forward from a different SHA.
 8. **Pending is a valid checkpoint.** When CI, Preview or Virtual QA remains pending, mark it pending with its run ID and full SHA. Do not keep the user waiting for a long poll sequence; end the response after saving the checkpoint so the next interaction can resume.
 9. **Be honest about control limits.** These rules reduce the amount of work in one response and make recovery more reliable; they do not control model-internal reasoning time, prevent every platform disconnect, or create background execution. Never claim otherwise.
@@ -169,8 +169,8 @@ This section applies to owner-authorized coding tasks performed in the local VS 
 
 ### Default development target
 
-- While PR #1 remains the active integration Draft PR, the default local coding branch is `docs/v0.4-architecture-foundation`. It is a non-production branch and its pushes update the existing Draft PR #1.
-- For normal implementation tasks explicitly assigned by the owner / ChatGPT, work on that branch unless the task prompt names a separate feature branch.
+- PR #1 was merged on 2026-11-06. Its former branch `docs/v0.4-architecture-foundation` is historical and has diverged from the current `main`; do not use it as the default coding or checkpoint branch.
+- For a task with an explicit authorized branch, use that branch. Otherwise do not infer a coding branch: use a task-specific branch only when the task prompt supplies its branch/base or the owner explicitly authorizes isolated work. Keep implementation work in a Draft PR. The designated shared-checkpoint branch is documentation-only and must not be used as an application-code branch.
 - Never commit or push to `main`.
 - Do not create a new branch or PR automatically. Use a separate feature branch only when the task prompt gives the exact branch and base, or the owner explicitly requests isolation.
 
