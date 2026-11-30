@@ -205,10 +205,11 @@ test('Workspace overview editor previews visibility, order and width changes wit
   await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
   const overview = page.locator('.workspace-overview')
   await expect(overview).toBeVisible()
-  const originalOrder = await overview.locator('.workspace-stat').evaluateAll((elements) =>
+  const readOverviewOrder = () => overview.locator('.workspace-stat').evaluateAll((elements) =>
     elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
   )
-  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  const originalOrder = await readOverviewOrder()
+  await expect(overview.locator('.workspace-stat')).toHaveCount(originalOrder.length)
 
   await page.getByRole('button', { name: '自定义概览' }).click()
   const editor = page.getByRole('region', { name: '自定义工作台概览' })
@@ -219,15 +220,14 @@ test('Workspace overview editor previews visibility, order and width changes wit
   await notesOption.getByRole('combobox').selectOption('6')
   await notesOption.getByRole('button', { name: '上移概览卡片：最近笔记' }).click()
 
-  // Edits remain isolated in the draft until the user presses Save.
-  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
+  // Draft edits must not change the rendered overview until the user presses Save.
+  await expect(overview.locator('.workspace-stat')).toHaveCount(originalOrder.length)
+  expect(await readOverviewOrder()).toEqual(originalOrder)
+
   await page.getByRole('button', { name: '取消', exact: true }).click()
   await expect(editor).toHaveCount(0)
-  await expect(overview.locator('.workspace-stat')).toHaveCount(4)
-  const restoredOrder = await overview.locator('.workspace-stat').evaluateAll((elements) =>
-    elements.map((element) => element.querySelector('span')?.textContent?.trim() || ''),
-  )
-  expect(restoredOrder).toEqual(originalOrder)
+  await expect(overview.locator('.workspace-stat')).toHaveCount(originalOrder.length)
+  expect(await readOverviewOrder()).toEqual(originalOrder)
 })
 test('Cloudflare analytics overview uses owner-only observed metrics and can be refreshed', async ({ page }, testInfo) => {
   let requestCount = 0
@@ -384,12 +384,32 @@ test('Home and Workspace cards keep a consistent desktop layout rhythm', async (
   await stabilizePage(page)
 
   await page.goto('/workspace', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('.workspace-overview .workspace-stat')).toHaveCount(4, { timeout: 20_000 })
-  const overviewHeights = await page.locator('.workspace-overview .workspace-stat').evaluateAll((elements) =>
-    elements.map((element) => element.getBoundingClientRect().height),
-  )
-  expect(Math.max(...overviewHeights) - Math.min(...overviewHeights), 'Workspace overview cards should align to a common row height.')
-    .toBeLessThanOrEqual(1)
+  await expect(page.locator('.workspace-overview')).toBeVisible()
+  const visibleOverviewCards = page.locator('.workspace-overview .workspace-stat:visible')
+  const visibleOverviewCardCount = await visibleOverviewCards.count()
+  expect(visibleOverviewCardCount, 'Workspace should render at least one enabled overview card.').toBeGreaterThan(0)
+  const overviewRows = await visibleOverviewCards.evaluateAll((elements) => {
+    const rows: Array<{ top: number; heights: number[] }> = []
+    for (const element of elements) {
+      const rect = element.getBoundingClientRect()
+      const row = rows.find((candidate) => Math.abs(candidate.top - rect.top) <= 2)
+      if (row) {
+        row.heights.push(rect.height)
+      } else {
+        rows.push({ top: rect.top, heights: [rect.height] })
+      }
+    }
+    return rows
+  })
+  expect(overviewRows.reduce((count, row) => count + row.heights.length, 0))
+    .toBe(visibleOverviewCardCount)
+  const comparableOverviewRows = overviewRows.filter((row) => row.heights.length > 1)
+  for (const [index, row] of comparableOverviewRows.entries()) {
+    expect(
+      Math.max(...row.heights) - Math.min(...row.heights),
+      `Workspace overview cards in row ${index + 1} should align to a common row height.`,
+    ).toBeLessThanOrEqual(1)
+  }
 
   const taskPanelBounds = await page.locator('.workspace-grid > .todo-panel, .workspace-grid > .notes-panel').evaluateAll((elements) =>
     elements.map((element) => {
@@ -404,7 +424,7 @@ test('Home and Workspace cards keep a consistent desktop layout rhythm', async (
     .toBeLessThanOrEqual(1)
 
   await testInfo.attach('workspace-card-alignment', {
-    body: Buffer.from(JSON.stringify({ overviewHeights, taskPanelBounds }, null, 2)),
+    body: Buffer.from(JSON.stringify({ overviewRows, taskPanelBounds }, null, 2)),
     contentType: 'application/json',
   })
   await page.screenshot({ path: testInfo.outputPath('workspace-card-alignment.png'), fullPage: true, animations: 'disabled' })
