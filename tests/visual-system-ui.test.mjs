@@ -14,7 +14,7 @@ const visualPreferences = await readFile(new URL('../src/lib/visual-preferences.
 const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
 const userSettings = await readFile(new URL('../src/lib/user-settings.ts', import.meta.url), 'utf8')
 const storageMedia = await readFile(new URL('../src/lib/storage-media.ts', import.meta.url), 'utf8')
-const sql = await readFile(new URL('../supabase/migrations/0003_wallpapers_storage.sql', import.meta.url), 'utf8')
+const sql = await readFile(new URL('../supabase/migrations/20261108082312_0003_wallpapers_storage.sql', import.meta.url), 'utf8')
 const viteConfig = await readFile(new URL('../vite.config.ts', import.meta.url), 'utf8')
 
 test('Cloudflare preview builds expose the exact source commit for trustworthy browser QA', () => {

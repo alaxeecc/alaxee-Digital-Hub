@@ -12,13 +12,11 @@ Alaxee Start 是一个属于个人的浏览器起始页与数字工作台。它�
 - **布局兼容：** 保存主页模块布局时保留主题、壁纸和工作台偏好，避免互相覆盖。
 - **备份兼容：** 壁纸文件引用随现有设置一起备份；恢复时校验壁纸是否属于当前账号。更换壁纸不会删除历史文件，以免破坏旧备份。
 
-## 需要执行的一次性 Supabase 配置
+## Supabase 数据库迁移
 
-首次使用自定义壁纸前，需要在 Supabase Dashboard → SQL Editor 中运行：
+数据库结构、RLS 策略、Auth 触发器和 Storage 配置统一保存在 `supabase/migrations/`。迁移文件使用 Supabase 要求的 14 位时间戳前缀；已应用迁移不得改名、重排或在目标数据库中手动重复执行。完整版本记录与本地操作方式见 [`supabase/README.md`](./supabase/README.md)。
 
-`supabase/migrations/0003_wallpapers_storage.sql`
-
-此脚本只创建私有 `wallpapers` Storage 桶及所有者 RLS 策略，不创建自定义 `storage` schema 函数，不新增应用数据表。不要把私有壁纸桶改为 Public。
+CI 会校验迁移文件命名、历史基线和事务边界。仓库中的迁移文件是版本化部署输入，不是需要在 SQL Editor 中逐条重复执行的一次性脚本。
 
 ## 技术架构
 
@@ -53,7 +51,7 @@ npm run dev
 ## 发布流程
 
 1. 将源代码和测试提交到 GitHub。
-2. GitHub Actions 自动运行 `npm test`、TypeScript 检查和 Vite 生产构建。
+2. GitHub Actions 自动校验 Supabase 迁移、运行 `npm test`、TypeScript 检查和 Vite 生产构建。
 3. CI 通过后，Cloudflare Pages 自动部署。
 4. 根域名 `alaxee.cc` 的正式切换应在新版本验证完成后单独进行，不要在普通版本更新中修改 DNS。
 
