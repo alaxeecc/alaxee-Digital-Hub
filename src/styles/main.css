@@ -70,7 +70,9 @@ button { color: inherit; }
 .add-shortcut { border-style: dashed; color: var(--muted); }
 .bottom-strip { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 20px; border-top: 1px solid var(--border); }
 .bottom-copy p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
-.primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border: 0; border-radius: 11px; background: linear-gradient(130deg,#7197fa,#796bdc); color: white; font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: 0 7px 20px rgba(95,120,223,.19); transition: transform .2s,opacity .2s; }
+/* 主按钮：原来是写死的蓝紫渐变 #7197fa → #796bdc，
+   与品牌玫瑰金完全无关，是旧方向最显眼的残留。改用 kit 的 --ax-grad-cta。 */
+.primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border: 0; border-radius: var(--ax-r-md); background: var(--ax-grad-cta, linear-gradient(135deg, #CC5690 0%, #E27A9F 55%, #F29A8A 100%)); color: var(--ax-on-accent, #fff); font-weight: 700; font-size: 12px; cursor: pointer; box-shadow: var(--ax-shadow-md, 0 7px 20px rgba(95,120,223,.19)); transition: transform .2s,opacity .2s; }
 .primary-button:hover { transform: translateY(-1px); }
 .primary-button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .primary-button.compact { padding: 9px 13px; font-size: 11px; }
@@ -603,7 +605,7 @@ body::before {
 .brand-lockup { min-width: 170px; gap: 11px; }
 .top-nav { gap: 5px; padding: 4px; border-radius: 14px; background: rgba(128, 137, 184, .055); }
 .nav-link, .login-link { min-height: 36px; padding: 9px 13px; border-radius: 11px; font-size: 12px; font-weight: 600; }
-.nav-link.router-link-active { color: var(--text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(154, 139, 255, .12); }
+.nav-link.router-link-active { color: var(--text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 1200%, transparent); }
 .nav-link:hover, .login-link:hover { color: var(--text); background: rgba(150, 158, 210, .10); }
 .top-nav .nav-link {
   font-family: inherit;
@@ -638,7 +640,7 @@ body::before {
   text-align: left;
   transition: background .18s ease, border-color .18s ease, transform .18s ease;
 }
-.account-trigger:hover, .account-trigger[aria-expanded='true'] { background: var(--accent-soft); border-color: rgba(154, 139, 255, .4); }
+.account-trigger:hover, .account-trigger[aria-expanded='true'] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 400%, transparent); }
 .account-avatar-image, .account-avatar-fallback { width: 31px; height: 31px; flex: 0 0 31px; border-radius: 10px; object-fit: cover; }
 .account-avatar-fallback { display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #9d8cff, #5caec9); }
 .account-trigger-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
@@ -701,11 +703,15 @@ body::before {
 .shortcut-card:nth-child(6n + 5) .shortcut-icon { color: #85d4b2; background: rgba(94, 195, 152, .15); }
 .shortcut-card:nth-child(6n) .shortcut-icon { color: #91b9f4; background: rgba(110, 164, 229, .16); }
 .shortcut-title { font-size: 12px; letter-spacing: -.01em; }
-.shortcut-card:hover { transform: translateY(-3px); border-color: rgba(154, 139, 255, .38); box-shadow: 0 14px 34px rgba(0,0,0,.12); }
-.search-panel { border: 1px solid rgba(154, 139, 255, .22); background: linear-gradient(100deg, rgba(145, 126, 239, .11), rgba(83, 189, 208, .065)), var(--surface); box-shadow: 0 16px 45px rgba(0,0,0,.10); }
-.search-submit, .primary-button { background: linear-gradient(125deg, #927ef7, #6e8dec 58%, #55bacb); box-shadow: 0 8px 24px rgba(118, 111, 225, .25); }
+/* 这一组原本全用写死的蓝紫（#927ef7 / #6e8dec）与青色（#55bacb），
+   是旧方向的集中残留：即使主题变量已指向玫瑰金，
+   搜索框与主按钮仍是蓝紫，视觉上像两个产品拼在一起。
+   统一改为品牌 token 派生。 */
+.shortcut-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 38%, transparent); box-shadow: 0 14px 34px rgba(0,0,0,.12); }
+.search-panel { border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 11%, transparent), color-mix(in srgb, var(--ax-gold) 9%, transparent)), var(--surface); box-shadow: 0 16px 45px rgba(0,0,0,.10); }
+.search-submit, .primary-button { background: var(--ax-grad-cta, linear-gradient(125deg, #CC5690, #E27A9F 58%, #F29A8A)); box-shadow: var(--ax-shadow-md, 0 8px 24px rgba(118, 111, 225, .25)); }
 .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 9px 13px; border: 1px solid var(--border); border-radius: 11px; background: rgba(138, 149, 204, .08); color: var(--text); font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; transition: background .18s ease, border-color .18s ease, transform .18s ease; }
-.secondary-button:hover:not(:disabled) { background: var(--accent-soft); border-color: rgba(154, 139, 255, .38); transform: translateY(-1px); }
+.secondary-button:hover:not(:disabled) { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 38%, transparent); transform: translateY(-1px); }
 .secondary-button:disabled { opacity: .55; cursor: not-allowed; }
 .text-input, .inline-add input, .note-compose input, .note-compose textarea, .weather-search input {
   border-color: var(--border);
@@ -723,7 +729,7 @@ select, select.text-input, .search-panel select, .widget-editor-row select, .edi
 :root[data-theme='light'] select, :root[data-theme='light'] select.text-input, :root[data-theme='light'] .search-panel select, :root[data-theme='light'] .widget-editor-row select, :root[data-theme='light'] .editor-options select, :root[data-theme='light'] .todo-add-form select, :root[data-theme='light'] .todo-priority-select { color-scheme: light; }
 option, optgroup { background-color: #18223a; color: #f4f5ff; }
 :root[data-theme='light'] option, :root[data-theme='light'] optgroup { background-color: #fff; color: #24263d; }
-select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid rgba(154, 139, 255, .72); outline-offset: 2px; }
+select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 7200%, transparent); outline-offset: 2px; }
 .workspace-view, .settings-view { padding: clamp(30px, 4.5vh, 54px) 0 44px; }
 .page-heading { margin-bottom: 29px; }
 .page-heading h1 { font-size: clamp(30px, 4vw, 38px); letter-spacing: -.06em; }

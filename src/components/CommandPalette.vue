@@ -218,7 +218,7 @@ onUnmounted(() => {
           </button>
           <div v-if="!filteredItems.length && !loading" class="command-empty">没有匹配内容。试试搜索网页，或使用快速操作。</div>
         </div>
-        <footer class="command-footer"><span>ALAXEE START</span><span>全局搜索 <kbd>Ctrl</kbd> + <kbd>K</kbd></span></footer>
+        <footer class="command-footer"><span>ALAXEE</span><span>全局搜索 <kbd>Ctrl</kbd> + <kbd>K</kbd></span></footer>
       </section>
     </div>
   </Teleport>
