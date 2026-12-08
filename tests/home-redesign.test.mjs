@@ -12,10 +12,14 @@ const [layout, home, search, bookmarks, css, main, layoutCss] = await Promise.al
   readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
 ])
 
-test('desktop Home stays locked to one viewport while mobile Home keeps natural page flow', () => {
-  assert.match(layoutCss, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*100vh[^}]*height:\s*100dvh[^}]*overflow:\s*hidden/s)
-  assert.match(layoutCss, /\.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*hidden/s)
-  assert.doesNotMatch(css, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto/s)
+test('desktop Home prefers one viewport but never clips overflow; mobile keeps natural flow', () => {
+  // 决策（2026-12-08）：桌面首页「一屏优先、溢出可滚动」。
+  // 内容少时 min-height:100dvh 撑满一屏；内容多或视口矮时退回文档流，不再裁切。
+  assert.match(layoutCss, /#app \.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto[^}]*min-height:\s*100dvh[^}]*overflow:\s*visible/s)
+  assert.match(layoutCss, /#app \.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*visible/s)
+  // 不允许再出现把 Home 锁死并隐藏溢出的写法
+  assert.doesNotMatch(layoutCss, /\.app-shell\.app-shell-home\s*\{[^}]*overflow:\s*hidden/s)
+  assert.doesNotMatch(layoutCss, /\.app-shell\.app-shell-home\s*\{[^}]*height:\s*100vh/s)
 })
 
 test('the default Home composition opens with time and weather before the central search', () => {

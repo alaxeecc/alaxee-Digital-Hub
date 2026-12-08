@@ -267,13 +267,6 @@ button { color: inherit; }
 .widget-weather .weather-meta { gap: 7px; font-size: 9px; }
 .widget-weather .weather-search { margin-top: 10px; }
 .widget-search .search-panel { height: 61px; }
-.shortcut-widget { border-radius: 19px; padding: 16px 18px 18px; gap: 12px; }
-.shortcut-widget .section-heading { align-items: center; }
-.shortcut-widget .section-heading h3 { font-size: 15px; }
-.shortcut-widget .shortcut-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
-.shortcut-widget .shortcut-card { min-height: 67px; padding: 10px 12px; gap: 9px; border-radius: 12px; box-shadow: none; }
-.shortcut-widget .shortcut-icon { width: 33px; height: 33px; flex-basis: 33px; border-radius: 10px; font-size: 16px; }
-.shortcut-widget .shortcut-title { font-size: 11px; }
 .workspace-teaser { min-height: 100px; height: 100%; padding: 15px 18px; border-radius: 17px; display: flex; align-items: center; justify-content: space-between; gap: 15px; }
 .workspace-teaser h3 { margin: 5px 0 4px; font-size: 14px; }
 .workspace-teaser p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
@@ -282,8 +275,6 @@ button { color: inherit; }
 .density-compact .hero-card { min-height: 124px; padding: 13px 17px; }
 .density-compact .widget-weather .weather-card { min-height: 124px; padding: 11px 13px 9px; }
 .density-compact .widget-search .search-panel { height: 52px; }
-.density-compact .shortcut-widget { padding: 12px 14px 14px; }
-.density-compact .shortcut-widget .shortcut-card { min-height: 57px; }
 .density-compact .workspace-teaser { min-height: 82px; padding: 12px 14px; }
 .home-feedback { margin: 0; }
 
@@ -352,8 +343,6 @@ button { color: inherit; }
   .hero-card .clock-display { font-size: clamp(40px,10.5vw,54px); padding-right: .18em; }
   .hero-aside { width: 76px; min-width: 76px; min-height: 78px; }
   .widget-weather .weather-card { min-height: unset; }
-  .shortcut-widget { padding: 14px; }
-  .shortcut-widget .shortcut-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .workspace-teaser { align-items: flex-start; }
   .layout-editor-backdrop { padding: 10px; }
   .layout-editor { padding: 17px; max-height: 94vh; }
@@ -923,7 +912,6 @@ select:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible
 :root[data-theme='light'] .account-panel { background-image: radial-gradient(ellipse at 100% 0%, rgba(230, 180, 103, .09), transparent 45%), linear-gradient(145deg, rgba(255,255,255,.98), rgba(250,250,255,.78)); }
 
 @media (min-width: 1500px) {
-  .shortcut-widget .shortcut-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .hero-card { padding-inline: clamp(25px, 2.2vw, 42px); }
 }
 @media (max-width: 1050px) {
@@ -1532,7 +1520,6 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 :root[data-visual-preset='atelier'] .shortcut-section .section-heading { align-items: end; }
 :root[data-visual-preset='atelier'] .shortcut-section .eyebrow { color: var(--atelier-accent); font: 700 9px ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .2em; }
 :root[data-visual-preset='atelier'] .shortcut-section h3 { margin-top: 5px; font: 600 21px Georgia, 'Songti SC', 'Noto Serif SC', serif; }
-:root[data-visual-preset='atelier'] .shortcut-widget .shortcut-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px; counter-reset: atelier-shortcut; }
 :root[data-visual-preset='atelier'] .shortcut-card {
   counter-increment: atelier-shortcut; min-height: 62px; padding: 9px 12px; gap: 9px;
   border: 1px solid var(--border); border-radius: 4px; background: linear-gradient(145deg, rgba(255,255,255,.075), transparent), color-mix(in srgb, var(--surface-strong) 88%, transparent); box-shadow: none; color: var(--text);
@@ -1658,3 +1645,4 @@ body { position: relative; isolation: isolate; background: var(--bg); }
 :root[data-motion='off'][data-visual-preset='abyss'] .ambient-backdrop::after,
 :root[data-motion='off'][data-visual-preset='ember'] .ambient-backdrop::after,
 :root[data-motion='off'][data-visual-preset='moonlit'] .ambient-backdrop::after { animation:none; }
+

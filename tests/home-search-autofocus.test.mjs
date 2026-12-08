@@ -8,11 +8,15 @@ const [appShell, homePage, searchWidget] = await Promise.all([
   readFile(new URL('../src/modules/core/search/SearchWidget.vue', import.meta.url), 'utf8'),
 ])
 
-test('Home startup waits for account profile and wallpaper before announcing readiness', () => {
+test('Home startup waits only for appearance, never for the account-profile round trip', () => {
+  // 决策（2026-12-08，REBUILD-PLAN §5.1）：启动屏障只等外观（主题/壁纸），
+  // 不等 account-profile 请求——后者会把首屏拖到一次额外的网络往返之后。
+  // 焦点是否就绪不应取决于头像是否加载完成。
   assert.match(appShell, /latestAppearanceLoad = loadAppearance\(userId\)/)
-  assert.match(appShell, /accountProfileLoad = refreshAccountProfile\(\)/)
-  assert.match(appShell, /Promise\.allSettled\(\[latestAppearanceLoad, accountProfileLoad\]\)/)
+  assert.match(appShell, /await latestAppearanceLoad/)
   assert.match(appShell, /dataset\.appStartupReady = 'true'/)
+  assert.doesNotMatch(appShell, /accountProfileLoad/)
+  assert.doesNotMatch(appShell, /Promise\.allSettled\(\[latestAppearanceLoad, accountProfileLoad\]\)/)
 })
 
 test('Home startup re-arms its readiness barrier for each authenticated identity', () => {
@@ -29,7 +33,7 @@ test('App startup barrier resets on Home re-entry and authenticated identity cha
   assert.match(appShell, /appStartupUserId === userId/)
   assert.match(appShell, /appStartupUserId = userId/)
   assert.match(appShell, /root\.dataset\.appStartupReady = 'false'/)
-  assert.match(appShell, /Promise\.allSettled\(\[latestAppearanceLoad, accountProfileLoad\]\)/)
+  assert.doesNotMatch(appShell, /accountProfileLoad/)
 })
 
 test('Search waits for both startup barriers and never refocuses after user interaction', () => {

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { ArrowUpRight, Plus, Search } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
+import { resetPointerSurface, updatePointerSurface } from '../../../lib/pointer-surface'
 
 type BookmarkItem = {
   id: string
@@ -101,7 +102,10 @@ function getDomain(value: string) {
         target="_blank"
         rel="noopener noreferrer"
         @click="emit('visit', item.id)"
+        @pointermove="updatePointerSurface"
+        @pointerleave="resetPointerSurface"
       >
+        <span class="bookmark-launcher-pointer-aura" aria-hidden="true"></span>
         <span class="bookmark-launcher-icon">{{ item.icon || '↗' }}</span>
         <span class="bookmark-launcher-copy">
           <strong>{{ item.title }}</strong>

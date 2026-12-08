@@ -142,6 +142,26 @@
   overflow: hidden;
   transition: border-color .24s ease, box-shadow .24s ease, transform .24s ease;
 }
+/* 书签启动器卡片：与其他主表面共用同一套「局部指针光晕」契约。
+   光晕被裁剪在卡片自身的圆角内，不越过边界。 */
+.bookmark-launcher-card > :not(.bookmark-launcher-pointer-aura) { position: relative; z-index: 1; }
+.bookmark-launcher-pointer-aura {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(220px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(156, 164, 255, .16), rgba(89, 202, 215, .07) 44%, transparent 74%);
+  transition: opacity .28s ease;
+}
+.bookmark-launcher-card:hover .bookmark-launcher-pointer-aura,
+.bookmark-launcher-card:focus-visible .bookmark-launcher-pointer-aura { opacity: 1; }
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .bookmark-launcher-pointer-aura { display: none; }
+}
+
 .search-panel > :not(.search-pointer-aura) { position: relative; z-index: 1; }
 .search-pointer-aura {
   position: absolute;
@@ -193,29 +213,6 @@
 @keyframes shortcut-favorite-twinkle { from { transform: scale(.9) rotate(-8deg); } to { transform: scale(1.18) rotate(8deg); } }
 
 /* Private service tiles: their own local light and brand mark response. */
-.personal-service-card {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  transition: transform .28s var(--alaxee-interaction-spring), border-color .24s ease, box-shadow .26s ease;
-}
-.personal-service-card::before {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(190px circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(125, 178, 255, .17), transparent 74%);
-  transition: opacity .28s ease;
-}
-.personal-service-card > * { position: relative; z-index: 1; }
-.personal-service-card:hover::before { opacity: 1; }
-.personal-service-card:hover { transform: translateY(-2px) perspective(900px) rotateX(var(--pointer-tilt-x, 0deg)) rotateY(var(--pointer-tilt-y, 0deg)); }
-.personal-service-mark { transform-origin: 50% 55%; transition: transform .38s var(--alaxee-interaction-spring), filter .28s ease; }
-.personal-service-card:hover .personal-service-mark { transform: rotate(-8deg) scale(1.13); filter: drop-shadow(0 5px 7px rgba(128, 180, 255, .22)); }
-.personal-service-card:hover .personal-service-status { letter-spacing: .035em; }
 
 /* Workspace: the overview surface and each focus row respond as separate layers. */
 .workspace-teaser {
@@ -332,9 +329,6 @@
   .shortcut-card,
   .shortcut-card .shortcut-icon,
   .shortcut-card .shortcut-arrow,
-  .personal-service-card,
-  .personal-service-card::before,
-  .personal-service-mark,
   .workspace-teaser,
   .workspace-pointer-aura,
   .workspace-focus-item,
@@ -359,6 +353,6 @@
   .weather-pointer-aura,
   .search-pointer-aura,
   .workspace-pointer-aura,
-  .personal-service-card::before,
   .workspace-focus-item::before { display: none; }
 }
+

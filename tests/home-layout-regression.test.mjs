@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const [baseCss, layoutCss] = await Promise.all([
+const [baseCss, layoutCss, homeCss] = await Promise.all([
   readFile(new URL('../src/styles/main.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8'),
+  readFile(new URL('../src/styles/home-redesign.css', import.meta.url), 'utf8'),
 ])
 const css = `${baseCss}\n${layoutCss}`
 const hero = await readFile(new URL('../src/modules/core/hero/HeroWidget.vue', import.meta.url), 'utf8')
@@ -47,6 +48,8 @@ test('home and Workspace cards use a shared stretch alignment contract', () => {
   assert.match(finalCardRules, /\.workspace-grid\s*\{[^}]*align-items:\s*stretch/)
   assert.match(finalCardRules, /\.workspace-grid > \.content-card\s*\{[^}]*align-self:\s*stretch/)
   assert.match(finalCardRules, /\.workspace-overview > \.workspace-stat\s*\{[^}]*min-height:\s*112px/)
-  assert.match(finalCardRules, /\.bookmark-launcher-card\s*\{[\s\S]*?min-height:\s*72px/)
+  // `.bookmark-launcher-card` 的基础几何定义在 home-redesign.css（Home 专属层），
+  // 不在 layout-system.css 的「Consistent card geometry」段里，因此这里对两份样式一起断言。
+  assert.match(css + homeCss, /\.bookmark-launcher-card\s*\{[\s\S]*?min-height:\s*72px/)
   assert.match(finalCardRules, /\.bookmark-managed-item\s*\{[^}]*height:\s*136px/)
 })

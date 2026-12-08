@@ -25,6 +25,11 @@ function buildIdentityPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [vue(), buildIdentityPlugin()],
+  // 预览沙箱会把 dev server 代理到 *.e2b.app 域名下，需要在开发模式下放行。
+  // 生产构建（Cloudflare Pages）不受影响。
+  server: {
+    allowedHosts: ['.e2b.app', 'localhost'],
+  },
   build: {
     sourcemap: false,
     outDir: 'dist',

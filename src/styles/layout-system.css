@@ -358,175 +358,8 @@
   justify-self: stretch;
 }
 
-.home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-  height: auto;
-  min-height: 0;
-  padding: 11px 13px 12px;
-  gap: 9px;
-}
-
-.shortcut-widget .section-heading {
-  margin: 0;
-  min-height: 0;
-}
-
-.shortcut-widget .section-heading h3 {
-  font-size: 14px;
-}
-
-.personal-services-block {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.personal-services-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.personal-services-heading h3 {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 1.25;
-}
-
-.personal-services-heading p {
-  margin: 0;
-  color: var(--faint);
-  font-size: 10px;
-  line-height: 1.4;
-  text-align: right;
-}
-
-.personal-service-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.personal-service-card {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  min-height: 68px;
-  padding: 9px 11px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.012)), var(--surface);
-  transition: transform .18s ease, border-color .18s ease, background .18s ease;
-}
-
-.personal-service-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(154, 180, 255, .34);
-  background-color: var(--surface-strong);
-}
-
-.personal-service-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--accent-soft);
-  color: var(--text);
-  font: 750 10px/1 Inter, system-ui, sans-serif;
-  letter-spacing: -.03em;
-}
-
-.personal-service-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.personal-service-copy strong {
-  overflow: hidden;
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.personal-service-copy small {
-  overflow: hidden;
-  color: var(--faint);
-  font-size: 10px;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.personal-service-status {
-  align-self: center;
-  justify-self: end;
-  padding: 4px 7px;
-  border: 1px solid var(--border);
-  border-radius: 99px;
-  color: var(--muted);
-  font-size: 9px;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.personal-service-status.status-pending {
-  border-color: rgba(229, 178, 104, .28);
-  color: #e6bf83;
-  background: rgba(229, 178, 104, .07);
-}
-
-.personal-service-status.status-reserved {
-  background: rgba(142, 160, 191, .08);
-}
-
-.personal-service-status.status-external {
-  border-color: rgba(104, 195, 170, .24);
-  color: #8ccfb8;
-  background: rgba(104, 195, 170, .07);
-}
-
-.shortcut-widget .shortcut-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 260px));
-  justify-content: space-between;
-  gap: 7px;
-}
-
-.shortcut-widget .shortcut-card {
-  min-height: 50px;
-  height: auto;
-  padding: 7px 9px;
-  gap: 7px;
-}
-
-.shortcut-widget .shortcut-icon {
-  width: 28px;
-  height: 28px;
-  flex-basis: 28px;
-}
-
-.shortcut-widget .shortcut-title {
-  font-size: 11px;
-}
-
 @media (min-width: 900px) {
   /* Five desktop shortcuts share one row instead of leaving an orphan card. */
-  .shortcut-widget .shortcut-grid:has(> .shortcut-card:nth-child(5):last-child) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .shortcut-widget .shortcut-grid:has(> .shortcut-card:nth-child(6):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 .home-layout-grid > .home-widget.widget-workspace {
   width: 100%;
@@ -802,12 +635,6 @@
   .home-layout-grid > .home-widget.widget-bookmarks,
   .home-layout-grid > .home-widget.widget-workspace {
     max-width: none;
-  }
-}
-
-@media (min-width: 1500px) {
-  .shortcut-widget .shortcut-grid {
-    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   }
 }
 
@@ -1095,12 +922,6 @@
 :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-search .search-panel {
   height: 54px; min-height: 54px;
 }
-:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-  min-height: 0; padding: 12px 14px; gap: 9px;
-}
-:root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget .shortcut-card {
-  min-height: 68px; padding: 10px 13px;
-}
 :root[data-visual-preset='atelier'] .shortcut-card::before {
   position: static; inset: auto; transform: none; width: 20px; height: auto;
   flex: 0 0 20px; background: none; opacity: 1; animation: none;
@@ -1134,9 +955,6 @@
     min-height: 144px; padding: 15px 14px;
   }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather .weather-main strong { font-size: 42px; }
-  :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-    min-height: 0; padding: 16px 13px;
-  }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
     min-height: 0; padding: 11px 13px;
   }
@@ -1308,11 +1126,6 @@
 :root[data-visual-preset='observatory'] .shortcut-section h3 {
   font-size: 16px;
   letter-spacing: -.025em;
-}
-:root[data-visual-preset='observatory'] .shortcut-widget .shortcut-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 260px));
-  justify-content: space-between;
-  gap: 8px;
 }
 :root[data-visual-preset='observatory'] .shortcut-card {
   min-height: 60px;
@@ -1508,11 +1321,6 @@
 :root[data-visual-preset='atelier'] .shortcut-section h3 {
   font: 600 23px Georgia, 'Songti SC', 'Noto Serif SC', serif;
 }
-:root[data-visual-preset='atelier'] .shortcut-widget .shortcut-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 260px));
-  justify-content: space-between;
-  gap: 0 14px;
-}
 :root[data-visual-preset='atelier'] .shortcut-card {
   min-height: 50px;
   padding: 7px 4px;
@@ -1625,9 +1433,6 @@
   :root[data-visual-preset='observatory'] .shortcut-section {
     padding: 14px 12px;
   }
-  :root[data-visual-preset='observatory'] .shortcut-widget .shortcut-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero,
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-weather,
   :root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero > .widget-host,
@@ -1648,9 +1453,6 @@
     min-height: 58px;
     height: 58px;
     padding-inline: 12px;
-  }
-  :root[data-visual-preset='atelier'] .shortcut-widget .shortcut-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   :root[data-visual-preset='atelier'] .workspace-teaser {
     min-height: 0;
@@ -1693,9 +1495,6 @@
 }
 :root[data-visual-preset='atelier'][data-theme='light'] .atelier-columns {
   stroke: rgba(88, 112, 164, .20);
-}
-:root[data-visual-preset='observatory'] .shortcut-widget .shortcut-grid {
-  counter-reset: signal-node;
 }
 :root[data-visual-preset='observatory'] .shortcut-card {
   counter-increment: signal-node;
@@ -2181,65 +1980,6 @@
 
 
 /* Personal-service cards keep their grid balanced as the viewport narrows. */
-@media (max-width: 900px) {
-  .personal-service-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 420px) {
-  .personal-services-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .personal-services-heading p {
-    text-align: left;
-  }
-  .personal-service-card {
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: 7px;
-    min-height: 76px;
-    padding: 8px;
-  }
-  .personal-service-mark {
-    width: 28px;
-    height: 28px;
-  }
-  .personal-service-status {
-    grid-column: 2;
-    justify-self: start;
-    align-self: start;
-    margin-top: -2px;
-  }
-}
-@media (max-width: 340px) {
-  .personal-service-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .personal-service-card {
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    min-height: 62px;
-    padding: 8px 10px;
-  }
-  .personal-service-mark {
-    width: 32px;
-    height: 32px;
-  }
-  .personal-service-status {
-    grid-column: auto;
-    justify-self: end;
-    align-self: center;
-    margin-top: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .personal-service-card {
-    transition: none;
-  }
-  .personal-service-card:hover {
-    transform: none;
-  }
-}
 
 /* Consistent card geometry: sibling modules and repeated tiles share one rhythm. */
 .home-layout-grid {
@@ -2296,18 +2036,6 @@
   padding-top: 4px;
 }
 
-.shortcut-widget .shortcut-card {
-  height: 64px;
-  min-height: 64px;
-  box-sizing: border-box;
-}
-
-.personal-service-card {
-  height: 72px;
-  min-height: 72px;
-  box-sizing: border-box;
-}
-
 /* Bookmark manager tiles use a stable three-row layout; long labels are truncated. */
 .bookmark-managed-item {
   height: 136px;
@@ -2333,20 +2061,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@media (max-width: 420px) {
-  .personal-service-card {
-    height: 82px;
-    min-height: 82px;
-  }
-}
-
-@media (max-width: 340px) {
-  .personal-service-card {
-    height: 68px;
-    min-height: 68px;
-  }
 }
 
 /* Desktop dashboard pairing: stretch Workspace beside the bookmark group. */
@@ -2396,26 +2110,6 @@
     min-height: 46px;
   }
 
-  .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-    padding-block: 8px 9px;
-    gap: 7px;
-  }
-
-  .personal-services-block {
-    gap: 6px;
-    padding-bottom: 8px;
-  }
-
-  .personal-service-card {
-    height: auto;
-    min-height: 62px;
-  }
-
-  .shortcut-widget .shortcut-card {
-    height: auto;
-    min-height: 54px;
-  }
-
   .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
     padding-block: 9px;
   }
@@ -2426,37 +2120,26 @@
   }
 }
 
-/* Home is a fixed first-screen surface on desktop.
-   Other routes keep the document's normal content-driven scrolling. */
+/* Home prefers the first screen on desktop, but never clips content.
+   决策（2026-12-08，REBUILD-PLAN §5.2）：内容少时由 min-height:100dvh 撑满一屏，
+   视觉上与「一屏」一致；内容多或视口矮时退回正常的文档流滚动。
+   此前这里是 height:100dvh + overflow:hidden，在 1440x900 下会裁掉 72px 且无法滚动。 */
 @media (min-width: 901px) {
-  .app-shell.app-shell-home {
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
+  #app .app-shell.app-shell-home {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
   }
 
-  .app-shell.app-shell-home > .main-content {
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .app-shell.app-shell-home > .main-content > .home-view {
+  #app .app-shell.app-shell-home > .main-content {
     flex: 1 1 auto;
     min-height: 0;
+    overflow: visible;
   }
 
-  .app-shell.app-shell-home .shortcut-widget .shortcut-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .app-shell.app-shell-home .shortcut-widget .shortcut-grid:has(> .shortcut-card:nth-child(5):last-child) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .app-shell.app-shell-home .shortcut-widget .shortcut-grid:has(> .shortcut-card:nth-child(6):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  #app .app-shell.app-shell-home > .main-content > .home-view {
+    flex: 1 1 auto;
+    min-height: 0;
   }
 }
 
@@ -2493,42 +2176,6 @@
   .app-shell.app-shell-home .home-layout-grid > .home-widget.widget-search .search-panel {
     height: 42px;
     min-height: 42px;
-  }
-
-  .app-shell.app-shell-home .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-    padding-block: 7px 8px;
-    gap: 6px;
-  }
-
-  .app-shell.app-shell-home .personal-services-block {
-    gap: 5px;
-    padding-bottom: 6px;
-  }
-
-  .app-shell.app-shell-home .personal-service-grid {
-    gap: 6px;
-  }
-
-  .app-shell.app-shell-home .personal-service-card {
-    height: auto;
-    min-height: 54px;
-    padding-block: 6px;
-  }
-
-  .app-shell.app-shell-home .shortcut-widget .shortcut-grid {
-    gap: 6px;
-  }
-
-  .app-shell.app-shell-home .shortcut-widget .shortcut-card {
-    height: auto;
-    min-height: 44px;
-    padding-block: 6px;
-  }
-
-  .app-shell.app-shell-home .shortcut-widget .shortcut-icon {
-    width: 25px;
-    height: 25px;
-    flex-basis: 25px;
   }
 
   .app-shell.app-shell-home .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
@@ -2595,53 +2242,6 @@
   .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-search .search-panel {
     height: 38px;
     min-height: 38px;
-  }
-
-  .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-    padding: 7px 9px 8px;
-    gap: 6px;
-  }
-
-  .home-view.home-fit-compact .shortcut-widget .section-heading h3,
-  .home-view.home-fit-compact .personal-services-heading h3 {
-    font-size: 12px;
-  }
-
-  .home-view.home-fit-compact .personal-services-block {
-    gap: 4px;
-    padding-bottom: 5px;
-  }
-
-  .home-view.home-fit-compact .personal-service-grid {
-    gap: 5px;
-  }
-
-  .home-view.home-fit-compact .personal-service-card {
-    min-height: 44px;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 5px 7px;
-  }
-
-  .home-view.home-fit-compact .personal-service-mark {
-    width: 24px;
-    height: 24px;
-  }
-
-  .home-view.home-fit-compact .shortcut-widget .shortcut-grid {
-    gap: 5px;
-  }
-
-  .home-view.home-fit-compact .shortcut-widget .shortcut-card {
-    min-height: 36px;
-    padding: 4px 7px;
-    gap: 5px;
-  }
-
-  .home-view.home-fit-compact .shortcut-widget .shortcut-icon {
-    width: 24px;
-    height: 24px;
-    flex-basis: 24px;
   }
 
   .home-view.home-fit-compact .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
@@ -2716,52 +2316,6 @@
     min-height: 34px;
   }
 
-  .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-bookmarks .shortcut-widget {
-    padding: 5px 7px 6px;
-    gap: 4px;
-  }
-
-  .home-view.home-fit-dense .personal-services-block {
-    gap: 3px;
-    padding-bottom: 3px;
-  }
-
-  .home-view.home-fit-dense .personal-service-grid,
-  .home-view.home-fit-dense .shortcut-widget .shortcut-grid {
-    gap: 4px;
-  }
-
-  .home-view.home-fit-dense .personal-service-card {
-    min-height: 36px;
-    grid-template-columns: 20px minmax(0, 1fr) auto;
-    gap: 4px;
-    padding: 4px 6px;
-  }
-
-  .home-view.home-fit-dense .personal-service-mark {
-    width: 20px;
-    height: 20px;
-    border-radius: 7px;
-  }
-
-  .home-view.home-fit-dense .personal-service-status {
-    padding: 3px 5px;
-    font-size: 8px;
-  }
-
-  .home-view.home-fit-dense .shortcut-widget .shortcut-card {
-    min-height: 30px;
-    padding: 3px 6px;
-    gap: 4px;
-  }
-
-  .home-view.home-fit-dense .shortcut-widget .shortcut-icon {
-    width: 20px;
-    height: 20px;
-    flex-basis: 20px;
-    border-radius: 7px;
-  }
-
   .home-view.home-fit-dense .home-layout-grid > .home-widget.widget-workspace .workspace-teaser {
     min-height: 56px;
     padding: 5px 8px;
@@ -2780,3 +2334,4 @@
     margin-bottom: 2px;
   }
 }
+

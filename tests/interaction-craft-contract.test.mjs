@@ -46,7 +46,7 @@ test('all local pointer lights remain layered inside their own surface', () => {
     '.weather-pointer-aura',
     '.search-pointer-aura',
     '.workspace-pointer-aura',
-    '.personal-service-card::before',
+    '.bookmark-launcher-pointer-aura',
     '.workspace-focus-item::before',
   ]) assert.ok(css.includes(selector), `missing local surface layer: ${selector}`)
 })

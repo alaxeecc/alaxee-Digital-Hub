@@ -61,7 +61,9 @@ test('initial Workspace add actions do not wait for secondary collection reads',
   assert.match(mount, /const initialLoad = loadWorkspace\(\)/)
   assert.match(mount, /if \(action === 'open-todo' \|\| action === 'open-note'\)/)
   assert.match(mount, /void initialLoad\.then\(\(\) => handleRouteAction\(\)\)/)
-  assert.match(mount, /else if \(action\) \{\s*void handleRouteAction\(\)/)
+  // 源码里 `else if (action) {` 之后换行再调用，需用 [\s\S] 跨行匹配。
+  // `else if (action) {` 与调用之间隔着一行注释，因此用 [\s\S]*? 跨过注释。
+  assert.match(mount, /else if \(action\) \{[\s\S]*?void handleRouteAction\(\)/)
   assert.doesNotMatch(mount, /await loadWorkspace\(\)/)
 })
 

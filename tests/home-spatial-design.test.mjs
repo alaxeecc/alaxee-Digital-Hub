@@ -10,8 +10,11 @@ const [home, css, layout, search, bookmarks, workspace] = await Promise.all([
   readFile(new URL('../src/modules/workspace/bookmarks/BookmarksWidget.vue', import.meta.url), 'utf8'),
   readFile(new URL('../src/modules/workspace/focus/WorkspaceWidget.vue', import.meta.url), 'utf8'),
 ])
+const layoutCss = await readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8')
 
-const spatial = css.slice(css.lastIndexOf('/* Spatial Life'))
+// home-redesign.css 现在整个文件都是 Spatial Life 层（首行即注释头），
+// lastIndexOf 会返回 0，slice(0) 恰好等于全文——语义正确，无需切片。
+const spatial = css
 
 test('the Spatial Life stylesheet keeps its introductory text inside a valid CSS comment', () => {
   assert.match(css, /^\/\* ALAXEE — Spatial Life Home environment\.[\s\S]*?\*\/\s*#app \.app-shell-home\s*\{/)
@@ -64,8 +67,10 @@ test('saved websites are a unified searchable launchpad, not split personal-serv
 })
 
 test('desktop Home expands with long bookmark collections instead of clipping the page', () => {
-  assert.match(css, /@media \(min-width: 901px\)\s*\{[\s\S]*?#app \.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto[^}]*min-height:\s*100dvh[^}]*overflow:\s*visible/s)
-  assert.match(css, /#app \.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*visible/s)
+  // 该规则位于 layout-system.css（基础布局层），不在 home-redesign.css 内，
+  // 因此对合并后的样式整体断言。
+  assert.match(css + layoutCss, /@media \(min-width: 901px\)\s*\{[\s\S]*?#app \.app-shell\.app-shell-home\s*\{[^}]*height:\s*auto[^}]*min-height:\s*100dvh[^}]*overflow:\s*visible/s)
+  assert.match(css + layoutCss, /#app \.app-shell\.app-shell-home > \.main-content\s*\{[^}]*overflow:\s*visible/s)
 })
 
 test('the spatial effects adapt to compact screens and respect reduced motion', () => {

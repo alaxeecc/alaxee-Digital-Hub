@@ -28,7 +28,7 @@ test('late private collection responses cannot overwrite a newer account or refr
 
 test('each Home collection has an independent loading placeholder', () => {
   assert.match(bookmarks, /isLoading\?: boolean/)
-  assert.match(bookmarks, /shortcut-card-skeleton/)
+  assert.match(bookmarks, /bookmark-launcher-skeleton/)
   assert.match(workspace, /isTodosLoading\?: boolean/)
   assert.match(workspace, /isNotesLoading\?: boolean/)
   assert.match(workspace, /workspace-focus-skeleton-item/)

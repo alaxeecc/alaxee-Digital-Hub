@@ -63,7 +63,8 @@
   isolation: isolate;
   width: 100%;
   max-width: none;
-  min-height: min(810px, calc(100vh - 120px));
+  /* 不再强制 810px：交给父级 flex 撑满，内容更多时自然增高。 */
+  min-height: 0;
   padding: clamp(28px, 4.5vh, 54px) 0 28px;
   gap: clamp(20px, 3.4vh, 34px);
   overflow: visible;
@@ -604,131 +605,6 @@
 }
 
 /* Bookmarks become a constellation of launch points. Only the icons carry shape. */
-#app .app-shell-home .shortcut-widget {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 15px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-#app .app-shell-home .shortcut-widget:has(.personal-services-block) {
-  grid-template-columns: minmax(190px, .76fr) minmax(0, 1.24fr);
-  grid-template-rows: auto auto auto;
-  column-gap: clamp(20px, 2.4vw, 34px);
-  align-content: start;
-}
-
-#app .app-shell-home .personal-services-block {
-  grid-column: 1;
-  grid-row: 1 / span 3;
-  min-width: 0;
-  padding: 3px clamp(14px, 2vw, 25px) 0 0;
-  border: 0;
-  border-right: 1px solid var(--space-line);
-}
-
-#app .app-shell-home .personal-services-heading,
-#app .app-shell-home .personal-services-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 9px;
-}
-
-#app .app-shell-home .personal-services-heading h3,
-#app .app-shell-home .shortcut-widget .section-heading h3 {
-  margin: 6px 0 0;
-  color: var(--text);
-  font-size: 19px;
-  font-weight: 680;
-  letter-spacing: -.045em;
-}
-
-#app .app-shell-home .personal-services-actions p {
-  margin: 0;
-  color: var(--faint);
-  font-size: 10px;
-}
-
-#app .app-shell-home .personal-services-more,
-#app .app-shell-home .shortcut-widget .subtle-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--accent);
-  font-size: 11px;
-}
-
-#app .app-shell-home .personal-service-grid {
-  display: grid;
-  gap: 4px;
-  margin-top: 13px;
-}
-
-#app .app-shell-home .personal-service-card {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 5px 4px;
-  border: 0;
-  border-bottom: 1px solid var(--space-line-soft);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transition: background .2s ease, transform .2s ease;
-}
-
-#app .app-shell-home .personal-service-card:hover {
-  transform: translateX(3px);
-  border-color: var(--space-line-soft);
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
-  box-shadow: none;
-}
-
-#app .app-shell-home .personal-service-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface-strong));
-}
-
-#app .app-shell-home .personal-service-copy strong { font-size: 11px; }
-#app .app-shell-home .personal-service-copy small { font-size: 9px; }
-#app .app-shell-home .personal-service-status { font-size: 9px; }
-
-#app .app-shell-home .shortcut-widget .section-heading {
-  grid-column: 1 / -1;
-  align-items: end;
-  margin-bottom: 1px;
-}
-
-#app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading,
-#app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid,
-#app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-footnote,
-#app .app-shell-home .shortcut-widget:has(.personal-services-block) .empty-state {
-  grid-column: 2;
-}
-
-#app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading { grid-row: 1; }
-#app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid { grid-row: 2; }
-
-#app .app-shell-home .shortcut-widget .section-heading .eyebrow,
-#app .app-shell-home .personal-services-heading .eyebrow {
-  color: var(--faint);
-  font-size: 9px;
-  letter-spacing: .13em;
-}
 
 #app .app-shell-home .shortcut-grid {
   display: grid;
@@ -1087,9 +963,6 @@
   #app .app-shell-home .weather-current-row { grid-column: 1 / -1; }
   #app .app-shell-home .weather-city,
   #app .app-shell-home .weather-details { grid-column: 1 / -1; }
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) {
-    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-  }
 }
 
 @media (max-width: 600px) {
@@ -1200,31 +1073,6 @@
     height: 42px;
     flex-basis: 42px;
   }
-
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-
-  #app .app-shell-home .personal-services-block {
-    order: 1;
-    padding: 0 0 15px;
-    border-right: 0;
-    border-bottom: 1px solid var(--space-line);
-  }
-
-  #app .app-shell-home .shortcut-widget .section-heading,
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading,
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid,
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-footnote,
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .empty-state {
-    grid-column: 1;
-  }
-
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .section-heading { order: 2; }
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-grid { order: 3; }
-  #app .app-shell-home .shortcut-widget:has(.personal-services-block) .shortcut-footnote { order: 4; }
   #app .app-shell-home .shortcut-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 4px; }
   #app .app-shell-home .shortcut-card { min-height: 92px; gap: 7px; }
   #app .app-shell-home .shortcut-card::before,
@@ -1625,3 +1473,4 @@
   #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-copy small { font-size: 8px; }
   #app .app-shell-home .home-view.home-fit-dense .bookmark-launcher-footer { gap: 4px 8px; padding-top: 4px; font-size: 8px; }
 }
+

@@ -79,10 +79,15 @@ test('Hero and Weather share one compact row before and after weather data loads
 })
 
 test('content-heavy controls stay compact until the user opens or expands them', () => {
-  assert.ok(css.includes('.shortcut-widget .shortcut-card'))
-  assert.ok(css.includes('height: 64px'))
-  assert.ok(css.includes('.search-panel'))
-  assert.ok(css.includes('height: 52px'))
+  // `.shortcut-widget`（旧快捷入口组件）已随 Spatial Life 重构删除，
+  // 书签预览现在由 `.bookmark-launcher-card` 承担，几何定义在 home-redesign.css。
+  const homeCss = readFileSync(new URL('../src/styles/home-redesign.css', import.meta.url), 'utf8')
   assert.ok(css.includes('grid-auto-rows: min-content'))
+  assert.ok(css.includes('.search-panel'))
+  assert.ok(homeCss.includes('.bookmark-launcher-card'))
+  assert.match(homeCss, /\.bookmark-launcher-card\s*\{[^}]*min-height:\s*72px/)
+  // 紧凑/密集两档必须继续压缩书签卡片，而不是让页面无限增高
+  assert.match(homeCss, /\.home-fit-compact \.bookmark-launcher-card\s*\{[^}]*min-height:\s*54px/)
+  assert.match(homeCss, /\.home-fit-dense \.bookmark-launcher-card\s*\{[^}]*min-height:\s*46px/)
 })
 
