@@ -642,7 +642,8 @@ body::before {
 }
 .account-trigger:hover, .account-trigger[aria-expanded='true'] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 400%, transparent); }
 .account-avatar-image, .account-avatar-fallback { width: 31px; height: 31px; flex: 0 0 31px; border-radius: 10px; object-fit: cover; }
-.account-avatar-fallback { display: grid; place-items: center; color: #fff; background: linear-gradient(145deg, #9d8cff, #5caec9); }
+/* 旧方向的紫→青渐变（阶段 2 第 5 处残留），改为品牌玫瑰渐变 */
+.account-avatar-fallback { display: grid; place-items: center; color: var(--ax-on-accent, #fff); background: var(--ax-grad-cta, linear-gradient(135deg, #CC5690, #E27A9F 55%, #F29A8A)); }
 .account-trigger-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
 .account-trigger-copy strong { overflow: hidden; max-width: 128px; color: var(--text); font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .account-trigger-copy small { overflow: hidden; max-width: 128px; color: var(--faint); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }

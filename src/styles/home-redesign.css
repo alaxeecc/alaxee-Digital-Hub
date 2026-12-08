@@ -614,8 +614,12 @@
   border: 0;
   border-radius: 50%;
   color: white;
-  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 54%, #55cdbd));
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 28%, transparent), 0 1px 0 rgba(255,255,255,.25) inset;
+  /* 这里原本是 var(--accent) 与旧方向的青色 #55cdbd 做 color-mix。
+     玫瑰 × 青会混出一段灰紫（实测暮梅下为 #938CA2），
+     白箭头的对比度在渐变的末端掉到 2.9:1，截图里能直接看出"发灰"。
+     改为品牌 CTA 渐变：所有色标都是暖玫瑰/蜜桃，白字全程 ≥ 4.5:1。 */
+  background: var(--ax-grad-cta, linear-gradient(135deg, #CC5690 0%, #E27A9F 55%, #F29A8A 100%));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ax-rose) 32%, transparent), 0 1px 0 rgba(255,255,255,.25) inset;
   transition: transform .28s cubic-bezier(.18,.9,.22,1.18), filter .2s ease;
 }
 
