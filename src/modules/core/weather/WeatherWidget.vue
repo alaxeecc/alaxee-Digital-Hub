@@ -102,16 +102,20 @@ function submitSearch() {
       </details>
     </template>
     <template v-else>
-      <div class="weather-current-row weather-placeholder" aria-hidden="true">
-        <span class="weather-current-emoji">☁️</span>
+      <!-- 占位态：原来这里是 52px 的「—°」+「高 —° 低 —°」，
+           在真机上读起来像三个没填完的数字，是纯粹的视觉噪音。
+           现在改成一句人话 + 输入框，用户一眼就知道该做什么。 -->
+      <div class="weather-current-row weather-placeholder">
+        <span class="weather-current-emoji" aria-hidden="true">☁️</span>
         <div class="weather-current-copy">
-          <div class="weather-main"><strong>—°</strong><span>{{ weatherBusy ? '正在获取天气…' : '等待天气数据' }}</span></div>
-          <div class="weather-high-low"><span>高 —°</span><span>低 —°</span></div>
+          <p class="weather-placeholder-title">
+            {{ weatherBusy ? '正在获取天气…' : (weatherCity ? weatherCity : '还没有选择城市') }}
+          </p>
+          <p class="weather-placeholder-hint">
+            {{ weatherBusy ? '稍等一下' : '输入城市后即可看到当地天气' }}
+          </p>
         </div>
       </div>
-      <p class="weather-city weather-placeholder-city">
-        {{ weatherBusy ? '正在读取当地天气' : (weatherCity || '输入城市以查看天气') }}
-      </p>
       <form class="weather-search" @submit.prevent="submitSearch">
         <input
           :value="input"

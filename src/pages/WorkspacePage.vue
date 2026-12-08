@@ -607,7 +607,7 @@ watch(() => route.query.action, () => { void handleRouteAction() })
     <p v-if="success" class="form-success workspace-feedback">{{ success }}</p>
     <div class="workspace-grid workspace-content-grid">
       <section class="content-card glass-panel bookmarks-panel workspace-surface workspace-library" aria-labelledby="workspace-bookmarks-title">
-        <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">YOUR SITES</span><h2 id="workspace-bookmarks-title">我的常用网站</h2><p class="small-muted">保存每天使用的网站，按分类整理，也可以导入浏览器书签。</p></div><span class="count-pill">{{ bookmarks.length }} 个网站 · {{ favoriteBookmarks.length }} 个星标</span></div>
+        <div class="card-heading bookmark-manager-heading"><div><span class="eyebrow">常用网站</span><h2 id="workspace-bookmarks-title">我的常用网站</h2><p class="small-muted">保存每天使用的网站，按分类整理，也可以导入浏览器书签。</p></div><span class="count-pill">{{ bookmarks.length }} 个网站 · {{ favoriteBookmarks.length }} 个星标</span></div>
         <div class="bookmark-toolbar">
           <label class="bookmark-search"><Search :size="15" /><input v-model="bookmarkSearch" placeholder="搜索名称、网址或分类…" aria-label="搜索快捷入口" /></label>
           <div class="bookmark-toolbar-actions"><BookmarkJsonImport :existing-bookmarks="bookmarks" @imported="loadWorkspace" /><button class="primary-button compact" type="button" @click="openAddBookmark"><Plus :size="15" /> 添加网站</button></div>

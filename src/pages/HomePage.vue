@@ -711,8 +711,10 @@ onUnmounted(() => {
       <span class="home-scene__spark home-scene__spark--one"></span>
       <span class="home-scene__spark home-scene__spark--two"></span>
     </div>
-    <div class="home-toolbar">
-      <div class="home-context"><span class="pulse-dot"></span><span>你的个人数字环境</span></div>
+    <!-- 原来左侧还有一句「你的个人数字环境」，但 hero 已经写了「你的数字空间」，
+         同一屏里把同一句话说了两遍，且那行只有 12px，视觉上只是漂浮的噪音。
+         删掉左侧文案，工具行只保留右侧真正可点的「自定义空间」。 -->
+    <div class="home-toolbar home-toolbar--actions-only">
       <button class="customize-button" type="button" @click="openLayoutEditor"><SlidersHorizontal :size="15" /> 自定义空间</button>
     </div>
 

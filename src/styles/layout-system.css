@@ -679,17 +679,20 @@
     min-height: 0;
     margin-top: 9px;
     padding: 7px 9px;
-    flex-wrap: wrap;
-    gap: 8px;
+    /* 原来允许换行，「开始」导航被挤到第二行并铺满整宽，
+       顶栏从 62px 涨到 99px，手机上白占一整行。改单行并压紧间距。 */
+    flex-wrap: nowrap;
+    gap: 6px;
   }
 
   .top-nav {
-    order: 3;
-    width: 100%;
-    justify-content: flex-start;
-    overflow-x: auto;
-    border-top: 1px solid var(--border);
-    padding: 7px 1px 0;
+    order: 2;
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: center;
+    overflow-x: visible;
+    border-top: 0;
+    padding: 0;
   }
 
   .account-area {

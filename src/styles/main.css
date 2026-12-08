@@ -166,9 +166,12 @@ button { color: inherit; }
 .not-found p { font-size: 12px; margin-bottom: 20px; }
 @media (max-width: 760px) {
   .topbar,.main-content,.footer,.setup-banner { width: min(100% - 30px, 560px); }
-  .topbar { margin-top: 13px; flex-wrap: wrap; }
+  .topbar { margin-top: 13px; flex-wrap: nowrap; gap: 10px; }
   .brand-lockup,.account-area { min-width: 0; }
-  .top-nav { order: 3; width: 100%; justify-content: center; border-top: 1px solid var(--border); padding-top: 8px; }
+  /* 手机上顶栏原来允许换行，「开始」导航被挤到第二行并铺满整宽，
+     顶栏从 62px 涨到 99px。改为单行：品牌 + 导航 + 账户并排，
+     导航只留图标级宽度，避免撑破 390px。 */
+  .top-nav { order: 2; width: auto; flex: 0 0 auto; justify-content: center; border-top: 0; padding-top: 0; }
   .account-area { margin-left: auto; }
   .user-chip { max-width: 115px; }
   .home-view { padding-top: 32px; gap: 21px; }
@@ -516,10 +519,18 @@ button { color: inherit; }
   --surface: var(--ax-surface);
   --surface-strong: var(--ax-surface-2);
 
-  /* 文字 */
+  /* 文字
+     可访问性：kit 的 --ax-muted (#85707B) 在晨粉底 #FAF6F4 上只有 4.25:1，
+     --ax-faint (#B8A6AF) 只有 2.15:1，都低于 WCAG AA 对正文的 4.5:1。
+     首页大量 9–12px 小字用的正是这两个色，读起来极其吃力。
+     这里把它们向当前主题的墨色混合 12% / 30%：
+       · xi     muted 4.25→4.92，faint 2.15→3.43
+       · dusk   深色底下混向浅墨反而更亮，对比度同步提升
+     color-mix 跟随主题自动变向，不需要为四套预设各写一遍。
+     kit 自身的 --ax-muted 不变，组件内部仍有原来的层次。 */
   --text: var(--ax-ink);
-  --muted: var(--ax-muted);
-  --faint: var(--ax-faint);
+  --muted: color-mix(in srgb, var(--ax-muted) 88%, var(--ax-ink));
+  --faint: color-mix(in srgb, var(--ax-faint) 70%, var(--ax-ink));
 
   /* 描边与阴影 */
   --border: var(--ax-line);
@@ -1151,7 +1162,7 @@ body { position: relative; isolation: isolate; background: var(--bg); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 @media (max-width: 760px) {
-  .topbar { width: calc(100% - 24px); margin-top: 10px; padding: 7px 9px; border-radius: 15px; flex-wrap: wrap; }
+  .topbar { width: calc(100% - 24px); margin-top: 10px; padding: 7px 9px; border-radius: 15px; flex-wrap: nowrap; }
   .visual-preset-grid { grid-template-columns: 1fr 1fr; }
   .visual-studio { padding: 12px; }
   .visual-preset-card { gap: 7px; padding: 7px; }

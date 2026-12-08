@@ -56,7 +56,7 @@ function getDomain(value: string) {
   <section id="home-bookmarks" class="bookmark-launcher" aria-labelledby="bookmark-launcher-title">
     <header class="bookmark-launcher-heading">
       <div class="bookmark-launcher-intro">
-        <span class="eyebrow">YOUR SITES</span>
+        <span class="eyebrow">常用网站</span>
         <h3 id="bookmark-launcher-title">常用网站</h3>
         <p>把常用网站放在这里，收藏、分组，随时一键直达。</p>
       </div>
