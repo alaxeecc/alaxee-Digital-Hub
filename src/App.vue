@@ -3,8 +3,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch, typ
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown, Home, LayoutDashboard, LogIn, LogOut, Search, Settings, UserRound } from '@lucide/vue'
 import AlaxeeLogo from './components/AlaxeeLogo.vue'
-import ObservatoryArtwork from './components/ObservatoryArtwork.vue'
-import AtelierArtwork from './components/AtelierArtwork.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
 import { applyAccent, applyTheme, applyVisualPreferences, fromStoredTheme, preloadWallpaperImage, type ThemePreference } from './lib/theme'
@@ -346,7 +344,9 @@ async function handleSignOut() {
 </script>
 
 <template>
-  <div class="ambient-backdrop" aria-hidden="true"><ObservatoryArtwork /><AtelierArtwork /></div>
+  <!-- 原先这里还挂了两个旧预设艺术层组件，它们的样式早已只剩
+       `display: none`，属于纯死代码，阶段 2 已一并删除。 -->
+  <div class="ambient-backdrop" aria-hidden="true"></div>
   <div class="app-shell" :class="{ 'app-shell-home': route.path === '/' }">
     <header v-if="showNav" class="topbar">
       <RouterLink to="/" class="brand-lockup">

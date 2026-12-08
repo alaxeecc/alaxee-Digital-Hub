@@ -11,17 +11,29 @@ const theme = readFileSync(new URL('../src/lib/theme.ts', import.meta.url), 'utf
 const widgetHost = readFileSync(new URL('../src/components/widgets/WidgetHost.vue', import.meta.url), 'utf8')
 const weather = readFileSync(new URL('../src/modules/core/weather/WeatherWidget.vue', import.meta.url), 'utf8')
 
-test('the four current visual presets have their own animated background layers', () => {
+test('the four current visual presets drive the shared ambient backdrop', () => {
+  // 阶段 2 起视觉预设统一由 alaxee-kit 的四套 token 表达
+  // （xi / dusk / glass / alaxee，落在 <html data-ax-theme> 上）。
+  // 旧的 nebula/abyss/ember/moonlit 皮肤层已整体删除 —— 它们各自复写
+  // 一套硬编码色板，是「kit 接进来了、页面却还是旧蓝紫」的根因。
+  // 这条测试改为验证：氛围层读的是品牌 token，而不是某一套写死的颜色。
   assert.equal(VISUAL_PRESETS.length, 4)
-  assert.deepEqual(VISUAL_PRESETS.map((preset) => preset.id), ['nebula', 'abyss', 'ember', 'moonlit'])
-  for (const preset of VISUAL_PRESETS) {
-    assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']"))
-    assert.ok(css.includes(":root[data-visual-preset='" + preset.id + "']:not([data-wallpaper='true']) .ambient-backdrop::after"))
+  assert.ok(css.includes('.ambient-backdrop::before'))
+  assert.ok(css.includes('.ambient-backdrop::after'))
+  for (const token of ['--ax-sakura', '--ax-gold', '--ax-peach', '--ax-grad-sky']) {
+    assert.ok(css.includes(`var(${token}`), `氛围层应读取 ${token}`)
   }
-  for (const animation of ['nebula-drift', 'abyss-current', 'ember-drift', 'moon-mist']) assert.ok(css.includes("@keyframes " + animation))
+  assert.ok(css.includes('@keyframes alaxee-ambient-drift'))
+  assert.ok(css.includes('@keyframes alaxee-particle-float'))
+  // 不允许任何旧预设 id 再出现在样式里
+  for (const legacy of ['nebula', 'abyss', 'ember', 'moonlit', 'observatory', 'atelier']) {
+    assert.ok(!css.includes(`data-visual-preset='${legacy}'`), `旧预设 ${legacy} 的样式应已删除`)
+  }
 })
 
 test('light theme and shared glass surface tokens remain available', () => {
+  // 旧的深浅二元主题已被四套预设取代；data-theme 仅作为
+  // 「当前是否为浅色」的兼容标记保留（由 theme.ts 同步写入）。
   assert.ok(css.includes(":root[data-theme='light']"))
   assert.ok(css.includes('--surface:'))
   assert.ok(css.includes('--border:'))
@@ -46,9 +58,12 @@ test('the ambient background stays at app shell level, not inside individual wid
   const backgroundIndex = app.indexOf('<div class="ambient-backdrop" aria-hidden="true">')
   const shellIndex = app.indexOf('<div class="app-shell"')
   assert.ok(backgroundIndex >= 0 && shellIndex > backgroundIndex)
-  assert.ok(app.includes('<ObservatoryArtwork />'))
-  assert.ok(app.includes('<AtelierArtwork />'))
+  // 氛围层必须留在 app shell 级别，不能下沉到单个组件里
+  // （否则每个模块会各自再叠一层背景，性能和观感都会失控）。
   assert.ok(!widgetHost.includes('ambient-backdrop'))
+  // 旧预设的两个艺术层组件已删除，不应再被挂载
+  assert.ok(!app.includes('ObservatoryArtwork'))
+  assert.ok(!app.includes('AtelierArtwork'))
 })
 
 

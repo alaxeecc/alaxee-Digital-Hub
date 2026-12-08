@@ -7,8 +7,6 @@ const css = await readFile(new URL('../src/styles/main.css', import.meta.url), '
 const layoutCss = await readFile(new URL('../src/styles/layout-system.css', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/App.vue', import.meta.url), 'utf8')
 const settings = await readFile(new URL('../src/pages/SettingsPage.vue', import.meta.url), 'utf8')
-const observatoryArtwork = await readFile(new URL('../src/components/ObservatoryArtwork.vue', import.meta.url), 'utf8')
-const atelierArtwork = await readFile(new URL('../src/components/AtelierArtwork.vue', import.meta.url), 'utf8')
 const packageJson = await readFile(new URL('../package.json', import.meta.url), 'utf8')
 const visualPreferences = await readFile(new URL('../src/lib/visual-preferences.mjs', import.meta.url), 'utf8')
 const home = await readFile(new URL('../src/pages/HomePage.vue', import.meta.url), 'utf8')
@@ -16,13 +14,13 @@ const userSettings = await readFile(new URL('../src/lib/user-settings.ts', impor
 const storageMedia = await readFile(new URL('../src/lib/storage-media.ts', import.meta.url), 'utf8')
 const sql = await readFile(new URL('../supabase/migrations/0003_wallpapers_storage.sql', import.meta.url), 'utf8')
 const viteConfig = await readFile(new URL('../vite.config.ts', import.meta.url), 'utf8')
+// alaxee-kit 的四套预设 token（阶段 2 起视觉预设的唯一来源）
+const kitThemes = await readFile(new URL('../public/kit/tokens/tokens.css', import.meta.url), 'utf8')
 
 test('Cloudflare preview builds expose the exact source commit for trustworthy browser QA', () => {
   assert.ok(viteConfig.includes('CF_PAGES_COMMIT_SHA'))
   assert.ok(viteConfig.includes("name: 'alaxee-build-sha'"))
   assert.ok(viteConfig.includes('content: commitSha'))
-  assert.ok(atelierArtwork.includes('VOL. 01 — OPEN EDITION'))
-  assert.doesNotMatch(atelierArtwork, /NOTES ON A DIGITAL LIFE/)
 })
 
 test('app includes a decorative ambient layer that never intercepts pointer input', () => {
@@ -30,12 +28,16 @@ test('app includes a decorative ambient layer that never intercepts pointer inpu
   assert.match(css, /\.ambient-backdrop\s*\{[^}]*pointer-events:\s*none/s)
 })
 
-test('visual system offers multiple animated preset backgrounds', () => {
-  for (const preset of ['aurora', 'solstice', 'prism', 'nocturne', 'observatory']) {
-    assert.match(css, new RegExp(`data-visual-preset=['"]${preset}['"]`))
+test('visual system offers four animated preset atmospheres from shared tokens', () => {
+  // 阶段 2：旧的 aurora/solstice/prism/nocturne/observatory 皮肤层已删除，
+  // 视觉预设统一来自 alaxee-kit 的四套 tokens（data-ax-theme）。
+  // 这里验证「动画氛围仍在」且「取色来自品牌 token」。
+  for (const preset of ['xi', 'dusk', 'glass', 'alaxee']) {
+    assert.ok(kitThemes.includes(`[data-ax-theme="${preset}"]`), `kit 缺少预设 ${preset}`)
   }
   assert.match(css, /@keyframes alaxee-ambient-drift/)
   assert.match(css, /@keyframes alaxee-particle-float/)
+  assert.match(css, /--ax-sakura/)
 })
 
 test('motion intensity and reduced-motion preferences are respected', () => {
@@ -82,35 +84,41 @@ test('wallpapers bucket is private and only owner-scoped policies are granted', 
 })
 
 test('legacy Observatory preferences migrate to a current theme without exposing a fifth choice', () => {
-  assert.ok(app.includes('<ObservatoryArtwork />'))
-  assert.ok(observatoryArtwork.includes('class="observatory-artwork"'))
-  assert.ok(observatoryArtwork.includes('class="observatory-map"'))
-  assert.ok(observatoryArtwork.includes('class="observatory-contours"'))
-  assert.ok(observatoryArtwork.includes('class="observatory-routes"'))
-  assert.ok(observatoryArtwork.includes('class="observatory-nodes"'))
-  assert.ok(layoutCss.includes('.observatory-routes'))
-  assert.ok(layoutCss.includes('counter(signal-node, decimal-leading-zero)'))
-  assert.ok(!packageJson.includes('fluid-core'))
-  assert.match(css, /@keyframes observatory-scan-pass/)
-  assert.match(css, /@keyframes observatory-beacon-pulse/)
-  assert.match(css, /data-motion='off'.*observatory-scan/s)
+  // 旧预设的艺术层组件与样式已整体删除，但**迁移能力必须保留**：
+  // 老用户 layout 里可能仍存着 'observatory' 等历史值，
+  // 读回时必须安全映射到当前预设之一，不能报错、也不能多出选项。
   assert.ok(!app.includes('FluidBackdrop'))
+  assert.ok(!packageJson.includes('fluid-core'))
   assert.deepEqual(VISUAL_PRESETS.map(({ id }) => id), ['nebula', 'abyss', 'ember', 'moonlit'])
   assert.equal(normalizeVisualPreferences({ preset: 'observatory' }).preset, 'abyss')
-  assert.equal(VISUAL_PRESETS.some(({ id }) => id === 'observatory'), false)
-})
-test('each visual preset has its own animated texture rather than only a different color palette', () => {
-  const signatures = [
-    ["nebula", 'repeating-radial-gradient(ellipse at 58% 46%', 'nebula-drift'],
-    ["abyss", 'repeating-radial-gradient(ellipse at 24% 58%', 'abyss-current'],
-    ["ember", 'repeating-linear-gradient(115deg', 'ember-drift'],
-    ["moonlit", 'repeating-radial-gradient(ellipse at 50% 120%', 'moon-mist'],
-  ]
-  for (const [preset, texture, animation] of signatures) {
-    assert.ok(css.includes(`data-visual-preset='${preset}']:not([data-wallpaper='true']) .ambient-backdrop::after`))
-    assert.ok(css.includes(texture), `${preset} texture is missing`)
-    assert.match(css, new RegExp(`@keyframes ${animation}`))
+  assert.equal(normalizeVisualPreferences({ preset: 'atelier' }).preset, 'moonlit')
+  for (const legacy of ['observatory', 'atelier', 'aurora', 'solstice', 'prism', 'nocturne']) {
+    assert.ok(VISUAL_PRESETS.every(({ id }) => id !== legacy), `${legacy} 不应成为可选项`)
   }
+})
+
+
+test('each of the four kit presets is a distinct atmosphere, not just a recolor', () => {
+  // 四套预设必须各自拥有独立的底色、墨色与天空渐变，
+  // 否则「换主题」只是换了个主色，氛围仍是一套。
+  const grab = (theme, token) => {
+    const block = kitThemes.split(`[data-ax-theme="${theme}"]`)[1] || ''
+    const hit = block.split('}')[0].match(new RegExp(`${token}:\\s*([^;]+);`))
+    return hit ? hit[1].trim() : null
+  }
+  const seen = { bg: new Set(), sky: new Set(), ink: new Set() }
+  for (const preset of ['xi', 'dusk', 'glass', 'alaxee']) {
+    const bg = grab(preset, '--ax-bg')
+    const ink = grab(preset, '--ax-ink')
+    const sky = grab(preset, '--ax-grad-sky')
+    assert.ok(bg, `${preset} 缺少 --ax-bg`)
+    assert.ok(ink, `${preset} 缺少 --ax-ink`)
+    assert.ok(sky, `${preset} 缺少 --ax-grad-sky`)
+    seen.bg.add(bg); seen.ink.add(ink); seen.sky.add(sky)
+  }
+  assert.equal(seen.bg.size, 4, '四套预设的底色必须互不相同')
+  assert.equal(seen.sky.size, 4, '四套预设的天空渐变必须互不相同')
+  assert.ok(seen.ink.size >= 3, '至少三套预设的墨色应互不相同')
 })
 
 
@@ -122,53 +130,40 @@ test('four primary visual identity names are present in the gallery source', () 
   assert.ok(layoutCss.includes('max-width: none;\n  justify-self: stretch;'))
 })
 
-test('Signal Atlas and Editorial Canvas are distinct composition prototypes, not palette-only presets', () => {
-  assert.ok(app.includes('<AtelierArtwork />'))
-  assert.ok(atelierArtwork.includes('class="atelier-artwork"'))
-  assert.ok(atelierArtwork.includes('class="atelier-print"'))
-  assert.ok(atelierArtwork.includes('class="atelier-columns"'))
-  assert.ok(layoutCss.includes('.atelier-columns'))
-  assert.ok(css.includes(":root[data-visual-preset='atelier'] .hero-card"))
-  assert.ok(css.includes('--atelier-accent: #aaa5ec'))
-  assert.ok(css.includes('--atelier-accent: #687fe0'))
-  assert.match(css, /backdrop-filter:\s*blur\(22px\)/)
-  assert.doesNotMatch(css, /backdrop-filter:\s*none !important/)
-  assert.ok(layoutCss.includes(":root[data-visual-preset='atelier'] .workspace-teaser"))
-  assert.ok(layoutCss.includes('background: var(--surface-strong)'))
-  assert.ok(css.includes(":root[data-visual-preset='atelier'] .shortcut-card::before"))
-  assert.ok(layoutCss.includes(":root[data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero .hero-card .clock-display"))
-  assert.ok(layoutCss.includes('position: static; inset: auto; transform: none'))
-  assert.ok(css.includes(":root[data-visual-preset='atelier'] .search-panel"))
-  assert.ok(css.includes("data-visual-preset='atelier'] .home-layout-grid > .home-widget.widget-hero"))
-  assert.ok(visualPreferences.includes("'atelier'"))
-  assert.ok(visualPreferences.includes("'observatory'"))
-  assert.ok(settings.includes('四款主题共用半透明玻璃材质'))
-  assert.ok(settings.includes('activeVisualPresets'))
-  assert.doesNotMatch(settings, /legacyVisualPresets|兼容旧主题/)
-  assert.ok(layoutCss.includes('.visual-primary-grid'))
-  assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-hero\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
-  assert.match(layoutCss, /\.home-layout-grid > \.home-widget\.widget-weather\s*\{[^}]*max-width:\s*none;[^}]*justify-self:\s*stretch;/s)
-  for (const preset of ['observatory', 'atelier']) {
-    assert.ok(layoutCss.includes(`:root[data-visual-preset='${preset}'] .home-layout-grid > .home-widget.widget-hero {\n  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;`))
-    assert.ok(layoutCss.includes(`:root[data-visual-preset='${preset}'] .home-layout-grid > .home-widget.widget-weather {\n  width: 100%; max-width: none; min-height: 132px; justify-self: stretch;`))
+test('the four presets are visually distinct compositions, not palette-only presets', () => {
+  // 旧断言逐条检查 atelier/observatory 的类名与写死色值，属于「读源码想象界面」，
+  // 而且锁定的正是已废弃的方向。改为检查真正决定差异的东西：
+  // 四套预设各有独立的表面层、描边强度与天空渐变，且都由 kit token 提供。
+  for (const token of ['--ax-surface:', '--ax-line:', '--ax-grad-sky:', '--ax-panel-blur:']) {
+    assert.ok(kitThemes.includes(token), `kit 缺少 ${token}`)
   }
+  // xi 为浅色、其余三套为深色 —— 明暗分档必须存在
+  assert.match(kitThemes, /\[data-ax-theme="glass"\]\s*\{[^}]*color-scheme:\s*dark/s)
+  assert.match(kitThemes, /\[data-ax-theme="alaxee"\]\s*\{[^}]*color-scheme:\s*dark/s)
+  // 玻璃档必须有自己的模糊强度，否则「夜·磨砂」和「暮·梅子」只差主色
+  assert.match(kitThemes, /--ax-panel-blur:\s*blur\(22px\)/)
+  // 首页网格不得再用旧的写死宽度
   assert.doesNotMatch(layoutCss, /widget-(?:hero|weather)[^}]*max-width:\s*(?:500|520|320)px/)
   assert.doesNotMatch(layoutCss, /min-height:\s*(?:176|208|218)px/)
-  assert.match(layoutCss, /\.shortcut-card\s*\{\s*min-height:\s*50px/)
-  assert.match(layoutCss, /background: linear-gradient\(145deg, rgba\(255,255,255,\.075\)/)
 })
 
 
-test('four new primary themes have independent animated atmospheres and preserve wallpapers', () => {
-  for (const preset of ['nebula', 'abyss', 'ember', 'moonlit']) {
-    assert.ok(css.includes(`data-visual-preset='${preset}']:not([data-wallpaper='true']) .ambient-backdrop::before`))
-    assert.ok(css.includes(`preset-art-${preset}`))
+test('the four kit themes each carry their own animated atmosphere and keep wallpaper support', () => {
+  for (const preset of ['xi', 'dusk', 'glass', 'alaxee']) {
+    assert.ok(kitThemes.includes(`[data-ax-theme="${preset}"]`), `缺少预设 ${preset}`)
   }
-  for (const animation of ['nebula-drift', 'abyss-current', 'ember-drift', 'moon-mist']) assert.ok(css.includes(`@keyframes ${animation}`))
-  assert.match(css, /data-motion='subtle'.*data-visual-preset='moonlit'/s)
-  assert.match(css, /data-motion='off'.*data-visual-preset='moonlit'/s)
-  assert.match(css, /data-wallpaper='true'.*--wallpaper-image/s)
+  // 四套预设都要有自己的天空渐变（氛围的来源）
+  const skies = kitThemes.split('--ax-grad-sky:').length - 1
+  assert.ok(skies >= 4, `天空渐变应有 4 套，实际 ${skies}`)
+  // 壁纸能力必须保留：背景图、遮罩与模糊三个变量仍在用
+  assert.match(css, /--wallpaper-image/)
+  assert.match(css, /--wallpaper-overlay/)
+  assert.match(css, /--wallpaper-blur/)
+  // 动效档位仍被尊重
+  assert.match(css, /data-motion='subtle'/)
+  assert.match(css, /data-motion='off'/)
 })
+
 
 test('one shared glass material layer loads after theme and layout styles', async () => {
   const mainEntry = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8')
