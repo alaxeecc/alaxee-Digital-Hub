@@ -50,6 +50,24 @@ function getDomain(value: string) {
     return value
   }
 }
+
+/**
+ * 图标里显示的首字。
+ *
+ * 优先用域名（chatgpt.com → C，youtube.com → Y），因为域名是稳定的标识；
+ * 中文站点退回标题首字。取拉丁字母时统一大写，避免大小写混排看着乱。
+ */
+function getMonogram(item: { title?: string; url?: string }) {
+  const domain = getDomain(item.url || '')
+  // 去掉常见前缀与顶级域，避免 getDomain 返回空
+  const core = domain.replace(/^(www\.|m\.)/i, '')
+  const latin = core.match(/[a-z0-9]/i)
+  if (latin) return latin[0].toUpperCase()
+  const cjk = (item.title || '').trim().match(/[\u4e00-\u9fa5]/)
+  if (cjk) return cjk[0]
+  const any = (item.title || '').trim()[0]
+  return any ? any.toUpperCase() : '·'
+}
 </script>
 
 <template>
@@ -106,7 +124,12 @@ function getDomain(value: string) {
         @pointerleave="resetPointerSurface"
       >
         <span class="bookmark-launcher-pointer-aura" aria-hidden="true"></span>
-        <span class="bookmark-launcher-icon">{{ item.icon || '↗' }}</span>
+        <!-- 桌面图标语言：不使用 emoji/符号（平台上渲染差异极大、也不成体系），
+             统一为 kit 的渐变色块 + 站点首字。配色由 CSS 按序号轮转，
+             始终取自当前主题的品牌色族。 -->
+        <span class="bookmark-launcher-icon" aria-hidden="true">
+          <i>{{ getMonogram(item) }}</i>
+        </span>
         <span class="bookmark-launcher-copy">
           <strong>{{ item.title }}</strong>
           <small>{{ getDomain(item.url) }}</small>

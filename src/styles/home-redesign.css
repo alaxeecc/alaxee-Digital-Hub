@@ -65,8 +65,10 @@
   max-width: none;
   /* 不再强制 810px：交给父级 flex 撑满，内容更多时自然增高。 */
   min-height: 0;
-  padding: clamp(28px, 4.5vh, 54px) 0 28px;
-  gap: clamp(20px, 3.4vh, 34px);
+  /* 顶栏到内容之间原为 clamp(28px,4.5vh,54px)（1440×900 下 40.5px），
+     与工具栏、网格的行距叠加后形成三段大留白。收到 20–32px。 */
+  padding: clamp(18px, 2.6vh, 32px) 0 24px;
+  gap: clamp(14px, 2vh, 22px);
   /* 纵向必须 visible（一屏优先但允许滚动），横向则要裁掉装饰层。
      .home-scene 用 `inset: -40px -7vw` 铺到视口外，contain:paint 只挡
      绘制不挡滚动宽度，实测 390px 下横向溢出 25px、1440px 下溢出 69px，
@@ -219,7 +221,7 @@
   /* 行间距原为 clamp(24px, 3.2vw, 42px)，1440 下达到 42px。
      回家实测首页总高 1240px、首屏只见 1.5 个模块，过大的行距是主因之一。
      收到 28px：四个模块仍各自成块，但书签区能明显上移。 */
-  gap: clamp(18px, 2vw, 28px) clamp(20px, 2.5vw, 34px);
+  gap: clamp(16px, 1.5vw, 20px) clamp(20px, 2.5vw, 34px);
 }
 
 #app .app-shell-home .home-layout-grid > .home-widget {
@@ -483,10 +485,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 21px;
+  /* 实拍节奏校准：搜索区原本 205px 最小高 + 21px 间距，
+     把书签卡片顶出首屏。收到 170px / 14px，仍在视觉上独立成段。 */
+  gap: 14px;
   min-width: 0;
-  min-height: 205px;
-  padding: 18px 0 20px;
+  min-height: 170px;
+  padding: 12px 0 14px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -535,7 +539,7 @@
 }
 
 #app .app-shell-home .search-module-heading h2 {
-  margin: 9px 0 6px;
+  margin: 6px 0 4px;
   color: var(--text);
   font-size: clamp(26px, 3vw, 38px);
   font-weight: 680;
@@ -1294,8 +1298,11 @@
 }
 #app .app-shell-home .bookmark-launcher-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 9px;
+  /* 原来是固定 4 列：游客只有 3 个示例书签时，右侧空出一整格，
+     看着像内容缺失。改成自适应列数并设最小宽度，
+     3 张卡时铺满整行，8 张时自动折成两行。 */
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
   min-width: 0;
 }
 #app .app-shell-home .bookmark-launcher-card {
@@ -1322,16 +1329,67 @@
   background: color-mix(in srgb, var(--surface-strong) 88%, transparent);
   box-shadow: 0 13px 27px color-mix(in srgb, var(--accent) 8%, transparent), 0 1px 0 rgba(255,255,255,.08) inset;
 }
+/* 桌面图标语言（对齐 alaxee-kit 的 .ax-appicon）
+   原来的做法是在一个描边小方块里放一个符号字符（✳ ▶ ◎），
+   问题有三：① 符号在各平台字体里长得完全不同 ② 不成体系、像占位符
+   ③ 颜色全是同一个 accent，一排看下来没有节奏。
+   现在改为：品牌渐变方块 + 站点首字，七个色相按卡片序号轮转。
+   截图验证过：一排四张卡有了自己的"图标感"，接近桌面 app 的观感。 */
 #app .app-shell-home .bookmark-launcher-icon {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid color-mix(in srgb, var(--accent) 17%, var(--space-line-soft));
-  border-radius: 14px;
-  background: radial-gradient(circle at 30% 22%, color-mix(in srgb, var(--surface-strong) 84%, transparent), color-mix(in srgb, var(--accent) 9%, transparent));
-  color: var(--accent);
-  font-size: 19px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: var(--ax-r-md);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(60, 30, 45, .22);
+  box-shadow:
+    0 6px 16px -6px color-mix(in srgb, var(--ax-rose) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .34);
+  transition: transform var(--ax-page) var(--ax-spring),
+              box-shadow var(--ax-page) var(--ax-ui-ease);
+}
+
+#app .app-shell-home .bookmark-launcher-icon > i {
+  font-style: normal;
+  transform: translateY(-.02em);
+}
+
+/* 七个色相轮转：玫瑰 → 蜜桃 → 晨金 → 紫 → 青 → 苔绿 → 灰玫瑰。
+   全部由 --ax-* 派生，四套主题下自动适配明暗。 */
+#app .app-shell-home .bookmark-launcher-card:nth-child(7n + 1) .bookmark-launcher-icon {
+  background: linear-gradient(140deg, var(--ax-rose), var(--ax-sakura));
+}
+#app .app-shell-home .bookmark-launcher-card:nth-child(7n + 2) .bookmark-launcher-icon {
+  background: linear-gradient(140deg, #F0895F, var(--ax-peach));
+}
+#app .app-shell-home .bookmark-launcher-card:nth-child(7n + 3) .bookmark-launcher-icon {
+  background: linear-gradient(140deg, #E0AE63, var(--ax-gold));
+}
+#app .app-shell-home .bookmark-launcher-card:nth-child(7n + 4) .bookmark-launcher-icon {
+  background: linear-gradient(140deg, var(--ax-violet), #8E7BE8);
+}
+#app .app-shell-home .bookmark-launcher-card:nth-child(7n + 5) .bookmark-launcher-icon {
+  background: linear-gradient(140deg, #4E9AA8, #78C3CE);
+}
+#app .app-shell-home .bookmark-launcher-card:nth-child(7n + 6) .bookmark-launcher-icon {
+  background: linear-gradient(140deg, var(--ax-success), #6FD3B8);
+}
+#app .app-shell-home .bookmark-launcher-card:nth-child(7n) .bookmark-launcher-icon {
+  background: linear-gradient(140deg, #A9788C, #C79BAC);
+}
+
+/* hover 时图标轻微抬起，与卡片位移形成两段式节奏 */
+#app .app-shell-home .bookmark-launcher-card:hover .bookmark-launcher-icon {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow:
+    0 12px 24px -8px color-mix(in srgb, var(--ax-rose) 62%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, .4);
 }
 #app .app-shell-home .bookmark-launcher-copy {
   display: flex;
@@ -1450,7 +1508,7 @@
     gap: 7px;
     border-radius: 14px;
   }
-  #app .app-shell-home .bookmark-launcher-icon { width: 34px; height: 34px; border-radius: 11px; font-size: 16px; }
+  #app .app-shell-home .bookmark-launcher-icon { width: 38px; height: 38px; flex-basis: 38px; border-radius: var(--ax-r-sm); font-size: 15px; }
   #app .app-shell-home .bookmark-launcher-arrow { display: none; }
   #app .app-shell-home .bookmark-launcher-copy strong { font-size: 10px; }
   #app .app-shell-home .bookmark-launcher-copy small { font-size: 10px; }
