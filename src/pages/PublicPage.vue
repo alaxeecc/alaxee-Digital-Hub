@@ -33,7 +33,7 @@ watch(() => route.params.slug, loadPage)
 <template>
   <section class="public-page-view public-page-view-spatial">
     <div v-if="loading" class="loading-state glass-panel">正在加载公开主页…</div>
-    <div v-else-if="error" class="not-found glass-panel"><Globe2 :size="32" /><h1>暂时无法访问</h1><p>{{ error }}</p><RouterLink to="/" class="primary-button compact">返回 Alaxee Start</RouterLink></div>
+    <div v-else-if="error" class="not-found glass-panel"><Globe2 :size="32" /><h1>暂时无法访问</h1><p>{{ error }}</p><RouterLink to="/" class="primary-button compact">返回 ALAXEE</RouterLink></div>
     <template v-else-if="profile">
       <div class="public-profile-card glass-panel">
         <img v-if="profile.avatar_url" class="public-avatar-image" :src="profile.avatar_url" alt="个人头像" referrerpolicy="no-referrer" /><div v-else class="public-avatar">{{ profile.display_name.slice(0, 1).toUpperCase() }}</div>
@@ -47,6 +47,6 @@ watch(() => route.params.slug, loadPage)
       </div>
       <section class="public-bookmarks"><span class="eyebrow">SHARED LINKS</span><h2>公开快捷入口</h2><div v-if="bookmarks.length" class="shortcut-grid"><a v-for="item in bookmarks" :key="item.id" class="shortcut-card glass-panel" :href="item.url" target="_blank" rel="noopener noreferrer"><span class="shortcut-icon">{{ item.icon || '↗' }}</span><span class="shortcut-title">{{ item.title }}</span><ArrowUpRight :size="14" class="shortcut-arrow" /></a></div><p v-else class="empty-state">暂时没有公开的快捷入口。</p></section>
     </template>
-    <div class="public-footer"><Sparkles :size="14" /> Powered by Alaxee Start</div>
+    <div class="public-footer"><Sparkles :size="14" /> Powered by ALAXEE</div>
   </section>
 </template>

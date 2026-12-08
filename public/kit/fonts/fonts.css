@@ -1,0 +1,12 @@
+/* 宋体标题：Noto Serif SC（思源宋体），SIL OFL 授权，可以商用。
+   本文件由 scripts/build-font-subset.py 生成——**不要手工修改**。
+
+   上游是完整字形（约 3 MB）。这里只保留本项目实际用到的字符，
+   体积降到几百 KB。子集外的字符会回退到系统宋体
+   （--ax-serif 里已列出 Songti SC / STSong）。
+   重新生成：npm run build:font
+*/
+@font-face { font-family: "Noto Serif SC"; src: url("serif-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Noto Serif SC"; src: url("serif-latin-600.woff2") format("woff2"); font-weight: 600; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: "Noto Serif SC"; src: url("serif-sc-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Noto Serif SC"; src: url("serif-sc-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }

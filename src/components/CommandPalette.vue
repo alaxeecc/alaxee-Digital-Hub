@@ -30,7 +30,7 @@ let loadSequence = 0
 
 const commands = computed<PaletteItem[]>(() => {
   const items: PaletteItem[] = [
-    { id: 'go-home', title: '返回首页', subtitle: '打开 Alaxee Start 首页', icon: '⌂', kind: 'command', keywords: 'home start 首页', action: 'home' },
+    { id: 'go-home', title: '返回首页', subtitle: '打开 ALAXEE 首页', icon: '⌂', kind: 'command', keywords: 'home start 首页', action: 'home' },
     { id: 'customize-home', title: '自定义主页布局', subtitle: '切换模板、调整模块顺序与显示方式', icon: '✧', kind: 'command', keywords: 'layout template customize 主页 布局 模板', action: 'customize-home' },
     { id: 'open-chatgpt', title: '打开 ChatGPT', subtitle: '打开 ChatGPT；当前对话可从账号历史记录继续', icon: '✦', kind: 'command', keywords: 'chatgpt openai ai 对话', action: 'open-chatgpt' },
   ]

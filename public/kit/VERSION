@@ -1,0 +1,6 @@
+source: https://github.com/alaxeecc/alaxee-Proxy/tree/main/alaxee-kit
+commit: 8b78a70796ecf215bd5583ad7d515a291cd93f82
+synced: 2026-12-08T05:28:55.032Z
+files: 33
+bytes: 791109
+note: 不要手工修改本目录；改上游仓库后运行 npm run sync:kit

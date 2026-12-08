@@ -1,4 +1,8 @@
-export const BACKUP_APP_NAME = 'Alaxee Start'
+// 品牌更名：新备份写 ALAXEE，但继续识别历史文件里的旧名字，
+// 否则用户之前的备份会全部被判定为「不是本应用的文件」。
+export const BACKUP_APP_NAME = 'ALAXEE'
+export const LEGACY_BACKUP_APP_NAMES = ['Alaxee Start']
+const ACCEPTED_APP_NAMES = [BACKUP_APP_NAME, ...LEGACY_BACKUP_APP_NAMES]
 export const BACKUP_FORMAT_VERSION = 1
 export const BACKUP_MAX_RECORDS = 5000
 
@@ -154,8 +158,8 @@ function validateRows(rows, kind) {
 /** Validates and sanitizes a backup before any database write is attempted. */
 export function validateBackupDocument(input, expectedAccountId) {
   if (!isRecord(input)) return { valid: false, error: '备份文件格式不正确。' }
-  if (input.app !== BACKUP_APP_NAME) return { valid: false, error: '这不是 Alaxee Start 的备份文件。' }
-  if (input.formatVersion !== BACKUP_FORMAT_VERSION) return { valid: false, error: '备份文件版本不受支持。请使用相同或更新版本的 Alaxee Start。' }
+  if (!ACCEPTED_APP_NAMES.includes(String(input.app))) return { valid: false, error: '这不是 ALAXEE 的备份文件。' }
+  if (input.formatVersion !== BACKUP_FORMAT_VERSION) return { valid: false, error: '备份文件版本不受支持。请使用相同或更新版本的 ALAXEE。' }
   if (typeof expectedAccountId !== 'string' || input.accountId !== expectedAccountId) {
     return { valid: false, error: '账号不匹配。只能恢复到生成这份备份时使用的同一个账号。' }
   }

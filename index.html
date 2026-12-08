@@ -1,15 +1,39 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-ax-theme="auto">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b1020" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="description" content="Alaxee Start — Your Personal Digital Space" />
-    <title>Alaxee Start</title>
+
+    <!-- 图标：会动的小图标，alaxee-ui.js 会跟着时段替换（夜间→守夜等） -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link
+      rel="icon"
+      href="/kit/brand/icons/animated/icon-day-small.svg"
+      type="image/svg+xml"
+      data-ax-icon="/kit/brand/icons/animated/"
+      data-ax-icon-size="small"
+    />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <meta name="theme-color" content="#FAF6F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141013" media="(prefers-color-scheme: dark)" />
+
+    <meta name="description" content="ALAXEE — 随晨昏流转的个人网络入口。" />
+    <title>ALAXEE</title>
   </head>
   <body>
     <div id="app"></div>
+
+    <!--
+      设计套件（vendored）：字体子集 + tokens + 主题。
+      alaxee-ui.css / alaxee-ui.js 在阶段 2 各页面迁移时按需引入，
+      避免现在就把整套样式叠加到尚未迁移的旧页面上。
+    -->
+    <link rel="stylesheet" href="/kit/fonts/fonts.css" />
+    <link rel="stylesheet" href="/kit/tokens/tokens.css" />
+
     <script type="module" src="/src/main.ts"></script>
+    <script src="/kit/ui/alaxee-ui.js"></script>
   </body>
 </html>

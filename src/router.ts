@@ -10,7 +10,7 @@ const PublicPage = () => import('./pages/PublicPage.vue')
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', component: HomePage, meta: { title: 'Start' } },
+    { path: '/', component: HomePage, meta: { title: 'ALAXEE' } },
     { path: '/login', component: AuthPage, meta: { title: '登录' } },
     { path: '/register', component: AuthPage, meta: { title: '创建账户' } },
     { path: '/reset-password', component: AuthPage, meta: { title: '重设密码' } },
@@ -42,7 +42,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = `${String(to.meta.title || 'Start')} · Alaxee Start`
+  document.title = `${String(to.meta.title || 'ALAXEE')} · ALAXEE`
 })
 
 export default router
