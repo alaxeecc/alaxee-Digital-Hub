@@ -86,3 +86,28 @@ npm run build     # 必须通过（含 vue-tsc 严格类型检查）
 - 阶段 1 起以 vendor 方式复制进 `public/kit/`，由 `scripts/sync-kit.mjs` 同步上游版本。
 - **不得**手工修改 `public/kit/` 内文件；要改就改上游仓库再同步。
 - 界面配色、圆角、动效节奏一律使用 `--ax-*` 变量，不再新增自定义颜色变量。
+
+## 视觉验证：`scripts/visual-check.mjs`
+
+**问题**：CI 与本沙箱都没有浏览器。`e2e/visual-qa.spec.ts` 写了 64 个用例，
+但 Playwright 的浏览器下载被网络策略拦截，等于「写得对、跑不了」。
+后果很严重：阶段 1 曾出现「kit 已接入、字体已子集化，但页面视觉毫无变化」
+却无人发现的情况——因为没有任何环节**真的看过页面**。
+
+**解法**：用 npm 分发链拿 Chromium。`@sparticuz/chromium` 把无头浏览器
+二进制打包在 npm 包内（原面向 AWS Lambda），配套 al2023 压缩包内含
+NSS/NSPR 动态库。解压后 `LD_LIBRARY_PATH` 一挂即可运行：
+
+```bash
+node scripts/visual-check.mjs setup     # 一次性准备（约 4 秒）
+node scripts/visual-check.mjs           # 三视口 × 四预设截图
+node scripts/visual-check.mjs --viewport=laptop --theme=xi
+```
+
+- 浏览器**不进** `package.json`，只装到 `/tmp/alaxee-visual`；
+- 截图默认落 `/tmp/alaxee-shots`，避免几十 MB 的 PNG 进 Git；
+- 沙箱缺中文字体时，把 OTF 放进 `~/.fonts/` 即可（Chromium 内置
+  fontconfig，会扫家目录），否则中文全部渲染成方框。
+
+**硬规则**：凡改动视觉，提交前必须至少看过一张 1440px 截图。
+拒绝「凭源码想象界面」——那正是本次返工的起因。

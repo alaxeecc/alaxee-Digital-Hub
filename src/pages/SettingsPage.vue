@@ -5,7 +5,8 @@ import { supabase } from '../lib/supabase'
 import { updateUserSettings } from '../lib/user-settings'
 import { getCachedStorageSignedUrl } from '../lib/storage-media'
 import { useAuth } from '../stores/auth'
-import { applyAccent, applyTheme, applyVisualPreferences, preloadWallpaperImage, type ThemePreference } from '../lib/theme'
+import { applyAccent, applyTheme, applyVisualPreferences, fromStoredTheme, preloadWallpaperImage, toDatabaseTheme, type ThemePreference } from '../lib/theme'
+import { readAxTheme, THEME_PRESETS, writeAxTheme } from '../lib/theme-preference.mjs'
 import type { Database, Json, SearchProvider } from '../lib/database.types'
 import { buildRestorePlan, createBackupDocument, validateBackupDocument, type ValidBackup } from '../lib/backup-utils.mjs'
 import { avatarDataUrlToBlob, createAvatarStorageReference, getAvatarFileError, getAvatarStoragePath, isAllowedAvatarValue, isAvatarStorageReference, MAX_AVATAR_DATA_URL_LENGTH } from '../lib/avatar-utils.mjs'
@@ -22,8 +23,8 @@ const avatarFileInput = ref<HTMLInputElement | null>(null)
 const avatarUploadMessage = ref('')
 const avatarUploadBusy = ref(false)
 const bio = ref('')
-const theme = ref<ThemePreference>('dark')
-const accent = ref('#7c9cff')
+const theme = ref<ThemePreference>('xi')
+const accent = ref('#C8548B')
 const searchProvider = ref<SearchProvider>('google')
 const weatherCity = ref('')
 const visualPreferences = ref<VisualPreferences>(createDefaultVisualPreferences())
@@ -63,6 +64,12 @@ const settingsNavigation: Array<{ id: SettingsSectionId; title: string; descript
 ]
 const activeSettingsSection = ref<SettingsSectionId>('profile')
 const activeVisualPresets = VISUAL_PRESETS
+const themePresets = THEME_PRESETS
+
+function selectTheme(next: ThemePreference) {
+  theme.value = next
+  applyTheme(next)
+}
 
 function openAvatarPicker() {
   avatarFileInput.value?.click()
@@ -247,7 +254,7 @@ async function loadSettings() {
   }
 
   if (settings.data) {
-    theme.value = settings.data.theme
+    theme.value = fromStoredTheme(settings.data.theme, readAxTheme(settings.data.layout))
     accent.value = settings.data.accent
     searchProvider.value = settings.data.search_provider
     weatherCity.value = settings.data.weather_city
@@ -364,9 +371,9 @@ async function saveSettings() {
         accountId,
         (currentLayout) => {
           if (user.value?.id !== accountId) throw new Error('登录账号发生变化，已停止保存。')
-          return writeVisualPreferences(currentLayout, visualToSave) as Json
+          return writeAxTheme(writeVisualPreferences(currentLayout, visualToSave), theme.value) as Json
         },
-        { theme: theme.value, accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim() },
+        { theme: toDatabaseTheme(theme.value), accent: accent.value, search_provider: searchProvider.value, weather_city: weatherCity.value.trim() },
       ),
       supabase.from('public_pages').update({ is_enabled: publicEnabled.value, display_name: displayName.value.trim(), bio: bio.value.trim(), avatar_url: avatarToSave, public_email: cleanEmail, github_url: cleanGithub }).eq('user_id', accountId).select('user_id').maybeSingle(),
     ])
@@ -626,7 +633,7 @@ async function restoreBackup() {
       bio.value = String(plan.profile.bio || '')
     }
     if (plan.settings) {
-      theme.value = plan.settings.theme as ThemePreference
+      theme.value = fromStoredTheme(plan.settings.theme, readAxTheme(plan.settings.layout))
       accent.value = String(plan.settings.accent || '#7c9cff')
       searchProvider.value = plan.settings.search_provider as SearchProvider
       weatherCity.value = String(plan.settings.weather_city || '')
@@ -711,7 +718,40 @@ onMounted(loadSettings)
         <label class="field-label">个人简介<textarea v-model="bio" class="text-input" rows="3" maxlength="240" placeholder="写一句简单的自我介绍…"></textarea></label>
       </section>
       <section id="appearance-settings" v-show="activeSettingsSection === 'appearance'" class="content-card glass-panel"><span class="eyebrow">外观与体验</span><h2>外观与体验</h2>
-        <label class="field-label">主题<select v-model="theme" class="text-input"><option value="dark">深色</option><option value="light">浅色</option><option value="system">跟随系统</option></select></label>
+        <div class="field-label">主题
+          <div class="theme-preset-grid" role="radiogroup" aria-label="视觉主题">
+            <button
+              v-for="option in themePresets"
+              :key="option.id"
+              type="button"
+              role="radio"
+              class="theme-preset-card"
+              :class="{ selected: theme === option.id }"
+              :aria-checked="theme === option.id"
+              @click="selectTheme(option.id)"
+            >
+              <span class="theme-preset-swatch" :class="`theme-swatch-${option.id}`" aria-hidden="true"></span>
+              <span class="theme-preset-copy">
+                <strong>{{ option.name }}</strong>
+                <small>{{ option.description }}</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              class="theme-preset-card"
+              :class="{ selected: theme === 'system' }"
+              :aria-checked="theme === 'system'"
+              @click="selectTheme('system')"
+            >
+              <span class="theme-preset-swatch theme-swatch-system" aria-hidden="true"></span>
+              <span class="theme-preset-copy">
+                <strong>跟随时段</strong>
+                <small>白天曦光，19 点后转暮色</small>
+              </span>
+            </button>
+          </div>
+        </div>
         <label class="field-label">强调色<input v-model="accent" class="text-input color-input" type="color" /></label>
         <div class="visual-studio">
           <div class="visual-studio-heading"><div><strong>视觉主题</strong><small>四款主题共用半透明玻璃材质，以各自的环境光、色彩和动态节奏营造不同气氛。</small></div><span class="visual-live-dot">LIVE</span></div>

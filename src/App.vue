@@ -7,7 +7,8 @@ import ObservatoryArtwork from './components/ObservatoryArtwork.vue'
 import AtelierArtwork from './components/AtelierArtwork.vue'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { useAuth } from './stores/auth'
-import { applyAccent, applyTheme, applyVisualPreferences, preloadWallpaperImage, type ThemePreference } from './lib/theme'
+import { applyAccent, applyTheme, applyVisualPreferences, fromStoredTheme, preloadWallpaperImage, type ThemePreference } from './lib/theme'
+import { readAxTheme } from './lib/theme-preference.mjs'
 import { readWorkspacePreferences, recordRecentBookmark, writeWorkspacePreferences } from './lib/workspace-preferences'
 import { getAvatarStoragePath, isAvatarStorageReference } from './lib/avatar-utils.mjs'
 import { readVisualPreferences, VISUAL_STORAGE_KEY_GUEST } from './lib/visual-preferences.mjs'
@@ -171,8 +172,9 @@ async function loadAppearance(userId: string | undefined) {
   if (!userId) {
     appearanceLoaded = true
     appearanceUserId = undefined
-    applyTheme((localStorage.getItem('alaxee-theme:guest') as ThemePreference | null) || 'dark')
-    applyAccent(localStorage.getItem('alaxee-accent:guest') || '#7c9cff')
+    // 游客态默认跟随时段（白天 xi / 夜里 dusk），而不是固定深色
+    applyTheme((localStorage.getItem('alaxee-theme:guest') as ThemePreference | null) || 'system')
+    applyAccent(localStorage.getItem('alaxee-accent:guest') || '')
     try {
       const guestVisual = JSON.parse(localStorage.getItem(VISUAL_STORAGE_KEY_GUEST) || '{}')
       applyVisualPreferences(readVisualPreferences({ visual: guestVisual }))
@@ -191,8 +193,8 @@ async function loadAppearance(userId: string | undefined) {
   if (error) console.warn('Could not load appearance preferences:', error.message)
   if (sequence !== appearanceLoadSequence || user.value?.id !== userId) return
 
-  applyTheme((data?.theme as ThemePreference | undefined) || 'dark')
-  applyAccent(data?.accent || '#7c9cff')
+  applyTheme(fromStoredTheme(data?.theme, readAxTheme(data?.layout)))
+  applyAccent(data?.accent || '')
   const visual = readVisualPreferences(data?.layout)
 
   if (!isWallpaperStorageReference(visual.wallpaperRef)) {

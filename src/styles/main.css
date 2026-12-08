@@ -4,37 +4,11 @@
   background: #0a0f1c;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #0a0f1c;
-  --surface: rgba(20, 29, 48, .68);
-  --surface-strong: rgba(23, 34, 56, .88);
-  --border: rgba(190, 207, 255, .13);
-  --text: #edf2ff;
-  --muted: #9aa9c4;
-  --faint: #74839e;
-  --accent: #86a5ff;
-  --accent-strong: #6d8df5;
-  --success: #62d6ad;
-  --danger: #ff8291;
-  --shadow: 0 20px 70px rgba(0,0,0,.22);
-}
-:root[data-theme='light'] {
-  color-scheme: light;
-  color: #1e293b;
-  background: #eef3fb;
-  --bg: #eef3fb;
-  --surface: rgba(255,255,255,.7);
-  --surface-strong: rgba(255,255,255,.92);
-  --border: rgba(64, 83, 120, .13);
-  --text: #1e293b;
-  --muted: #64748b;
-  --faint: #8a98ac;
-  --accent: #5278e8;
-  --accent-strong: #4269d8;
-  --shadow: 0 20px 70px rgba(30,50,90,.1);
+  /* 变量全部由下方「视觉语汇桥接层」定义；此处只保留字体与色彩模式基线 */
 }
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; background: var(--bg); }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(ellipse at 14% 4%, rgba(72,104,195,.18), transparent 34%), radial-gradient(ellipse at 88% 15%, rgba(124,88,191,.13), transparent 32%), radial-gradient(ellipse at 52% 100%, rgba(49,114,142,.12), transparent 38%), var(--bg); color: var(--text); }
+body { margin: 0; min-width: 320px; min-height: 100vh; color: var(--text); }
 button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; text-decoration: none; }
@@ -523,63 +497,71 @@ button { color: inherit; }
 .backup-restore-preview .small-muted { margin:11px 0; line-height:1.65; }
 @media(max-width:480px) { .backup-actions { display:grid; grid-template-columns:1fr; } .backup-actions button { width:100%; } }
 
-/* v0.9.0：统一视觉系统、表单可读性与账户交互 */
+/* ────────────────────────────────────────────────────────────────
+   视觉语汇桥接层（阶段 2）
+   旧类名与旧变量名继续存在，但**取值全部来自 alaxee-kit 的 --ax-***
+   （tokens.css 已按 data-ax-theme 定义四套预设）。
+   这样 1,900 条既有规则不必重写就能跟着四套预设换肤；
+   后续再按页面逐个把这些别名替换成 --ax-* 本人。
+
+   注意：这里刻意**不再**定义 :root[data-theme='light']。
+   旧的双主题（dark/light）已由 data-ax-theme 的四预设取代，
+   两套并存会出现「旧变量压住新预设」的问题。
+   ──────────────────────────────────────────────────────────────── */
 :root {
-  color-scheme: dark;
-  --bg: #0b1020;
-  --surface: rgba(23, 31, 53, .76);
-  --surface-strong: rgba(25, 34, 59, .96);
-  --border: rgba(187, 199, 255, .16);
-  --text: #f4f5ff;
-  --muted: #aab4ce;
-  --faint: #7e8aa8;
-  --accent: #9a8bff;
-  --accent-strong: #806df0;
-  --success: #70dfbd;
-  --danger: #ff829b;
-  --shadow: 0 24px 72px rgba(3, 7, 22, .32);
-  --accent-soft: rgba(154, 139, 255, .15);
-  --cyan-soft: rgba(88, 204, 222, .13);
-  --pink-soft: rgba(210, 143, 219, .13);
-  --amber-soft: rgba(232, 184, 112, .13);
-}
-:root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f3f5fb;
-  --surface: rgba(255, 255, 255, .78);
-  --surface-strong: rgba(255, 255, 255, .97);
-  --border: rgba(91, 104, 150, .16);
-  --text: #24263d;
-  --muted: #606b86;
-  --faint: #8a93aa;
-  --accent: #7864e8;
-  --accent-strong: #624fd0;
-  --success: #238c70;
-  --danger: #d84e6d;
-  --shadow: 0 22px 64px rgba(48, 57, 103, .11);
-  --accent-soft: rgba(120, 100, 232, .10);
-  --cyan-soft: rgba(42, 164, 184, .10);
-  --pink-soft: rgba(192, 106, 197, .10);
-  --amber-soft: rgba(210, 153, 65, .12);
+
+  /* 底色与表面 */
+  --bg: var(--ax-bg);
+  --surface: var(--ax-surface);
+  --surface-strong: var(--ax-surface-2);
+
+  /* 文字 */
+  --text: var(--ax-ink);
+  --muted: var(--ax-muted);
+  --faint: var(--ax-faint);
+
+  /* 描边与阴影 */
+  --border: var(--ax-line);
+  --shadow: var(--ax-shadow-lg);
+
+  /* 强调色：跟随预设派生，不再写死蓝紫 */
+  --accent: var(--ax-accent);
+  --accent-strong: var(--ax-accent-hover);
+  --accent-soft: var(--ax-accent-soft);
+  --success: var(--ax-success);
+  --danger: var(--ax-danger);
+
+  /* 旧代码里散落的语义色，统一收到品牌色族上 */
+  --cyan-soft: var(--ax-accent-soft);
+  --pink-soft: color-mix(in srgb, var(--ax-sakura) 13%, transparent);
+  --amber-soft: color-mix(in srgb, var(--ax-gold) 22%, transparent);
+
+  /* 圆角与动效也一并对齐，避免新旧手感割裂 */
+  --radius-sm: var(--ax-r-sm);
+  --radius-md: var(--ax-r-md);
+  --radius-lg: var(--ax-r-lg);
 }
-html { color-scheme: dark; background: var(--bg); }
-:root[data-theme='light'] html { color-scheme: light; }
+
+/* 深色预设需要同步 color-scheme，否则原生控件（select、滚动条）仍是浅色 */
+:root[data-ax-theme='dusk'],
+:root[data-ax-theme='glass'],
+:root[data-ax-theme='alaxee'] { color-scheme: dark; }
+
+html { background: var(--bg); }
+
+/* 氛围背景：用预设自带的天空渐变 + 品牌光晕，取代原来的蓝紫三色光斑 */
 body {
   position: relative;
   background:
-    radial-gradient(ellipse at 7% 1%, rgba(111, 95, 213, .22), transparent 30%),
-    radial-gradient(ellipse at 94% 12%, rgba(48, 159, 183, .15), transparent 28%),
-    radial-gradient(ellipse at 53% 100%, rgba(185, 104, 178, .10), transparent 34%),
-    var(--bg);
+    radial-gradient(ellipse at 12% -6%, color-mix(in srgb, var(--ax-sakura) 26%, transparent), transparent 46%),
+    radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--ax-gold) 22%, transparent), transparent 40%),
+    radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--ax-peach) 16%, transparent), transparent 52%),
+    var(--ax-grad-sky, var(--bg));
+  background-attachment: fixed;
   color: var(--text);
   line-height: 1.55;
-}
-:root[data-theme='light'] body {
-  background:
-    radial-gradient(ellipse at 5% 0%, rgba(154, 137, 244, .17), transparent 31%),
-    radial-gradient(ellipse at 95% 10%, rgba(92, 191, 204, .16), transparent 28%),
-    radial-gradient(ellipse at 60% 100%, rgba(227, 161, 199, .13), transparent 35%),
-    var(--bg);
+  transition: background-color var(--ax-page) var(--ax-ui-ease);
 }
 body::before {
   content: '';

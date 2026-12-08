@@ -70,15 +70,24 @@ withDefaults(defineProps<{
   display: inline-flex;
   align-items: baseline;
   font-family: var(--ax-serif, "Noto Serif SC", "Songti SC", serif);
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: .13em;
+  letter-spacing: .16em;
 }
 
+/* 「AL」必须取**当前主题的墨色**才会深底深字。
+   --ax-ink 由 tokens.css 的四套预设分别定义；父级若还是旧深色主题，
+   --ax-ink 会停留在某套浅色预设的 #33232C 上，在深底上等于隐形。
+   所以这里显式再做一次四预设兜底，避免受引入顺序影响。 */
 .alaxee-logo__ala {
-  color: var(--ax-ink, var(--text));
-  opacity: .82;
+  color: var(--ax-ink, #33232C);
+  opacity: .88;
 }
+
+:root[data-ax-theme="dusk"] .alaxee-logo__ala,
+:root[data-ax-theme="glass"] .alaxee-logo__ala { color: #F3E8EE; }
+
+:root[data-ax-theme="alaxee"] .alaxee-logo__ala { color: #F6F4FF; }
 
 .alaxee-logo__xee {
   margin-left: .02em;
@@ -91,12 +100,12 @@ withDefaults(defineProps<{
 
 .alaxee-logo--large { gap: 12px; }
 .alaxee-logo--large .alaxee-logo__symbol { width: 48px; height: 48px; }
-.alaxee-logo--large .alaxee-logo__wordmark { font-size: 19px; }
+.alaxee-logo--large .alaxee-logo__wordmark { font-size: 22px; }
 .alaxee-logo--mark-only .alaxee-logo__symbol { width: 48px; height: 48px; }
 
 @media (max-width: 900px) {
   .alaxee-logo__symbol { width: 30px; height: 30px; }
-  .alaxee-logo__wordmark { font-size: 13px; }
+  .alaxee-logo__wordmark { font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

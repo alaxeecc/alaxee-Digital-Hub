@@ -484,3 +484,63 @@
   .public-page-view-spatial * { transition: none !important; scroll-behavior: auto !important; }
 }
 
+
+/* ────────────────────────────────────────────────────────────────
+   主题选择器（阶段 2）
+   旧 UI 是三选项下拉（深色/浅色/跟随系统），与「四套视觉预设」
+   的事实不符，用户看不到 kit 实际提供了什么。改成带色板的卡片。
+   ──────────────────────────────────────────────────────────────── */
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--ax-s3);
+  margin-top: var(--ax-s2);
+}
+
+.theme-preset-card {
+  display: flex;
+  align-items: center;
+  gap: var(--ax-s3);
+  padding: var(--ax-s3);
+  border: 1px solid var(--border);
+  border-radius: var(--ax-r-md);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--ax-ui) var(--ax-ui-ease),
+              box-shadow var(--ax-ui) var(--ax-ui-ease),
+              transform var(--ax-ui) var(--ax-spring);
+}
+
+.theme-preset-card:hover { border-color: var(--ax-line-strong); transform: translateY(-1px); }
+.theme-preset-card:focus-visible { outline: 2px solid var(--ax-focus); outline-offset: 2px; }
+.theme-preset-card.selected {
+  border-color: var(--ax-accent);
+  box-shadow: 0 0 0 1px var(--ax-accent), var(--ax-shadow-md);
+}
+
+/* 色板：底色 + 品牌粉 + 晨金，直接映射 tokens.css 里各预设的值 */
+.theme-preset-swatch {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ax-r-sm);
+  border: 1px solid var(--ax-line-strong);
+}
+
+.theme-swatch-xi    { background: linear-gradient(135deg, #FAF6F4 0 40%, #E880BE 40% 72%, #FFD9A8 72% 100%); }
+.theme-swatch-dusk  { background: linear-gradient(135deg, #141013 0 40%, #EE8AB6 40% 72%, #FFC9A4 72% 100%); }
+.theme-swatch-glass { background: linear-gradient(135deg, #1A1416 0 40%, #D98E9E 40% 72%, #F3EDE7 72% 100%); }
+.theme-swatch-alaxee{ background: linear-gradient(135deg, #0C1024 0 40%, #E880BE 40% 72%, #FFD9A8 72% 100%); }
+.theme-swatch-system{
+  background: conic-gradient(from 210deg, #FAF6F4 0 50%, #141013 50% 100%);
+}
+
+.theme-preset-copy { display: grid; gap: 2px; min-width: 0; }
+.theme-preset-copy strong { font-size: var(--ax-t-sm); font-weight: 600; }
+.theme-preset-copy small { color: var(--muted); font-size: var(--ax-t-xs); line-height: 1.45; }
+
+@media (max-width: 640px) {
+  .theme-preset-grid { grid-template-columns: 1fr; }
+}
