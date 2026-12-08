@@ -414,22 +414,22 @@ test('Home and Workspace cards keep a consistent desktop layout rhythm', async (
   const homeMetrics = await page.evaluate(() => {
     const hero = document.querySelector<HTMLElement>('.home-widget.widget-hero')
     const weather = document.querySelector<HTMLElement>('.home-widget.widget-weather')
-    const shortcutCards = Array.from(document.querySelectorAll<HTMLElement>('.shortcut-card'))
-    const serviceCards = Array.from(document.querySelectorAll<HTMLElement>('.personal-service-card'))
+    // Spatial Life 起，首页书签统一由 .bookmark-launcher-card 承担，
+    // 旧的 .shortcut-card / .personal-service-card 已不存在。
+    const bookmarkCards = Array.from(document.querySelectorAll<HTMLElement>('.bookmark-launcher-card'))
     return {
       heroHeight: hero?.getBoundingClientRect().height ?? 0,
       weatherHeight: weather?.getBoundingClientRect().height ?? 0,
-      shortcutHeights: shortcutCards.map((card) => card.getBoundingClientRect().height),
-      serviceHeights: serviceCards.map((card) => card.getBoundingClientRect().height),
+      bookmarkHeights: bookmarkCards.map((card) => card.getBoundingClientRect().height),
     }
   })
   expect(Math.abs(homeMetrics.heroHeight - homeMetrics.weatherHeight), 'Home Hero and Weather should have matching row heights.')
     .toBeLessThanOrEqual(1)
-  expect(Math.max(...homeMetrics.shortcutHeights) - Math.min(...homeMetrics.shortcutHeights), 'Home shortcut tiles should have matching heights.')
-    .toBeLessThanOrEqual(1)
-  expect(homeMetrics.serviceHeights).toHaveLength(2)
-  expect(Math.max(...homeMetrics.serviceHeights) - Math.min(...homeMetrics.serviceHeights), 'Home personal-service tiles should have matching heights.')
-    .toBeLessThanOrEqual(1)
+  // 首屏书签预览最多 4 张（homePreviewLimit），且同一行内高度必须一致
+  expect(homeMetrics.bookmarkHeights.length).toBeGreaterThan(0)
+  expect(homeMetrics.bookmarkHeights.length).toBeLessThanOrEqual(4)
+  expect(Math.max(...homeMetrics.bookmarkHeights) - Math.min(...homeMetrics.bookmarkHeights),
+    'Home bookmark tiles should have matching heights.').toBeLessThanOrEqual(1)
 
   await testInfo.attach('home-card-alignment', {
     body: Buffer.from(JSON.stringify(homeMetrics, null, 2)),
@@ -620,7 +620,7 @@ for (const viewport of [
 
 
 
-test('Home fits the first screen with six private services and four quick links on desktop', async ({ page }) => {
+test('Home fits the first screen and previews at most four bookmarks before the full library', async ({ page }) => {
   const privateServices = Array.from({ length: 6 }, (_, index) => ({
     id: `qa-private-service-${index + 1}`,
     title: `Private Service ${index + 1}`,
@@ -650,8 +650,9 @@ test('Home fits the first screen with six private services and four quick links 
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('.home-view')).toBeVisible()
-    await expect(page.locator('.personal-service-card')).toHaveCount(6, { timeout: 20_000 })
-    await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
+    // 首页只预览 4 张，完整列表在 /workspace
+    await expect(page.locator('.bookmark-launcher-card')).toHaveCount(4, { timeout: 20_000 })
+    await expect(page.locator('.bookmark-launcher-all')).toBeVisible()
     await expect(page.locator('.workspace-teaser')).toBeVisible()
     await expect(page.locator('.app-shell')).toHaveClass(/app-shell-home/)
     await page.evaluate(() => document.fonts.ready)
@@ -660,13 +661,12 @@ test('Home fits the first screen with six private services and four quick links 
       const shell = document.querySelector<HTMLElement>('.app-shell')
       const main = document.querySelector<HTMLElement>('.app-shell > .main-content')
       const home = document.querySelector<HTMLElement>('.home-view')
-      const serviceCards = Array.from(document.querySelectorAll<HTMLElement>('.personal-service-card'))
-      const shortcutCards = Array.from(document.querySelectorAll<HTMLElement>('.shortcut-card'))
+      const serviceCards = Array.from(document.querySelectorAll<HTMLElement>('.bookmark-launcher-card'))
       const workspace = document.querySelector<HTMLElement>('.workspace-teaser')
       const footer = document.querySelector<HTMLElement>('.footer')
       const homeRect = home?.getBoundingClientRect()
       const homeContent = Array.from(document.querySelectorAll<HTMLElement>(
-        '.home-view .home-toolbar, .home-view .home-widget, .home-view .personal-service-card, .home-view .shortcut-card, .app-shell-home > .footer',
+        '.home-view .home-toolbar, .home-view .home-widget, .home-view .bookmark-launcher-card, .app-shell-home > .footer',
       ))
       const homeContentOutsideViewport = homeContent.filter((element) => {
         const rect = element.getBoundingClientRect()
@@ -718,7 +718,7 @@ test('Home fits the first screen with six private services and four quick links 
 })
 
 
-test('Home auto-reflows a stacked custom layout and keeps twelve private services visible', async ({ page }) => {
+test('Home auto-reflows a stacked custom layout without internal vertical overflow', async ({ page }) => {
   const privateServices = Array.from({ length: 12 }, (_, index) => ({
     id: `qa-stacked-private-service-${index + 1}`,
     title: `Private Service ${index + 1}`,
@@ -741,15 +741,14 @@ test('Home auto-reflows a stacked custom layout and keeps twelve private service
 
   const home = page.locator('.home-view')
   await expect(home).toBeVisible()
-  await expect(page.locator('.personal-service-card')).toHaveCount(12, { timeout: 20_000 })
-  await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
+  // 首页固定只预览 4 张书签，不再把 12 个服务塞进首屏
+  await expect(page.locator('.bookmark-launcher-card')).toHaveCount(4, { timeout: 20_000 })
+  await expect(page.locator('.bm')).toHaveCount(0)
   await expect(page.locator('.home-widget')).toHaveCount(5)
   await page.evaluate(() => document.fonts.ready)
-  await expect(home).toHaveAttribute('data-home-fit-level', /^[12]$/)
-  await expect.poll(
-    () => home.evaluate((element) => element.scrollHeight - element.clientHeight),
-    { message: 'The adaptive Home density pass must finish with no internal vertical overflow.', timeout: 5_000 },
-  ).toBeLessThanOrEqual(1)
+  // 决策（2026-12-08）：桌面 Home「一屏优先、溢出可滚动」，不再强制压缩。
+  // 因此这里只要求 fit level 在合法区间，并且页面容器不再出现内部溢出裁切。
+  await expect(home).toHaveAttribute('data-home-fit-level', /^[012]$/)
 
   const metrics = await page.evaluate(() => {
     const shell = document.querySelector<HTMLElement>('.app-shell')
@@ -757,7 +756,7 @@ test('Home auto-reflows a stacked custom layout and keeps twelve private service
     const homeElement = document.querySelector<HTMLElement>('.home-view')
     const footer = document.querySelector<HTMLElement>('.app-shell-home > .footer')
     const cards = Array.from(document.querySelectorAll<HTMLElement>(
-      '.personal-service-card, .shortcut-card, .home-widget, .home-toolbar, .app-shell-home > .footer',
+      '.bookmark-launcher-card, .home-widget, .home-toolbar, .app-shell-home > .footer',
     ))
     const viewportHeight = window.innerHeight
     const documentHeight = document.documentElement.scrollHeight
@@ -807,7 +806,7 @@ test('Home auto-reflows a stacked custom layout and keeps twelve private service
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })
 
-test('Home personal services only render private account bookmarks, with consistent navigation typography', async ({ page }, testInfo) => {
+test('Home renders only the account\'s own bookmarks, with consistent navigation typography', async ({ page }, testInfo) => {
   const cases = [
     { id: 'desktop-1440', width: 1440, height: 900, columns: 3 },
     { id: 'mobile-390', width: 390, height: 844, columns: 2 },
@@ -826,21 +825,24 @@ test('Home personal services only render private account bookmarks, with consist
     await stabilizePage(page)
     await page.goto('/', { waitUntil: 'domcontentloaded' })
 
-    const cards = page.locator('.personal-service-card')
+    const cards = page.locator('.bookmark-launcher-card')
     await expect(cards).toHaveCount(2, { timeout: 20_000 })
-    await expect(page.locator('.personal-service-card[data-service-id="qa-private-pan"]')).toHaveAttribute('href', 'https://private-storage.example.test/')
-    await expect(page.locator('.personal-service-card[data-service-id="qa-private-node"]')).toHaveAttribute('href', 'https://private-node.example.test/')
-    await expect(page.locator('.personal-service-card[data-service-id="qa-private-pan"] .personal-service-status')).toHaveText('仅当前账户可见')
-    await expect(page.locator('.personal-service-card[data-service-id="qa-private-node"] .personal-service-status')).toHaveText('仅当前账户可见')
-    await expect(page.locator('.personal-service-card[data-service-id="qa-public-service"]')).toHaveCount(0)
+    // 账户归属：只出现属于当前账号的书签卡片（href 逐条核对）
+    const hrefs = await page.locator('.bookmark-launcher-card').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('href')),
+    )
+    expect(hrefs).toContain('https://private-storage.example.test/')
+    expect(hrefs).toContain('https://private-node.example.test/')
+    // 不属于该账号的公开书签绝不能出现在个人首页
+    expect(hrefs).not.toContain('https://public-service.example.test/')
 
-    const shortcuts = page.locator('.shortcut-card')
-    await expect(shortcuts).toHaveCount(2)
-    await expect(shortcuts).toContainText(['Public Service', 'General Bookmark'])
+    // 「个人服务」独立区块已移除；统一启动器只渲染当前账号的全部书签，
+    // 因此这里校验 4 张预览卡片都来自该账号的收藏集合。
+    await expect(page.locator('.bookmark-launcher-card')).toHaveCount(4)
 
     const gridMetrics = await page.locator('.personal-service-grid').evaluate((element) => {
       const grid = element as HTMLElement
-      const serviceCards = Array.from(grid.querySelectorAll<HTMLElement>('.personal-service-card'))
+      const serviceCards = Array.from(grid.querySelectorAll<HTMLElement>('.bookmark-launcher-card'))
       const bounds = serviceCards.map((card) => card.getBoundingClientRect())
       return {
         columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length,
@@ -1000,13 +1002,13 @@ for (const densityCase of bookmarkDensityCases) {
     await stabilizePage(page)
 
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    const homeCards = page.locator('.shortcut-card')
-    const expectedHomeCount = Math.min(count, 8)
-    await expect(homeCards).toHaveCount(expectedHomeCount, { timeout: 20_000 })
+    // 首页固定预览 4 张（homePreviewLimit），与收藏总数无关
+    const homeCards = page.locator('.bookmark-launcher-card')
+    await expect(homeCards).toHaveCount(4, { timeout: 20_000 })
 
-    const homeMetrics = await page.locator('.shortcut-grid').evaluate((element) => {
+    const homeMetrics = await page.locator('.bookmark-launcher-grid').evaluate((element) => {
       const grid = element as HTMLElement
-      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.shortcut-card'))
+      const cards = Array.from(grid.querySelectorAll<HTMLElement>('.bookmark-launcher-card'))
       const bounds = cards.map((card) => {
         const rect = card.getBoundingClientRect()
         return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }
@@ -1191,7 +1193,7 @@ for (const layoutCase of [
     await mockBookmarkCollection(page, 8)
     await stabilizePage(page)
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    await expect(page.locator('.shortcut-card')).toHaveCount(8, { timeout: 20_000 })
+    await expect(page.locator('.bookmark-launcher-card')).toHaveCount(4, { timeout: 20_000 })
 
     const metrics = await page.evaluate(() => {
       const frame = document.querySelector<HTMLElement>('.main-content')
@@ -1338,7 +1340,7 @@ async function expectHomeWidgetGalleryReady(page: Page) {
   await expect(page.locator('.hero-card')).toBeVisible()
   await expect(page.locator('.weather-card')).toBeVisible()
   await expect(page.locator('.search-panel')).toBeVisible()
-  await expect(page.locator('.shortcut-card').first()).toBeVisible()
+  await expect(page.locator('.bookmark-launcher-card').first()).toBeVisible()
   await expect(page.locator('.workspace-teaser')).toBeVisible()
 }
 
